@@ -1,5 +1,12 @@
 # Calqo Beta And 1.0 Roadmap
 
+### Tooling verification — 2026-11-03
+
+Playwright is updated to 1.64.1. Browser tests use the installed stable Chrome
+channel, with a minimum version of 156.0.8078.73; CI installs stable Chrome.
+Typecheck and all 9 browser tests passed. This is a development-tooling update;
+no application version or release status changed.
+
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-10-09
 **Current working-tree version:** `0.9.0` in package and Tauri metadata
