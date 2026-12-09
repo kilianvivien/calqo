@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kilianvivien/calqo/releases/tag/v0.9.0"><strong>Download 0.9.0 for macOS</strong></a>
+  <a href="https://github.com/kilianvivien/calqo/releases/tag/v0.9.1"><strong>Download 0.9.1 for macOS</strong></a>
   ·
   <a href="#animate-mode">Animate mode</a>
   ·
@@ -84,6 +84,16 @@ Run `pnpm verify` for the browser gate. Native packaging, Keychain prompts,
 Safari and installed-PWA checks remain separate release requirements.
 The active roadmap is [docs/plan.md](docs/plan.md); older phase plans live in
 `docs/Old/`.
+
+## Calqo 0.9.1 — Newer AI models
+
+- **New default models:** Gemini `gemini-4-hydrogen`, OpenAI `gpt-6.2-sol` and
+  Mistral `mistral-large-4`. Settings you never changed move to the new
+  defaults, and retired OpenAI models are replaced automatically.
+- **Model picker:** each provider now lists built-in suggestions before the
+  live model list loads.
+- **Claude:** refusal fallbacks cover Fable 5.2 and Mythos 5.2.
+- **Dependencies refreshed**, including the Anthropic SDK 1.x and i18next 27.
 
 ## Calqo 0.9.0 — AI that edits, not just drafts
 
