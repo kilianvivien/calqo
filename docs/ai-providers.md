@@ -28,17 +28,17 @@ animation. Select layers first to aim the request at them.
 | ------------------------ | ------------------- | ---------------------------------------- | ----------------------- |
 | Apple Intelligence       | On your Mac         | macOS app, macOS 27+, eligible Mac       | system model            |
 | Local (Ollama)           | Your own machine    | A running Ollama (or compatible) server  | `gemma4`                |
-| Google Gemini            | Google              | API key                                  | `gemini-3.8-flash`      |
+| Google Gemini            | Google              | API key                                  | `gemini-4-hydrogen`     |
 | Anthropic Claude         | Anthropic           | API key                                  | `claude-opus-5-5`       |
-| OpenAI                   | OpenAI              | API key                                  | `gpt-6.1-sol`           |
-| Mistral AI               | Mistral             | API key                                  | `mistral-medium-latest` |
+| OpenAI                   | OpenAI              | API key                                  | `gpt-6.2-sol`           |
+| Mistral AI               | Mistral             | API key                                  | `mistral-large-4`       |
 | OpenRouter               | OpenRouter + vendor | API key                                  | `openrouter/free`       |
 | Custom endpoint          | Wherever you point  | An OpenAI-compatible `/chat/completions` | none — you choose       |
 
 ### Picking a model
 
-The **Model** field accepts any model id. The round-arrow button next to it
-loads the list your endpoint and key can actually use, so a model released
+The **Model** field accepts any model id and suggests each provider's current
+models. The round-arrow button next to it loads the list your endpoint and key can actually use, so a model released
 after this version of Calqo is selectable without an update. Type to filter the
 list; "images" marks models known to accept image input and "free" marks models
 listed at no cost.

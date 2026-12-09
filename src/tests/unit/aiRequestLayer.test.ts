@@ -480,6 +480,22 @@ describe('Anthropic provider', () => {
     expect(anthropicMocks.stream).not.toHaveBeenCalled();
   });
 
+  it('sends server-side fallbacks for Claude Fable 5.2', async () => {
+    anthropicMocks.betaStream.mockReturnValue(fakeStream('hi'));
+    const provider = createAnthropicProvider({
+      apiKey: 'k',
+      model: 'claude-fable-5-2',
+    });
+
+    await provider.complete!(request({ format: 'text' }));
+
+    expect(anthropicMocks.stream).not.toHaveBeenCalled();
+    expect(anthropicMocks.betaStream.mock.calls[0][0]).toMatchObject({
+      fallbacks: 'default',
+      betas: ['server-side-fallback-2026-07-01'],
+    });
+  });
+
   it('skips the fallback beta for models that do not take it', async () => {
     anthropicMocks.stream.mockReturnValue(fakeStream('hi'));
     const provider = createAnthropicProvider({
@@ -516,6 +532,11 @@ describe('provider presets', () => {
   it('ships working defaults and migrates retired ones', () => {
     expect(PROVIDER_PRESETS.anthropic.defaultModel).toBe('claude-opus-5-5');
     expect(PROVIDER_PRESETS.openrouter.defaultModel).toBe('openrouter/free');
+    expect(PROVIDER_PRESETS.openai.defaultModel).toBe('gpt-6.2-sol');
+    expect(
+      normalizeAiSettings({ providers: { openai: { model: 'gpt-5', apiKey: '' } } })
+        .providers.openai.model,
+    ).toBe('gpt-6.2-sol');
     const settings = normalizeAiSettings({
       providers: {
         openrouter: {
@@ -535,7 +556,7 @@ describe('provider presets', () => {
     expect(settings.providers.local.model).toBe(
       PROVIDER_PRESETS.local.defaultModel,
     );
-    expect(settings.providers.gemini.model).toBe('gemini-3.8-flash');
+    expect(settings.providers.gemini.model).toBe('gemini-4-hydrogen');
   });
 });
 

@@ -21,7 +21,8 @@ const MAX_TOKENS = 32_000;
 
 /** Models whose safety classifiers can decline a request and that accept the
  * server-side `fallbacks: "default"` retry on the Claude API. */
-const FALLBACK_MODELS = /^claude-(fable-5-1|opus-5-5|opus-5|sonnet-5-5)$/;
+const FALLBACK_MODELS =
+  /^claude-(fable-5-2|mythos-5-2|fable-5-1|opus-5-5|opus-5|sonnet-5-5)$/;
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 type SdkModule = typeof import('@anthropic-ai/sdk');
