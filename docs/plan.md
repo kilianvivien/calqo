@@ -2,26 +2,26 @@
 
 ### Tooling verification — 2026-11-03
 
-Playwright is updated to 1.64.1. Browser tests use the installed stable Chrome
+Playwright is updated to 1.64.1 (1.65.2 since 0.9.1). Browser tests use the installed stable Chrome
 channel, with a minimum version of 156.0.8078.73; CI installs stable Chrome.
 Typecheck and all 9 browser tests passed. This is a development-tooling update;
 no application version or release status changed.
 
 **Planning date:** 2026-06-27  
-**Status refreshed:** 2026-10-09
-**Current working-tree version:** `0.9.0` in package and Tauri metadata
-**Release status:** [`v0.9.0`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.0)
-is published as the latest GitHub release (2026-10-09): Edit with AI, copy
-tools, multi-locale translation, Anthropic and OpenAI providers, and the
-dependency refresh. See "0.9.0 — AI quality" under the snapshot below.
-Verified for this release: `pnpm release:check` (691 unit tests), 9 Chromium
-smoke tests, a local signed arm64 build with Mach-O SDK 27.0 / minimum 11.0,
-AVFoundation and VideoToolbox linkage, bundle version 0.9.0, and a signature
-key ID matching the public key in the app. The uploaded assets match their
-local SHA-256 checksums and the public `latest.json` serves 0.9.0.
-Not verified, and disclosed in the release notes: live requests to any AI
-provider, Apple Intelligence with the new flows, and an in-place update from
-an installed 0.8.0. Beta gates remain open. See
+**Status refreshed:** 2026-12-09
+**Current working-tree version:** `0.9.1` in package and Tauri metadata
+**Release status:** [`v0.9.1`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.1)
+is published as the latest GitHub release (2026-12-09): new default AI models,
+built-in model suggestions, and the dependency refresh including Tauri 2.13.
+See "0.9.1 — Dependency and model refresh" under the snapshot below.
+Verified for this release: `pnpm release:check` (693 unit tests), the Verify
+workflow's browser tests on stable Chrome, a local signed arm64 build with
+Mach-O SDK 27.2 / minimum 11.0, AVFoundation and VideoToolbox linkage, bundle
+version 0.9.1, and a signature key ID matching the public key in the app. The
+uploaded assets match their local SHA-256 checksums and the public
+`latest.json` serves 0.9.1.
+Not verified: live requests with the new default models, and an in-place
+update from an installed 0.9.0. Beta gates remain open. See
 [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
@@ -43,7 +43,7 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### 0.9.1 — Dependency and model refresh (in progress)
+### 0.9.1 — Dependency and model refresh (released 2026-12-09)
 
 - [x] Dependency refresh: all minor/patch updates plus `@anthropic-ai/sdk` 1.x
   (API version `2026-10-21`), i18next 27, react-i18next 18, jsdom 31,
@@ -54,6 +54,10 @@ repeatable.
   retired on 2026-12-11 migrate. Claude refusal fallbacks cover Fable 5.2.
 - [x] Model picker offers built-in suggestions per provider before the live list
   loads.
+- [x] Tauri Rust crates aligned with the npm packages (tauri 2.13, tauri-build
+  2.8, plugin-dialog 2.9, plugin-fs 2.8, plugin-clipboard-manager 2.5,
+  plugin-updater 2.14); building them needs Rust 1.94 or newer.
+- [x] Version bump to 0.9.1, release notes, and download link.
 
 ### 0.9.0 — AI quality (released 2026-10-09)
 
