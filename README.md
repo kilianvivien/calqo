@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kilianvivien/calqo/releases/tag/v0.9.1"><strong>Download 0.9.1 for macOS</strong></a>
+  <a href="https://github.com/kilianvivien/calqo/releases/tag/v0.9.2"><strong>Download 0.9.2 for macOS</strong></a>
   ·
   <a href="#animate-mode">Animate mode</a>
   ·
@@ -84,6 +84,12 @@ Run `pnpm verify` for the browser gate. Native packaging, Keychain prompts,
 Safari and installed-PWA checks remain separate release requirements.
 The active roadmap is [docs/plan.md](docs/plan.md); older phase plans live in
 `docs/Old/`.
+
+## Calqo 0.9.2 — Crisper window controls
+
+- **Traffic lights:** in Light theme on a Mac set to Dark Mode, the window's
+  close, minimise and zoom buttons now use their light-mode look instead of
+  dark-mode rims that faded into the title bar.
 
 ## Calqo 0.9.1 — Newer AI models
 

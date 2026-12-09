@@ -23,6 +23,8 @@ import { createSelectingVideoExportAdapter } from './video/selectingVideoExportA
 import { getVideoEncoderPreference } from './video/encoderPreference';
 import { tauriAppleFmAdapter } from './appleFm/tauriAppleFmAdapter';
 import { unavailableAppleFmAdapter } from './appleFm/unavailableAppleFmAdapter';
+import { browserWindowAdapter } from './window/browserWindowAdapter';
+import { tauriWindowAdapter } from './window/tauriWindowAdapter';
 import { isTauri } from '@/lib/platform/runtime';
 
 import type { StorageAdapter } from './storage/StorageAdapter';
@@ -36,6 +38,7 @@ import type { UpdaterAdapter } from './updater/UpdaterAdapter';
 import type { StarterLibraryAdapter } from './starters/StarterLibraryAdapter';
 import type { BrandProfileAdapter } from './brand/BrandProfileAdapter';
 import type { VideoExportAdapter } from './video/VideoExportAdapter';
+import type { WindowAdapter } from './window/WindowAdapter';
 
 export const storage: StorageAdapter = dexieStorageAdapter;
 export const assetStorage: AssetStorageAdapter = dexieAssetStorageAdapter;
@@ -60,6 +63,9 @@ export const appUpdater: UpdaterAdapter = isTauri
 export const appleFm = isTauri
   ? tauriAppleFmAdapter
   : unavailableAppleFmAdapter;
+export const appWindow: WindowAdapter = isTauri
+  ? tauriWindowAdapter
+  : browserWindowAdapter;
 export const starterLibrary: StarterLibraryAdapter = dexieStarterLibraryAdapter;
 export const brandProfiles: BrandProfileAdapter = dexieBrandProfileAdapter;
 // On Tauri, prefer the native VideoToolbox (M-series hardware) encoder and fall
@@ -80,6 +86,7 @@ export type { ClipboardAdapter } from './clipboard/ClipboardAdapter';
 export type { FontAdapter, FontDef, FontVariant } from './fonts/FontAdapter';
 export type { SettingsAdapter } from './settings/SettingsAdapter';
 export type { DialogAdapter } from './dialog/DialogAdapter';
+export type { WindowAdapter } from './window/WindowAdapter';
 export type {
   UpdaterAdapter,
   AvailableUpdate,

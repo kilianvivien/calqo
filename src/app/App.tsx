@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { isTauri } from '@/lib/platform/runtime';
+import { appWindow } from '@/lib/adapters';
 import { useUiStore, applyUiAttributes } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import {
@@ -42,6 +43,16 @@ export function App() {
   useEffect(() => {
     applyUiAttributes(theme, transparency);
   }, [theme, transparency]);
+
+  // macOS draws the traffic lights in the native window's appearance, not the
+  // page's, so a Light app on a Dark Mac needs the window told explicitly.
+  useEffect(() => {
+    void appWindow
+      .setTheme(theme)
+      .catch((error: unknown) =>
+        console.warn('Could not set the window appearance', error),
+      );
+  }, [theme]);
 
   useEffect(() => installNativeFileDrops(), []);
 

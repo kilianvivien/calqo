@@ -9,7 +9,7 @@ no application version or release status changed.
 
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-09
-**Current working-tree version:** `0.9.1` in package and Tauri metadata
+**Current working-tree version:** `0.9.2` in package and Tauri metadata
 **Release status:** [`v0.9.1`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.1)
 is published as the latest GitHub release (2026-12-09): new default AI models,
 built-in model suggestions, and the dependency refresh including Tauri 2.13.
@@ -42,6 +42,12 @@ repeatable.
 ---
 
 ## 1. Current Snapshot
+
+### 0.9.2 — Window appearance fix (in progress)
+
+- [x] The native window follows the app theme (`appWindow.setTheme`), so macOS
+  draws light-mode traffic lights for a Light app on a Dark Mac.
+- [x] Version bump to 0.9.2, release notes, and download link.
 
 ### 0.9.1 — Dependency and model refresh (released 2026-12-09)
 
