@@ -36,6 +36,18 @@ repeatable.
 
 ## 1. Current Snapshot
 
+### 0.9.1 — Dependency and model refresh (in progress)
+
+- [x] Dependency refresh: all minor/patch updates plus `@anthropic-ai/sdk` 1.x
+  (API version `2026-10-21`), i18next 27, react-i18next 18, jsdom 31,
+  jest-dom 8. TypeScript stays on 6.x until typescript-eslint supports 7.
+  Dynamic i18n keys go through `asTranslate` (`src/lib/i18n/translate.ts`).
+- [x] Model defaults: Gemini `gemini-4-hydrogen`, OpenAI `gpt-6.2-sol`,
+  Mistral `mistral-large-4`; untouched old defaults and the OpenAI models
+  retired on 2026-12-11 migrate. Claude refusal fallbacks cover Fable 5.2.
+- [x] Model picker offers built-in suggestions per provider before the live list
+  loads.
+
 ### 0.9.0 — AI quality (released 2026-10-09)
 
 Phase 1:

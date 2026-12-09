@@ -347,8 +347,8 @@ describe('phase H — translation and SVG hardening', () => {
 
 describe('phase H — provider settings', () => {
   it('uses the requested hosted provider default models', () => {
-    expect(PROVIDER_PRESETS.gemini.defaultModel).toBe('gemini-3.8-flash');
-    expect(PROVIDER_PRESETS.mistral.defaultModel).toBe('mistral-medium-latest');
+    expect(PROVIDER_PRESETS.gemini.defaultModel).toBe('gemini-4-hydrogen');
+    expect(PROVIDER_PRESETS.mistral.defaultModel).toBe('mistral-large-4');
   });
 
   it('normalizes Gemini to the official GenAI endpoint and registry adapter', () => {
@@ -390,8 +390,8 @@ describe('phase H — provider settings', () => {
       } as never,
     });
 
-    expect(settings.providers.gemini.model).toBe('gemini-3.8-flash');
-    expect(settings.providers.mistral.model).toBe('mistral-medium-latest');
+    expect(settings.providers.gemini.model).toBe('gemini-4-hydrogen');
+    expect(settings.providers.mistral.model).toBe('mistral-large-4');
     expect(settings.providers.custom.model).toBe('my-custom-model');
   });
 });

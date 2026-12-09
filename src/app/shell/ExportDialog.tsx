@@ -52,6 +52,7 @@ import { resolveSequence } from '@/editor/animation/sceneSequence';
 import { estimateEnvelopeBytes } from '@/editor/assets/assetHealth';
 import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
 import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
+import { asTranslate } from '@/lib/i18n/translate';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
@@ -187,7 +188,7 @@ export function ExportDialog({
         locales: localeTargets,
         includeLayerIssues: false,
       },
-      t,
+      asTranslate(t),
     );
     return [
       ...issues.map((issue) => ({
@@ -973,7 +974,7 @@ export function ExportDialog({
               <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
                 {fidelityNotes.map((note) => (
                   <li key={warningIdentity(note)} className="text-[11px] text-[var(--calqo-text-3)]">
-                    {formatHtmlWarning(note, t)}
+                    {formatHtmlWarning(note, asTranslate(t))}
                   </li>
                 ))}
               </ul>
@@ -988,7 +989,7 @@ export function ExportDialog({
               <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
                 {animExportWarnings.map((w) => (
                   <li key={animWarningIdentity(w)} className="text-[11px] text-[var(--calqo-text-3)]">
-                    {t(`export.animWarnings.${w.code}`, w.params)}
+                    {asTranslate(t)(`export.animWarnings.${w.code}`, w.params)}
                   </li>
                 ))}
               </ul>
@@ -1034,7 +1035,7 @@ export function ExportDialog({
               loading={busy}
             >
               {!busy && <Download size={14} />}
-              {busy ? animationBusyLabel(format, animProgress, progress, t) : t('export.download')}
+              {busy ? animationBusyLabel(format, animProgress, progress, asTranslate(t)) : t('export.download')}
             </GlassButton>
           </div>
         </footer>

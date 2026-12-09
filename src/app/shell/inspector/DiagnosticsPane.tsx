@@ -6,6 +6,7 @@ import { assetStorage, files } from '@/lib/adapters';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
+import { asTranslate } from '@/lib/i18n/translate';
 import { buildProjectDiagnostics } from '@/editor/diagnostics/projectDiagnostics';
 import { buildAssetHealthReport } from '@/editor/assets/assetHealth';
 import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
@@ -26,7 +27,7 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
   const settings = useAiSettingsStore((s) => s.settings);
   const [status, setStatus] = useState<string | null>(null);
   const diagnostics = useMemo(
-    () => (project ? buildProjectDiagnostics(project, settings, t) : null),
+    () => (project ? buildProjectDiagnostics(project, settings, asTranslate(t)) : null),
     [project, settings, t],
   );
   const thresholds = useUiStore((s) => s.assetHealthThresholds);

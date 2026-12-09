@@ -34,6 +34,8 @@ export interface ProviderPreset {
   desktopOnly?: boolean;
   /** The provider's current models reject a custom `temperature`. */
   omitTemperature?: boolean;
+  /** Current models offered in the model picker before the live list loads. */
+  suggestedModels?: readonly string[];
 }
 
 export const PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
@@ -72,7 +74,8 @@ export const PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
     id: 'gemini',
     label: 'Google Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-3.8-flash',
+    defaultModel: 'gemini-4-hydrogen',
+    suggestedModels: ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.8-flash'],
     needsKey: true,
     editableBaseUrl: false,
     remote: true,
@@ -83,6 +86,12 @@ export const PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
     label: 'Anthropic Claude',
     baseUrl: 'https://api.anthropic.com',
     defaultModel: 'claude-opus-5-5',
+    suggestedModels: [
+      'claude-opus-5-5',
+      'claude-fable-5-2',
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+    ],
     needsKey: true,
     editableBaseUrl: false,
     remote: true,
@@ -92,7 +101,8 @@ export const PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
     id: 'openai',
     label: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-6.1-sol',
+    defaultModel: 'gpt-6.2-sol',
+    suggestedModels: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra'],
     needsKey: true,
     editableBaseUrl: false,
     remote: true,
@@ -103,7 +113,8 @@ export const PROVIDER_PRESETS: Record<AiProviderId, ProviderPreset> = {
     id: 'mistral',
     label: 'Mistral AI',
     baseUrl: 'https://api.mistral.ai/v1',
-    defaultModel: 'mistral-medium-latest',
+    defaultModel: 'mistral-large-4',
+    suggestedModels: ['mistral-large-4', 'mistral-medium-latest', 'mistral-small-latest'],
     needsKey: true,
     editableBaseUrl: false,
     remote: true,
@@ -150,8 +161,10 @@ export const MOBILE_PROVIDER_LIST: ProviderPreset[] = PROVIDER_LIST.filter(
 
 const PREVIOUS_DEFAULT_MODELS: Partial<Record<AiProviderId, string[]>> = {
   local: ['llama3.1'],
-  gemini: ['gemini-2.0-flash', 'gemini-3.5-flash'],
-  mistral: ['mistral-small-latest'],
+  gemini: ['gemini-2.0-flash', 'gemini-3.5-flash', 'gemini-3.8-flash'],
+  // gpt-5 family and o3 leave the OpenAI API on 2026-12-11.
+  openai: ['gpt-6.1-sol', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'o3', 'o3-pro'],
+  mistral: ['mistral-small-latest', 'mistral-medium-latest'],
   openrouter: ['google/gemini-2.0-flash-exp:free'],
 };
 

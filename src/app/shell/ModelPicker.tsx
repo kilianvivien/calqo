@@ -2,7 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import type { AiModelInfo } from '@/editor/ai/AIProvider';
-import { useAiSettingsStore, type AiProviderId } from '@/editor/ai/aiSettings';
+import {
+  PROVIDER_PRESETS,
+  useAiSettingsStore,
+  type AiProviderId,
+} from '@/editor/ai/aiSettings';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { cn } from '@/lib/utils/cn';
 
@@ -65,7 +69,15 @@ export function ModelPicker({
     }
   };
 
-  const models = catalog.status === 'ready' ? catalog.models : [];
+  const live = catalog.status === 'ready' ? catalog.models : [];
+  // Built-in suggestions stay first; live entries add labels and extra models.
+  const suggested = PROVIDER_PRESETS[providerId].suggestedModels ?? [];
+  const models: AiModelInfo[] = [
+    ...suggested.map(
+      (id) => live.find((model) => model.id === id) ?? { id },
+    ),
+    ...live.filter((model) => !suggested.includes(model.id)),
+  ];
   const describe = (model: AiModelInfo) =>
     [
       model.label && model.label !== model.id ? model.label : null,
@@ -125,7 +137,7 @@ export function ModelPicker({
         className="mt-1 text-[11.5px] leading-snug text-[var(--calqo-text-3)]"
       >
         {catalog.status === 'ready'
-          ? t('settings.ai.modelListReady', { count: models.length })
+          ? t('settings.ai.modelListReady', { count: live.length })
           : catalog.status === 'error'
             ? t('settings.ai.modelListError')
             : canList
