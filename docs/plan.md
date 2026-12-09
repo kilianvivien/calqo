@@ -10,18 +10,17 @@ no application version or release status changed.
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-09
 **Current working-tree version:** `0.9.2` in package and Tauri metadata
-**Release status:** [`v0.9.1`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.1)
-is published as the latest GitHub release (2026-12-09): new default AI models,
-built-in model suggestions, and the dependency refresh including Tauri 2.13.
-See "0.9.1 — Dependency and model refresh" under the snapshot below.
-Verified for this release: `pnpm release:check` (693 unit tests), the Verify
-workflow's browser tests on stable Chrome, a local signed arm64 build with
-Mach-O SDK 27.2 / minimum 11.0, AVFoundation and VideoToolbox linkage, bundle
-version 0.9.1, and a signature key ID matching the public key in the app. The
-uploaded assets match their local SHA-256 checksums and the public
-`latest.json` serves 0.9.1.
-Not verified: live requests with the new default models, and an in-place
-update from an installed 0.9.0. Beta gates remain open. See
+**Release status:** [`v0.9.2`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.2)
+is published as the latest GitHub release (2026-12-09): the native window
+follows the app theme so macOS draws light-mode traffic lights for a Light app
+on a Dark Mac. See "0.9.2 — Window appearance fix" under the snapshot below.
+Verified for this release: `pnpm release:check` (693 unit tests), a local
+signed arm64 build with Mach-O SDK 27.2 / minimum 11.0, AVFoundation and
+VideoToolbox linkage, bundle version 0.9.2, and a signature key ID matching
+the public key in the app. The uploaded assets match their local SHA-256
+checksums and the public `latest.json` serves 0.9.2.
+Not verified: the traffic-light appearance in a running desktop build, and an
+in-place update from an installed 0.9.1. Beta gates remain open. See
 [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
@@ -43,7 +42,7 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### 0.9.2 — Window appearance fix (in progress)
+### 0.9.2 — Window appearance fix (released 2026-12-09)
 
 - [x] The native window follows the app theme (`appWindow.setTheme`), so macOS
   draws light-mode traffic lights for a Light app on a Dark Mac.
