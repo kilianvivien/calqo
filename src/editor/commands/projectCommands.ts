@@ -973,6 +973,7 @@ export async function importSvgFile(
       );
       layer.w = part.frame.width * scale;
       layer.h = part.frame.height * scale;
+      layer.visible = !part.hidden;
       if (layer.type === 'image' && part.fit) layer.fit = part.fit;
       return layer;
     });
@@ -986,7 +987,7 @@ export async function importSvgFile(
       ),
     });
     if (budgetError) throw new Error(budgetError);
-    layerIds = layers.map((layer) => layer.id);
+    layerIds = layers.filter((layer) => layer.visible).map((layer) => layer.id);
     editProject(
       projectId,
       (draft) => {

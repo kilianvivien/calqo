@@ -1,7 +1,7 @@
 // Browser-safe Konva Text shape, used purely to reproduce Konva's own line
 // wrapping / height clipping so SVG text matches the canvas render.
 import { Text } from 'konva/lib/shapes/Text';
-import { assetStorage } from '@/lib/adapters';
+import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { strokeProps } from '@/editor/canvas/shapeStyle';
@@ -218,7 +218,7 @@ function arrowHeadSvg(
  * SVG instead of duplicating the geometry math. */
 export function serializeLayer(
   layer: CalqoLayer,
-  assets: Map<string, string>,
+  assets: RenderAssets<string>,
   locale: string,
   warnings: string[],
 ): string {
@@ -339,7 +339,7 @@ export function serializeLayer(
   }
 
   if (layer.type === 'image' || layer.type === 'svg') {
-    const dataUrl = assets.get(layer.assetId);
+    const dataUrl = assets.get(layer.assetId, layer.type === 'svg' ? layer.color : undefined);
     if (!dataUrl) {
       warnings.push(`Missing asset for layer "${layer.name}" was skipped.`);
       return '';
@@ -378,7 +378,7 @@ export function serializeLayer(
  * mirroring the on-canvas ListLayerNode layout. */
 function serializeList(
   layer: ListLayer,
-  assets: Map<string, string>,
+  assets: RenderAssets<string>,
   locale: string,
   warnings: string[],
   open: string,
@@ -396,7 +396,7 @@ function serializeList(
 
   const markerAssetUrl =
     layer.marker.kind === 'asset' && layer.marker.assetId
-      ? assets.get(layer.marker.assetId)
+      ? assets.get(layer.marker.assetId, layer.marker.color)
       : null;
   if (layer.marker.kind === 'asset' && !markerAssetUrl) {
     warnings.push(`Missing marker asset for list "${layer.name}".`);
@@ -461,26 +461,8 @@ function serializeList(
 
 /** Resolve every asset referenced by an artboard's layers into a data URL map.
  * Shared with the editable HTML serializer. */
-export async function loadAssetDataUrls(artboard: CalqoArtboard): Promise<Map<string, string>> {
-  const ids = new Set<string>();
-  const collect = (layers: CalqoLayer[]) => {
-    for (const layer of layers) {
-      if (layer.type === 'image' || layer.type === 'svg') ids.add(layer.assetId);
-      if (layer.type === 'list' && layer.marker.kind === 'asset' && layer.marker.assetId) {
-        ids.add(layer.marker.assetId);
-      }
-      if (isGroupLayer(layer)) collect(layer.children);
-    }
-  };
-  collect(artboard.layers);
-  const map = new Map<string, string>();
-  await Promise.all(
-    [...ids].map(async (id) => {
-      const blob = await assetStorage.getAssetBlob(id);
-      if (blob) map.set(id, await blobToDataUrl(blob));
-    }),
-  );
-  return map;
+export function loadAssetDataUrls(artboard: CalqoArtboard, includeBackground = false) {
+  return loadRenderAssets(artboard, blobToDataUrl, { includeBackground });
 }
 
 export async function exportArtboardSvg(

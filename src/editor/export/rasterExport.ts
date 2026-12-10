@@ -17,7 +17,7 @@ import type { Container } from 'konva/lib/Container';
 import type { Shape } from 'konva/lib/Shape';
 import type { ShapeConfig } from 'konva/lib/Shape';
 import type { Context } from 'konva/lib/Context';
-import { assetStorage } from '@/lib/adapters';
+import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { fillProps, imageFillProps } from '@/editor/canvas/shapeStyle';
@@ -72,7 +72,7 @@ function shapeFillConfig(
   w: number,
   h: number,
   centered: boolean,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
 ): ShapeConfig {
   if (fill.type === 'image') {
     const image = images.get(fill.assetId);
@@ -81,47 +81,28 @@ function shapeFillConfig(
   return fillProps(fill, w, h, centered);
 }
 
-/** Asset ids referenced by image/svg layers, image shape fills, and list
- * markers anywhere in the tree. */
-export function collectAssetIds(layers: CalqoLayer[], into = new Set<string>()): Set<string> {
-  for (const layer of layers) {
-    if (layer.type === 'image' || layer.type === 'svg') into.add(layer.assetId);
-    if (layer.type === 'shape' && layer.fill.type === 'image') into.add(layer.fill.assetId);
-    if (layer.type === 'list' && layer.marker.kind === 'asset' && layer.marker.assetId) {
-      into.add(layer.marker.assetId);
-    }
-    if (isGroupLayer(layer)) collectAssetIds(layer.children, into);
-  }
-  return into;
-}
+export { collectAssetIds } from '@/editor/assets/renderAssets';
 
 export interface LoadedImages {
-  images: Map<string, HTMLImageElement>;
+  images: RenderAssets<HTMLImageElement>;
   revoke: () => void;
 }
 
 export async function loadImages(artboard: CalqoArtboard): Promise<LoadedImages> {
-  const idSet = collectAssetIds(artboard.layers);
-  if (artboard.background.type === 'image') idSet.add(artboard.background.assetId);
-  const ids = [...idSet];
-  const images = new Map<string, HTMLImageElement>();
   const urls: string[] = [];
-  await Promise.all(
-    ids.map(async (id) => {
-      const blob = await assetStorage.getAssetBlob(id);
-      if (!blob) return;
+  const images = await loadRenderAssets(
+    artboard,
+    (blob) => {
       const url = URL.createObjectURL(blob);
       urls.push(url);
-      await new Promise<void>((resolve) => {
+      return new Promise<HTMLImageElement | undefined>((resolve) => {
         const image = new Image();
-        image.onload = () => {
-          images.set(id, image);
-          resolve();
-        };
-        image.onerror = () => resolve();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(undefined);
         image.src = url;
       });
-    }),
+    },
+    { includeImageFills: true, includeBackground: true },
   );
   return { images, revoke: () => urls.forEach((url) => URL.revokeObjectURL(url)) };
 }
@@ -325,7 +306,7 @@ function arrowHeadShapes(points: number[], arrow: ArrowStyle | undefined, color:
  * assembled. */
 export function buildNode(
   layer: CalqoLayer,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
   locale: string,
 ): Group | Shape | null {
   const node = buildLayerNode(layer, images, locale);
@@ -335,7 +316,7 @@ export function buildNode(
 
 function buildLayerNode(
   layer: CalqoLayer,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
   locale: string,
 ): Group | Shape | null {
   if (!layer.visible) return null;
@@ -531,7 +512,7 @@ function buildLayerNode(
   }
 
   if (layer.type === 'svg') {
-    const image = images.get(layer.assetId);
+    const image = images.get(layer.assetId, layer.color);
     if (!image) return null; // missing asset — skipped (flagged as a warning)
     const effects = { ...shadowAttrs(layer), ...blendAttrs(layer) };
     if (!layer.sticker) return new KonvaImage({ ...base, ...effects, image });
@@ -584,7 +565,7 @@ function stickerHaloRect(
  * mirrors the live ImageLayerNode. */
 function buildImageNode(
   layer: ImageLayer,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
   locale: string,
 ): Group | Shape | null {
   const image = images.get(layer.assetId);
@@ -661,7 +642,7 @@ function buildImageNode(
  * mirroring the on-canvas ListLayerNode. */
 function buildListNode(
   layer: ListLayer,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
   locale: string,
 ): Group | null {
   const style = layer.style;
@@ -685,7 +666,7 @@ function buildListNode(
 
   const markerImage =
     layer.marker.kind === 'asset' && layer.marker.assetId
-      ? (images.get(layer.marker.assetId) ?? null)
+      ? (images.get(layer.marker.assetId, layer.marker.color) ?? null)
       : null;
 
   let cursorY = startY;
@@ -765,7 +746,7 @@ function buildListNode(
  * animation scene. Returns an empty list when `paintBackground` is false. */
 export function buildBackgroundNodes(
   artboard: CalqoArtboard,
-  images: Map<string, HTMLImageElement>,
+  images: RenderAssets<HTMLImageElement>,
   paintBackground: boolean,
 ): (Rect | Group)[] {
   if (!paintBackground) return [];

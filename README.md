@@ -85,6 +85,13 @@ Safari and installed-PWA checks remain separate release requirements.
 The active roadmap is [docs/plan.md](docs/plan.md); older phase plans live in
 `docs/Old/`.
 
+## Calqo 0.9.3 — Layered SVG import
+
+- Import embedded photos and separable vector groups as individual layers,
+  preserving placement and stacking. Undo the whole import in one step.
+- SVG tints carry through from the canvas to PNG, SVG, and editable HTML
+  exports.
+
 ## Calqo 0.9.2 — Crisper window controls
 
 - **Traffic lights:** in Light theme on a Mac set to Dark Mode, the window's

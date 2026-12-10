@@ -1,4 +1,5 @@
 import { isGroupLayer } from '@/editor/utils/layers';
+import type { RenderAssets } from '@/editor/assets/renderAssets';
 import { markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import type {
   BackgroundFill,
@@ -317,7 +318,7 @@ function listLayerHtml(layer: ListLayer, locale: string, warnings: HtmlExportWar
 
 function imageLayerHtml(
   layer: ImageLayer,
-  assets: Map<string, string>,
+  assets: RenderAssets<string>,
   warnings: HtmlExportWarning[],
 ): string {
   const dataUrl = assets.get(layer.assetId);
@@ -351,7 +352,7 @@ function inlineSvgLayerHtml(
   layer: CalqoLayer,
   containerW: number,
   containerH: number,
-  assets: Map<string, string>,
+  assets: RenderAssets<string>,
   locale: string,
   warnings: HtmlExportWarning[],
 ): string {
@@ -389,7 +390,7 @@ async function layerHtml(
   layer: CalqoLayer,
   context: {
     artboard: CalqoArtboard;
-    assets: Map<string, string>;
+    assets: RenderAssets<string>;
     locale: string;
     warnings: HtmlExportWarning[];
     rasterizeLayer: NonNullable<HtmlLayoutOptions['rasterizeLayer']>;
@@ -459,7 +460,7 @@ async function layerHtml(
 
 function backgroundHtml(
   background: BackgroundFill,
-  assets: Map<string, string>,
+  assets: RenderAssets<string>,
 ): { css: string; node: string } {
   if (background.type === 'image') {
     const dataUrl = assets.get(background.assetId);
@@ -475,18 +476,6 @@ function backgroundHtml(
     return { css: 'background:#FFFFFF;', node };
   }
   return { css: `background:${fillToCss(background) ?? '#FFFFFF'};`, node: '' };
-}
-
-/** Collect asset ids the background references so they resolve too. */
-async function loadAllAssets(artboard: CalqoArtboard): Promise<Map<string, string>> {
-  const assets = await loadAssetDataUrls(artboard);
-  if (artboard.background.type === 'image' && !assets.has(artboard.background.assetId)) {
-    // loadAssetDataUrls only walks layers; fetch the background separately.
-    const { assetStorage } = await import('@/lib/adapters');
-    const blob = await assetStorage.getAssetBlob(artboard.background.assetId);
-    if (blob) assets.set(artboard.background.assetId, await blobToDataUrl(blob));
-  }
-  return assets;
 }
 
 export function analyzeHtmlFidelity(artboards: CalqoArtboard[]): HtmlExportWarning[] {
@@ -513,7 +502,7 @@ export async function exportArtboardHtmlLayout(
 ): Promise<HtmlLayoutResult> {
   const warnings: HtmlExportWarning[] = [{ tier: 'caveat', code: 'fontFallback' }];
   const [assets, fontCss] = await Promise.all([
-    loadAllAssets(artboard),
+    loadAssetDataUrls(artboard, true),
     embeddedFontCss(artboard),
   ]);
   const rasterizeLayer = options.rasterizeLayer ?? defaultRasterizeLayer;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { assetStorage } from '@/lib/adapters';
-import { recolorSvg } from '@/lib/utils/svg';
+import { withSvgTint } from '@/editor/assets/renderAssets';
 
 export function useAssetImage(
   assetId: string | null,
@@ -26,16 +26,8 @@ export function useAssetImage(
         setMissing(true);
         return;
       }
-      let source = blob;
-      if (tint && blob.type.includes('svg')) {
-        try {
-          const text = await blob.text();
-          source = new Blob([recolorSvg(text, tint)], { type: 'image/svg+xml' });
-        } catch {
-          source = blob;
-        }
-        if (!alive) return;
-      }
+      const source = await withSvgTint(blob, tint).catch(() => blob);
+      if (!alive) return;
       url = URL.createObjectURL(source);
       const next = new Image();
       next.onload = () => {

@@ -46,6 +46,7 @@ repeatable.
 
 - [x] Import embedded SVG images and separable vector groups as individual
   project layers, with one undo step per file.
+- [x] Preserve hidden layer state and carry SVG tints through canvas and export.
 
 ### 0.9.2 — Window appearance fix (released 2026-12-09)
 
@@ -349,6 +350,10 @@ predictable.
   - Preserve the names, positions, and stacking order of embedded image layers
     in Pixelmator SVGs. Import separable top-level SVG groups as individual SVG
     assets with their shared definitions. Make each file import one undo step.
+  - Keep positioned images as native layers in mixed raster/vector SVGs. Use
+    the outer SVG viewport for sizing, including absolute units such as mm.
+  - Apply SVG layer and list marker tints consistently on the canvas and in
+    raster, SVG, and editable HTML exports.
 - [x] Add missing asset repair UX.
   - Detect missing image/SVG assets on open/import and in diagnostics
     (`src/editor/assets/missingAssets.ts`, watched via
