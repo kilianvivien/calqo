@@ -618,6 +618,16 @@
       "repair": "Correcting the first attempt…"
     }
   },
+  "svgText": {
+    "title": "Edit SVG text",
+    "content": "SVG text",
+    "run": "SVG text {{number}}",
+    "apply": "Apply text",
+    "loading": "Loading SVG text…",
+    "empty": "This SVG contains no editable text.",
+    "loadFailed": "Could not read the SVG text.",
+    "saveFailed": "Could not save the SVG text. If the layer changed, select it again and retry."
+  },
   "svgLibrary": {
     "title": "Insert SVG",
     "subtitle": "Pick a built-in icon, generate one with AI, or upload your own.",

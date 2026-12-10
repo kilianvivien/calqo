@@ -129,6 +129,7 @@ import { TextVariants } from './ContentControls';
 import { useFontOptions } from '@/lib/hooks/useFontOptions';
 import { useFontVariants } from '@/lib/hooks/useFontVariants';
 import { FontMenuField, TextStyleButtons } from '@/components/inspector';
+import { SvgTextEditor } from '@/components/inspector/SvgTextEditor';
 import { createId } from '@/lib/utils/ids';
 
 const LAYER_TYPE_ICON: Record<CalqoLayer['type'], LucideIcon> = {
@@ -1131,6 +1132,7 @@ export function PropertiesPane({
         />
         <LayerControls
           projectId={project.id}
+          artboardId={artboard.id}
           layer={layer}
           locale={project.activeContentLocale}
           locales={project.contentLocales}
@@ -1596,11 +1598,13 @@ function ArtboardControls({
 
 function LayerControls({
   projectId,
+  artboardId,
   layer,
   locale,
   locales,
 }: {
   projectId: string;
+  artboardId: string;
   layer: CalqoLayer;
   locale: string;
   locales: string[];
@@ -1819,6 +1823,7 @@ function LayerControls({
 
       {layer.type === 'svg' && (
         <Section title={t('properties.svg')}>
+          <SvgTextEditor projectId={projectId} artboardId={artboardId} layer={layer} />
           <ColorField
             label={t('properties.fill')}
             value={layer.color ?? '#111827'}

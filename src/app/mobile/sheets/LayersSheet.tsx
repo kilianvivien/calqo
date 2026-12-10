@@ -78,7 +78,7 @@ export function LayersSheet({ open, onClose, project, artboard }: LayersSheetPro
                   }}
                   className="min-w-0 flex-1 truncate py-2 text-left text-[13.5px] text-[var(--calqo-text)]"
                 >
-                  {layerLabel(layer)}
+                  {layer.name || layerLabel(layer)}
                 </button>
                 <button
                   type="button"

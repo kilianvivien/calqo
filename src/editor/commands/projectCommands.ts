@@ -6,6 +6,8 @@ import {
   rewriteAssetIdsInPlace,
 } from '@/editor/assets/assetRemap';
 import { prepareSvgImport } from '@/editor/assets/svgImport';
+import { collectAssetUsage } from '@/editor/assets/missingAssets';
+import { replaceSvgText } from '@/editor/assets/svgText';
 import {
   ANIM_CAPS,
   createArtboard,
@@ -71,6 +73,7 @@ import {
   type BrushProfile,
 } from '@/editor/canvas/freehandGeometry';
 import { createId } from '@/lib/utils/ids';
+import { SVG_MIME } from '@/lib/utils/svg';
 import { historyStore } from '@/lib/state/historyStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
@@ -1039,6 +1042,67 @@ export function replaceLayerAsset(
     },
     { undoable: true },
   );
+}
+
+/** Replace the lettering of one SVG layer, keeping its layout and leaving
+ * other layers that reference the same asset independent. */
+export async function editSvgLayerText(
+  projectId: string,
+  artboardId: string,
+  layerId: string,
+  assetId: string,
+  values: readonly string[],
+): Promise<void> {
+  const getTarget = () => {
+    const project = projectStore.getState().projects[projectId];
+    const artboard = project?.artboards.find((candidate) => candidate.id === artboardId);
+    const layer = findLayerInArtboard(artboard, layerId);
+    if (!project || layer?.type !== 'svg' || layer.locked || layer.assetId !== assetId) {
+      throw new Error('The SVG layer changed while editing.');
+    }
+    return project;
+  };
+  const project = getTarget();
+  const source = project.assets.find((asset) => asset.id === assetId && asset.kind === 'svg');
+  const blob = source && await assetStorage.getAssetBlob(assetId);
+  if (!source || !blob) throw new Error('The original SVG is unavailable.');
+  const markup = await blob.text();
+  const updated = replaceSvgText(markup, values);
+  if (updated === null) throw new Error('The SVG text could not be updated.');
+  if (updated === markup) return;
+
+  getTarget();
+  const replacement = await assetStorage.saveAsset(
+    projectId,
+    new Blob([updated], { type: SVG_MIME }),
+    {
+      kind: 'svg',
+      mimeType: SVG_MIME,
+      name: source.name,
+      width: source.width,
+      height: source.height,
+    },
+  );
+  try {
+    const current = getTarget();
+    const shared = (collectAssetUsage(current).get(assetId)?.length ?? 0) > 1;
+    if (shared && current.assets.length >= DOCUMENT_LIMITS.assets) {
+      throw new Error('The project has reached its asset limit.');
+    }
+    editProject(projectId, (draft) => {
+      const artboard = getArtboard(draft, artboardId);
+      if (!artboard) return;
+      updateLayer(artboard.layers, layerId, (layer) => {
+        if (layer.type === 'svg') layer.assetId = replacement.id;
+      });
+      // Older asset blobs remain available to undo, like other asset swaps.
+      if (!shared) draft.assets = draft.assets.filter((asset) => asset.id !== assetId);
+      draft.assets.push(replacement);
+    }, { undoable: true });
+  } catch (error) {
+    await assetStorage.deleteAsset(replacement.id).catch(() => undefined);
+    throw error;
+  }
 }
 
 /**

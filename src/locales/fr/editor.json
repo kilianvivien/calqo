@@ -618,6 +618,16 @@
       "repair": "Correction de la première tentative…"
     }
   },
+  "svgText": {
+    "title": "Modifier le texte du SVG",
+    "content": "Texte du SVG",
+    "run": "Texte du SVG {{number}}",
+    "apply": "Appliquer le texte",
+    "loading": "Chargement du texte du SVG…",
+    "empty": "Ce SVG ne contient aucun texte modifiable.",
+    "loadFailed": "Impossible de lire le texte du SVG.",
+    "saveFailed": "Impossible d’enregistrer le texte du SVG. Si le calque a changé, resélectionnez-le et réessayez."
+  },
   "svgLibrary": {
     "title": "Insérer un SVG",
     "subtitle": "Choisissez une icône intégrée, générez-en une avec l'IA ou importez la vôtre.",

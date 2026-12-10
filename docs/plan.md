@@ -9,18 +9,11 @@ no application version or release status changed.
 
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-10
-**Current working-tree version:** `0.9.3` in package and Tauri metadata
-**Release status:** [`v0.9.2`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.2)
-is published as the latest GitHub release (2026-12-09): the native window
-follows the app theme so macOS draws light-mode traffic lights for a Light app
-on a Dark Mac. See "0.9.2 — Window appearance fix" under the snapshot below.
-Verified for this release: `pnpm release:check` (693 unit tests), a local
-signed arm64 build with Mach-O SDK 27.2 / minimum 11.0, AVFoundation and
-VideoToolbox linkage, bundle version 0.9.2, and a signature key ID matching
-the public key in the app. The uploaded assets match their local SHA-256
-checksums and the public `latest.json` serves 0.9.2.
-Not verified: the traffic-light appearance in a running desktop build, and an
-in-place update from an installed 0.9.1. Beta gates remain open. See
+**Current working-tree version:** `0.9.4` in package and Tauri metadata
+**Release status:** [`v0.9.3`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.3)
+is the latest published release. The [GitHub build](https://github.com/kilianvivien/calqo/actions/runs/48503828911)
+verified the arm64 bundle and VideoToolbox linkage. The uploaded checksums and
+updater signature were verified. Beta gates remain open. See
 [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
@@ -42,7 +35,12 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### 0.9.3 — Layered SVG import (unreleased)
+### 0.9.4 — Editable SVG lettering
+
+- [x] Edit live SVG lettering, including styled spans and text on paths, from
+  the desktop layer inspector or mobile text sheet. Text edits are undoable.
+
+### 0.9.3 — Layered SVG import (released)
 
 - [x] Import embedded SVG images and separable vector groups as individual
   project layers, with one undo step per file.

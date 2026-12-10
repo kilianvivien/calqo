@@ -5,11 +5,13 @@ import { projectStore } from '@/lib/state/projectStore';
 import {
   createAssetLayer,
   createListLayer,
+  editSvgLayerText,
   importSvgFile,
   redoProject,
   undoProject,
 } from '@/editor/commands/projectCommands';
 import { prepareSvgImport } from '@/editor/assets/svgImport';
+import { readSvgText, replaceSvgText } from '@/editor/assets/svgText';
 import { exportArtboardHtmlLayout } from '@/editor/export/htmlLayoutExport';
 import { exportArtboardSvg } from '@/editor/export/svgExport';
 import * as imageAsset from '@/lib/utils/imageAsset';
@@ -295,5 +297,93 @@ describe('SVG tint and export', () => {
     const htmlSources = embeddedSvgs(html);
     expect(htmlSources).toHaveLength(2);
     expect(htmlSources[1]).toContain('fill="#ff0000"');
+  });
+});
+
+describe('editing text in imported SVG layers', () => {
+  const badge = svg(
+    '<defs><path id="arc" d="M10 60 A40 40 0 0 1 90 60"/></defs>' +
+      '<text id="Heading" fill="#11203F" font-family="Marianne, sans-serif" letter-spacing="3">' +
+      '<textPath href="#arc" xlink:href="#arc" startOffset="50%">PAUL TEITGEN</textPath></text>' +
+      '<text id="Caption" y="65">Promotion <tspan fill="red">INSP</tspan></text>' +
+      '<circle id="Seal" cx="50" cy="50" r="40"/>',
+  );
+
+  it('edits text paths and styled spans without changing their geometry or interpreting markup', async () => {
+    const markup = sanitizeSvg(await badge.text());
+    expect(readSvgText(markup)).toEqual(['PAUL TEITGEN', 'Promotion ', 'INSP']);
+    const edited = replaceSvgText(markup, [
+      'PAUL <TEITGEN> & CO',
+      'Promotion ',
+      '2026',
+    ]);
+    expect(edited).not.toBeNull();
+    const doc = new DOMParser().parseFromString(
+      sanitizeSvg(edited!),
+      'image/svg+xml',
+    );
+    const arc = doc.getElementById('arc');
+    const heading = doc.getElementById('Heading');
+    const textPath = heading?.getElementsByTagNameNS(
+      doc.documentElement.namespaceURI,
+      'textPath',
+    )[0];
+    expect(arc?.getAttribute('d')).toBe('M10 60 A40 40 0 0 1 90 60');
+    expect(heading?.getAttribute('font-family')).toBe('Marianne, sans-serif');
+    expect(heading?.getAttribute('letter-spacing')).toBe('3');
+    expect(textPath?.getAttribute('href')).toBe('#arc');
+    expect(textPath?.getAttribute('startOffset')).toBe('50%');
+    expect(textPath?.textContent).toBe('PAUL <TEITGEN> & CO');
+    expect(textPath?.children).toHaveLength(0);
+    expect(doc.querySelector('tspan')?.getAttribute('fill')).toBe('red');
+    expect(doc.querySelector('tspan')?.textContent).toBe('2026');
+  });
+
+  it('keeps edits on one layer when two layers share an SVG and supports undo', async () => {
+    const project = createDefaultProject();
+    const [artboard] = project.artboards;
+    const original = {
+      id: 'shared-svg',
+      kind: 'svg' as const,
+      mimeType: badge.type,
+      name: badge.name,
+      storageKey: 'shared-svg',
+      createdAt: project.createdAt,
+    };
+    const layer = createAssetLayer(original, 25, 30, '#123456');
+    const other = createAssetLayer(original, 0, 0);
+    artboard.layers = [layer, other];
+    project.assets = [original];
+    projectStore.getState().upsertProject(project);
+    vi.spyOn(assetStorage, 'getAssetBlob').mockResolvedValue(badge);
+    const saveAsset = vi.spyOn(assetStorage, 'saveAsset');
+    const current = () => projectStore.getState().projects[project.id];
+
+    await editSvgLayerText(project.id, artboard.id, layer.id, original.id, [
+      '',
+      'Promotion ',
+      'INSP',
+    ]);
+    const edited = await saveAsset.mock.calls[0][1].text();
+    expect(readSvgText(edited)).toEqual(['', 'Promotion ', 'INSP']);
+    expect(current().assets).toHaveLength(2);
+    const replacement = current().assets[1];
+    expect(current().artboards[0].layers).toEqual([
+      { ...layer, assetId: replacement.id },
+      other,
+    ]);
+    await expect(
+      editSvgLayerText(project.id, artboard.id, layer.id, original.id, [
+        'Stale',
+      ]),
+    ).rejects.toThrow('changed while editing');
+    expect(saveAsset).toHaveBeenCalledTimes(1);
+    undoProject(project.id);
+    expect(current().artboards[0].layers).toEqual([layer, other]);
+    redoProject(project.id);
+    expect(current().artboards[0].layers[0]).toEqual({
+      ...layer,
+      assetId: replacement.id,
+    });
   });
 });

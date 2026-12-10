@@ -45,7 +45,8 @@ import { useUiStore } from '@/lib/state/uiStore';
 import { isAiEnabled, useAiSettingsStore } from '@/editor/ai/aiSettings';
 import type { CalqoLayer, CalqoProject } from '@/lib/schema';
 import { GlassIconButton } from '@/components/glass';
-import { MobileToolbar, type MobileToolItem } from '@/components/mobile';
+import { BottomSheet, MobileToolbar, type MobileToolItem } from '@/components/mobile';
+import { SvgTextEditor } from '@/components/inspector/SvgTextEditor';
 import { MobileTopBar } from './MobileTopBar';
 import { MobileStage } from './MobileStage';
 import { MobileCropOverlay } from './MobileCropOverlay';
@@ -234,6 +235,9 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
                 onClick: () => setSheet('text'),
               },
             ]
+          : []),
+        ...(selectedLayer.type === 'svg'
+          ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
           : []),
         ...(selectedLayer.type === 'image'
           ? [
@@ -445,6 +449,11 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           project={project}
           layer={selectedLayer}
         />
+      )}
+      {selectedLayer?.type === 'svg' && sheet === 'text' && (
+        <BottomSheet open onClose={() => setSheet('none')} title={t('svgText.title')}>
+          <SvgTextEditor projectId={project.id} artboardId={artboard.id} layer={selectedLayer} showEmpty />
+        </BottomSheet>
       )}
       <FillSheet
         open={sheet === 'color'}

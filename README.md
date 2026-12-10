@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kilianvivien/calqo/releases/tag/v0.9.2"><strong>Download 0.9.2 for macOS</strong></a>
+  <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Download Calqo for macOS</strong></a>
   ·
   <a href="#animate-mode">Animate mode</a>
   ·
@@ -84,6 +84,11 @@ Run `pnpm verify` for the browser gate. Native packaging, Keychain prompts,
 Safari and installed-PWA checks remain separate release requirements.
 The active roadmap is [docs/plan.md](docs/plan.md); older phase plans live in
 `docs/Old/`.
+
+## Calqo 0.9.4 — Editable SVG lettering
+
+- Edit live SVG text in the layer inspector or mobile editor. Lettering on a
+  curve stays on its original path, with its font settings and spacing intact.
 
 ## Calqo 0.9.3 — Layered SVG import
 
