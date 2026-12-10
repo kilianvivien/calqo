@@ -10,10 +10,12 @@ no application version or release status changed.
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-10
 **Current working-tree version:** `0.9.4` in package and Tauri metadata
-**Release status:** [`v0.9.3`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.3)
-is the latest published release. The [GitHub build](https://github.com/kilianvivien/calqo/actions/runs/48503828911)
-verified the arm64 bundle and VideoToolbox linkage. The uploaded checksums and
-updater signature were verified. Beta gates remain open. See
+**Release status:** [`v0.9.4`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.4)
+was published on 2026-12-10. The [GitHub build](https://github.com/kilianvivien/calqo/actions/runs/48507441021)
+passed the native encoder and updater checks. Downloaded assets matched their
+GitHub checksums, the app and updater signatures verified, and the public
+updater endpoint serves the verified 0.9.4 manifest. `pnpm verify` passed
+(706 unit tests and 9 browser tests). Beta gates remain open. See
 [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
@@ -35,7 +37,7 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### 0.9.4 — Editable SVG lettering
+### 0.9.4 — Editable SVG lettering (released 2026-12-10)
 
 - [x] Edit live SVG lettering, including styled spans and text on paths, from
   the desktop layer inspector or mobile text sheet. Text edits are undoable.
