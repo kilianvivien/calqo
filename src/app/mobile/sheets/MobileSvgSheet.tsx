@@ -5,14 +5,14 @@ import { assetStorage, clipboard, dialog } from '@/lib/adapters';
 import { generateSvgMark } from '@/editor/ai/svgService';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { isAiEnabled, useAiSettingsStore } from '@/editor/ai/aiSettings';
-import { addImportedAssetLayer } from '@/editor/commands/projectCommands';
+import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
 import {
   SVG_CATEGORY_ORDER,
   SVG_LIBRARY,
   type SvgLibraryItem,
 } from '@/editor/assets/svgLibrary';
 import { useSavedSvgStore, type SavedSvg } from '@/editor/assets/savedSvgStore';
-import { extractSvgSize, looksLikeSvg, recolorSvg, sanitizeSvg } from '@/lib/utils/svg';
+import { extractSvgSize, recolorSvg } from '@/lib/utils/svg';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { BottomSheet } from '@/components/mobile';
 import { GlassButton } from '@/components/glass';
@@ -53,8 +53,7 @@ function ColorInput({
   );
 }
 
-/** Compact phone version of the desktop SVG picker: bundled library, AI
- * generation, and local SVG upload, all inserting sanitized SVG assets. */
+/** Compact phone version of the desktop SVG picker. */
 export function MobileSvgSheet({
   open,
   onClose,
@@ -147,13 +146,16 @@ export function MobileSvgSheet({
   };
 
   const onUpload = async (file: File) => {
+    setBusy(true);
     setError(null);
-    const svg = sanitizeSvg(await file.text());
-    if (!looksLikeSvg(svg)) {
-      setError(t('svgLibrary.invalidFile'));
-      return;
+    try {
+      await importSvgFile(project.id, artboard.id, file, { maxSingleSvgEdge: 240 });
+      onClose();
+    } catch {
+      setError(t('svgLibrary.importFailed'));
+    } finally {
+      setBusy(false);
     }
-    await insertSvg(svg, file.name.replace(/\.svg$/i, '') || 'SVG');
   };
 
   const filtered = search.trim()
@@ -380,6 +382,7 @@ export function MobileSvgSheet({
           />
           <button
             type="button"
+            disabled={busy}
             onClick={() => uploadRef.current?.click()}
             className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-[var(--calqo-radius-md)] border border-dashed border-[var(--calqo-divider)] text-[12.5px] text-[var(--calqo-text-2)] active:bg-[var(--calqo-hover)]"
           >

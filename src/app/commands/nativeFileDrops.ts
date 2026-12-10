@@ -1,9 +1,11 @@
 import { platformRuntime } from '@/lib/platform/runtime';
 import { files } from '@/lib/adapters';
+import i18n from '@/lib/i18n';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
-import { addImportedAssetLayer } from '@/editor/commands/projectCommands';
+import { useUiStore } from '@/lib/state/uiStore';
+import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
 import { importProjectText } from '@/editor/export/calqoFile';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 
@@ -36,12 +38,22 @@ async function addImage(path: string): Promise<void> {
   if (!artboard) return;
   const mimeType = mimeFromPath(path);
   const bytes = await files.readBinaryFileFromDisk(path);
+  const point = { x: artboard.width * 0.15, y: artboard.height * 0.15 };
+  if (mimeType === 'image/svg+xml') {
+    try {
+      const file = new File([blobPart(bytes)], nameFromPath(path), { type: mimeType });
+      await importSvgFile(project.id, artboard.id, file, { point });
+    } catch {
+      useUiStore.getState().setToast(i18n.t('editor:svgLibrary.importFailed'));
+    }
+    return;
+  }
   const blob = new Blob([blobPart(bytes)], { type: mimeType });
   const asset = await saveImageBlobAsset(project.id, blob, {
     name: nameFromPath(path),
     mimeType,
   });
-  addImportedAssetLayer(project.id, asset, artboard.width * 0.15, artboard.height * 0.15);
+  addImportedAssetLayer(project.id, asset, point.x, point.y);
 }
 
 async function openProject(path: string): Promise<void> {

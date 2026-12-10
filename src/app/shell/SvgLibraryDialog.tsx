@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BookmarkPlus, Check, Copy, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
 import { assetStorage, clipboard, dialog } from '@/lib/adapters';
-import { addImportedAssetLayer, setListMarker } from '@/editor/commands/projectCommands';
+import { addImportedAssetLayer, importSvgFile, setListMarker } from '@/editor/commands/projectCommands';
 import { generateSvgMark } from '@/editor/ai/svgService';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { isAiEnabled, useAiSettingsStore } from '@/editor/ai/aiSettings';
@@ -130,13 +130,26 @@ function SvgLibraryDialogInner() {
   };
 
   const onUpload = async (file: File) => {
-    const text = await file.text();
-    const svg = sanitizeSvg(text);
-    if (!looksLikeSvg(svg)) {
-      setError(t('svgLibrary.invalidFile'));
-      return;
+    if (!project || (!artboard && !markerPickerLayerId)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (markerPickerLayerId) {
+        const svg = sanitizeSvg(await file.text());
+        if (!looksLikeSvg(svg)) {
+          setError(t('svgLibrary.invalidFile'));
+          return;
+        }
+        await insertSvg(svg, file.name.replace(/\.svg$/i, '') || 'SVG');
+      } else if (artboard) {
+        await importSvgFile(project.id, artboard.id, file, { maxSingleSvgEdge: 240 });
+        close();
+      }
+    } catch {
+      setError(t('svgLibrary.importFailed'));
+    } finally {
+      setBusy(false);
     }
-    await insertSvg(svg, file.name.replace(/\.svg$/i, '') || 'SVG');
   };
 
   const filtered = search.trim()
@@ -377,6 +390,7 @@ function SvgLibraryDialogInner() {
               />
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => uploadRef.current?.click()}
                 className="flex h-28 w-full flex-col items-center justify-center gap-2 rounded-[var(--calqo-radius-md)] border border-dashed border-[var(--calqo-divider)] text-[12.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
               >

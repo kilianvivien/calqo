@@ -638,6 +638,7 @@
     "color": "Color",
     "uploadHint": "Choose an .svg file to insert",
     "invalidFile": "That file did not contain valid SVG.",
+    "importFailed": "Could not import this SVG. Check that the file is valid and contains artwork.",
     "noResults": "No icons match your search.",
     "categories": {
       "generated": "Generated",

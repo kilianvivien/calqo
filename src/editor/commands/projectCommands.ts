@@ -5,6 +5,7 @@ import {
   remapProjectAssetIds,
   rewriteAssetIdsInPlace,
 } from '@/editor/assets/assetRemap';
+import { prepareSvgImport } from '@/editor/assets/svgImport';
 import {
   ANIM_CAPS,
   createArtboard,
@@ -34,6 +35,7 @@ import {
   type StrokeStyle,
   type TextLayer,
 } from '@/lib/schema';
+import { documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import {
   validatePresetAnimation,
   type AnimationValidationCode,
@@ -913,6 +915,96 @@ export function addImportedAssetLayer(
     { undoable: true },
   );
   selectionStore.getState().selectOne(layer.id);
+}
+
+/** Import one SVG into a specific artboard, as one undoable edit. */
+export async function importSvgFile(
+  projectId: string,
+  artboardId: string,
+  file: File,
+  options: { point?: { x: number; y: number }; maxSingleSvgEdge?: number } = {},
+): Promise<void> {
+  const { frame, parts } = await prepareSvgImport(file, file.name);
+  const project = projectStore.getState().projects[projectId];
+  if (!project?.artboards.some((artboard) => artboard.id === artboardId))
+    throw new Error('The target artboard is no longer open.');
+  if (project.assets.length + parts.length > DOCUMENT_LIMITS.assets) {
+    throw new Error('SVG would exceed the project asset limit.');
+  }
+  const assets: CalqoAssetRef[] = [];
+  let layerIds: string[];
+
+  try {
+    for (const part of parts) {
+      const { width, height } = part.imageSize ?? part.frame;
+      const asset = await assetStorage.saveAsset(projectId, part.blob, {
+        kind: part.imageSize ? 'raster' : 'svg',
+        mimeType: part.blob.type,
+        name: part.name,
+        width,
+        height,
+      });
+      assets.push(asset);
+    }
+
+    const current = projectStore.getState().projects[projectId];
+    const artboard = current && getArtboard(current, artboardId);
+    if (!artboard) throw new Error('The target artboard is no longer open.');
+
+    const maxEdge =
+      parts.length === 1 && !parts[0].imageSize
+        ? (options.maxSingleSvgEdge ?? Infinity)
+        : Infinity;
+    const scale = Math.min(
+      1,
+      artboard.width / frame.width,
+      artboard.height / frame.height,
+      maxEdge / Math.max(frame.width, frame.height),
+    );
+    const maxX = artboard.width - frame.width * scale;
+    const maxY = artboard.height - frame.height * scale;
+    const x = Math.max(0, Math.min(options.point?.x ?? maxX / 2, maxX));
+    const y = Math.max(0, Math.min(options.point?.y ?? maxY / 2, maxY));
+    const layers = parts.map((part, index) => {
+      const layer = createAssetLayer(
+        assets[index],
+        x + part.frame.x * scale,
+        y + part.frame.y * scale,
+      );
+      layer.w = part.frame.width * scale;
+      layer.h = part.frame.height * scale;
+      if (layer.type === 'image' && part.fit) layer.fit = part.fit;
+      return layer;
+    });
+    const budgetError = documentBudgetError({
+      ...current,
+      assets: [...current.assets, ...assets],
+      artboards: current.artboards.map((candidate) =>
+        candidate.id === artboardId
+          ? { ...candidate, layers: [...candidate.layers, ...layers] }
+          : candidate,
+      ),
+    });
+    if (budgetError) throw new Error(budgetError);
+    layerIds = layers.map((layer) => layer.id);
+    editProject(
+      projectId,
+      (draft) => {
+        draft.assets.push(...assets);
+        getArtboard(draft, artboardId)?.layers.push(...layers);
+      },
+      { undoable: true },
+    );
+  } catch (error) {
+    await Promise.allSettled(assets.map((asset) => assetStorage.deleteAsset(asset.id)));
+    throw error;
+  }
+  if (
+    workspaceStore.getState().activeProjectId === projectId &&
+    activeArtboardId(projectStore.getState().projects[projectId]) === artboardId
+  ) {
+    selectionStore.getState().setSelection(layerIds);
+  }
 }
 
 export function replaceLayerAsset(

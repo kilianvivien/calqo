@@ -1,21 +1,50 @@
 import createDOMPurify from 'dompurify';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+export const SVG_NS = 'http://www.w3.org/2000/svg';
+export const XLINK_NS = 'http://www.w3.org/1999/xlink';
 const MAX_SVG_LENGTH = 2 * 1024 * 1024;
 let purifier: ReturnType<typeof createDOMPurify> | undefined;
 
+export function isSvgFile(file: File): boolean {
+  return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+}
+
+/** Only local, base64-encoded raster files with a matching signature. */
+export function parseEmbeddedRasterHref(value: string) {
+  const url = value.trimStart();
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,/i.exec(url);
+  if (!match) return null;
+  const mimeType = match[1].toLowerCase();
+  const base64 = url.slice(match[0].length).replace(/[\t\n\f\r ]/g, '');
+  if (base64.length < 16 || !/^[a-z\d+/]+={0,2}$/i.test(base64)) return null;
+  if (base64.length % 4 === 1 || (base64.endsWith('=') && base64.length % 4 !== 0))
+    return null;
+  const header = atob(base64.slice(0, 16));
+  const matches =
+    (mimeType === 'image/png' && header.startsWith('\x89PNG\r\n\x1a\n')) ||
+    (mimeType === 'image/jpeg' && header.startsWith('\xff\xd8\xff')) ||
+    (mimeType === 'image/webp' && header.startsWith('RIFF') && header.endsWith('WEBP'));
+  return matches ? { mimeType, base64 } : null;
+}
+
 /** Parsed SVG sanitation is shared by upload, AI, restored and saved assets.
- * Only same-document fragment references are allowed; SVGs never fetch URLs. */
+ * Allow same-document references and embedded raster images, without fetching URLs. */
 export function sanitizeSvg(raw: string): string {
   if (raw.length > MAX_SVG_LENGTH || typeof window === 'undefined') return '';
   if (!purifier) {
     purifier = createDOMPurify(window);
-    purifier.addHook('uponSanitizeAttribute', (_node, data) => {
+    purifier.addHook('uponSanitizeAttribute', (node, data) => {
       const name = data.attrName.toLowerCase();
       const value = data.attrValue.trim();
       if (name === 'href' || name === 'xlink:href') {
-        data.keepAttr = /^#[a-zA-Z0-9_.:-]+$/.test(value);
-  }
+        const raster =
+          node.namespaceURI === SVG_NS && node.localName === 'image'
+            ? parseEmbeddedRasterHref(value)
+            : null;
+        if (raster) data.attrValue = `data:${raster.mimeType};base64,${raster.base64}`;
+        else data.keepAttr = /^#[a-zA-Z0-9_.:-]+$/.test(value);
+        return;
+      }
       // CSS escapes/comments can hide URL tokens. Keep ordinary inline styling,
       // but reject obfuscation and every non-fragment resource reference.
       if (

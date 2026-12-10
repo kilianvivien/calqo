@@ -15,6 +15,7 @@ import {
   deleteSelectedLayers,
   duplicateSelectedLayers,
   groupSelectedLayers,
+  importSvgFile,
   pasteLayers,
   redoProject,
   saveProject,
@@ -465,6 +466,15 @@ async function openImageFiles(): Promise<void> {
   if (!project || !artboard || !openImages) return;
   const images = await openImages();
   for (const image of images) {
+    if (image.mimeType === 'image/svg+xml') {
+      try {
+        const file = new File([blobPart(image.bytes)], image.name, { type: image.mimeType });
+        await importSvgFile(project.id, artboard.id, file);
+      } catch {
+        useUiStore.getState().setToast(i18n.t('editor:svgLibrary.importFailed'));
+      }
+      continue;
+    }
     const blob = new Blob([blobPart(image.bytes)], { type: image.mimeType });
     const asset = await saveImageBlobAsset(project.id, blob, {
       name: image.name,

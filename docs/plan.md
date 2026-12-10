@@ -8,8 +8,8 @@ Typecheck and all 9 browser tests passed. This is a development-tooling update;
 no application version or release status changed.
 
 **Planning date:** 2026-06-27  
-**Status refreshed:** 2026-12-09
-**Current working-tree version:** `0.9.2` in package and Tauri metadata
+**Status refreshed:** 2026-12-10
+**Current working-tree version:** `0.9.3` in package and Tauri metadata
 **Release status:** [`v0.9.2`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.2)
 is published as the latest GitHub release (2026-12-09): the native window
 follows the app theme so macOS draws light-mode traffic lights for a Light app
@@ -41,6 +41,11 @@ repeatable.
 ---
 
 ## 1. Current Snapshot
+
+### 0.9.3 — Layered SVG import (unreleased)
+
+- [x] Import embedded SVG images and separable vector groups as individual
+  project layers, with one undo step per file.
 
 ### 0.9.2 — Window appearance fix (released 2026-12-09)
 
@@ -340,6 +345,10 @@ predictable.
   - Add fixture files for current envelope, bare project JSON, missing asset
     references, malformed asset payloads, and older schema inputs.
   - Assert assets restore under the expected refs and layer geometry survives.
+- [x] Import layered SVGs into an artboard.
+  - Preserve the names, positions, and stacking order of embedded image layers
+    in Pixelmator SVGs. Import separable top-level SVG groups as individual SVG
+    assets with their shared definitions. Make each file import one undo step.
 - [x] Add missing asset repair UX.
   - Detect missing image/SVG assets on open/import and in diagnostics
     (`src/editor/assets/missingAssets.ts`, watched via

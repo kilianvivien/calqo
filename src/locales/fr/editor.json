@@ -638,6 +638,7 @@
     "color": "Couleur",
     "uploadHint": "Choisissez un fichier .svg à insérer",
     "invalidFile": "Ce fichier ne contenait pas de SVG valide.",
+    "importFailed": "Impossible d’importer ce SVG. Vérifiez que le fichier est valide et contient des éléments graphiques.",
     "noResults": "Aucune icône ne correspond à votre recherche.",
     "categories": {
       "generated": "Générés",

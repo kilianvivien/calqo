@@ -18,6 +18,7 @@ import {
   duplicateSelectedLayers,
   groupLayersInArtboard,
   groupSelectedLayers,
+  importSvgFile,
   polygonPoints,
   setLayerMotionKeyframe,
   type PolygonPreset,
@@ -51,6 +52,7 @@ import {
 } from '@/editor/animation/wrapperNode';
 import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
+import { isSvgFile } from '@/lib/utils/svg';
 import { TextEditOverlay } from './TextEditOverlay';
 import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
 import { ArtboardBackground } from './ArtboardBackground';
@@ -848,12 +850,21 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   };
 
   const importFiles = async (files: FileList | File[], point = pendingAssetPoint) => {
-    const file = Array.from(files).find((candidate) =>
-      ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(candidate.type),
+    const file = Array.from(files).find(
+      (candidate) => isSvgFile(candidate) || ['image/png', 'image/jpeg', 'image/webp'].includes(candidate.type),
     );
     if (!file) return;
-    const asset = await saveImageAsset(project.id, file);
-    addImportedAssetLayer(project.id, asset, point.x, point.y);
+    if (isSvgFile(file)) {
+      try {
+        await importSvgFile(project.id, artboard.id, file, { point });
+      } catch {
+        useUiStore.getState().setToast(t('svgLibrary.importFailed'));
+        return;
+      }
+    } else {
+      const asset = await saveImageAsset(project.id, file);
+      addImportedAssetLayer(project.id, asset, point.x, point.y);
+    }
     setActiveTool('select');
   };
 
@@ -1325,7 +1336,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept={activeTool === 'svg' ? 'image/svg+xml' : 'image/png,image/jpeg,image/webp,image/svg+xml'}
+        accept={activeTool === 'svg' ? '.svg,image/svg+xml' : 'image/png,image/jpeg,image/webp,.svg,image/svg+xml'}
         className="hidden"
         onChange={(event) => {
           if (event.target.files) void importFiles(event.target.files);
