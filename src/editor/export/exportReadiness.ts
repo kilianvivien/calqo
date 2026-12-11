@@ -95,7 +95,7 @@ export function collectLayerExportIssues(
             (layer.type === 'shape' &&
               (layer.fill.type !== 'solid' || layer.stroke?.look)) ||
             (layer.type === 'image' &&
-              (layer.mask || layer.filters || layer.frame)))
+              (layer.mask || layer.frame)))
         ) {
           issues.push({ ...base, key: 'export.warnSvgLayer' });
         }

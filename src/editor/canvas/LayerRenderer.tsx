@@ -11,6 +11,7 @@ import { strokeLookConfig } from './strokeStyle';
 import { pressureOutlinePoints } from './freehandGeometry';
 import { stickerStrokeConfig } from './stickerOutline';
 import { frameRender, type FrameNodeSpec } from './frameNodes';
+import { usePhotoPreview } from '@/lib/state/photoPreview';
 import { buildImageFilterPipeline, coverCropRect } from './imageFilters';
 import { drawMaskPath } from './maskClip';
 import { useAssetImage } from './useAssetImage';
@@ -805,7 +806,14 @@ function ImageLayerNode({
 }) {
   const { image, missing } = useAssetImage(layer.assetId);
   const imageRef = useRef<Konva.Image>(null);
-  const pipeline = buildImageFilterPipeline(layer.filters);
+  const { image: atlas } = useAssetImage(layer.filters?.lut?.assetId ?? null);
+  const fraction = usePhotoPreview((s) =>
+    s.ids.includes(layer.id) ? s.fraction : 0,
+  );
+  const dragging = usePhotoPreview(
+    (s) => s.dragging && s.ids.includes(layer.id),
+  );
+  const pipeline = buildImageFilterPipeline(layer.filters, atlas);
 
   useEffect(() => {
     const node = imageRef.current;
@@ -817,7 +825,10 @@ function ImageLayerNode({
         node.setAttr('saturation', pipeline.attrs.saturation);
         node.setAttr('blurRadius', pipeline.attrs.blurRadius);
         node.filters(pipeline.filters);
-        node.cache();
+        // Keep a drag responsive on large layers, then rebuild at the normal
+        // cache resolution on release. Exports never use this preview cache.
+        const ratio = 1280 / Math.max(node.width(), node.height());
+        node.cache(dragging && ratio < 1 ? { pixelRatio: ratio } : undefined);
       } else {
         node.filters([]);
         node.clearCache();
@@ -827,7 +838,7 @@ function ImageLayerNode({
       /* no canvas (jsdom) — skip caching */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [image, layer]);
+  }, [image, layer, atlas, dragging]);
 
   if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
 
@@ -900,11 +911,30 @@ function ImageLayerNode({
     />
   ) : null;
 
+  const photo = (
+    <>
+      <Group
+        clipX={fraction * cw}
+        clipY={0}
+        clipWidth={fraction ? (1 - fraction) * cw : undefined}
+        clipHeight={ch}
+        visible={fraction < 1}
+      >
+        <Image ref={imageRef} {...imageProps} />
+      </Group>
+      {fraction > 0 && (
+        <Group clipX={0} clipY={0} clipWidth={fraction * cw} clipHeight={ch}>
+          <Image {...imageProps} />
+        </Group>
+      )}
+    </>
+  );
+
   // No frame and no sticker: keep the original single-clip-group fast path.
   if (!frame && !stickerNode) {
     return (
       <Group {...base} {...shadowProps(layer)} {...blendProps(layer)} clipFunc={clipFunc}>
-        <Image ref={imageRef} {...imageProps} />
+        {photo}
       </Group>
     );
   }
@@ -920,7 +950,7 @@ function ImageLayerNode({
         clipFunc={clipFunc}
         listening={false}
       >
-        <Image ref={imageRef} {...imageProps} />
+        {photo}
       </Group>
       {frame ? <FrameNodesView nodes={frame.front} /> : null}
     </Group>

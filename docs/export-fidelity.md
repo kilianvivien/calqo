@@ -22,7 +22,7 @@ Use this table when an export looks different from the canvas.
 | --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
 | Layout, fills, strokes, text                                    | Exact            | Exact (flat fills)                                                              | Exact (it embeds a PNG) | Exact (real text/CSS nodes)                                                     |
 | Gradient / pattern / image fills                                | Exact            | Flattened to a solid colour                                                     | Exact                   | Gradients exact (CSS); patterns rasterized per layer                            |
-| Image filters / background removal                              | Baked in         | Not applied                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
+| Image filters / background removal                              | Baked in         | Adjusted PNG or removal result                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
 | Image masks (rounded, circle, ellipse, triangle, star, hexagon) | Exact            | Not applied (full image shown)                                                  | Exact                   | Rounded/circle/ellipse exact (CSS); others rasterized (warned)                  |
 | Layer blur                                                      | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: blur()` (warned)                                  |
 | Drop shadow                                                     | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: drop-shadow()` (warned)                           |
@@ -138,3 +138,20 @@ in both, so exports still match the canvas.
   image before import is the simplest fix.
 - Exporting **all** artboards at once is sequential and throttled; large batches
   are flagged so the wait is expected, not surprising.
+
+## Photo adjustments (1.0 Labs)
+
+The canvas and raster exports use the same Konva filter chain. The four
+legacy channels keep their values. New adjustments run after the legacy
+color channels and before blur. WebGL 2 and the CPU fallback sample a
+33 × 33 × 33 color table. Grain uses deterministic pixel coordinates.
+SVG embeds each adjusted image as a local PNG inside its transform.
+The layer box clips any decoration outside it. Editable HTML uses its
+existing raster fallback for filtered layers or their enclosing group.
+The original and all settings stay editable in the Calqo project.
+
+Import accepts 3D `.cube` files up to 16 MiB, with 2–65 samples per axis
+and the standard 0–1 domain. Values are clamped and quantized to 8-bit RGB
+in a lossless PNG lookup table stored as a project asset. The original
+text file is not retained. Saved presets include their own copy of this
+table so they work across projects and after backup restore.

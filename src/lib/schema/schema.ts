@@ -617,6 +617,43 @@ export const imageBackgroundRemovalSchema = z.object({
   passes: z.array(imageBackgroundRemovalPassSchema).default([]),
 });
 
+const signedAdjustment = z.number().min(-100).max(100).optional();
+const strength = z.number().min(0).max(100).optional();
+// Fixed input positions at 0, 25, 50, 75 and 100 percent.
+const toneCurve = z.array(z.number().min(0).max(100)).length(5).optional();
+export const imageFiltersSchema = z.object({
+  brightness: z.number().optional(),
+  contrast: z.number().optional(),
+  saturation: z.number().optional(),
+  blur: z.number().optional(),
+  exposure: z.number().min(-4).max(4).optional(),
+  temperature: signedAdjustment,
+  tint: signedAdjustment,
+  highlights: signedAdjustment,
+  shadows: signedAdjustment,
+  whites: signedAdjustment,
+  blacks: signedAdjustment,
+  vibrance: signedAdjustment,
+  clarity: signedAdjustment,
+  sharpen: strength,
+  vignette: strength,
+  grain: strength,
+  curves: z
+    .object({ rgb: toneCurve, r: toneCurve, g: toneCurve, b: toneCurve })
+    .optional(),
+  hsl: z
+    .array(
+      z.object({
+        hue: signedAdjustment,
+        saturation: signedAdjustment,
+        lightness: signedAdjustment,
+      }),
+    )
+    .length(8)
+    .optional(),
+  lut: z.object({ assetId: z.string().min(1) }).optional(),
+});
+
 export const imageLayerSchema = z.object({
   ...baseLayerShape,
   type: z.literal('image'),
@@ -630,14 +667,7 @@ export const imageLayerSchema = z.object({
     .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
     .optional(),
   mask: imageMaskSchema.optional(),
-  filters: z
-    .object({
-      blur: z.number().optional(),
-      brightness: z.number().optional(),
-      contrast: z.number().optional(),
-      saturation: z.number().optional(),
-    })
-    .optional(),
+  filters: imageFiltersSchema.optional(),
   /** Non-destructive decorative frame (Phase R). */
   frame: imageFrameSchema.optional(),
   /** Non-destructive raster background removal via additive colour passes. */
@@ -826,6 +856,7 @@ export const artboardSchema = z
 export const assetRefSchema = z.object({
   id: z.string(),
   kind: z.enum(['raster', 'svg']),
+  role: z.literal('lut').optional(),
   name: z.string(),
   mimeType: z.string(),
   width: z.number().optional(),

@@ -139,8 +139,15 @@ function blendAttrs(layer: CalqoLayer): ShapeConfig {
 
 /** Stage an image layer's adjustment filters on its Image node, mirroring the
  * pipeline `ImageLayerNode` applies on the live canvas. */
-function applyImageFilters(node: KonvaImage, layer: ImageLayer): void {
-  const pipeline = buildImageFilterPipeline(layer.filters);
+function applyImageFilters(
+  node: KonvaImage,
+  layer: ImageLayer,
+  images: RenderAssets<HTMLImageElement>,
+): void {
+  const pipeline = buildImageFilterPipeline(
+    layer.filters,
+    layer.filters?.lut ? images.get(layer.filters.lut.assetId) : undefined,
+  );
   if (pipeline.filters.length === 0) return;
   node.setAttr('brightness', pipeline.attrs.brightness);
   node.setAttr('contrast', pipeline.attrs.contrast);
@@ -613,7 +620,8 @@ function buildImageNode(
     : undefined;
 
   // Fast path: no frame, no sticker, no mask — a single positioned Image.
-  if (!frame && !layer.sticker && !clipFunc) {
+  const needsFilterGroup = layer.filters && (layer.fit === 'contain' || layer.effects?.shadow);
+  if (!frame && !layer.sticker && !clipFunc && !needsFilterGroup) {
     const node = new KonvaImage({
       ...imgCfg,
       x: layer.x + (imgCfg.x ?? 0),
@@ -622,7 +630,7 @@ function buildImageNode(
       opacity: layer.opacity,
       ...effects,
     });
-    applyImageFilters(node, layer);
+    applyImageFilters(node, layer, images);
     return node;
   }
 
@@ -631,7 +639,7 @@ function buildImageNode(
   frame?.behind.forEach((spec) => group.add(buildFrameNode(spec)));
   const inner = new Group({ x: inset.left, y: inset.top, ...(clipFunc ? { clipFunc } : {}) });
   const imageNode = new KonvaImage(imgCfg);
-  applyImageFilters(imageNode, layer);
+  applyImageFilters(imageNode, layer, images);
   inner.add(imageNode);
   group.add(inner);
   frame?.front.forEach((spec) => group.add(buildFrameNode(spec)));

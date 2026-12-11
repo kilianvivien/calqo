@@ -25,6 +25,7 @@ import {
   type GlossaryEntry,
   type GroupLayer,
   type ImageBackgroundRemovalPass,
+  type ImageFilters,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -1166,6 +1167,9 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
           .filter((layer) => !rendersAsset(layer))
           .map((layer) => {
             if (isGroupLayer(layer)) layer.children = prune(layer.children);
+            if (layer.type === 'image' && layer.filters?.lut?.assetId === assetId) {
+              delete layer.filters.lut;
+            }
             // List markers keep their rows; fall back to a plain bullet.
             if (
               layer.type === 'list' &&
@@ -2892,4 +2896,88 @@ export function artboardOverflowLayerIds(artboard: CalqoArtboard): string[] {
         layer.y + layer.h > artboard.height + 0.5,
     )
     .map((layer) => layer.id);
+}
+
+/** Merge slider changes per image so a mixed selection keeps unrelated edits.
+ * Presets and paste replace the entire look, including any previous LUT. */
+export function adjustImages(
+  projectId: string,
+  ids: string[],
+  filters: ImageFilters | ((current: ImageFilters) => ImageFilters),
+  replace = false,
+  atlas?: CalqoAssetRef,
+) {
+  editProject(
+    projectId,
+    (draft) => {
+      const board = getArtboard(
+        draft,
+        activeArtboardId(draft as CalqoProject) ?? '',
+      );
+      if (!board) return;
+      let applied = false;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.type !== 'image' || layer.locked) return;
+          applied = true;
+          const patch =
+            typeof filters === 'function'
+              ? filters(layer.filters ?? {})
+              : filters;
+          const next = { ...(replace ? {} : layer.filters), ...patch };
+          if (!replace && patch.curves)
+            next.curves = { ...layer.filters?.curves, ...patch.curves };
+          if (atlas) next.lut = { assetId: atlas.id };
+          if (Object.values(next).every((value) => value === undefined))
+            delete layer.filters;
+          else layer.filters = next;
+        });
+      if (applied && atlas) draft.assets.push({ ...atlas, role: 'lut' });
+    },
+    { undoable: true },
+  );
+}
+
+export async function applyPhotoAtlas(
+  projectId: string,
+  ids: string[],
+  blob: Blob,
+  filters?: ImageFilters,
+) {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return;
+  // Reapplying a look should not add another copy to every portable export.
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  for (const candidate of project.assets) {
+    if (candidate.role !== 'lut') continue;
+    const existing = await assetStorage.getAssetBlob(candidate.id);
+    if (existing?.size !== bytes.length) continue;
+    const other = new Uint8Array(await existing.arrayBuffer());
+    if (bytes.every((v, i) => v === other[i])) {
+      adjustImages(
+        projectId,
+        ids,
+        { ...filters, lut: { assetId: candidate.id } },
+        !!filters,
+      );
+      return;
+    }
+  }
+  if (project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw Error('Asset limit');
+  const ref = await assetStorage.saveAsset(projectId, blob, {
+    name: 'LUT.png',
+    kind: 'raster',
+    mimeType: 'image/png',
+  });
+  try {
+    adjustImages(projectId, ids, filters ?? {}, !!filters, ref);
+  } finally {
+    if (
+      !projectStore
+        .getState()
+        .projects[projectId]?.assets.some((a) => a.id === ref.id)
+    )
+      await assetStorage.deleteAsset(ref.id);
+  }
 }

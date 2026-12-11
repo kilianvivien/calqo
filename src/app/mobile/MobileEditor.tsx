@@ -1,3 +1,5 @@
+import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
+import { useFeatureFlag } from '@/lib/flags';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,6 +16,7 @@ import {
   Plus,
   Redo2,
   Share2,
+  SlidersHorizontal,
   Trash2,
   Type,
   Undo2,
@@ -62,6 +65,7 @@ import { WorkspaceSheet } from './sheets/WorkspaceSheet';
 import { AddSheet, type AddKind } from './sheets/AddSheet';
 
 type Sheet =
+  | 'adjustments'
   | 'none'
   | 'add'
   | 'text'
@@ -112,6 +116,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
   const { t } = useTranslation('editor');
   const artboard = useActiveArtboard();
   const selectedLayerIds = useSelectionStore((s) => s.selectedLayerIds);
+  const adjustments = useFeatureFlag('adjustments');
   const landscape = useIsLandscape();
   // Re-derive undo availability whenever this project's history changes.
   useHistoryStore((s) => s.histories[project.id]);
@@ -238,6 +243,14 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           : []),
         ...(selectedLayer.type === 'svg'
           ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
+          : []),
+        ...(adjustments && selectedLayer.type === 'image' && !selectedLayer.locked
+          ? [{
+              id: 'adjustments',
+              label: t('photo.title'),
+              icon: SlidersHorizontal,
+              onClick: () => setSheet('adjustments'),
+            }]
           : []),
         ...(selectedLayer.type === 'image'
           ? [
@@ -503,6 +516,23 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         artboard={artboard}
       />
 
+      {adjustments && selectedLayer?.type === 'image' && (
+        <BottomSheet
+          open={sheet === 'adjustments'}
+          onClose={() => setSheet('none')}
+          title={t('photo.title')}
+          bodyClassName="max-h-[45dvh]"
+        >
+          {sheet === 'adjustments' && (
+            <PhotoControls
+              key={selectedLayer.id}
+              mobile
+              projectId={project.id}
+              layers={[selectedLayer]}
+            />
+          )}
+        </BottomSheet>
+      )}
       {cropLayer && cropLayer.type === 'image' && (
         <MobileCropOverlay
           project={project}

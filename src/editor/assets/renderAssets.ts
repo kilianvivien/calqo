@@ -23,7 +23,10 @@ function collectLayerAssets(layers: CalqoLayer[], includeImageFills: boolean) {
   const visit = (layers: CalqoLayer[]) => {
     for (const layer of layers) {
       if (layer.type === 'svg') add(layer.assetId, layer.color);
-      if (layer.type === 'image') add(layer.assetId);
+      if (layer.type === 'image') {
+        add(layer.assetId);
+        if (layer.filters?.lut) add(layer.filters.lut.assetId);
+      }
       if (
         includeImageFills &&
         layer.type === 'shape' &&

@@ -53,6 +53,9 @@ export function collectAssetUsage(
         if (layer.type === 'image' || layer.type === 'svg') {
           add(layer.assetId, { ...base, role: 'layer' });
         }
+        if (layer.type === 'image' && layer.filters?.lut) {
+          add(layer.filters.lut.assetId, { ...base, role: 'layer' });
+        }
         if (layer.type === 'shape' && layer.fill.type === 'image') {
           add(layer.fill.assetId, { ...base, role: 'fill' });
         }

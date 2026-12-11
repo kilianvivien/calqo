@@ -1,3 +1,4 @@
+import { applyPhotoFilter } from './photoFilter';
 import { Blur } from 'konva/lib/filters/Blur';
 import { Brighten } from 'konva/lib/filters/Brighten';
 import { Contrast } from 'konva/lib/filters/Contrast';
@@ -15,7 +16,7 @@ export const FILTER_DEFAULTS = {
   contrast: 0,
   saturation: 0,
   blur: 0,
-} as const satisfies Required<ImageFilters>;
+} as const satisfies ImageFilters;
 
 export const FILTER_RANGES = {
   brightness: { min: -1, max: 1, step: 0.02 },
@@ -24,6 +25,12 @@ export const FILTER_RANGES = {
   blur: { min: 0, max: 40, step: 1 },
 } as const;
 
+export function hasPhotoAdjustments(f: ImageFilters) {
+  return Object.entries(f).some(
+    ([key, value]) => !Object.hasOwn(FILTER_DEFAULTS, key) && !!value,
+  );
+}
+
 /** Whether any channel differs from its neutral default. */
 export function hasActiveFilters(filters: ImageFilters | undefined): boolean {
   if (!filters) return false;
@@ -31,7 +38,8 @@ export function hasActiveFilters(filters: ImageFilters | undefined): boolean {
     (filters.brightness ?? 0) !== 0 ||
     (filters.contrast ?? 0) !== 0 ||
     (filters.saturation ?? 0) !== 0 ||
-    (filters.blur ?? 0) > 0
+    (filters.blur ?? 0) > 0 ||
+    hasPhotoAdjustments(filters)
   );
 }
 
@@ -51,6 +59,7 @@ export interface ImageFilterPipeline {
  * filterless image is never needlessly cached. */
 export function buildImageFilterPipeline(
   filters: ImageFilters | undefined,
+  atlas?: HTMLImageElement | null,
 ): ImageFilterPipeline {
   const brightness = filters?.brightness ?? 0;
   const contrast = filters?.contrast ?? 0;
@@ -60,8 +69,15 @@ export function buildImageFilterPipeline(
   if (brightness !== 0) list.push(Brighten);
   if (contrast !== 0) list.push(Contrast);
   if (saturation !== 0) list.push(HSL);
+  if (filters && hasPhotoAdjustments(filters))
+    list.push((image: ImageData) => {
+      applyPhotoFilter(image, filters, atlas);
+    });
   if (blurRadius > 0) list.push(Blur);
-  return { filters: list, attrs: { brightness, contrast, saturation, blurRadius } };
+  return {
+    filters: list,
+    attrs: { brightness, contrast, saturation, blurRadius },
+  };
 }
 
 export interface CropRect {

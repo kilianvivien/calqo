@@ -1,3 +1,5 @@
+import { PhotoControls } from './PhotoControls';
+import { useFeatureFlag } from '@/lib/flags';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -1328,6 +1330,10 @@ function MultiControls({
   layers: CalqoLayer[];
 }) {
   const { t } = useTranslation('editor');
+  const adjustments = useFeatureFlag('adjustments');
+  const photos = layers.filter(
+    (l): l is ImageLayer => l.type === 'image' && !l.locked,
+  );
   const ids = layers.map((l) => l.id);
   const shapeLayers = layers.filter(
     (l): l is ShapeLayerT => l.type === 'shape',
@@ -1360,6 +1366,11 @@ function MultiControls({
         subtitle={`${layers.length} ${t('properties.layers').toLowerCase()}`}
       />
 
+      {adjustments && photos.length > 0 && (
+        <Section title={t('photo.title')}>
+          <PhotoControls projectId={projectId} layers={photos} />
+        </Section>
+      )}
       <Section title={t('properties.sectionLayout')}>
         <SliderField
           label={t('properties.opacity')}
@@ -1931,6 +1942,7 @@ function ImageControls({
   const { t } = useTranslation('editor');
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
+  const adjustments = useFeatureFlag('adjustments');
   const filters = layer.filters ?? {};
   const setFilter = (key: keyof typeof FILTER_RANGES, value: number) =>
     update({ filters: { ...filters, [key]: value } });
@@ -2034,42 +2046,52 @@ function ImageControls({
         )}
       </Section>
 
-      <Section title={t('properties.filters')}>
-        <SliderField
-          label={t('properties.brightness')}
-          value={Math.round((filters.brightness ?? 0) * 100)}
-          min={FILTER_RANGES.brightness.min * 100}
-          max={FILTER_RANGES.brightness.max * 100}
-          onChange={(v) => setFilter('brightness', v / 100)}
-        />
-        <SliderField
-          label={t('properties.contrast')}
-          value={Math.round(filters.contrast ?? 0)}
-          min={FILTER_RANGES.contrast.min}
-          max={FILTER_RANGES.contrast.max}
-          onChange={(v) => setFilter('contrast', v)}
-        />
-        <SliderField
-          label={t('properties.saturation')}
-          value={Math.round((filters.saturation ?? 0) * 100)}
-          min={FILTER_RANGES.saturation.min * 100}
-          max={FILTER_RANGES.saturation.max * 100}
-          onChange={(v) => setFilter('saturation', v / 100)}
-        />
-        <SliderField
-          label={t('properties.blur')}
-          value={Math.round(filters.blur ?? 0)}
-          min={FILTER_RANGES.blur.min}
-          max={FILTER_RANGES.blur.max}
-          onChange={(v) => setFilter('blur', v)}
-        />
-        {hasActiveFilters(layer.filters) && (
-          <InlineButton
-            label={t('properties.resetFilters')}
-            onClick={() => update({ filters: null })}
+      {adjustments ? (
+        <Section title={t('photo.title')}>
+          <PhotoControls
+            key={layer.id}
+            projectId={projectId}
+            layers={[layer]}
           />
-        )}
-      </Section>
+        </Section>
+      ) : (
+        <Section title={t('properties.filters')}>
+          <SliderField
+            label={t('properties.brightness')}
+            value={Math.round((filters.brightness ?? 0) * 100)}
+            min={FILTER_RANGES.brightness.min * 100}
+            max={FILTER_RANGES.brightness.max * 100}
+            onChange={(v) => setFilter('brightness', v / 100)}
+          />
+          <SliderField
+            label={t('properties.contrast')}
+            value={Math.round(filters.contrast ?? 0)}
+            min={FILTER_RANGES.contrast.min}
+            max={FILTER_RANGES.contrast.max}
+            onChange={(v) => setFilter('contrast', v)}
+          />
+          <SliderField
+            label={t('properties.saturation')}
+            value={Math.round((filters.saturation ?? 0) * 100)}
+            min={FILTER_RANGES.saturation.min * 100}
+            max={FILTER_RANGES.saturation.max * 100}
+            onChange={(v) => setFilter('saturation', v / 100)}
+          />
+          <SliderField
+            label={t('properties.blur')}
+            value={Math.round(filters.blur ?? 0)}
+            min={FILTER_RANGES.blur.min}
+            max={FILTER_RANGES.blur.max}
+            onChange={(v) => setFilter('blur', v)}
+          />
+          {hasActiveFilters(layer.filters) && (
+            <InlineButton
+              label={t('properties.resetFilters')}
+              onClick={() => update({ filters: null })}
+            />
+          )}
+        </Section>
+      )}
 
       <FrameControls layer={layer} locale={locale} update={update} />
     </>

@@ -5,6 +5,9 @@
 > deliberately broadens 1.0 (advanced image and graphics tools). The open gates
 > below are folded into its §7 as a proposed split, pending confirmation.
 > Where the two disagree, `roadmap-1.0.md` wins.
+> Batch 1 photo adjustments are implemented behind the Pro adjustments Labs
+> switch. Target-device performance and wider pixel comparisons remain open
+> in §5 of the 1.0 roadmap.
 
 ### Tooling verification — 2026-11-03
 

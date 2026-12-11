@@ -20,6 +20,12 @@ export const DOCUMENT_LIMITS = {
 export const COLLECTION_LIMITS = {
   /** Background-removal colour passes (0.9). */
   passes: 256,
+  /** Fixed color bands and curve handles. */
+  hsl: 8,
+  rgb: 5,
+  r: 5,
+  g: 5,
+  b: 5,
   /** Non-destructive raster edit ops replayed into a derivative (§4.1). */
   rasterEdits: 256,
   /** Stacked shadows/glows in the effects stack (B2). */

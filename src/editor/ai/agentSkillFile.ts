@@ -197,7 +197,7 @@ asset to BOTH \`project.assets\` and the envelope \`assets\` array (with a \`dat
   "focalPoint": { "x": 0.5, "y": 0.4 },
   "crop": { "x": 0, "y": 0, "w": 1600, "h": 1067 },
   "mask": { "shape": "rounded", "radius": 48 },
-  "filters": { "brightness": 0.1, "contrast": 0.05, "saturation": 0, "blur": 0 },
+  "filters": { "brightness": 0.1, "exposure": 0.25, "contrast": 5, "saturation": 0, "blur": 0 },
   "frame": { "kind": "polaroid", "color": "#FFFFFF", "width": 24, "caption": { "en": "Summer 2026" } }
 }
 \`\`\`
@@ -208,6 +208,11 @@ asset to BOTH \`project.assets\` and the envelope \`assets\` array (with a \`dat
   soft-mat, thick-poster-border, shadowed-cutout, tape-corners, postage-stamp,
   scalloped-edges, torn-paper, photo-booth-strip. Frame fields: color, width, radius
   (rounded/scalloped), padding, shadow, and per-locale \`caption\` (polaroid / photo-booth).
+- Image filters are optional. Exposure is −4…4 EV. Temperature, tint, highlights, shadows,
+  whites, blacks, vibrance and clarity use −100…100. Sharpen, vignette and grain use 0…100.
+  Curves (rgb, r, g, b) each take five outputs in 0…100 at quarter intervals. HSL takes
+  eight objects (red, orange, yellow, green, aqua, blue, purple, magenta) with hue,
+  saturation and lightness in −100…100. Only reference existing LUT assets.
 - Frames are non-destructive: crop/focal/mask/filter state is preserved.
 
 If you cannot embed an image, prefer text + shape layers so the file stays editable.

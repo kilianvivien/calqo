@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  imageFiltersSchema,
   ARTBOARD_PRESETS,
   backgroundFillSchema,
   layerSchema,
@@ -78,6 +79,7 @@ export const layerPatchSchema = z
     blendMode: z.enum(['normal', 'multiply', 'screen', 'overlay']),
     effects: layerEffectsSchema.nullable(),
     sticker: stickerOutlineSchema.nullable(),
+    filters: imageFiltersSchema.strict().nullable(),
     // Text / list typography.
     text: z.record(localeCodeSchema, z.string()),
     style: patchOf(textStyleSchema),

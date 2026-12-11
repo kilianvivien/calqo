@@ -1,3 +1,4 @@
+import { useFlagsStore } from '@/lib/flags';
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,10 +47,11 @@ function Field({
   );
 }
 
-/** Phone settings — deliberately just the AI provider essentials rather than the
+/** Phone settings — mobile Labs and AI provider essentials, without the
  * full desktop tabbed settings modal, which is too dense for a phone. */
 export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps) {
   const { t } = useTranslation('common');
+  const adjustments = useFlagsStore((s) => s.flags.adjustments);
   const settings = useAiSettingsStore((s) => s.settings);
   const setProvider = useAiSettingsStore((s) => s.setProvider);
   const updateProviderConfig = useAiSettingsStore((s) => s.updateProviderConfig);
@@ -69,10 +71,16 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
     <BottomSheet
       open={open}
       onClose={onClose}
-      title={t('settings.ai.title')}
+      title={t('settings.title')}
       subtitle={t('settings.subtitle')}
       bodyClassName="pb-4"
     >
+      <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
+        {t('settings.labs.title')} · {t('settings.labs.flags.adjustments.title')}
+        <input type="checkbox" checked={adjustments}
+          onChange={(event) => useFlagsStore.getState().setFlag('adjustments', event.target.checked)} />
+      </label>
+      <h3 className="mt-3 font-medium">{t('settings.ai.title')}</h3>
       <label className="block py-2">
         <span className="mb-1 block text-[12px] font-medium text-[var(--calqo-text-2)]">
           {t('settings.ai.provider')}

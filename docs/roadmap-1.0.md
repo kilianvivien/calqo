@@ -5,7 +5,8 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-(2026-12-11, see §5 Batch 0); open decisions in §9
+and Batch 1 implemented behind Labs with verification in progress (2026-12-11).
+See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
 > not bigger" and keeps 1.0 from broadening the product. This roadmap
@@ -362,18 +363,38 @@ open technology choice.
 
 ### Batch 1 — Pro adjustments & presets (M) · mobile ✓
 
-- [ ] Adjustment model on image layers: exposure, temperature, tint,
+- [x] Adjustment model on image layers: exposure, temperature, tint,
   highlights, shadows, whites, blacks, vibrance, clarity, sharpen, vignette,
   grain. Existing brightness/contrast/saturation/blur migrate in place.
-- [ ] Curves editor (RGB + R/G/B) and HSL per color band (8 bands).
-- [ ] Filter presets: ~20 built-in looks + "save current as preset" (local
+- [x] Curves editor (RGB + R/G/B) and HSL per color band (8 bands).
+- [x] Filter presets: ~20 built-in looks + "save current as preset" (local
   library, like starters, not in the project). LUT `.cube` import stored as a
   project asset.
-- [ ] Before/after compare (press-and-hold + split view).
-- [ ] Copy/paste adjustments between images; apply to multiple selected.
-- [ ] Render: live GPU path on canvas; baked in raster export. SVG and editable
+- [x] Before/after compare (press-and-hold + split view).
+- [x] Copy/paste adjustments between images; apply to multiple selected.
+- [x] Render: live GPU path on canvas; baked in raster export. SVG and editable
   HTML embed the adjusted raster (documented in `export-fidelity.md`).
-- [ ] Mobile: adjustments sheet with sliders + preset carousel.
+- [x] Mobile: adjustments sheet with sliders + preset carousel.
+
+**Implementation notes (2026-12-11).** Enable Pro adjustments in Settings →
+Labs. The optional v3 fields extend the existing filters object, so older
+projects need no value conversion. Curves have five fixed inputs. Eight HSL
+bands blend across hue boundaries. The 20 looks and user presets replace a
+whole look, while a slider changes one setting across unlocked images.
+Phones expose sliders and looks. Curve, HSL and LUT authoring stay on larger
+screens. Comparison is transient and never affects an export.
+
+**Batch 1 verification**
+
+- [ ] Measure full 4K slider-to-paint latency on target hardware. The isolated
+  WebGL 2 filter took 29–32 ms in isolated local Chrome runs. This excludes Konva
+  caching and redraw. Large layers preview at a 1280 px long edge during a
+  drag and rebuild at normal resolution on release.
+- [ ] Extend the Chrome canvas/PNG solid-color check to photographic fixtures,
+  including transparency, crops, grain and high-DPI displays. Compare Safari
+  and the macOS webview on real devices, including the CPU fallback.
+- [x] Verify preset backup/restore with an embedded LUT and fresh LUT ids after
+  portable project import. See `e2e/adjustments.spec.ts`.
 
 **Done when:** adjustments are instant on a 4K image on target hardware. PNG
 export matches the canvas pixel-for-pixel within tolerance. Presets survive app

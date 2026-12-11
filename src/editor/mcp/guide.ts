@@ -277,6 +277,13 @@ Multi-scene clips (an ordered set of artboards joined by transitions):
   transition into scene \`index\`. An empty \`setClipScenes\` clears the multi-scene
   clip and exports just the active artboard.
 
+## Photo adjustments
+
+On an image, updateLayer accepts a complete filters object or null to reset.
+Preserve existing channels when adjusting just one. Exposure uses −4…4 EV,
+temperature, tint, highlights, shadows, whites, blacks, vibrance and clarity
+use −100…100, and sharpen, grain and vignette use 0…100. Never invent LUT ids.
+
 ## Generated and web images
 
 Use \`calqo_insert_image\` only when imagery serves the user's request. Calqo

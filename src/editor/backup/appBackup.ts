@@ -55,7 +55,7 @@ export interface BackupBrandProfile {
 }
 
 /** App-level settings persisted via the settings adapter (Dexie / Tauri). */
-const SETTING_KEYS = ['ai.settings', 'svg.saved'] as const;
+const SETTING_KEYS = ['ai.settings', 'svg.saved', 'photo.presets'] as const;
 
 /** UI preferences kept in localStorage. The open-tabs list is intentionally
  * excluded: it references project ids that change on a merge restore. */
