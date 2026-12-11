@@ -46,12 +46,22 @@ rmcp = { version = "2.0", default-features = false, features = [
 ] }
 axum = "0.8"
 schemars = "1.0"
-tokio = { version = "1", features = ["net", "sync", "time", "macros", "rt"] }
+tokio = { version = "1", features = ["net", "sync", "time", "macros", "rt", "fs", "io-util"] }
 tokio-util = "0.7"
 rand = "0.9"
 dirs = "6"
 toml_edit = "0.25"
-reqwest = { version = "0.13", default-features = false, features = ["json"] }
+# `rustls-no-provider` + `rustls/ring` mirror tauri-plugin-updater, so TLS is
+# explicit here instead of relying on feature unification with the updater.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+# Model pack installer (roadmap-1.0 §4.3): streaming sha256 + free-space check.
+sha2 = "0.10"
+libc = "0.2"
+
+[dev-dependencies]
+# Streaming test bodies for the model pack installer tests.
+futures-util = "0.3"
 
 # Native VideoToolbox encoder deps, pulled in only by the `video-toolbox`
 # feature (macOS-only path). Kept optional so the default build graph is

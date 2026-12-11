@@ -1,12 +1,13 @@
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { AiReadinessNote } from './AiReadinessNote';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
   Bot,
   DatabaseBackup,
   Download,
+  FlaskConical,
   Gem,
   Palette,
   RefreshCw,
@@ -48,6 +49,14 @@ import { dialog } from '@/lib/adapters';
 import { platformRuntime } from '@/lib/platform/runtime';
 import { DiagnosticsPane } from './inspector/DiagnosticsPane';
 import { AgentDrawingPane } from './AgentDrawingPane';
+import { LabsPane } from './LabsPane';
+import { useFeatureFlag } from '@/lib/flags';
+
+// Loaded only once an AI imaging tool is enabled in Labs (keeps the model-pack
+// UI, manifest schema and store out of the startup bundle).
+const ImageModelsPane = lazy(() =>
+  import('./ImageModelsPane').then((m) => ({ default: m.ImageModelsPane })),
+);
 import { UpdatesPane } from './UpdatesPane';
 import { BrandSettingsPane } from './BrandSettingsPane';
 import {
@@ -62,6 +71,7 @@ export type SettingsTab =
   | 'brand'
   | 'ai'
   | 'agent'
+  | 'labs'
   | 'data'
   | 'updates'
   | 'diagnostics';
@@ -132,6 +142,10 @@ export function AppSettingsModal({
     getStoredLanguageMode,
   );
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const smartCutoutEnabled = useFeatureFlag('smartCutout');
+  const retouchEnabled = useFeatureFlag('retouch');
+  const aiImagingEnabled = useFeatureFlag('aiImaging');
+  const imagingToolsEnabled = smartCutoutEnabled || retouchEnabled || aiImagingEnabled;
   const secureSettings = platformRuntime.capabilities.secureSettings;
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -217,6 +231,7 @@ export function AppSettingsModal({
       { id: 'brand' as const, label: t('settings.brand.title'), icon: Gem },
       { id: 'ai' as const, label: t('settings.ai.title'), icon: Sparkles },
       { id: 'agent' as const, label: t('settings.agentDrawing.title'), icon: Bot },
+      { id: 'labs' as const, label: t('settings.labs.title'), icon: FlaskConical },
       { id: 'data' as const, label: t('settings.data.title'), icon: DatabaseBackup },
       // In-app updates are a desktop concern: the browser build refreshes
       // through the service worker instead.
@@ -566,7 +581,15 @@ export function AppSettingsModal({
               </section>
             )}
 
+            {activeTab === 'ai' && imagingToolsEnabled && (
+              <Suspense fallback={null}>
+                <ImageModelsPane />
+              </Suspense>
+            )}
+
             {activeTab === 'agent' && <AgentDrawingPane />}
+
+            {activeTab === 'labs' && <LabsPane />}
 
             {activeTab === 'data' && (
               <section className="flex flex-col items-start gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-5">

@@ -6,6 +6,7 @@ mod secrets;
 // predefined items, and a native About) and system-font discovery. Menu
 // selections are emitted into the webview so React still owns command behavior.
 mod mcp;
+mod models;
 mod video;
 
 use std::collections::HashMap;
@@ -587,7 +588,12 @@ pub fn run() {
             video::vt_begin,
             video::vt_add_frame,
             video::vt_finalize,
-            video::vt_cancel
+            video::vt_cancel,
+            models::model_pack_status,
+            models::model_pack_install,
+            models::model_pack_cancel,
+            models::model_pack_remove,
+            models::model_pack_free_bytes
         ])
         .setup(|app| {
             // Default to English; the web shell pushes the resolved locale via

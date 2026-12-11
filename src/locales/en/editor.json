@@ -480,7 +480,17 @@
     "layers": "layers",
     "layerMix": "{{text}} text/list · {{shape}} shape · {{media}} media",
     "assetHealth": "Asset health",
-    "oversizedCount": "{{count}} oversized raster asset(s)"
+    "oversizedCount": "{{count}} oversized raster asset(s)",
+    "compute": "Image processing",
+    "computeChecking": "Checking this device…",
+    "computeGpu": "GPU: {{adapter}}",
+    "computeBackend": {
+      "native": "Running on GPU (native acceleration)",
+      "webgpu": "Running on GPU (WebGPU)",
+      "wasmSimd": "Running on CPU (WebAssembly SIMD), slower",
+      "wasm": "Running on CPU (WebAssembly), slower",
+      "js": "Running on CPU, slowest"
+    }
   },
   "ai": {
     "promptTemplate": "Prompt a template",

@@ -238,6 +238,89 @@
       "preferred": "Preferred",
       "preferredValue": "Preferred translation",
       "removeTerm": "Remove term"
+    },
+    "labs": {
+      "title": "Labs",
+      "hint": "Try 1.0 features while they are still being built. These switches only show or hide editing tools: designs that already use a feature always open, render and export normally.",
+      "agentDrawingHint": "Local MCP server for coding agents. Configure it in Settings ▸ Agent drawing.",
+      "flags": {
+        "adjustments": {
+          "title": "Pro adjustments",
+          "hint": "Exposure, white balance, curves, HSL, presets and LUTs for images."
+        },
+        "effects": {
+          "title": "Blend modes & effects",
+          "hint": "All 16 blend modes, multiple shadows, glows, overlays and style presets."
+        },
+        "masks": {
+          "title": "Layer masks & clipping",
+          "hint": "Gradient, brush and shape masks on any layer; clip a photo inside text."
+        },
+        "smartCutout": {
+          "title": "Smart cutout",
+          "hint": "On-device subject detection with an optional model, or your own API key."
+        },
+        "retouch": {
+          "title": "Retouch & erase",
+          "hint": "Spot heal, clone stamp, object erase and generative fill."
+        },
+        "paths": {
+          "title": "Pen & paths",
+          "hint": "Bézier pen, node editing, boolean operations and convert to path."
+        },
+        "textEffects": {
+          "title": "Text effects",
+          "hint": "Curved text, text on a path, gradient fills, warps and highlight boxes."
+        },
+        "magicResize": {
+          "title": "Magic resize",
+          "hint": "Resize one design into several formats at once, per language."
+        },
+        "carousel": {
+          "title": "Carousels",
+          "hint": "Ordered pages with a continuous background and page numbers."
+        },
+        "pdfExport": {
+          "title": "PDF export",
+          "hint": "Multi-page PDF with embedded fonts, one per language."
+        },
+        "aiImaging": {
+          "title": "AI imaging",
+          "hint": "Image generation, expand canvas and upscale with a local model or your API key."
+        }
+      }
+    },
+    "imageModels": {
+      "title": "Image models",
+      "hint": "Optional open-source models for on-device image tools. Nothing downloads until you accept a model's licence; models are never included in backups or .calqo files. Each tool can also use your own provider API key instead.",
+      "capability": {
+        "cutout": "Smart cutout",
+        "inpaint": "Object erase",
+        "upscale": "Upscale",
+        "generativeFill": "Generative fill",
+        "imageGeneration": "Image generation"
+      },
+      "noPack": "No local model is available for this tool yet.",
+      "noApiEngine": "none available yet",
+      "apiEngine": "API engine:",
+      "askEachTime": "Ask each time",
+      "status": {
+        "not_installed": "not installed",
+        "downloading": "downloading",
+        "installed": "installed",
+        "error": "failed",
+        "unsupported": "not supported here"
+      },
+      "install": "Install…",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "progress": "Downloaded {{received}} of {{total}}",
+      "licenseTitle": "Install {{name}}?",
+      "size": "Download",
+      "license": "Licence",
+      "source": "Source",
+      "licenseNote": "The model is downloaded from its source, checked against pinned checksums, and stored on this device. It runs offline once installed.",
+      "acceptAndDownload": "Accept licence and download"
     }
   },
   "updates": {

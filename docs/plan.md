@@ -1,5 +1,11 @@
 # Calqo Beta And 1.0 Roadmap
 
+> **2026-12-11 — 1.0 scope moved.** The 1.0.0 feature scope, batches and
+> relaxed gates now live in [`roadmap-1.0.md`](roadmap-1.0.md), which
+> deliberately broadens 1.0 (advanced image and graphics tools). The open gates
+> below are folded into its §7 as a proposed split, pending confirmation.
+> Where the two disagree, `roadmap-1.0.md` wins.
+
 ### Tooling verification — 2026-11-03
 
 Playwright is updated to 1.64.1 (1.65.2 since 0.9.1). Browser tests use the installed stable Chrome

@@ -103,6 +103,13 @@ import {
   type Box,
 } from '@/editor/utils/arrange';
 import { removeBackgroundFromBlob } from '@/editor/images/backgroundRemoval';
+import {
+  clearImageEditState,
+  colorKeyOpsFromPasses,
+  readImageEditState,
+  resetImageEditState,
+  writeImageEditState,
+} from '@/editor/images/raster';
 import type { BrushStyle } from '@/lib/state/uiStore';
 
 const AUTOSAVE_DELAY = 700;
@@ -1033,7 +1040,7 @@ export function replaceLayerAsset(
           // swap is non-destructive. The pixel-space crop is image-specific, so
           // drop it — the fit/focal cover crop recomputes for the new image.
           delete layer.crop;
-          delete layer.backgroundRemoval;
+          clearImageEditState(layer);
         }
         if (layer.type === 'svg' && asset.kind === 'svg') {
           layer.assetId = asset.id;
@@ -1197,7 +1204,7 @@ export async function applyImageBackgroundRemovalPasses(
   const layer = findLayer(artboard?.layers ?? [], layerId);
   if (!layer || layer.type !== 'image') return;
 
-  const sourceAssetId = layer.backgroundRemoval?.source.assetId ?? layer.assetId;
+  const { sourceAssetId } = readImageEditState(layer);
   const sourceBlob = await assetStorage.getAssetBlob(sourceAssetId);
   if (!sourceBlob) throw new Error('Original image asset is missing.');
   const processed = await removeBackgroundFromBlob(sourceBlob, passes);
@@ -1221,12 +1228,11 @@ export async function applyImageBackgroundRemovalPasses(
       if (!target) return;
       updateLayer(target.layers as CalqoLayer[], layerId, (candidate) => {
         if (candidate.type !== 'image') return;
-        candidate.assetId = result.id;
-        candidate.backgroundRemoval = {
-          source: { assetId: sourceAssetId },
-          result: { assetId: result.id },
-          passes: structuredClone(passes),
-        };
+        writeImageEditState(candidate, {
+          sourceAssetId,
+          resultAssetId: result.id,
+          ops: colorKeyOpsFromPasses(passes),
+        });
       });
     },
     { undoable: true },
@@ -1245,9 +1251,8 @@ export function resetImageBackgroundRemoval(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers as CalqoLayer[], layerId, (layer) => {
-        if (layer.type !== 'image' || !layer.backgroundRemoval) return;
-        layer.assetId = layer.backgroundRemoval.source.assetId;
-        delete layer.backgroundRemoval;
+        if (layer.type !== 'image') return;
+        resetImageEditState(layer);
       });
     },
     { undoable: true },

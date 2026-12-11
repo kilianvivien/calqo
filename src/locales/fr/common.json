@@ -238,6 +238,89 @@
       "preferred": "Préférée",
       "preferredValue": "Traduction préférée",
       "removeTerm": "Retirer le terme"
+    },
+    "labs": {
+      "title": "Labs",
+      "hint": "Essayez les fonctionnalités de la 1.0 pendant leur développement. Ces interrupteurs ne font qu’afficher ou masquer des outils d’édition : un design qui utilise déjà une fonctionnalité s’ouvre, s’affiche et s’exporte toujours normalement.",
+      "agentDrawingHint": "Serveur MCP local pour les agents de code. Réglages dans Réglages ▸ Dessin par agent.",
+      "flags": {
+        "adjustments": {
+          "title": "Réglages avancés",
+          "hint": "Exposition, balance des blancs, courbes, TSL, préréglages et LUT pour les images."
+        },
+        "effects": {
+          "title": "Modes de fusion et effets",
+          "hint": "Les 16 modes de fusion, ombres multiples, lueurs, superpositions et styles enregistrés."
+        },
+        "masks": {
+          "title": "Masques et écrêtage",
+          "hint": "Masques en dégradé, au pinceau ou en forme sur tout calque ; photo dans un texte."
+        },
+        "smartCutout": {
+          "title": "Détourage intelligent",
+          "hint": "Détection du sujet sur l’appareil avec un modèle optionnel, ou votre propre clé d’API."
+        },
+        "retouch": {
+          "title": "Retouche et gomme",
+          "hint": "Correcteur, tampon de duplication, suppression d’objet et remplissage génératif."
+        },
+        "paths": {
+          "title": "Plume et tracés",
+          "hint": "Plume de Bézier, édition des points, opérations booléennes et conversion en tracé."
+        },
+        "textEffects": {
+          "title": "Effets de texte",
+          "hint": "Texte courbé, texte sur un tracé, dégradés, déformations et surlignage."
+        },
+        "magicResize": {
+          "title": "Redimensionnement magique",
+          "hint": "Déclinez un design en plusieurs formats d’un coup, pour chaque langue."
+        },
+        "carousel": {
+          "title": "Carrousels",
+          "hint": "Pages ordonnées avec fond continu et numéros de page."
+        },
+        "pdfExport": {
+          "title": "Export PDF",
+          "hint": "PDF multipage avec polices intégrées, un par langue."
+        },
+        "aiImaging": {
+          "title": "Imagerie IA",
+          "hint": "Génération d’images, extension du cadre et agrandissement avec un modèle local ou votre clé d’API."
+        }
+      }
+    },
+    "imageModels": {
+      "title": "Modèles d’image",
+      "hint": "Modèles open source facultatifs pour les outils d’image sur l’appareil. Rien n’est téléchargé avant que vous acceptiez la licence du modèle ; les modèles ne sont jamais inclus dans les sauvegardes ni dans les fichiers .calqo. Chaque outil peut aussi utiliser votre propre clé d’API.",
+      "capability": {
+        "cutout": "Détourage intelligent",
+        "inpaint": "Suppression d’objet",
+        "upscale": "Agrandissement",
+        "generativeFill": "Remplissage génératif",
+        "imageGeneration": "Génération d’images"
+      },
+      "noPack": "Aucun modèle local n’est encore disponible pour cet outil.",
+      "noApiEngine": "aucun pour l’instant",
+      "apiEngine": "Moteur d’API :",
+      "askEachTime": "Demander à chaque fois",
+      "status": {
+        "not_installed": "non installé",
+        "downloading": "téléchargement",
+        "installed": "installé",
+        "error": "échec",
+        "unsupported": "non pris en charge ici"
+      },
+      "install": "Installer…",
+      "cancel": "Annuler",
+      "remove": "Supprimer",
+      "progress": "{{received}} téléchargés sur {{total}}",
+      "licenseTitle": "Installer {{name}} ?",
+      "size": "Téléchargement",
+      "license": "Licence",
+      "source": "Source",
+      "licenseNote": "Le modèle est téléchargé depuis sa source, vérifié par sommes de contrôle épinglées et stocké sur cet appareil. Une fois installé, il fonctionne hors ligne.",
+      "acceptAndDownload": "Accepter la licence et télécharger"
     }
   },
   "updates": {

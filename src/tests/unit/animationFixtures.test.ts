@@ -3,6 +3,8 @@ import {
   validateProject,
   safeImportProject,
   migrateV1ToV2,
+  migrateToCurrent,
+  CURRENT_SCHEMA_VERSION,
   toV1CompatibleDocument,
   ENTER_EXIT_PRESET_KINDS,
   EMPHASIS_PRESET_KINDS,
@@ -24,9 +26,9 @@ import {
 } from '../fixtures/animation/fixtures';
 
 describe('animation fixtures — validity', () => {
-  it('every v2 fixture validates against the strict schema', () => {
+  it('every v2 fixture validates against the strict schema after migration', () => {
     for (const project of allV2Fixtures) {
-      const res = validateProject(project);
+      const res = validateProject(migrateToCurrent(project));
       expect(res.success, project.name).toBe(true);
     }
   });
@@ -39,17 +41,20 @@ describe('animation fixtures — v1 migration', () => {
     expect(migrated.schemaVersion).toBe(2);
     // Only the version stamp changed.
     expect({ ...migrated, schemaVersion: 1 }).toEqual(raw);
-    expect(validateProject(migrated).success).toBe(true);
+    expect(validateProject(migrateToCurrent(migrated)).success).toBe(true);
   });
 });
 
 describe('animation fixtures — document round-trip', () => {
-  it('re-imports each v2 fixture unchanged (JSON stability)', () => {
+  it('re-imports each v2 fixture unchanged apart from the version stamp (JSON stability)', () => {
     for (const project of allV2Fixtures) {
       const roundTripped = safeImportProject(JSON.parse(JSON.stringify(project)));
       expect(roundTripped.ok, project.name).toBe(true);
       if (roundTripped.ok) {
-        expect(roundTripped.project).toEqual(project);
+        expect(roundTripped.project).toEqual({
+          ...project,
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+        });
       }
     }
   });

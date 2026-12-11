@@ -42,6 +42,35 @@ export default defineConfig({
   // the iOS versions still in the wild.
   build: {
     target: ['es2020', 'safari14'],
+    rolldownOptions: {
+      output: {
+        // Split the large, rarely changing libraries out of the app chunk so
+        // every chunk stays under the PWA precache limit (2 MiB) and vendor
+        // code stays cached across releases. Only libraries the editor loads
+        // at startup are named here: naming a lazily imported library (the AI
+        // SDK, mediabunny) would pull it into the startup path, and so would a
+        // catch-all `node_modules` group.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-canvas',
+              test: /node_modules[\\/](konva|react-konva|react-reconciler)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-core',
+              test: /node_modules[\\/](zod|dexie|immer|zustand|i18next|react-i18next|i18next-browser-languagedetector|dompurify|lucide-react|@dnd-kit[\\/][^\\/]+)[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
   },
   resolve: {
     alias: {

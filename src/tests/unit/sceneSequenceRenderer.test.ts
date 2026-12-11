@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CalqoProject } from '@/lib/schema';
+import { CURRENT_SCHEMA_VERSION, type CalqoProject } from '@/lib/schema';
 import {
   createSceneSequenceRenderer,
   type SceneCompositor,
@@ -23,7 +23,7 @@ function artboard(id: string, durationMs = 2000): CalqoProject['artboards'][numb
 
 function project(): CalqoProject {
   return {
-    schemaVersion: 2,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: 'p',
     name: 'Clip',
     createdAt: ISO,

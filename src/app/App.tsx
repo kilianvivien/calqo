@@ -15,6 +15,7 @@ import { invokeAppCommandSync } from './commands/appCommands';
 import { installNativeFileDrops } from './commands/nativeFileDrops';
 import { initAgentDrawing } from '@/editor/mcp/bridge';
 import { initAutoUpdate } from '@/lib/updates/autoUpdate';
+import { useFlagsStore } from '@/lib/flags';
 import {
   isEditableKeyboardTarget,
   isKeyboardEventInsideModal,
@@ -63,6 +64,11 @@ export function App() {
   // Auto-update (desktop only): check for a signed release shortly after
   // launch, then on a slow interval.
   useEffect(() => initAutoUpdate(), []);
+
+  // Labs feature flags (roadmap-1.0 §4.4) gate editing UI only.
+  useEffect(() => {
+    void useFlagsStore.getState().load();
+  }, []);
 
   // Reopen last session's tabs from IndexedDB, and flush saves before unload.
   useEffect(() => {

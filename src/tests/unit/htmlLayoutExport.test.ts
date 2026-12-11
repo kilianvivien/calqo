@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
+import {
+  CURRENT_SCHEMA_VERSION,
+  type CalqoArtboard,
+  type CalqoLayer,
+  type CalqoProject,
+} from '@/lib/schema';
 
 const adapterMocks = vi.hoisted(() => ({
   assetStorage: {
@@ -223,7 +228,7 @@ describe('exportArtboardHtmlLayout', () => {
 
 function projectWith(ab: CalqoArtboard): CalqoProject {
   return {
-    schemaVersion: 2,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: 'proj-anim',
     name: 'Anim',
     createdAt: '2024-01-01T00:00:00.000Z',

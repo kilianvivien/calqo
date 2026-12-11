@@ -1,4 +1,8 @@
-import type { CalqoProject, LocaleCode } from '@/lib/schema';
+import {
+  CURRENT_SCHEMA_VERSION,
+  type CalqoProject,
+  type LocaleCode,
+} from '@/lib/schema';
 
 /**
  * AN-0.5.1 representative spike fixtures. Five animated projects covering the
@@ -77,7 +81,7 @@ function project(
   layers: Layer[],
 ): CalqoProject {
   return {
-    schemaVersion: 2,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: `${base.id}_${opts.width}x${opts.height}_${opts.durationMs}`,
     name: base.name,
     createdAt: ISO,

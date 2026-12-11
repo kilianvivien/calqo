@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, Download, FileWarning, ShieldCheck, Shrink } from 'lucide-react';
+import { Activity, Cpu, Download, FileWarning, ShieldCheck, Shrink } from 'lucide-react';
 import { GlassButton } from '@/components/glass';
-import { assetStorage, files } from '@/lib/adapters';
+import {
+  assetStorage,
+  compute,
+  files,
+  type ComputeCapabilities,
+} from '@/lib/adapters';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
@@ -18,6 +23,44 @@ function slug(value: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'calqo'
+  );
+}
+
+/** Where heavy image work runs on this device, stated plainly (roadmap-1.0
+ * §4.2): GPU, CPU via WebAssembly, or plain CPU. */
+function ComputeStatus() {
+  const { t } = useTranslation('editor');
+  const [caps, setCaps] = useState<ComputeCapabilities | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void compute
+      .capabilities()
+      .then((next) => {
+        if (alive) setCaps(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const backendKey = caps?.backend === 'wasm-simd' ? 'wasmSimd' : caps?.backend;
+  return (
+    <section>
+      <span className="eyebrow">{t('diagnostics.compute')}</span>
+      <div className="mt-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-3">
+        <p className="flex items-center gap-2 text-[12px] font-semibold text-[var(--calqo-text)]">
+          <Cpu size={14} className="text-[var(--calqo-accent)]" />
+          {backendKey
+            ? t(`diagnostics.computeBackend.${backendKey}`)
+            : t('diagnostics.computeChecking')}
+        </p>
+        {caps?.gpuAdapter && (
+          <p className="mt-1 text-[11px] text-[var(--calqo-text-3)]">
+            {t('diagnostics.computeGpu', { adapter: caps.gpuAdapter })}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -188,6 +231,8 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
           </p>
         </div>
       </section>
+
+      <ComputeStatus />
 
       <section>
         <span className="eyebrow">{t('diagnostics.artboardDetails')}</span>

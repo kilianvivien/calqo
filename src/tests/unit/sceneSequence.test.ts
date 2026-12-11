@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { projectSchema, type CalqoProject } from '@/lib/schema';
+import {
+  CURRENT_SCHEMA_VERSION,
+  projectSchema,
+  type CalqoProject,
+} from '@/lib/schema';
 import {
   resolveSequence,
   sampleSequence,
@@ -23,7 +27,7 @@ function artboard(id: string, w = 1080, h = 1080, durationMs = 3000): CalqoProje
 
 function project(scenes: CalqoProject['clipSettings'] extends infer C ? C : never): CalqoProject {
   return {
-    schemaVersion: 2,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: 'p',
     name: 'Clip',
     createdAt: ISO,

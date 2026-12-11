@@ -480,7 +480,17 @@
     "layers": "calques",
     "layerMix": "{{text}} texte/liste · {{shape}} forme · {{media}} média",
     "assetHealth": "Santé des ressources",
-    "oversizedCount": "{{count}} ressource(s) raster surdimensionnée(s)"
+    "oversizedCount": "{{count}} ressource(s) raster surdimensionnée(s)",
+    "compute": "Traitement d’image",
+    "computeChecking": "Vérification de cet appareil…",
+    "computeGpu": "GPU : {{adapter}}",
+    "computeBackend": {
+      "native": "Sur le GPU (accélération native)",
+      "webgpu": "Sur le GPU (WebGPU)",
+      "wasmSimd": "Sur le CPU (WebAssembly SIMD), plus lent",
+      "wasm": "Sur le CPU (WebAssembly), plus lent",
+      "js": "Sur le CPU, le plus lent"
+    }
   },
   "ai": {
     "promptTemplate": "Générer un modèle",

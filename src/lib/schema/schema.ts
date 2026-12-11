@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** The project document is the single contract shared by the editor, Dexie
  * persistence, `.calqo` import/export, and AI template/translation output. It is
  * versioned so future shapes can migrate forward. */
-export const CURRENT_SCHEMA_VERSION = 2 as const;
+export const CURRENT_SCHEMA_VERSION = 3 as const;
 
 /** A BCP-47-ish content locale code, e.g. "fr", "tr", "en". */
 export const localeCodeSchema = z.string().min(2).max(10);
