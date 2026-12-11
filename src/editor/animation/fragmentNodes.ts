@@ -1,3 +1,4 @@
+import { applyLayerBlurAttrs, cacheBlurredNode } from '@/editor/canvas/layerBlur';
 import { Group } from 'konva/lib/Group';
 import { Text } from 'konva/lib/shapes/Text';
 import type { CalqoLayer, TextStyle } from '@/lib/schema';
@@ -101,5 +102,12 @@ export function buildFragmentContainer(
     boxes.push({ x: fragment.x, y: fragment.y, w: fragment.w, h: fragment.h });
   }
 
+  if (layer.blendMode && layer.blendMode !== 'normal') container.globalCompositeOperation(layer.blendMode);
+  applyLayerBlurAttrs(container, layer);
   return { container, wrappers, boxes };
+}
+
+/** Fragment transforms change inside the cached text, unlike layer motion. */
+export function refreshFragmentEffects(handles:FragmentNodeHandles){
+  if(handles.container.filters()?.length)cacheBlurredNode(handles.container);
 }

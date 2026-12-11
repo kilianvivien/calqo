@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   imageFiltersSchema,
+  blendModeSchema,
   ARTBOARD_PRESETS,
   backgroundFillSchema,
   layerSchema,
@@ -76,7 +77,8 @@ export const layerPatchSchema = z
     opacity: z.number().min(0).max(1),
     visible: z.boolean(),
     locked: z.boolean(),
-    blendMode: z.enum(['normal', 'multiply', 'screen', 'overlay']),
+    blendMode: blendModeSchema,
+    isolated: z.boolean(),
     effects: layerEffectsSchema.nullable(),
     sticker: stickerOutlineSchema.nullable(),
     filters: imageFiltersSchema.strict().nullable(),

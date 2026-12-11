@@ -12,7 +12,7 @@ import {
   evaluateFragmentsInto,
 } from './evaluator';
 import { applyWrapperOverride, resetWrapper, type LayerBox } from './wrapperNode';
-import { buildFragmentContainer, type FragmentNodeHandles } from './fragmentNodes';
+import { buildFragmentContainer, refreshFragmentEffects, type FragmentNodeHandles } from './fragmentNodes';
 import { createCanvasMeasurer } from './textLayout';
 import type { WrapperOverride } from './types';
 import type { NodeRegistry } from '@/editor/canvas/LayerRenderer';
@@ -214,6 +214,7 @@ export function useAnimationPlayback({
           const o = overlay.overrides[i];
           if (o) applyWrapperOverride(overlay.wrappers[i], o, overlay.boxes[i]);
         }
+        refreshFragmentEffects(overlay);
       }
       stage?.batchDraw();
     };

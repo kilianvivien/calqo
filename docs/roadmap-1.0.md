@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batch 1 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1 and 2 implemented behind Labs with verification in progress (2026-12-11).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -404,15 +404,33 @@ backup and restore.
 
 ### Batch 2 — Full blend modes & layer effects (M)
 
-- [ ] Blend modes: full 16-mode set on every layer and group.
-- [ ] Effects stack: multiple drop shadows, inner shadow, outer glow, inner
+- [x] Blend modes: full 16-mode set on every layer and group.
+- [x] Effects stack: multiple drop shadows, inner shadow, outer glow, inner
   glow, color overlay, duotone (image), gradient overlay.
-- [ ] Group blending: isolate vs pass-through.
-- [ ] Style presets: save a layer's effects and blend mode as a reusable style
+- [x] Group blending: isolate vs pass-through.
+- [x] Style presets: save a layer's effects and blend mode as a reusable style
   (local library). Brand Lite profiles can reference styles.
-- [ ] Export: SVG/HTML map blend modes to `mix-blend-mode` where supported. Effects
+- [x] Export: SVG/HTML map blend modes to `mix-blend-mode` where supported. Effects
   without a faithful SVG/CSS equivalent fall back to rasterized layers, with
   specific export warnings.
+
+**Implementation notes (2026-12-11).** Enable Settings → Labs → Blend
+modes & effects. The desktop and tablet inspector edits up to 16 ordered
+entries in `effects.stack`. Phones render them. The original shadow and blur
+fields remain readable. A normal group passes through unless isolated.
+Group effects and non-normal group blending require a single composited
+surface. Styles copy the effects and blend mode into the layer. Brand Lite
+stores local style references and backup restore remaps them.
+
+**Batch 2 verification**
+
+- [x] Chrome compares canvas, PNG, SVG and editable HTML at 21 sample
+  points covering all modes, both group settings and selected stack effects.
+  The tolerance is three values per 8-bit channel. See `e2e/effects.spec.ts`.
+- [x] Exercise stack editing, style reapplication and Brand Lite references.
+  Unit tests cover the seven effect types, validation and export warnings.
+- [ ] Repeat visual checks on Safari and macOS Tauri, including nested
+  translucent groups and animated text. Profile large stacks on target devices.
 
 **Done when:** every mode renders the same on canvas, PNG, and (where
 supported) SVG/HTML. Unsupported combinations produce a layer-specific warning.

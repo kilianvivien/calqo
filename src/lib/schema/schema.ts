@@ -116,7 +116,59 @@ export const backgroundFillSchema = z.union([
   }),
 ]);
 
+export const BLEND_MODES = [
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'darken',
+  'lighten',
+  'color-dodge',
+  'color-burn',
+  'hard-light',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+] as const;
+export const blendModeSchema = z.enum(BLEND_MODES);
+export type BlendMode = z.infer<typeof blendModeSchema>;
+
+const effectColor = z.string().regex(/^#[0-9a-f]{6}$/i);
+const strengthSchema = z.number().min(0).max(1);
+const tinted = { color: effectColor, opacity: strengthSchema };
+const softEdge = { ...tinted, blur: z.number().min(0).max(100) };
+const offset = z.number().min(-200).max(200);
+export const stackEffectSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('dropShadow'),
+    ...softEdge,
+    offsetX: offset,
+    offsetY: offset,
+  }),
+  z.object({
+    type: z.literal('innerShadow'),
+    ...softEdge,
+    offsetX: offset,
+    offsetY: offset,
+  }),
+  z.object({ type: z.literal('outerGlow'), ...softEdge }),
+  z.object({ type: z.literal('innerGlow'), ...softEdge }),
+  z.object({ type: z.literal('colorOverlay'), ...tinted }),
+  z.object({
+    type: z.literal('gradientOverlay'),
+    ...tinted,
+    endColor: effectColor,
+    angle: z.number().min(0).max(360),
+  }),
+  z.object({ type: z.literal('duotone'), ...tinted, endColor: effectColor }),
+]);
+export type StackEffect = z.infer<typeof stackEffectSchema>;
 export const layerEffectsSchema = z.object({
+  stack: z.array(stackEffectSchema).max(16).optional(),
   shadow: shadowSchema.optional(),
   blur: z.number().nonnegative().optional(),
 });
@@ -484,7 +536,7 @@ const baseLayerShape = {
   opacity: z.number().min(0).max(1).default(1),
   visible: z.boolean().default(true),
   locked: z.boolean().default(false),
-  blendMode: z.enum(['normal', 'multiply', 'screen', 'overlay']).optional(),
+  blendMode: blendModeSchema.optional(),
   effects: layerEffectsSchema.optional(),
   /** Optional sticker outline halo (Phase R). */
   sticker: stickerOutlineSchema.optional(),
@@ -737,7 +789,8 @@ export interface GroupLayer {
   opacity: number;
   visible: boolean;
   locked: boolean;
-  blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay';
+  blendMode?: BlendMode;
+  isolated?: boolean;
   effects?: z.infer<typeof layerEffectsSchema>;
   sticker?: z.infer<typeof stickerOutlineSchema>;
   /** Optional per-layer animation (schema v2). Groups animate as one unit. */
@@ -759,6 +812,7 @@ export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
     ...baseLayerShape,
     type: z.literal('group'),
     expanded: z.boolean().optional(),
+    isolated: z.boolean().optional(),
     children: z.array(layerSchema),
   }),
 ) as unknown as z.ZodType<GroupLayer>;
@@ -773,7 +827,10 @@ export const layerSchema: z.ZodType<CalqoLayer> = z.lazy(() =>
     svgLayerSchema,
     listLayerSchema,
     groupLayerSchema,
-  ]),
+  ]).refine(
+    layer => layer.type === 'image' || !layer.effects?.stack?.some(fx => fx.type === 'duotone'),
+    { message: 'Duotone requires an image layer.', path: ['effects', 'stack'] },
+  ),
 ) as unknown as z.ZodType<CalqoLayer>;
 
 const gridSettingsSchema = z.object({

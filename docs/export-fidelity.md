@@ -24,9 +24,8 @@ Use this table when an export looks different from the canvas.
 | Gradient / pattern / image fills                                | Exact            | Flattened to a solid colour                                                     | Exact                   | Gradients exact (CSS); patterns rasterized per layer                            |
 | Image filters / background removal                              | Baked in         | Adjusted PNG or removal result                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
 | Image masks (rounded, circle, ellipse, triangle, star, hexagon) | Exact            | Not applied (full image shown)                                                  | Exact                   | Rounded/circle/ellipse exact (CSS); others rasterized (warned)                  |
-| Layer blur                                                      | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: blur()` (warned)                                  |
-| Drop shadow                                                     | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: drop-shadow()` (warned)                           |
-| Blend modes (multiply, screen, overlay, …)                      | Exact            | Omitted (normal compositing)                                                    | Exact                   | Exact (`mix-blend-mode` — same keywords)                                        |
+| Layer blur, shadows, glow, overlays and duotone                  | Baked in         | Embedded layer PNG (warned)                                                     | Baked in                | Embedded layer PNG (warned)                                                    |
+| All 16 blend modes                                              | Exact            | CSS `mix-blend-mode` in compatible viewers                                       | Exact                   | CSS `mix-blend-mode` in compatible viewers                                      |
 | Text stroke / text shadow                                       | Exact            | May differ                                                                      | Exact                   | Exact (`-webkit-text-stroke` / `text-shadow`)                                   |
 | Image frames                                                    | Exact            | Approximated                                                                    | Exact                   | Rasterized per layer (warned)                                                   |
 | Sticker outline                                                 | Exact            | Approximated                                                                    | Exact                   | Rasterized per layer (warned)                                                   |
@@ -47,10 +46,10 @@ three tiers, and the export dialog always names which tier a layer landed in:
   spacing, shadow, stroke), images (position, size, rotation, opacity, rounded/
   circle/ellipse mask), solid and linear/radial gradient fills, rect/ellipse/
   line/polygon/arrow shapes, and blend modes.
-- **Approximated (warn)** — blur and drop-shadow via CSS `filter`, which is
-  visually close but not pixel-identical to the canvas renderer.
+- **Approximated (warn)** — a rotated, animated, translucent or flattened
+  pass-through group can create a CSS stacking context that isolates its children.
 - **Rasterized fallback (warn)** — masks the CSS clip-path can't express
-  (star, hexagon, triangle), manual crops, decorative frames, image filters,
+  (star, hexagon, triangle), layer effects, manual crops, decorative frames, image filters,
   background-removal results, sticker outlines, freehand strokes, pattern/image fills, and icon list
   markers render as an embedded PNG of just that layer. The rest of the
   document — and every faithful-tier layer — stays real, editable markup.
@@ -72,13 +71,21 @@ machine without the fonts installed. Export remains local-first and still
 works offline; in that case system fonts and unavailable web fonts use the
 documented fallback warning.
 
-## Why SVG drops some effects
+## Blend modes and layer effects (1.0 Labs)
 
-The SVG exporter emits clean, hand-editable vector markup. Filter primitives,
-clip paths, and blend modes are deliberately omitted so the file stays small and
-portable across tools that only support a conservative SVG subset. When these
-features matter for the final asset, export PNG (or the HTML wrapper, which
-embeds a PNG) instead.
+The artboard background and content share one canvas. A normal group lets its
+children blend directly with that backdrop. Explicit isolation, a group blend
+mode or a group effect composites the children first. SVG and editable HTML
+use CSS `mix-blend-mode` and `isolation:isolate`. Viewers that ignore these
+properties can display a different result. Use PNG for those viewers.
+
+SVG embeds non-solid backgrounds as pixels to preserve the backdrop. Both
+editable formats bake an affected layer or group into a transparent PNG in
+local coordinates with room for shadows and glows. Placement, opacity and
+blending remain outside the PNG. The export warning names the layer. Other
+layers stay editable. A baked text layer loses per-character animation in
+editable HTML. The raster animation renderer refreshes its text effects
+after the fragment transforms change.
 
 ## Creative frames and stroke looks (Phase R)
 
@@ -122,12 +129,12 @@ past its layer box, as a blur should.
 `layerBlur.ts` owns the filter setup and the padded cache for both the live
 canvas and raster export, so the two cannot drift apart.
 
-Drop shadow (`effects.shadow`) is a **shape-level** effect: Konva paints shadows
-for shapes, not containers. The inspector reflects this — text and list layers
-do not offer it, and instead carry their shadow through Typography
-(`style.shadow`), which renders per text node in both renderers. A list's
-`effects.shadow` (reachable only from an imported file or an agent) stays inert
-in both, so exports still match the canvas.
+The legacy `effects.shadow` field still works. Container shadows use the
+same silhouette as the new stack. Inner effects and overlays tint the face
+in order. Drop shadows and outer glows sit behind the original silhouette,
+nearest first. Each uses the source alpha so one shadow never casts another.
+Duotone maps image luminance between two colors. The gradient overlay uses
+two stops and an angle in degrees.
 
 ## Performance notes
 
@@ -146,7 +153,7 @@ legacy channels keep their values. New adjustments run after the legacy
 color channels and before blur. WebGL 2 and the CPU fallback sample a
 33 × 33 × 33 color table. Grain uses deterministic pixel coordinates.
 SVG embeds each adjusted image as a local PNG inside its transform.
-The layer box clips any decoration outside it. Editable HTML uses its
+The raster includes the visible effect padding. Editable HTML uses its
 existing raster fallback for filtered layers or their enclosing group.
 The original and all settings stay editable in the Calqo project.
 

@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import type { SvgPromptInput, TemplatePromptInput, TranslationJob } from './AIProvider';
 import type { LocaleCode } from '@/lib/schema';
 
@@ -34,7 +35,10 @@ const FILL_REFERENCE = `Fill is one of:
 - { "type":"radial", "stops":[{ "offset":0..1, "color":hex }, ...] }   // centre outwards`;
 
 const LAYER_REFERENCE = `Every layer has: "type", "name", "x","y","w","h" (top-left box in px), and may add
-"rotation" (degrees), "opacity" (0..1),
+"rotation" (degrees), "opacity" (0..1), "blendMode" (${BLEND_MODES.join('|')}), "isolated" (boolean on groups),
+"effects.stack" is an optional array inside effects, max 16. Each entry has type, color (#rrggbb), opacity (0..1).
+Use colorOverlay, gradientOverlay (endColor and angle 0..360), innerGlow or outerGlow (blur 0..100),
+innerShadow or dropShadow (blur 0..100 and offsetX, offsetY -200..200), duotone (endColor, images only).
 "effects": { "shadow": { "color":hex, "blur":num, "offsetX":num, "offsetY":num, "opacity":0..1 } },
 "sticker": { "color":hex, "width":num }   // contrasting outline halo.
 Layer types:
@@ -230,7 +234,7 @@ export function buildDesignEditPrompt(input: DesignEditPromptInput): {
     '"summary" is one short sentence, in the language of the request, saying what changed on the canvas. If the request cannot be done with these operations, return no operations and say why.',
     'Operations are applied in order as one undoable step; if any is invalid, none apply:',
     '- { "type":"updateLayer", "layerId":id, "patch":{ ... } }   // only the fields you list change',
-    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode ("normal|multiply|screen|overlay"), effects, sticker;',
+    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode, isolated (groups), effects, sticker;',
     '    text layers: "text": string, "style": partial TextStyle; lists: "items": [string], "marker", "markerGap", "style"; shapes: "fill": Fill, "stroke", "cornerRadius".',
     '- { "type":"addLayer", "layer": Layer, "index"?: number }   // index in the top-level stack, 0 = back; omit to place in front',
     '- { "type":"deleteLayers", "layerIds":[id, ...] }',

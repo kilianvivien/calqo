@@ -30,6 +30,7 @@ export const COLLECTION_LIMITS = {
   rasterEdits: 256,
   /** Stacked shadows/glows in the effects stack (B2). */
   shadows: 16,
+  stack: 16,
   /** Brush strokes in a painted layer mask (B3). */
   maskStrokes: 2_000,
   /** Cubic Bézier segments in one path layer (B6). */

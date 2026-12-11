@@ -1381,25 +1381,25 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       >
         <Layer>
           <Rect width={size.width} height={size.height} fill="transparent" listening={false} />
-          <ArtboardBackground
-            background={artboard.background}
+          <Rect
+            fill="#FFFFFF" listening={false}
             x={artboardX}
             y={artboardY}
             width={artboard.width * zoom}
             height={artboard.height * zoom}
-            frameProps={{
-              shadowColor: 'rgba(0,0,0,0.24)',
-              shadowBlur: 34,
-              shadowOffsetY: 18,
-              stroke: 'rgba(0,0,0,0.14)',
-              strokeWidth: 1,
-            }}
+            shadowColor="rgba(0,0,0,0.24)"
+            shadowBlur={34}
+            shadowOffsetY={18}
+            stroke="rgba(0,0,0,0.14)"
+            strokeWidth={1}
           />
         </Layer>
         {/* While pinching or drawing, the content stops listening so the
             gesture never doubles as a layer drag or transform, and strokes and
             drafts can start on top of existing layers. */}
         <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
+          {/* Blend modes sample only pixels in the same canvas. */}
+          <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
           {artboard.layers.map((layer) => (
             // Transient animation wrapper (§4.2): identity in Design mode, driven
             // by the evaluator during Animate playback. The base node still

@@ -8,6 +8,8 @@
 > Batch 1 photo adjustments are implemented behind the Pro adjustments Labs
 > switch. Target-device performance and wider pixel comparisons remain open
 > in §5 of the 1.0 roadmap.
+> Batch 2 is available through Labs → Blend modes & effects. Chrome pixel
+> checks passed. Safari and native verification remain open.
 
 ### Tooling verification — 2026-11-03
 

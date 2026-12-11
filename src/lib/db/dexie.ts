@@ -50,6 +50,7 @@ export interface BrandProfileRecord {
   headingFont?: string;
   bodyFont?: string;
   logoAssetId?: string;
+  styleIds?: string[];
   glossary: GlossaryEntry[];
   createdAt: string;
   updatedAt: string;

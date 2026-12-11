@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import type { JsonOutputSchema } from './completion';
 
 /** JSON Schemas handed to providers that can constrain their output. They are
@@ -95,7 +96,34 @@ function layerSchema(allowChildren: boolean): Schema {
         'width',
       ]),
       cornerRadius: NUMBER,
-      effects: object({ shadow: SHADOW }),
+      blendMode: oneOf([...BLEND_MODES]),
+      isolated: { type: 'boolean' },
+      effects: object({
+        shadow: SHADOW,
+        blur: NUMBER,
+        stack: array(
+          object(
+            {
+              type: oneOf([
+                'dropShadow',
+                'innerShadow',
+                'outerGlow',
+                'innerGlow',
+                'colorOverlay',
+                'gradientOverlay',
+              ]),
+              color: STRING,
+              endColor: STRING,
+              opacity: NUMBER,
+              blur: NUMBER,
+              angle: NUMBER,
+              offsetX: NUMBER,
+              offsetY: NUMBER,
+            },
+            ['type', 'color', 'opacity'],
+          ),
+        ),
+      }),
       sticker: object({ color: STRING, width: NUMBER }),
       ...(allowChildren ? { children: array(layerSchema(false)) } : {}),
     },

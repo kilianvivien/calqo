@@ -14,6 +14,7 @@ export type HtmlWarningCode =
   | 'fontFallback'
   | 'blur'
   | 'shadow'
+  | 'blendIsolation'
   | 'vectorApproximation'
   | 'rasterized'
   | 'missingAsset'
@@ -37,6 +38,7 @@ export const HTML_RASTER_REASONS = {
   crop: true,
   frame: true,
   filters: true,
+  effects: true,
   backgroundRemoval: true,
   sticker: true,
   freehand: true,

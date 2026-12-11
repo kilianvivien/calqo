@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -276,6 +277,14 @@ Multi-scene clips (an ordered set of artboards joined by transitions):
 - \`reorderScene\` moves a scene by index; \`setSceneTransition\` sets the
   transition into scene \`index\`. An empty \`setClipScenes\` clears the multi-scene
   clip and exports just the active artboard.
+
+## Layer effects
+
+blendMode accepts ${BLEND_MODES.join(', ')}. Groups can set isolated to true.
+effects.stack holds up to 16 entries, each with type, color (#rrggbb) and
+opacity (0–1). Add blur (0–100) for innerGlow or outerGlow. For dropShadow
+and innerShadow add blur, offsetX and offsetY (−200…200). Use colorOverlay,
+gradientOverlay (endColor and angle 0–360) or image-only duotone (endColor).
 
 ## Photo adjustments
 

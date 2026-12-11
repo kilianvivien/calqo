@@ -18,6 +18,7 @@ import {
 } from '@/editor/animation/wrapperNode';
 import {
   buildFragmentContainer,
+  refreshFragmentEffects,
   type FragmentNodeHandles,
 } from '@/editor/animation/fragmentNodes';
 import type {
@@ -228,12 +229,14 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
           const override = fragmentOverrides[i];
           if (override) applyWrapperOverride(handles.wrappers[i], override, handles.boxes[i]);
         }
+        refreshFragmentEffects(handles);
       }
     },
     resetToIdentity() {
       for (const wrapper of wrappers.values()) resetWrapper(wrapper);
       for (const handles of fragmentHandles.values()) {
         for (const wrapper of handles.wrappers) resetWrapper(wrapper);
+        refreshFragmentEffects(handles);
       }
     },
     render() {

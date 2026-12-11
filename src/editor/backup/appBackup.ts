@@ -1,3 +1,4 @@
+import { restoreStyles, STYLE_SETTINGS_KEY } from '@/editor/brand/layerStyles';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import {
   appSettings,
@@ -55,7 +56,7 @@ export interface BackupBrandProfile {
 }
 
 /** App-level settings persisted via the settings adapter (Dexie / Tauri). */
-const SETTING_KEYS = ['ai.settings', 'svg.saved', 'photo.presets'] as const;
+const SETTING_KEYS = ['ai.settings', 'svg.saved', 'photo.presets', STYLE_SETTINGS_KEY] as const;
 
 /** UI preferences kept in localStorage. The open-tabs list is intentionally
  * excluded: it references project ids that change on a merge restore. */
@@ -267,8 +268,13 @@ export async function restoreAppBackup(backup: CalqoBackup): Promise<RestoreResu
     await restoreProject(file);
   }
 
+  const styleIds = await restoreStyles(backup.settings?.[STYLE_SETTINGS_KEY]);
   for (const entry of backup.brandProfiles ?? []) {
-    await restoreBrandProfile(entry);
+    const refs = entry.profile.styleIds;
+    await restoreBrandProfile(Array.isArray(refs) ? {
+      ...entry,
+      profile: { ...entry.profile, styleIds: refs.flatMap(id => styleIds.get(id) ?? []) },
+    } : entry);
   }
 
   // Additive like everything else: fresh ids so a restore never overwrites a
@@ -285,7 +291,7 @@ export async function restoreAppBackup(backup: CalqoBackup): Promise<RestoreResu
   }
 
   for (const [key, value] of Object.entries(backup.settings ?? {})) {
-    await appSettings.set(key, value);
+    if (key !== STYLE_SETTINGS_KEY) await appSettings.set(key, value);
   }
 
   for (const [key, value] of Object.entries(backup.localStorage ?? {})) {

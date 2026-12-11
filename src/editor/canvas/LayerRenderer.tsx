@@ -4,7 +4,7 @@ import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 're
 import { CalqoText } from './CalqoText';
 import type Konva from 'konva';
 import type { ArrowStyle, CalqoLayer, ImageLayer, ListLayer } from '@/lib/schema';
-import { applyLayerBlurAttrs, cacheBlurredNode } from './layerBlur';
+import { applyLayerBlurAttrs, cacheBlurredNode, refreshEffectAncestors } from './layerBlur';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { fillProps, imageFillProps } from './shapeStyle';
 import { strokeLookConfig } from './strokeStyle';
@@ -336,30 +336,29 @@ function FrameNodesView({ nodes }: { nodes: FrameNodeSpec[] }) {
   );
 }
 
-/** Apply / clear a cached Blur filter on a node so schema-backed `effects.blur`
- * renders on the live canvas. Images manage their own filter pipeline. The
- * filter setup is shared with the raster export so both renderers blur alike. */
-function useLayerBlur(
-  nodeRefs: React.MutableRefObject<NodeRegistry>,
-  layer: CalqoLayer,
+/** Refresh after the layer or one of its asynchronously loaded assets changes.
+ * Image, SVG and list layers call this inside their asset-owning component. */
+function useLayerEffects(
+  nodeRefs: LayerRendererProps['nodeRefs'],
+  layer: CalqoLayer | null,
   activeLocale: string,
+  asset?: HTMLImageElement | null,
+  atlas?: HTMLImageElement | null,
+  preview?: number,
 ) {
   useEffect(() => {
+    if (!layer) return;
     const node = nodeRefs.current.get(layer.id);
-    if (!node || layer.type === 'image') return;
+    if (!node) return;
     if (applyLayerBlurAttrs(node, layer)) {
       cacheBlurredNode(node);
-    } else {
-      try {
-        node.filters([]);
-        node.clearCache();
-      } catch {
-        /* no canvas (jsdom) — nothing cached to clear */
-      }
+    } else if (node.isCached()) {
+      node.filters([]);
+      node.clearCache();
     }
+    refreshEffectAncestors(node);
     node.getLayer()?.batchDraw();
-    // Re-cache whenever the layer or its rendered text changes.
-  }, [nodeRefs, layer, activeLocale]);
+  }, [nodeRefs, layer, activeLocale, asset, atlas, preview]);
 }
 
 export function LayerRenderer(props: LayerRendererProps) {
@@ -378,13 +377,14 @@ export function LayerRenderer(props: LayerRendererProps) {
     onImageCrop,
   } = props;
 
-  useLayerBlur(nodeRefs, layer, activeLocale);
+
 
   // Image fills load their asset asynchronously; resolve it here so the hook is
   // always called in the same order regardless of layer type.
   const shapeFill = layer.type === 'shape' ? layer.fill : null;
   const fillImageAssetId = shapeFill?.type === 'image' ? shapeFill.assetId : null;
   const { image: fillImage } = useAssetImage(fillImageAssetId);
+  useLayerEffects(nodeRefs, layer.type==='image'||layer.type==='svg'||layer.type==='list'?null:layer, activeLocale, fillImage);
   const resolveFillProps = (w: number, h: number, centered = false) => {
     if (!shapeFill) return {};
     if (shapeFill.type === 'image') {
@@ -715,6 +715,7 @@ export function LayerRenderer(props: LayerRendererProps) {
     };
     return (
       <ImageLayerNode
+        nodeRefs={nodeRefs}
         layer={layer}
         base={imageBase}
         activeLocale={activeLocale}
@@ -727,6 +728,7 @@ export function LayerRenderer(props: LayerRendererProps) {
   if (layer.type === 'svg') {
     return (
       <SvgLayerNode
+        nodeRefs={nodeRefs}
         layer={layer}
         base={base}
         interactive={interactive}
@@ -738,6 +740,7 @@ export function LayerRenderer(props: LayerRendererProps) {
   if (layer.type === 'list') {
     return (
       <ListLayerNode
+        nodeRefs={nodeRefs}
         layer={layer}
         base={base}
         activeLocale={activeLocale}
@@ -789,12 +792,14 @@ function AssetPlaceholder({
  * An optional decorative frame insets the image content and draws around it; an
  * optional sticker halo sits behind the whole layer. */
 function ImageLayerNode({
+  nodeRefs,
   layer,
   base,
   activeLocale,
   interactive,
   onSelect,
 }: {
+  nodeRefs: LayerRendererProps['nodeRefs'];
   layer: ImageLayer;
   base: ReturnType<typeof commonProps> & {
     onDblClick?: () => void;
@@ -839,6 +844,7 @@ function ImageLayerNode({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [image, layer, atlas, dragging]);
+  useLayerEffects(nodeRefs, layer, activeLocale, image, atlas, fraction);
 
   if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
 
@@ -959,17 +965,20 @@ function ImageLayerNode({
 
 /** SVG layer: a rasterised asset Image with optional shadow / blend mode. */
 function SvgLayerNode({
+  nodeRefs,
   layer,
   base,
   interactive,
   onSelect,
 }: {
+  nodeRefs: LayerRendererProps['nodeRefs'];
   layer: Extract<CalqoLayer, { type: 'svg' }>;
   base: ReturnType<typeof commonProps>;
   interactive: boolean;
   onSelect: (layer: CalqoLayer, additive: boolean) => void;
 }) {
   const { image, missing } = useAssetImage(layer.assetId, layer.color);
+  useLayerEffects(nodeRefs, layer, '', image);
   if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
   if (layer.sticker) {
     return (
@@ -995,12 +1004,14 @@ function SvgLayerNode({
  * row. Row heights come from the shared offscreen measurement so on-canvas
  * layout matches overflow detection. */
 function ListLayerNode({
+  nodeRefs,
   layer,
   base,
   activeLocale,
   onTextEdit,
   interactive = true,
 }: {
+  nodeRefs: LayerRendererProps['nodeRefs'];
   layer: ListLayer;
   base: ReturnType<typeof commonProps>;
   activeLocale: string;
@@ -1025,6 +1036,7 @@ function ListLayerNode({
     markerIsAsset ? layer.marker.color : undefined,
   );
 
+  useLayerEffects(nodeRefs, layer, activeLocale, markerImage);
   let cursorY = startY;
   return (
     <Group

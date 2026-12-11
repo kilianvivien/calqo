@@ -87,11 +87,11 @@ export function collectLayerExportIssues(
               });
           }
         }
-        if (
+        if (svg && (layer.effects?.stack?.length || layer.effects?.blur || layer.effects?.shadow)) {
+          issues.push({ ...base, key: 'export.warnSvgEffects' });
+        } else if (
           svg &&
-          (layer.effects?.blur ||
-            layer.effects?.shadow ||
-            layer.sticker ||
+          (layer.sticker ||
             (layer.type === 'shape' &&
               (layer.fill.type !== 'solid' || layer.stroke?.look)) ||
             (layer.type === 'image' &&

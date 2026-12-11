@@ -41,6 +41,7 @@ export type LayerPatch = Partial<
   /** Shared layer effects / blend mode. `null` clears effects. */
   effects?: CalqoLayer['effects'] | null;
   blendMode?: CalqoLayer['blendMode'];
+  isolated?: boolean;
   /** Shared sticker outline. `null` clears it. */
   sticker?: StickerOutline | null;
   /** Image-only decorative frame. `null` clears it. */
@@ -153,10 +154,13 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.tension !== undefined) layer.tension = patch.tension;
     if (patch.arrow !== undefined) layer.arrow = patch.arrow;
   }
+  if (layer.type === 'group' && patch.isolated !== undefined) layer.isolated = patch.isolated;
   if (patch.blendMode !== undefined) layer.blendMode = patch.blendMode;
   if (patch.effects !== undefined) {
     if (patch.effects === null) delete layer.effects;
-    else layer.effects = patch.effects;
+    else if (layer.type === 'image' || !patch.effects.stack?.some(fx => fx.type === 'duotone')) {
+      layer.effects = patch.effects;
+    }
   }
   if (patch.sticker !== undefined) {
     if (patch.sticker === null) delete layer.sticker;

@@ -170,8 +170,10 @@ export function cacheFilteredNodes(root: Container | KonvaNode): void {
   }
   const node = root as Shape;
   if (typeof node.filters !== 'function') return;
-  if ((node.filters()?.length ?? 0) === 0) return;
-  cacheBlurredNode(node);
+  if ((node.filters()?.length ?? 0) === 0 && !node.getAttr('calqoIsolated')) return;
+  if (!cacheBlurredNode(node) && (node.getAttr('calqoStack') || node.getAttr('calqoIsolated'))) {
+    throw Error('Layer effects exceed the supported cache size.');
+  }
 }
 
 /** Build a Konva node for a declarative frame spec (shared geometry with the
@@ -620,7 +622,7 @@ function buildImageNode(
     : undefined;
 
   // Fast path: no frame, no sticker, no mask — a single positioned Image.
-  const needsFilterGroup = layer.filters && (layer.fit === 'contain' || layer.effects?.shadow);
+  const needsFilterGroup = layer.effects?.stack?.length || layer.effects?.shadow || (layer.filters && layer.fit === 'contain');
   if (!frame && !layer.sticker && !clipFunc && !needsFilterGroup) {
     const node = new KonvaImage({
       ...imgCfg,
@@ -827,10 +829,9 @@ export async function exportArtboardRaster(
   layer.add(content);
   // Filters only render through a cache, and a cache only measures correctly
   // once the node is attached with its children in place.
-  cacheFilteredNodes(content);
-  layer.draw();
-
   try {
+    cacheFilteredNodes(content);
+    layer.draw();
     return (await stage.toBlob({
       mimeType: MIME[format],
       pixelRatio,

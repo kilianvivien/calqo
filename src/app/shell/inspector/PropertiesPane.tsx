@@ -1,3 +1,8 @@
+import { GlassIconButton } from '@/components/glass';
+import { BLEND_MODES, type StackEffect } from '@/lib/schema';
+import { defaultEffects } from '@/editor/brand/layerStyles';
+import { isolatedGroup } from '@/editor/canvas/layerEffects';
+import { StyleLibrary } from './StyleLibrary';
 import { PhotoControls } from './PhotoControls';
 import { useFeatureFlag } from '@/lib/flags';
 import { useEffect, useRef, useState } from 'react';
@@ -1875,7 +1880,8 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   const warnings: string[] = [];
   if (layer.blendMode && layer.blendMode !== 'normal')
     warnings.push(t('properties.warnBlend'));
-  if ((layer.effects?.blur ?? 0) > 0) warnings.push(t('properties.warnBlur'));
+  if (layer.effects?.stack?.length || layer.effects?.blur || layer.effects?.shadow)
+    warnings.push(t('fx.warnRaster'));
   if (layer.type === 'image') {
     if (layer.mask) warnings.push(t('properties.warnMask'));
     if (hasActiveFilters(layer.filters))
@@ -2444,8 +2450,8 @@ function nextEffects(
 ): NonNullable<CalqoLayer['effects']> | null {
   const merged = { ...current, ...patch };
   const blur = (merged.blur ?? 0) > 0 ? merged.blur : undefined;
-  if (!merged.shadow && !blur) return null;
-  return { shadow: merged.shadow, blur };
+  if (!merged.shadow && !blur && !merged.stack?.length) return null;
+  return { ...merged, blur };
 }
 
 /** Dedicated effects section: blur, drop shadow, and blend mode (plan Phase I).
@@ -2458,23 +2464,34 @@ function EffectsControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
+  const advanced = useFeatureFlag('effects');
+  const modes = advanced
+    ? BLEND_MODES
+    : layer.blendMode && !BLEND_OPTIONS.includes(layer.blendMode)
+      ? [...BLEND_OPTIONS, layer.blendMode]
+      : BLEND_OPTIONS;
   const effects = layer.effects;
   const shadow = effects?.shadow;
-  const showShadow = layer.type !== 'text' && layer.type !== 'list';
+  const showShadow =
+    layer.type !== 'text' && layer.type !== 'list' && (!advanced || !!shadow);
 
   return (
     <Section title={t('properties.effects')}>
-      <SliderField
-        label={t('properties.blur')}
-        value={Math.round(effects?.blur ?? 0)}
-        min={0}
-        max={40}
-        onChange={(blur) => update({ effects: nextEffects(effects, { blur }) })}
-      />
+      {layer.type !== 'image' && (
+        <SliderField
+          label={t('properties.blur')}
+          value={Math.round(effects?.blur ?? 0)}
+          min={0}
+          max={40}
+          onChange={(blur) =>
+            update({ effects: nextEffects(effects, { blur }) })
+          }
+        />
+      )}
       <SelectField
         label={t('properties.blendMode')}
         value={layer.blendMode ?? 'normal'}
-        options={BLEND_OPTIONS.map((mode) => ({
+        options={modes.map((mode) => ({
           value: mode,
           label: t(`properties.blend_${mode}`),
         }))}
@@ -2482,6 +2499,7 @@ function EffectsControls({
           update({ blendMode: mode as CalqoLayer['blendMode'] })
         }
       />
+      {advanced && <EffectStackControls layer={layer} update={update} />}
       {showShadow && (
         <>
           <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
@@ -2567,6 +2585,168 @@ function EffectsControls({
         </>
       )}
     </Section>
+  );
+}
+
+function EffectStackControls({
+  layer,
+  update,
+}: {
+  layer: CalqoLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const stack = layer.effects?.stack ?? [];
+  const save = (next: StackEffect[]) =>
+    update({
+      effects: nextEffects(layer.effects, {
+        stack: next.length ? next : undefined,
+      }),
+    });
+  const move = (index: number, delta: number) => {
+    const next = stack.slice();
+    next.splice(index + delta, 0, ...next.splice(index, 1));
+    save(next);
+  };
+  return (
+    <>
+      {layer.type === 'group' && (
+        <label className="flex items-center gap-2 px-2 py-1 text-xs">
+          <input
+            type="checkbox"
+            checked={isolatedGroup(layer)}
+            disabled={isolatedGroup({ ...layer, isolated: false })}
+            onChange={(event) => update({ isolated: event.target.checked })}
+          />
+          {t('fx.isolate')}
+        </label>
+      )}
+      {layer.type === 'group' && (
+        <p className="px-2 pb-1 text-xs text-[var(--calqo-text-3)]">
+          {t('fx.groupHint')}
+        </p>
+      )}
+      {stack.map((effect, index) => {
+        const change = (patch: Partial<StackEffect>) =>
+          save(
+            stack.map((old, i) =>
+              i === index ? ({ ...old, ...patch } as StackEffect) : old,
+            ),
+          );
+        const title = t('fx.' + effect.type);
+        return (
+          <div
+            key={index}
+            className="my-1 rounded-lg border border-[var(--calqo-divider)] px-1 py-1"
+          >
+            <div className="flex items-center gap-1 pl-1 text-xs">
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {title}
+              </span>
+              <GlassIconButton
+                label={t('fx.up')}
+                disabled={!index}
+                onClick={() => move(index, -1)}
+              >
+                <ArrowUp size={13} />
+              </GlassIconButton>
+              <GlassIconButton
+                label={t('fx.down')}
+                disabled={index === stack.length - 1}
+                onClick={() => move(index, 1)}
+              >
+                <ArrowDown size={13} />
+              </GlassIconButton>
+              <GlassIconButton
+                label={t('fx.remove', { name: title })}
+                onClick={() => save(stack.filter((_, i) => i !== index))}
+              >
+                <Trash2 size={13} />
+              </GlassIconButton>
+            </div>
+            <ColorField
+              label={t('properties.color')}
+              value={effect.color}
+              onChange={(color) => change({ color })}
+            />
+            {'endColor' in effect && (
+              <ColorField
+                label={t('fx.endColor')}
+                value={effect.endColor}
+                onChange={(endColor) => change({ endColor })}
+              />
+            )}
+            {'angle' in effect && (
+              <SliderField
+                label={t('fx.angle')}
+                value={effect.angle}
+                min={0}
+                max={360}
+                onChange={(angle) => change({ angle })}
+              />
+            )}
+            {'blur' in effect && (
+              <SliderField
+                label={t('properties.blur')}
+                value={effect.blur}
+                min={0}
+                max={100}
+                onChange={(blur) => change({ blur })}
+              />
+            )}
+            {'offsetX' in effect && (
+              <>
+                <SliderField
+                  label={t('fx.offsetX')}
+                  value={effect.offsetX}
+                  min={-200}
+                  max={200}
+                  onChange={(offsetX) => change({ offsetX })}
+                />
+                <SliderField
+                  label={t('fx.offsetY')}
+                  value={effect.offsetY}
+                  min={-200}
+                  max={200}
+                  onChange={(offsetY) => change({ offsetY })}
+                />
+              </>
+            )}
+            <SliderField
+              label={t('properties.opacity')}
+              value={Math.round(effect.opacity * 100)}
+              min={0}
+              max={100}
+              onChange={(n) => change({ opacity: n / 100 })}
+            />
+          </div>
+        );
+      })}
+      <select
+        className="my-1 h-8 w-full rounded-lg border border-[var(--calqo-divider)] bg-[var(--calqo-hover)] px-2 text-xs"
+        aria-label={t('fx.add')}
+        value=""
+        disabled={stack.length >= 16}
+        onChange={(event) =>
+          save([
+            ...stack,
+            defaultEffects[event.target.value as StackEffect['type']],
+          ])
+        }
+      >
+        <option value="" disabled>
+          {t(stack.length >= 16 ? 'fx.limit' : 'fx.add')}
+        </option>
+        {Object.keys(defaultEffects)
+          .filter((key) => key !== 'duotone' || layer.type === 'image')
+          .map((key) => (
+            <option value={key} key={key}>
+              {t('fx.' + key)}
+            </option>
+          ))}
+      </select>
+      <StyleLibrary layer={layer} update={update} />
+    </>
   );
 }
 

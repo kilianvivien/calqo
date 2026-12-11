@@ -9,12 +9,13 @@ import { strokeLookNeedsRasterWarning } from '@/editor/canvas/strokeStyle';
 import { pressureOutlinePoints } from '@/editor/canvas/freehandGeometry';
 import { frameRender, type FrameNodeSpec } from '@/editor/canvas/frameNodes';
 import { exportArtboardRaster } from './rasterExport';
+import { rasterizeEffects, type EffectRaster } from './effectRaster';
 import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { EXPORT_WARNINGS } from './exportWarnings';
 import { embeddedFontCss } from './portableFonts';
 import type { ArrowStyle, CalqoArtboard, CalqoLayer, ListLayer, ShapeLayer, StrokeStyle, TextLayer } from '@/lib/schema';
 
-import { escapeMarkup, round } from './styleConversions';
+import { blendCss, escapeMarkup, round } from './styleConversions';
 
 interface TextLine {
   text: string;
@@ -223,18 +224,20 @@ export function serializeLayer(
   assets: RenderAssets<string>,
   locale: string,
   warnings: string[],
-  baked?: Map<CalqoLayer, string>,
+  baked?: Map<CalqoLayer, EffectRaster>,
 ): string {
   if (!layer.visible) return '';
   const opacity = layer.opacity !== 1 ? ` opacity="${layer.opacity}"` : '';
-  if (layer.effects?.shadow || layer.effects?.blur) {
-    warnings.push(EXPORT_WARNINGS.shadowBlur);
-  }
-  if (layer.sticker) {
-    warnings.push(EXPORT_WARNINGS.stickerOutline);
-  }
-  const open = `<g transform="${transform(layer)}"${opacity}>`;
+  const css = blendCss(layer);
+  const open = `<g transform="${transform(layer)}"${opacity}${css ? ` style="${css}"` : ''}>`;
   const close = '</g>';
+  const bakedLayer = baked?.get(layer);
+  if (bakedLayer) {
+    const { dataUrl, x, y, width, height } = bakedLayer;
+    return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
+  }
+  if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
+  if (layer.sticker) warnings.push(EXPORT_WARNINGS.stickerOutline);
 
   if (isGroupLayer(layer)) {
     const children = layer.children
@@ -342,8 +345,6 @@ export function serializeLayer(
   }
 
   if (layer.type === 'image' || layer.type === 'svg') {
-    const pixels = baked?.get(layer);
-    if (pixels) return `${open}<image href="${pixels}" width="${layer.w}" height="${layer.h}" preserveAspectRatio="none" />${close}`;
     const dataUrl = assets.get(layer.assetId, layer.type === 'svg' ? layer.color : undefined);
     if (!dataUrl) {
       warnings.push(`Missing asset for layer "${layer.name}" was skipped.`);
@@ -479,34 +480,39 @@ export async function exportArtboardSvg(
     loadAssetDataUrls(artboard),
     embeddedFontCss(artboard),
   ]);
+  // Non-solid backgrounds also supply the backdrop for blend modes.
   const background =
-    artboard.background.type === 'solid' ? artboard.background.color : '#FFFFFF';
-  // Bake each adjusted image in local coordinates. Parent groups and layer
-  // transforms stay editable, even when two layers share the source asset.
-  const baked = new Map<CalqoLayer, string>();
+    artboard.background.type === 'solid'
+      ? `<rect width="${artboard.width}" height="${artboard.height}" fill="${esc(artboard.background.color)}" />`
+      : `<image width="${artboard.width}" height="${artboard.height}" href="${await blobToDataUrl(
+          await exportArtboardRaster({
+            artboard: { ...artboard, layers: [] },
+            locale,
+            format: 'png',
+            pixelRatio: 1,
+            transparent: false,
+          }),
+        )}" />`;
+  const baked = new Map<CalqoLayer, EffectRaster>();
   async function bake(layers: CalqoLayer[]) {
     for (const layer of layers) {
       if (!layer.visible) continue;
-      if (isGroupLayer(layer)) await bake(layer.children);
+      const effects = layer.effects;
+      const hasEffects =
+        effects?.stack?.length || effects?.shadow || effects?.blur;
       if (
-        layer.type !== 'image' ||
-        !hasActiveFilters(layer.filters) ||
-        !assets.get(layer.assetId)
-      )
-        continue;
-      const blob = await exportArtboardRaster({
-        artboard: {
-          ...artboard,
-          width: Math.ceil(layer.w),
-          height: Math.ceil(layer.h),
-          layers: [{ ...layer, x: 0, y: 0, rotation: 0, opacity: 1 }],
-        },
-        locale,
-        format: 'png',
-        pixelRatio: 1,
-        transparent: true,
-      });
-      baked.set(layer, await blobToDataUrl(blob));
+        hasEffects ||
+        (layer.type === 'image' && hasActiveFilters(layer.filters))
+      ) {
+        const raster = await rasterizeEffects(layer, artboard, locale);
+        if (raster) {
+          baked.set(layer, raster);
+          if (hasEffects)
+            warnings.push(
+              `Layer "${layer.name}" was embedded as a PNG to preserve its effects.`,
+            );
+        }
+      } else if (isGroupLayer(layer)) await bake(layer.children);
     }
   }
   await bake(artboard.layers);
@@ -516,7 +522,7 @@ export async function exportArtboardSvg(
   const fontDefs = fontCss ? `<defs><style>${fontCss}</style></defs>\n` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">
 ${fontDefs}
-<rect width="${artboard.width}" height="${artboard.height}" fill="${background}" />
+${background}
 ${body}
 </svg>`;
   return { svg, warnings: [...new Set(warnings)] };

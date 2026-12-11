@@ -49,13 +49,6 @@ export function ArtboardThumbnail({
       listening={false}
       style={{ pointerEvents: 'none' }}
     >
-      <Layer listening={false}>
-        <ArtboardBackground
-          background={artboard.background}
-          width={width}
-          height={height}
-        />
-      </Layer>
       <Layer
         scaleX={scale}
         scaleY={scale}
@@ -65,6 +58,7 @@ export function ArtboardThumbnail({
         clipWidth={artboard.width}
         clipHeight={artboard.height}
       >
+        <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
         {artboard.layers.map((layer) => (
           <LayerRenderer
             key={layer.id}
