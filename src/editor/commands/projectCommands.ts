@@ -1,3 +1,5 @@
+import { pathBox } from '../paths/geometry';
+import { isFeatureEnabled } from '@/lib/flags';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
 import type { AssetMeta } from '@/lib/adapters';
@@ -39,6 +41,8 @@ import {
   type PresetInstance,
   type SceneEntry,
   type SceneTransitionKind,
+  shapeLayerSchema,
+  type PathSegment,
   type ShapeLayer,
   type StrokeLook,
   type StrokeStyle,
@@ -607,6 +611,7 @@ const LINE_LIKE = new Set<ShapeLayer['shape']>(['line', 'arrow', 'freehand']);
 function shapeName(shape: ShapeLayer['shape']): string {
   if (shape === 'line') return 'Line';
   if (shape === 'arrow') return 'Arrow';
+  if (shape === 'path') return 'Path';
   if (shape === 'freehand') return 'Drawing';
   if (shape === 'ellipse') return 'Ellipse';
   return 'Rectangle';
@@ -637,6 +642,7 @@ export function createShapeLayer(
         : {}),
     },
     cornerRadius: shape === 'rect' ? 18 : undefined,
+    ...(shape === 'path' ? { pathSegments: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } : {}),
   };
   if (shape === 'line' || shape === 'arrow') {
     layer.h = Math.max(1, h);
@@ -941,31 +947,21 @@ export async function importSvgFile(
   projectId: string,
   artboardId: string,
   file: File,
-  options: { point?: { x: number; y: number }; maxSingleSvgEdge?: number } = {},
+  options: {
+    point?: { x: number; y: number };
+    maxSingleSvgEdge?: number;
+    editablePaths?: boolean;
+  } = {},
 ): Promise<void> {
   const { frame, parts } = await prepareSvgImport(file, file.name);
   const project = projectStore.getState().projects[projectId];
   if (!project?.artboards.some((artboard) => artboard.id === artboardId))
     throw new Error('The target artboard is no longer open.');
-  if (project.assets.length + parts.length > DOCUMENT_LIMITS.assets) {
-    throw new Error('SVG would exceed the project asset limit.');
-  }
+
   const assets: CalqoAssetRef[] = [];
   let layerIds: string[];
 
   try {
-    for (const part of parts) {
-      const { width, height } = part.imageSize ?? part.frame;
-      const asset = await assetStorage.saveAsset(projectId, part.blob, {
-        kind: part.imageSize ? 'raster' : 'svg',
-        mimeType: part.blob.type,
-        name: part.name,
-        width,
-        height,
-      });
-      assets.push(asset);
-    }
-
     const current = projectStore.getState().projects[projectId];
     const artboard = current && getArtboard(current, artboardId);
     if (!artboard) throw new Error('The target artboard is no longer open.');
@@ -984,9 +980,41 @@ export async function importSvgFile(
     const maxY = artboard.height - frame.height * scale;
     const x = Math.max(0, Math.min(options.point?.x ?? maxX / 2, maxX));
     const y = Math.max(0, Math.min(options.point?.y ?? maxY / 2, maxY));
-    const layers = parts.map((part, index) => {
+    const layers: CalqoLayer[] = [];
+    const promote =
+      options.editablePaths !== false &&
+      isFeatureEnabled('paths') &&
+      parts.some((p) => !p.imageSize)
+        ? (await import('../paths/svgPaths')).editableSvg
+        : null;
+    for (const part of parts) {
+      if (promote && !part.imageSize) {
+        const paths = promote(
+          await part.blob.text(),
+          part.name,
+          x + part.frame.x * scale,
+          y + part.frame.y * scale,
+          scale,
+        );
+        if (paths) {
+          for (const path of paths)
+            layers.push({ ...path, visible: !part.hidden });
+          continue;
+        }
+      }
+      if (current.assets.length + assets.length >= DOCUMENT_LIMITS.assets)
+        throw Error('SVG would exceed the project asset limit.');
+      const { width, height } = part.imageSize ?? part.frame;
+      const asset = await assetStorage.saveAsset(projectId, part.blob, {
+        kind: part.imageSize ? 'raster' : 'svg',
+        mimeType: part.blob.type,
+        name: part.name,
+        width,
+        height,
+      });
+      assets.push(asset);
       const layer = createAssetLayer(
-        assets[index],
+        asset,
         x + part.frame.x * scale,
         y + part.frame.y * scale,
       );
@@ -994,12 +1022,15 @@ export async function importSvgFile(
       layer.h = part.frame.height * scale;
       layer.visible = !part.hidden;
       if (layer.type === 'image' && part.fit) layer.fit = part.fit;
-      return layer;
-    });
+      layers.push(layer);
+    }
+    const latest = projectStore.getState().projects[projectId];
+    if (!latest || !getArtboard(latest, artboardId))
+      throw Error('The target artboard is no longer open.');
     const budgetError = documentBudgetError({
-      ...current,
-      assets: [...current.assets, ...assets],
-      artboards: current.artboards.map((candidate) =>
+      ...latest,
+      assets: [...latest.assets, ...assets],
+      artboards: latest.artboards.map((candidate) =>
         candidate.id === artboardId
           ? { ...candidate, layers: [...candidate.layers, ...layers] }
           : candidate,
@@ -1016,7 +1047,9 @@ export async function importSvgFile(
       { undoable: true },
     );
   } catch (error) {
-    await Promise.allSettled(assets.map((asset) => assetStorage.deleteAsset(asset.id)));
+    await Promise.allSettled(
+      assets.map((asset) => assetStorage.deleteAsset(asset.id)),
+    );
     throw error;
   }
   if (
@@ -3482,4 +3515,126 @@ export async function retouchImage(
         .map((ref) => assetStorage.deleteAsset(ref.id)),
     );
   }
+}
+
+/** Geometry stays in artboard space during editing. Normalize only at commit. */
+export function savePath(
+  projectId: string,
+  boardId: string,
+  nodes: PathSegment[],
+  name: string,
+  original?: ShapeLayer,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find((b) => b.id === boardId);
+  if (
+    !board ||
+    activeArtboardId(project) !== boardId ||
+    (original && (!board.layers.includes(original) || original.locked))
+  )
+    throw Error('Path changed');
+  const defaults = useUiStore.getState().shapeDefaults;
+  const source = original ?? createShapeLayer('path', 0, 0, 1, 1, defaults);
+  const next = shapeLayerSchema.parse({
+    ...source,
+    ...pathBox(nodes),
+    name,
+    ...(!original && !nodes.at(-1)?.close
+      ? { fill: { type: 'solid', color: 'transparent' } }
+      : {}),
+  });
+  commitPath(project, next, original ? [original.id] : [], !!original);
+}
+function commitPath(
+  project: CalqoProject,
+  layer: ShapeLayer,
+  ids: string[],
+  replace: boolean,
+) {
+  const boardId = activeArtboardId(project)!;
+  const next = produce(project, (draft) => {
+    const board = getArtboard(draft, boardId)!;
+    if (replace)
+      board.layers[board.layers.findIndex((l) => l.id === ids[0])] = layer;
+    else {
+      let index = board.layers.length;
+      board.layers.forEach((l, i) => {
+        if (ids.includes(l.id)) {
+          l.visible = false;
+          index = i + 1;
+        }
+      });
+      board.layers.splice(index, 0, layer);
+    }
+  });
+  if (documentBudgetError(next)) throw Error('Path budget');
+  editProject(
+    project.id,
+    (draft) => {
+      draft.artboards = next.artboards;
+    },
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(layer.id);
+}
+
+export async function pathOperation(
+  projectId: string,
+  ids: string[],
+  action: import('../paths/operations').PathAction,
+  locale: string,
+  name: string,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board) throw Error('Missing artboard');
+  // Stacking order defines subtraction: cut upper shapes from the bottom one.
+  const layers = board.layers
+    .filter((l) => ids.includes(l.id))
+    .map((l) => {
+      if (
+        l.locked ||
+        !l.visible ||
+        (l.type !== 'shape' && l.type !== 'text') ||
+        (l.type === 'shape' && l.shape === 'arrow')
+      )
+        throw Error('Unsupported layer');
+      return l;
+    });
+  if (!layers.length || layers.length !== ids.length)
+    throw Error('Invalid selection');
+  const single = action === 'convert' || action === 'simplify';
+  if (
+    single
+      ? ids.length !== 1
+      : ids.length < 2 || layers.some((l) => l.type === 'text')
+  )
+    throw Error('Invalid path operands');
+  const { operate } = await import('../paths/operations');
+  const { nodes, ...paint } = await operate(layers, action, locale);
+  if (
+    projectStore.getState().projects[projectId] !== project ||
+    activeArtboardId(project) !== board.id ||
+    nodes.length < 2
+  )
+    throw Error('Empty or stale result');
+  const first = layers[0];
+  const replace = layers.length === 1 && first.type === 'shape';
+  const layer = shapeLayerSchema.parse({
+    ...baseLayer(name, 0, 0, 1, 1),
+    ...(replace
+      ? { id: first.id, layerMask: first.layerMask, animation: first.animation }
+      : {}),
+    opacity: first.opacity,
+    effects: first.effects,
+    sticker: first.sticker,
+    blendMode: first.blendMode,
+    type: 'shape',
+    shape: 'path',
+    ...paint,
+    ...pathBox(nodes),
+  });
+  commitPath(project, layer, ids, replace);
 }

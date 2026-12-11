@@ -1,3 +1,4 @@
+import { PathControls } from './PathControls';
 import { CutoutPanel } from './CutoutPanel';
 import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
@@ -1169,6 +1170,7 @@ function layerSubtitle(
   layer: CalqoLayer,
 ): string {
   if (layer.type === 'shape') {
+    if (layer.shape === 'path') return t('paths.name');
     if (layer.shape === 'freehand') return t('properties.brush');
     if (layer.shape === 'polygon') {
       const normalized = layer.name.toLowerCase().split(' ')[0];
@@ -1374,6 +1376,7 @@ function MultiControls({
         subtitle={`${layers.length} ${t('properties.layers').toLowerCase()}`}
       />
 
+      <PathControls projectId={projectId} layers={layers} />
       <MaskControls projectId={projectId} layers={layers} />
       <CutoutPanel projectId={projectId} layers={photos} />
       {adjustments && photos.length > 0 && (
@@ -1679,6 +1682,7 @@ function LayerControls({
         />
       </Section>
 
+      <PathControls key={layer.id} projectId={projectId} layers={[layer]} locale={locale} />
       {layer.type === 'shape' && (
         <Section title={t('properties.appearance')}>
           {isFilledShape(layer) && (

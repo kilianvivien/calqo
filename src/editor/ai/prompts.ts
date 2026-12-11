@@ -24,7 +24,7 @@ const SCHEMA_SUMMARY = `Project JSON shape:
 Layer is one of:
 - text:  { "type":"text", "name":string, "x":num,"y":num,"w":num,"h":num, "rotation":0,"opacity":1,"visible":true,"locked":false, "text": { "<locale>": string }, "style": { "fontFamily":string,"fontSize":num,"fontWeight":400|700,"color":hex,"align":"left|center|right","lineHeight":num,"letterSpacing":0 } }
 - list:  { "type":"list", "name":string, ...box..., "items": [ { "id":string, "text": { "<locale>": string } } ], "marker": { "kind":"bullet|dash|arrow|none|character", "color":hex }, "markerGap":num, "style": { ...same as text.style... } }
-- shape: { "type":"shape","shape":"rect|ellipse|line", ...box..., "fill": {"type":"solid","color":hex}, "stroke"?: {"color":hex,"width":num,"look"?:strokeLook}, "cornerRadius"?:num }
+- shape: { "type":"shape","shape":"rect|ellipse|line|path", ...box..., "fill": {"type":"solid","color":hex}, "stroke"?: {"color":hex,"width":num,"look"?:strokeLook}, "cornerRadius"?:num }
 Any layer may add "sticker": {"color":hex,"width":num} for a contrasting outline halo.
 All coordinates are logical pixels inside the artboard box.`;
 
@@ -44,6 +44,10 @@ The source is hidden as artwork. Do not chain clips. Brush masks use
 kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
 hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
 invert, disabled and integer feather 0..100. Keep image.mask separate.
+For type "shape", shape "path", set pathSegments to 2–20000 anchors.
+x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
+handle vectors in those units. Use close:true on the last anchor of a closed
+contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
 Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
 Preserve existing edits and local asset references, including saved patches.
@@ -58,7 +62,7 @@ innerShadow or dropShadow (blur 0..100 and offsetX, offsetY -200..200), duotone 
 Layer types:
 - text:  "text": string, "style": TextStyle
 - list:  "items": [string], "marker": { "kind":"bullet|dash|arrow|none", "color":hex }, "markerGap":num, "style": TextStyle
-- shape: "shape":"rect|ellipse|line", "fill": Fill, "stroke"?: { "color":hex, "width":num, "look"?:strokeLook }, "cornerRadius"?:num
+- shape: "shape":"rect|ellipse|line|path", "fill": Fill, "stroke"?: { "color":hex, "width":num, "look"?:strokeLook }, "cornerRadius"?:num
 - group: "children": [Layer]   // child x/y are relative to the group's own x/y
 TextStyle: { "fontFamily":string, "fontSize":num, "fontWeight":400|500|600|700|800, "color":hex, "align":"left|center|right", "verticalAlign":"top|middle|bottom", "lineHeight":num, "letterSpacing":num }
 All coordinates are logical pixels inside the artboard box.`;

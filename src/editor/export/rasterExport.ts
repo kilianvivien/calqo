@@ -1,3 +1,4 @@
+import { layerPath } from '@/editor/paths/geometry';
 import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
 // Import from Konva's browser-safe modules rather than the package root, which
 // pulls the Node `canvas` build (breaks jsdom/tests).
@@ -405,6 +406,14 @@ function buildLayerNode(
       const sWidth = (strokeCfg.strokeWidth as number) ?? lineWidth;
       const cap = (strokeCfg.lineCap as 'butt' | 'round' | 'square' | undefined) ?? layer.stroke?.cap ?? 'round';
       const join = (strokeCfg.lineJoin as 'miter' | 'round' | 'bevel' | undefined) ?? layer.stroke?.join ?? 'round';
+      if (layer.shape === 'path')
+        return new Path({
+          ...nb,
+          ...fillCfg,
+          ...strokeCfg,
+          data: layerPath(layer),
+          fillRule: layer.fillRule,
+        });
       if (layer.shape === 'ellipse') {
         return new Ellipse({
           ...nb,

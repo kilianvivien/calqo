@@ -213,3 +213,20 @@ retain the source, operations and generated patches, so opening, replaying
 and exporting require neither an API key nor installed weights. Reset image
 restores the original raster, including removal of earlier cutouts and
 colour-key passes. Layer crop, filters and separate masks stay in place.
+
+## Bézier paths (1.0 Labs)
+
+The editor, phone renderer and raster exports use the same normalized
+anchors and cubic handles. Plain paths export as native SVG path elements
+with their fill rule. Editable HTML embeds the SVG. Existing limitations
+for complex fills, stroke looks, masks and effects still apply.
+
+With Pen & paths enabled, desktop and tablet SVG import recognizes simple
+path data, solid paint, strokes, compound contours, translations, rotations
+and uniform scaling. Unsupported styling, references and transforms keep
+the existing SVG asset representation. Use a portable project to retain
+hidden operands, editable text and all locales.
+
+Text outlines trace the active locale at up to 4× resolution and fit curves
+to the rendered contours. Thin strokes and small counters can change. The
+original text is hidden and remains translatable. The new shape is static.

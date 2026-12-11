@@ -142,6 +142,8 @@ interface UiState {
   theme: ThemeMode;
   transparency: TransparencyMode;
   activeTool: EditorTool;
+  editingPathId: string | null;
+  editPath: (id: string) => void;
   zoom: number;
   pan: { x: number; y: number };
   snapEnabled: boolean;
@@ -205,6 +207,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   theme: resolveInitialTheme(),
   transparency: resolveInitialTransparency(),
   activeTool: 'select',
+  editingPathId: null,
+  editPath: (editingPathId) => set({ editingPathId, activeTool: 'pen' }),
   zoom: 1,
   pan: { x: 0, y: 0 },
   snapEnabled: true,
@@ -245,7 +249,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     applyUiAttributes(get().theme, transparency);
     set({ transparency });
   },
-  setActiveTool: (activeTool) => set({ activeTool }),
+  setActiveTool: (activeTool) => set({ activeTool, editingPathId: null }),
   setZoom: (zoom) => set({ zoom: Math.min(4, Math.max(0.05, zoom)) }),
   setPan: (pan) => set({ pan }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),

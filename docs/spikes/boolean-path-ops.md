@@ -1,6 +1,6 @@
 # Spike: boolean path ops library
 
-**Status:** Open · **Feeds:** B6
+**Status:** Decided 2026-12-11, profiling open · **Feeds:** B6
 
 ## Question
 
@@ -27,8 +27,22 @@ holes, near-tangent edges, coincident edges, self-intersections. Record:
 
 ## Results
 
-_To measure._
+The [Chrome tests](../../e2e/paths.spec.ts) compare the filled regions
+of all four results with point membership in the original paths using
+Canvas Path2D. Twenty fixture pairs cover circles, rounded rectangles,
+compound holes, self-intersections, near tangencies and coincident edges.
+All 80 comparisons passed with a tolerance of three boundary samples
+per 1,250 points. A separate export test samples raster results, re-imports
+an excluded shape from SVG and reopens its portable project.
+
+The production build puts Paper.js Core and conversion code in an on-demand
+chunk of about 74 kB gzipped. Rendering existing documents uses the shared
+path serializer without loading the boolean library. Per-operation timings,
+node growth and large-path profiling on release hardware remain open.
 
 ## Decision
 
-_Pending._
+Use Paper.js Core 0.12.18 (MIT) for cubic booleans, curve simplification and
+path-data parsing. The package licence is in the third-party notices.
+Calqo owns the normalized anchors, fill rule and editing operations.
+The SVG importer passes only sanitized geometry through the parser.

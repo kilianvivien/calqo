@@ -127,7 +127,7 @@ Shape layer:
 }
 \`\`\`
 
-Supported shape values include rect, ellipse, line, polygon, arrow, and freehand. Rectangles and ellipses are safest for generated templates.
+Supported shape values include rect, ellipse, line, polygon, arrow, freehand and path. Rectangles and ellipses are safest for generated templates.
 
 ### Fills (shapes and artboard backgrounds)
 
@@ -188,6 +188,10 @@ The source is hidden as artwork. Do not chain clips. Brush masks use
 kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
 hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
 invert, disabled and integer feather 0..100. Keep image.mask separate.
+For type "shape", shape "path", set pathSegments to 2–20000 anchors.
+x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
+handle vectors in those units. Use close:true on the last anchor of a closed
+contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
 Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
 Preserve existing edits and local asset references, including saved patches.

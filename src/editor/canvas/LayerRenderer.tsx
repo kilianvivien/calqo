@@ -1,3 +1,4 @@
+import { layerPath } from '@/editor/paths/geometry';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
@@ -539,6 +540,18 @@ export function LayerRenderer(props: LayerRendererProps) {
       const common = { ...nodeProps, ...paint.fx };
       const cap = (paint.stroke.lineCap as 'butt' | 'round' | 'square' | undefined) ?? layer.stroke?.cap ?? 'round';
       const join = (paint.stroke.lineJoin as 'miter' | 'round' | 'bevel' | undefined) ?? layer.stroke?.join ?? 'round';
+      if (layer.shape === 'path')
+        return (
+          <Path
+            key={key}
+            {...common}
+            {...paint.fill}
+            {...paint.stroke}
+            data={layerPath(layer)}
+            fillRule={layer.fillRule}
+            hitStrokeWidth={lineHitWidth}
+          />
+        );
       if (layer.shape === 'ellipse') {
         return (
           <Ellipse

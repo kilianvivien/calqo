@@ -1,3 +1,5 @@
+import { PathOverlay } from './PathOverlay';
+import { useFeatureFlag } from '@/lib/flags';
 import { MaskOverlay } from './MaskOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -269,6 +271,16 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   const { t } = useTranslation('editor');
   const activeTool = useUiStore((s) => s.activeTool);
+  const pathsEnabled = useFeatureFlag('paths');
+  const editingPathId = useUiStore((s) => s.editingPathId);
+  const pathLayer = artboard.layers.find((l) => l.id === editingPathId);
+  const editingPath =
+    pathLayer?.type === 'shape' &&
+    pathLayer.shape === 'path' &&
+    !pathLayer.locked
+      ? pathLayer
+      : undefined;
+  const pathMode = pathsEnabled && activeTool === 'pen';
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
@@ -765,7 +777,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   }, [activeTool]);
 
   useEffect(() => {
-    if (activeTool !== 'pen') return undefined;
+    if (activeTool !== 'pen' || pathsEnabled) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) {
@@ -782,7 +794,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTool, penPoints]);
+  }, [activeTool, penPoints, pathsEnabled]);
 
   // Expose a colour sampler so the inspector's eyedropper works in every
   // browser (Safari/WebKit ships no native EyeDropper). Begin arms a one-shot
@@ -1403,7 +1415,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
           {/* Blend modes sample only pixels in the same canvas. */}
           <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
-          {renderedLayers.map((layer) => (
+          {renderedLayers.filter((l) => !pathMode || l.id !== editingPath?.id).map((layer) => (
             // Transient animation wrapper (§4.2): identity in Design mode, driven
             // by the evaluator during Animate playback. The base node still
             // registers itself in `nodeRefs`, so selection/transform are
@@ -1804,6 +1816,17 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           />
         </Layer>
       </Stage>}
+      {pathMode && (
+        <PathOverlay
+          key={project.id + ':' + artboard.id + ':' + (editingPath?.id ?? '')}
+          board={artboard}
+          projectId={project.id}
+          original={editingPath}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
       {selectedLayerIds.length === 1 && (
         <MaskOverlay
           projectId={project.id}

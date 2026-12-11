@@ -24,6 +24,8 @@ export type LayerPatch = Partial<
   fill?: Fill;
   stroke?: ShapeLayer['stroke'];
   cornerRadius?: number;
+  pathSegments?: ShapeLayer['pathSegments'];
+  fillRule?: ShapeLayer['fillRule'];
   points?: ShapeLayer['points'] | null;
   /** Per-point freehand ribbon widths. `null` clears back to a constant-width
    * stroke. */
@@ -140,7 +142,18 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
   }
   if (layer.type === 'shape') {
-    if (patch.shape !== undefined) layer.shape = patch.shape;
+    if (
+      patch.shape !== undefined &&
+      (patch.shape !== 'path' || patch.pathSegments)
+    )
+      layer.shape = patch.shape;
+    if (layer.shape === 'path') {
+      if (patch.pathSegments) layer.pathSegments = patch.pathSegments;
+      if (patch.fillRule) layer.fillRule = patch.fillRule;
+    } else if (layer.pathSegments) {
+      delete layer.pathSegments;
+      delete layer.fillRule;
+    }
     if (patch.fill) layer.fill = patch.fill;
     if (patch.stroke !== undefined) layer.stroke = patch.stroke;
     if (patch.cornerRadius !== undefined) layer.cornerRadius = patch.cornerRadius;

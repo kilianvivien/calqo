@@ -89,7 +89,24 @@ function layerSchema(allowChildren: boolean): Schema {
         color: STRING,
       }),
       markerGap: NUMBER,
-      shape: oneOf(['rect', 'ellipse', 'line']),
+      shape: oneOf(['rect', 'ellipse', 'line', 'path']),
+      pathSegments: array(
+        object(
+          {
+            x: NUMBER,
+            y: NUMBER,
+            inX: NUMBER,
+            inY: NUMBER,
+            outX: NUMBER,
+            outY: NUMBER,
+            move: { type: 'boolean' },
+            close: { type: 'boolean' },
+            smooth: { type: 'boolean' },
+          },
+          ['x', 'y'],
+        ),
+      ),
+      fillRule: oneOf(['evenodd', 'nonzero']),
       fill: FILL,
       stroke: object({ color: STRING, width: NUMBER, look: STRING }, [
         'color',

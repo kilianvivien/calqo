@@ -1,6 +1,7 @@
 import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import {
+  pathSegmentsSchema,
   imageFiltersSchema,
   layerMaskSchema,
   blendModeSchema,
@@ -98,6 +99,8 @@ export const layerPatchSchema = z
     fill: fillSchema,
     stroke: strokeSchema,
     cornerRadius: z.number().nonnegative(),
+    pathSegments: pathSegmentsSchema,
+    fillRule: z.enum(['evenodd', 'nonzero']),
     points: z.array(z.number()).nullable(),
     pointWidths: z.array(z.number().nonnegative()).nullable(),
     tension: z.number(),

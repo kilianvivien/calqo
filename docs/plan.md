@@ -21,6 +21,9 @@
 > simulated OpenAI edits. Live API, quality and target-device checks remain.
 > Reserve local packs for small, fast tasks. Generative fill and B10 image
 > generation are API-only for 1.0.
+> Batch 6 is available in Labs → Pen & paths. Chrome covered cubic editing,
+> booleans and SVG round-trips. Physical tablet, Safari, packaged desktop
+> and performance checks remain open.
 
 ### Tooling verification — 2026-11-03
 

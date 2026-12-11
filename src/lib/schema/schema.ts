@@ -720,27 +720,74 @@ const arrowStyleSchema = z.object({
   headStyle: z.enum(['triangle', 'chevron', 'bar', 'dot']).optional(),
 });
 
-export const shapeLayerSchema = z.object({
-  ...baseLayerShape,
-  type: z.literal('shape'),
-  shape: z.enum(['rect', 'ellipse', 'line', 'polygon', 'arrow', 'freehand']),
-  // Open paths (line / arrow / freehand) are stroke-first. Supplying a dummy
-  // fill is needless MCP friction, so normalize an omitted fill to transparent
-  // while keeping the stored ShapeLayer contract uniform for render/export.
-  fill: fillSchema.default({ type: 'solid', color: 'transparent' }),
-  stroke: strokeSchema.optional(),
-  cornerRadius: z.number().nonnegative().optional(),
-  points: z.array(z.number()).optional(),
-  /** Per-point stroke widths in px for pressure-sensitive freehand strokes
-   * (Apple Pencil / stylus force): one width per x/y pair in `points`. When
-   * present the renderer fills a variable-width ribbon instead of stroking a
-   * constant-width line. */
-  pointWidths: z.array(z.number().nonnegative()).optional(),
-  /** Smoothing for freehand strokes (Konva line tension). */
-  tension: z.number().optional(),
-  /** Head configuration for arrow shapes. */
-  arrow: arrowStyleSchema.optional(),
+/** Anchors are relative to the layer box. Handle vectors are relative to
+ * their anchor. A move starts a contour and close ends it with a cubic. */
+const pathNumber = z.number().min(-65536).max(65536);
+export const pathSegmentSchema = z.object({
+  x: pathNumber,
+  y: pathNumber,
+  inX: pathNumber.optional(),
+  inY: pathNumber.optional(),
+  outX: pathNumber.optional(),
+  outY: pathNumber.optional(),
+  smooth: z.boolean().optional(),
+  move: z.boolean().optional(),
+  close: z.boolean().optional(),
 });
+export type PathSegment = z.infer<typeof pathSegmentSchema>;
+export const pathSegmentsSchema = z
+  .array(pathSegmentSchema)
+  .min(2)
+  .max(COLLECTION_LIMITS.pathSegments)
+  .refine(
+    (nodes) =>
+      nodes.every((node, i) => {
+        const start = i === 0 || node.move;
+        return (
+          (!start ||
+            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
+          (!i || !nodes[i - 1].close || node.move)
+        );
+      }),
+    'Each contour needs at least two anchors and a move after closing.',
+  );
+
+export const shapeLayerSchema = z
+  .object({
+    ...baseLayerShape,
+    type: z.literal('shape'),
+    shape: z.enum([
+      'rect',
+      'ellipse',
+      'line',
+      'polygon',
+      'arrow',
+      'freehand',
+      'path',
+    ]),
+    pathSegments: pathSegmentsSchema.optional(),
+    fillRule: z.enum(['nonzero', 'evenodd']).optional(),
+    // Open paths (line / arrow / freehand) are stroke-first. Supplying a dummy
+    // fill is needless MCP friction, so normalize an omitted fill to transparent
+    // while keeping the stored ShapeLayer contract uniform for render/export.
+    fill: fillSchema.default({ type: 'solid', color: 'transparent' }),
+    stroke: strokeSchema.optional(),
+    cornerRadius: z.number().nonnegative().optional(),
+    points: z.array(z.number()).optional(),
+    /** Per-point stroke widths in px for pressure-sensitive freehand strokes
+     * (Apple Pencil / stylus force): one width per x/y pair in `points`. When
+     * present the renderer fills a variable-width ribbon instead of stroking a
+     * constant-width line. */
+    pointWidths: z.array(z.number().nonnegative()).optional(),
+    /** Smoothing for freehand strokes (Konva line tension). */
+    tension: z.number().optional(),
+    /** Head configuration for arrow shapes. */
+    arrow: arrowStyleSchema.optional(),
+  })
+  .refine(
+    (l) => (l.shape === 'path') === !!l.pathSegments,
+    'Only paths require pathSegments.',
+  );
 
 /** Non-destructive image mask: the renderer clips the image to this shape.
  * `radius` only applies to the rounded-rectangle mask. */

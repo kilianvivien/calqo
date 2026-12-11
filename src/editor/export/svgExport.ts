@@ -1,3 +1,4 @@
+import { layerPath } from '@/editor/paths/geometry';
 // Browser-safe Konva Text shape, used purely to reproduce Konva's own line
 // wrapping / height clipping so SVG text matches the canvas render.
 import { svgMask } from './maskSvg';
@@ -81,7 +82,7 @@ function solidFill(fill: ShapeLayer['fill'], warnings: string[]): string {
 function strokeAttrs(stroke: StrokeStyle | undefined): string {
   if (!stroke || stroke.width <= 0) return '';
   const cfg = strokeProps(stroke);
-  let out = ` stroke="${stroke.color}" stroke-width="${stroke.width}"`;
+  let out = ` stroke="${esc(stroke.color)}" stroke-width="${stroke.width}"`;
   if (Array.isArray(cfg.dash) && cfg.dash.length > 0) out += ` stroke-dasharray="${cfg.dash.join(' ')}"`;
   if (stroke.join) out += ` stroke-linejoin="${stroke.join}"`;
   if (stroke.cap) out += ` stroke-linecap="${stroke.cap}"`;
@@ -162,7 +163,7 @@ function expandTensionPoints(p: number[], tension: number): number[] {
 
 /** Build an SVG path `d` for a (optionally tensioned) open polyline, matching
  * Konva.Line's `_sceneFunc`. */
-function strokePathData(points: number[], tension: number): string {
+export function strokePathData(points: number[], tension: number): string {
   const length = points.length;
   if (length < 2) return '';
   let d = `M ${round(points[0])} ${round(points[1])}`;
@@ -254,6 +255,8 @@ export function serializeLayer(
     if (strokeLookNeedsRasterWarning(layer.stroke)) {
       warnings.push(EXPORT_WARNINGS.strokeLook);
     }
+    if (layer.shape === 'path')
+      return `${open}<path d="${layerPath(layer)}" fill-rule="${layer.fillRule ?? 'nonzero'}" fill="${esc(solidFill(layer.fill, warnings))}"${stroke} />${close}`;
     if (layer.shape === 'ellipse') {
       return `${open}<ellipse cx="${layer.w / 2}" cy="${layer.h / 2}" rx="${layer.w / 2}" ry="${layer.h / 2}" fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
     }

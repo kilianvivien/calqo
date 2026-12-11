@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–5 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1–6 implemented behind Labs with verification in progress (2026-12-11).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -351,7 +351,7 @@ except the Labs pane.
   - Inpainting approach for heal/erase (classical PatchMatch-style vs small
     model).
   - PDF library candidates (vector + font embedding vs raster pages).
-  - Boolean path ops library candidates.
+  - [x] Boolean path ops library selected in B6. See [the spike](spikes/boolean-path-ops.md).
   - Inference runtime (added): ONNX Runtime Web / Transformers.js / native.
 - [ ] Non-notarized macOS feasibility smoke (§4.5): quarantined DMG install,
   model download into app data, WebGPU job, linked-in native job, updater.
@@ -548,23 +548,41 @@ export identically in every raster format.
 
 ### Batch 6 — Bézier pen, node editing & boolean ops (L)
 
-- [ ] New `path` shape kind: cubic Bézier segments, open/closed, fill rule.
-- [ ] Pen tool: click for corners, drag for curves, close path, continue
+> Implemented behind Labs → Pen & paths. Press P, click for corners, drag
+> for handles and click the first anchor to close. Enter keeps a path open.
+> Edit nodes in the inspector. Shift constrains to 45° increments, Alt
+> separates handles and the arrow keys nudge the selected anchor. Draft
+> history is local until Done commits one project edit.
+>
+> Booleans use Paper.js Core on top-level shapes. Subtract cuts the upper
+> shapes from the bottom shape. Empty results leave the selection intact.
+> Outlines trace the rendered active locale, including fallback fonts.
+> They approximate glyph contours. Repeat on the hidden source for another
+> locale. Simple SVG paths are promoted after sanitization. Complex artwork
+> stays an SVG asset. Phone editing retains the existing asset import.
+>
+> Chrome checks cover the pen, handle editing, snapping, all four operations
+> on 20 fixture pairs, outlines, shape conversion, SVG re-import, portable
+> projects and inline HTML. Physical tablet, Safari, packaged desktop and
+> large-document profiling remain open.
+
+- [x] New `path` shape kind: cubic Bézier segments, open/closed, fill rule.
+- [x] Pen tool: click for corners, drag for curves, close path, continue
   path; Shift constraints; snapping to existing guides.
-- [ ] Node edit mode: select/move anchors and handles, add/delete anchor,
+- [x] Node edit mode: select/move anchors and handles, add/delete anchor,
   convert corner ↔ smooth, break/join paths.
-- [ ] Boolean ops: union, subtract, intersect, exclude. Results are a new path,
+- [x] Boolean ops: union, subtract, intersect, exclude. Results are a new path,
   original kept hidden for undo.
-- [ ] Convert to path: rect/ellipse/polygon/star/freehand, and **text →
+- [x] Convert to path: rect/ellipse/polygon/star/freehand, and **text →
   outlines** (per locale, with a warning that the result is no longer
   translatable).
-- [ ] Simplify path for freehand strokes.
-- [ ] Imported SVG paths become editable `path` layers where they are simple
+- [x] Simplify path for freehand strokes.
+- [x] Imported SVG paths become editable `path` layers where they are simple
   enough.
-- [ ] Export: native SVG `<path>`, HTML inline SVG.
-- [ ] MCP and AI: `path` added to `operationSchemas`, `agentSkillFile`, AI output
+- [x] Export: native SVG `<path>`, HTML inline SVG.
+- [x] MCP and AI: `path` added to `operationSchemas`, `agentSkillFile`, AI output
   schemas.
-- [ ] Desktop/tablet only.
+- [x] Desktop/tablet only.
 
 **Done when:** a logo can be drawn, edited and booleaned in Calqo, then exported
 to clean SVG and re-imported without loss.
