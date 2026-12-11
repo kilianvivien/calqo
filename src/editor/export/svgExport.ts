@@ -1,5 +1,7 @@
 // Browser-safe Konva Text shape, used purely to reproduce Konva's own line
 // wrapping / height clipping so SVG text matches the canvas render.
+import { svgMask } from './maskSvg';
+import { resolveMasks } from '../canvas/layerMask';
 import { Text } from 'konva/lib/shapes/Text';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
@@ -225,11 +227,12 @@ export function serializeLayer(
   locale: string,
   warnings: string[],
   baked?: Map<CalqoLayer, EffectRaster>,
+  masks?: Map<CalqoLayer, string>,
 ): string {
   if (!layer.visible) return '';
   const opacity = layer.opacity !== 1 ? ` opacity="${layer.opacity}"` : '';
   const css = blendCss(layer);
-  const open = `<g transform="${transform(layer)}"${opacity}${css ? ` style="${css}"` : ''}>`;
+  const open = `<g transform="${transform(layer)}"${masks?.get(layer) ?? ''}${opacity}${css ? ` style="${css}"` : ''}>`;
   const close = '</g>';
   const bakedLayer = baked?.get(layer);
   if (bakedLayer) {
@@ -241,7 +244,7 @@ export function serializeLayer(
 
   if (isGroupLayer(layer)) {
     const children = layer.children
-      .map((child) => serializeLayer(child, assets, locale, warnings, baked))
+      .map((child) => serializeLayer(child, assets, locale, warnings, baked, masks))
       .join('');
     return `${open}${children}${close}`;
   }
@@ -493,6 +496,8 @@ export async function exportArtboardSvg(
             transparent: false,
           }),
         )}" />`;
+  const masks = new Map<CalqoLayer, string>();
+  const defs: string[] = [];
   const baked = new Map<CalqoLayer, EffectRaster>();
   async function bake(layers: CalqoLayer[]) {
     for (const layer of layers) {
@@ -500,11 +505,27 @@ export async function exportArtboardSvg(
       const effects = layer.effects;
       const hasEffects =
         effects?.stack?.length || effects?.shadow || effects?.blur;
+      if (!hasEffects) {
+        const mask = await svgMask(
+          layer,
+          'calqoMask' + defs.length,
+          locale,
+          (source) => serializeLayer(source, assets, locale, warnings),
+        );
+        if (mask) {
+          masks.set(layer, mask.attr);
+          defs.push(mask.defs);
+        }
+      }
       if (
         hasEffects ||
         (layer.type === 'image' && hasActiveFilters(layer.filters))
       ) {
-        const raster = await rasterizeEffects(layer, artboard, locale);
+        const raster = await rasterizeEffects(
+          masks.has(layer) ? { ...layer, layerMask: undefined } : layer,
+          artboard,
+          locale,
+        );
         if (raster) {
           baked.set(layer, raster);
           if (hasEffects)
@@ -515,13 +536,16 @@ export async function exportArtboardSvg(
       } else if (isGroupLayer(layer)) await bake(layer.children);
     }
   }
-  await bake(artboard.layers);
-  const body = artboard.layers
-    .map((layer) => serializeLayer(layer, assets, locale, warnings, baked))
+  const resolved = resolveMasks(artboard.layers);
+  await bake(resolved);
+  const body = resolved
+    .map((layer) =>
+      serializeLayer(layer, assets, locale, warnings, baked, masks),
+    )
     .join('');
   const fontDefs = fontCss ? `<defs><style>${fontCss}</style></defs>\n` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">
-${fontDefs}
+${fontDefs}${defs.length ? '<defs>' + defs.join('') + '</defs>' : ''}
 ${background}
 ${body}
 </svg>`;

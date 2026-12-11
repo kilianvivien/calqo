@@ -180,6 +180,14 @@ faithful; SVG approximates the expressive looks.
 
 \`sticker\` draws a coloured halo behind the layer (thumbnail/sticker look). \`blendMode\`
 is one of ${BLEND_MODES.join(', ')}. Groups can set isolated: true.
+Optional layerMask on any layer: {kind:"shape",shape:"circle"} (also rounded
+with radius in px, ellipse, star, hexagon, triangle), {kind:"linear",angle:0}
+(degrees), {kind:"radial",radius:0.5} (fraction of larger side), or
+{kind:"clip",sourceId:"headline"} using the alpha of a sibling with that id.
+The source is hidden as artwork. Do not chain clips. Brush masks use
+kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
+hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
+invert, disabled and integer feather 0..100. Keep image.mask separate.
 effects.stack accepts up to 16 ordered effects. Each needs type, color (#rrggbb)
 and opacity (0–1). Use dropShadow or innerShadow with blur (0–100), offsetX and
 offsetY (−200…200), outerGlow or innerGlow with blur, colorOverlay,

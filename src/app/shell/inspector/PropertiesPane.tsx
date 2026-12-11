@@ -1,3 +1,4 @@
+import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
 import { BLEND_MODES, type StackEffect } from '@/lib/schema';
 import { defaultEffects } from '@/editor/brand/layerStyles';
@@ -1137,6 +1138,7 @@ export function PropertiesPane({
           title={layer.name}
           subtitle={layerSubtitle(t, layer)}
         />
+        <MaskControls key={layer.id} projectId={project.id} layers={selected} />
         <LayerControls
           projectId={project.id}
           artboardId={artboard.id}
@@ -1371,6 +1373,7 @@ function MultiControls({
         subtitle={`${layers.length} ${t('properties.layers').toLowerCase()}`}
       />
 
+      <MaskControls projectId={projectId} layers={layers} />
       {adjustments && photos.length > 0 && (
         <Section title={t('photo.title')}>
           <PhotoControls projectId={projectId} layers={photos} />

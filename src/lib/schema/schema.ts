@@ -1,3 +1,4 @@
+import { COLLECTION_LIMITS } from './budgets';
 import { z } from 'zod';
 
 /** The project document is the single contract shared by the editor, Dexie
@@ -525,6 +526,61 @@ export const clipSettingsSchema = z.object({
 });
 export type ClipSettings = z.infer<typeof clipSettingsSchema>;
 
+export const imageMaskSchema = z.object({
+  shape: z.enum([
+    'rounded',
+    'circle',
+    'ellipse',
+    'triangle',
+    'star',
+    'hexagon',
+  ]),
+  radius: z.number().nonnegative().optional(),
+});
+
+const fraction = z.number().min(0).max(1);
+export const maskStrokeSchema = z.object({
+  mode: z.enum(['erase', 'restore']),
+  size: z.number().positive().max(1024),
+  hardness: fraction,
+  opacity: fraction,
+  points: z
+    .array(fraction)
+    .min(2)
+    .max(8192)
+    .refine((p) => p.length % 2 === 0),
+});
+export type MaskStroke = z.infer<typeof maskStrokeSchema>;
+const maskOptions = {
+  disabled: z.boolean().optional(),
+  invert: z.boolean().optional(),
+  feather: z.number().int().min(0).max(100).optional(),
+};
+export const layerMaskSchema = z.discriminatedUnion('kind', [
+  imageMaskSchema.extend({ ...maskOptions, kind: z.literal('shape') }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('linear'),
+    angle: z.number().min(-360).max(360),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('radial'),
+    radius: z.number().min(0.01).max(2),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('brush'),
+    maskStrokes: z.array(maskStrokeSchema).max(COLLECTION_LIMITS.maskStrokes),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('clip'),
+    sourceId: z.string().min(1),
+  }),
+]);
+export type LayerMask = z.infer<typeof layerMaskSchema>;
+
 const baseLayerShape = {
   id: z.string(),
   name: z.string(),
@@ -537,6 +593,7 @@ const baseLayerShape = {
   visible: z.boolean().default(true),
   locked: z.boolean().default(false),
   blendMode: blendModeSchema.optional(),
+  layerMask: layerMaskSchema.optional(),
   effects: layerEffectsSchema.optional(),
   /** Optional sticker outline halo (Phase R). */
   sticker: stickerOutlineSchema.optional(),
@@ -609,18 +666,6 @@ export const shapeLayerSchema = z.object({
 
 /** Non-destructive image mask: the renderer clips the image to this shape.
  * `radius` only applies to the rounded-rectangle mask. */
-export const imageMaskSchema = z.object({
-  shape: z.enum([
-    'rounded',
-    'circle',
-    'ellipse',
-    'triangle',
-    'star',
-    'hexagon',
-  ]),
-  radius: z.number().nonnegative().optional(),
-});
-
 /** Non-destructive decorative frame drawn around an image. The image content is
  * inset so the frame sits around the photo, not over it. Crop/focal/mask/filter
  * state is preserved when a frame is applied, changed, or removed (Phase R). */
@@ -790,6 +835,7 @@ export interface GroupLayer {
   visible: boolean;
   locked: boolean;
   blendMode?: BlendMode;
+  layerMask?: LayerMask;
   isolated?: boolean;
   effects?: z.infer<typeof layerEffectsSchema>;
   sticker?: z.infer<typeof stickerOutlineSchema>;

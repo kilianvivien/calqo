@@ -1,3 +1,4 @@
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useRef } from 'react';
 import { Layer, Stage } from 'react-konva';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
@@ -59,7 +60,7 @@ export function ArtboardThumbnail({
         clipHeight={artboard.height}
       >
         <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
-        {artboard.layers.map((layer) => (
+        {resolveMasks(artboard.layers).map((layer) => (
           <LayerRenderer
             key={layer.id}
             layer={layer}

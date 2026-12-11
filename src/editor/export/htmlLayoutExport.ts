@@ -1,4 +1,6 @@
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
+import { loadMask } from './rasterExport';
+import { resolveMasks } from '../canvas/layerMask';
 import { isGroupLayer } from '@/editor/utils/layers';
 import type { RenderAssets } from '@/editor/assets/renderAssets';
 import { markerGlyph } from '@/editor/i18n-content/translationPipeline';
@@ -433,6 +435,38 @@ async function layerHtml(
   }
 
   const reason = rasterReasonForLayer(layer);
+  if (layer.layerMask && !layer.layerMask.disabled && reason !== 'effects') {
+    const mask = await loadMask(layer, locale);
+    if (mask) {
+      const local: CalqoLayer = {
+        ...layer,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        opacity: 1,
+        blendMode: 'normal',
+        layerMask: undefined,
+      };
+      const css =
+        boxCss(layer) +
+        commonEffectsCss(layer) +
+        'mask-image:url(' +
+        mask.toDataURL() +
+        ');mask-size:100% 100%;mask-repeat:no-repeat;';
+      const content = await layerHtml(local, {
+        ...context,
+        artboard: {
+          ...artboard,
+          width: Math.ceil(layer.w),
+          height: Math.ceil(layer.h),
+        },
+        containerW: layer.w,
+        containerH: layer.h,
+        topLevel: true,
+      });
+      return `<div style="${css}">${content}</div>`;
+    }
+  }
   warnIsolation(layer, reason, warnings);
   if (reason === 'effects') {
     if (context.anim?.fragments?.has(layer.id))
@@ -579,6 +613,7 @@ export async function exportArtboardHtmlLayout(
     loadAssetDataUrls(artboard, true),
     embeddedFontCss(artboard),
   ]);
+  const resolved = resolveMasks(artboard.layers);
   const rasterizeLayer = options.rasterizeLayer ?? defaultRasterizeLayer;
 
   // Compile animation (AN-3.1/3.2). Only layers rendered as their own DOM
@@ -589,7 +624,7 @@ export async function exportArtboardHtmlLayout(
   let animCss = '';
   if (options.project && includeAnimation) {
     const boxes = new Map<string, LayerBox>();
-    for (const layer of artboard.layers) {
+    for (const layer of resolved) {
       collectAnimation(layer, boxes, warnings, false, true);
     }
     if (boxes.size > 0) {
@@ -634,7 +669,7 @@ export async function exportArtboardHtmlLayout(
   }
 
   const nodes: string[] = [];
-  for (const layer of artboard.layers) {
+  for (const layer of resolved) {
     nodes.push(
       wrapAnimated(
         layer,

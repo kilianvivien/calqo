@@ -26,6 +26,7 @@ import {
   type GroupLayer,
   type ImageBackgroundRemovalPass,
   type ImageFilters,
+  type MaskStroke,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -85,6 +86,7 @@ import {
   applyLayerPatch,
   boundingBox,
   cloneLayerWithNewIds,
+  cloneLayersWithNewIds,
   findLayer,
   findLayerInArtboard,
   isGroupLayer,
@@ -1912,16 +1914,14 @@ export function duplicateSelectedLayers(projectId: string): void {
   const artboardId = project ? activeArtboardId(project) : null;
   const artboard = project?.artboards.find((candidate) => candidate.id === artboardId);
   if (!artboard) return;
-  const copies = ids
+  const copies = cloneLayersWithNewIds(ids
     .map((id) => findLayer(artboard.layers, id))
-    .filter((layer): layer is CalqoLayer => Boolean(layer))
-    .map((layer) => {
-      const copy = cloneLayerWithNewIds(layer);
-      copy.name = `${layer.name} copy`;
-      copy.x = layer.x + 24;
-      copy.y = layer.y + 24;
-      return copy;
-    });
+    .filter((layer): layer is CalqoLayer => Boolean(layer)));
+  for (const copy of copies) {
+    copy.name += ' copy';
+    copy.x += 24;
+    copy.y += 24;
+  }
   if (copies.length === 0) return;
   editProject(
     projectId,
@@ -2193,12 +2193,11 @@ export function hasClipboardLayers(): boolean {
  * are minted so pasted layers are independent of their source. */
 export function pasteLayers(projectId: string): void {
   if (layerClipboard.length === 0) return;
-  const pasted = layerClipboard.map((layer) => {
-    const copy = cloneLayerWithNewIds(layer);
+  const pasted = cloneLayersWithNewIds(layerClipboard);
+  for (const copy of pasted) {
     copy.x += 24;
     copy.y += 24;
-    return copy;
-  });
+  }
   editProject(
     projectId,
     (draft) => {
@@ -2972,6 +2971,117 @@ export async function applyPhotoAtlas(
   });
   try {
     adjustImages(projectId, ids, filters ?? {}, !!filters, ref);
+  } finally {
+    if (
+      !projectStore
+        .getState()
+        .projects[projectId]?.assets.some((a) => a.id === ref.id)
+    )
+      await assetStorage.deleteAsset(ref.id);
+  }
+}
+
+/** Never save a stroke that would make the project fail its own import budget. */
+export function appendMaskStroke(
+  projectId: string,
+  id: string,
+  stroke: MaskStroke,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const target = board?.layers.find((l) => l.id === id);
+  const mask = target?.layerMask;
+  if (
+    !board ||
+    !target ||
+    target.locked ||
+    mask?.kind !== 'brush' ||
+    mask.disabled
+  )
+    return false;
+  const layerMask = { ...mask, maskStrokes: [...mask.maskStrokes, stroke] };
+  const layers = board.layers.map((l) =>
+    l === target ? { ...l, layerMask } : l,
+  );
+  const artboards = project.artboards.map((b) =>
+    b === board ? { ...board, layers } : b,
+  );
+  if (documentBudgetError({ ...project, artboards })) return false;
+  updateLayerInActiveArtboard(projectId, id, { layerMask });
+  return true;
+}
+
+/** Apply is deliberately destructive to the target, but keeps its identity,
+ * compositing and motion. Retain the source for undo and other consumers. */
+export async function applyLayerMask(projectId: string, id: string) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw Error('Cannot apply mask');
+  const { resolveMasks, maskBinding } = await import('../canvas/layerMask');
+  const layer = resolveMasks(board.layers).find((l) => l.id === id);
+  if (!layer?.layerMask || layer.locked || layer.layerMask.disabled)
+    throw Error('Inactive mask');
+  const source = maskBinding(layer)?.source;
+  if (layer.layerMask.kind === 'clip' && !source) throw Error('Missing source');
+  const { rasterizeEffects } = await import('../export/effectRaster');
+  const { dataUrlToBlob } = await import('../export/calqoFile');
+  const png = await rasterizeEffects(layer, board, project.activeContentLocale);
+  if (!png) throw Error('Missing bitmap');
+  const blob = await dataUrlToBlob(png.dataUrl);
+  if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Asset limit');
+  const ref = await assetStorage.saveAsset(projectId, blob, {
+    name: layer.name + '.png',
+    kind: 'raster',
+    mimeType: 'image/png',
+  });
+  try {
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+    const { name, rotation, opacity, visible, locked, blendMode, animation } =
+      layer;
+    const angle = (rotation * Math.PI) / 180;
+    editProject(
+      projectId,
+      (draft) => {
+        const b = getArtboard(draft, board.id)!;
+        const layers = b.layers as CalqoLayer[];
+        layers[layers.findIndex((l) => l.id === id)] = {
+          id,
+          name,
+          rotation,
+          opacity,
+          visible,
+          locked,
+          blendMode,
+          animation,
+          type: 'image',
+          fit: 'stretch',
+          assetId: ref.id,
+          x: layer.x + png.x * Math.cos(angle) - png.y * Math.sin(angle),
+          y: layer.y + png.x * Math.sin(angle) + png.y * Math.cos(angle),
+          w: png.width,
+          h: png.height,
+        };
+        if (
+          source &&
+          !layers.some(
+            (l) =>
+              l.layerMask?.kind === 'clip' &&
+              l.layerMask.sourceId === source.id,
+          )
+        ) {
+          const original = layers.find((l) => l.id === source.id);
+          if (original) original.visible = false;
+        }
+        draft.assets.push(ref);
+      },
+      { undoable: true },
+    );
   } finally {
     if (
       !projectStore

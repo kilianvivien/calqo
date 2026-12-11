@@ -30,7 +30,11 @@ export function blurCachePadding(blur: number): number {
 
 /** Stage effects on the outer node. Image adjustments remain on the inner
  * bitmap, so a masked/framed photo casts a shadow of its final silhouette. */
-export function applyLayerBlurAttrs(node: Node, layer: CalqoLayer): boolean {
+export function applyLayerBlurAttrs(
+  node: Node,
+  layer: CalqoLayer,
+  mask?: HTMLCanvasElement,
+): boolean {
   const blur = layer.type === 'image' ? 0 : (layer.effects?.blur ?? 0);
   const stack = layerStack(layer);
   const pad =
@@ -38,6 +42,19 @@ export function applyLayerBlurAttrs(node: Node, layer: CalqoLayer): boolean {
     effectPadding(stack) +
     (isolatedGroup(layer) ? descendantPadding(layer) : 0);
   const filters: Filter[] = [];
+  if (mask) {
+    filters.push((pixels: ImageData) => {
+      const rect = node.getClientRect({ skipTransform: true });
+      const centered = node.getClassName() === 'Ellipse';
+      const x = Math.floor(rect.x) - pad + (centered ? layer.w / 2 : 0);
+      const y = Math.floor(rect.y) - pad + (centered ? layer.h / 2 : 0);
+      const alpha = mask
+        .getContext('2d')!
+        .getImageData(x, y, pixels.width, pixels.height).data;
+      for (let i = 3; i < alpha.length; i += 4)
+        pixels.data[i] *= alpha[i] / 255;
+    });
+  }
   if (blur > 0) {
     node.setAttr('blurRadius', blur);
     filters.push(Blur);
@@ -46,7 +63,7 @@ export function applyLayerBlurAttrs(node: Node, layer: CalqoLayer): boolean {
     filters.push((pixels: ImageData) => renderEffectStack(pixels, stack, pad));
   const isolate = isolatedGroup(layer);
   node.setAttr('calqoIsolated', isolate);
-  node.setAttr('calqoStack', stack.length > 0);
+  node.setAttr('calqoStack', !!mask || stack.length > 0);
   node.setAttr(BLUR_PAD_ATTR, pad || undefined);
   if (!filters.length && !isolate) return false;
   node.filters(filters);

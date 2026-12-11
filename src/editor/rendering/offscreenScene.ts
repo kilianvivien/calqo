@@ -1,3 +1,4 @@
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { assertRasterBudget } from '@/lib/schema/budgets';
 // Import from Konva's browser-safe modules (matches rasterExport.ts), which
 // avoids pulling the Node `canvas` build that breaks jsdom/tests.
@@ -10,6 +11,7 @@ import {
   buildNode,
   cacheFilteredNodes,
   loadImages,
+  renderMask,
 } from '@/editor/export/rasterExport';
 import {
   applyWrapperOverride,
@@ -184,11 +186,11 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
     (input.fragments ?? []).map((f) => [f.layerId, f]),
   );
   const fragmentHandles = new Map<string, FragmentNodeHandles>();
-  for (const l of artboard.layers) {
+  for (const l of resolveMasks(artboard.layers)) {
     const fragmentAnim = fragmentsByLayer.get(l.id);
     let node: ReturnType<typeof buildNode> = null;
     if (fragmentAnim && l.visible) {
-      const handles = buildFragmentContainer(l, fragmentAnim);
+      const handles = buildFragmentContainer(l, fragmentAnim, renderMask(l, images, locale));
       if (handles) {
         // Position the fragment container where the base text node would sit.
         handles.container.setAttrs({ x: l.x, y: l.y, rotation: l.rotation, opacity: l.opacity });

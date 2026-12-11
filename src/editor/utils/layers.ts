@@ -16,7 +16,7 @@ import type {
 } from '@/lib/schema';
 
 export type LayerPatch = Partial<
-  Omit<CalqoLayer, 'id' | 'type' | 'children' | 'effects' | 'sticker'>
+  Omit<CalqoLayer, 'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker'>
 > & {
   text?: TextLayer['text'];
   style?: Partial<TextLayer['style']>;
@@ -39,6 +39,7 @@ export type LayerPatch = Partial<
   filters?: ImageLayer['filters'] | null;
   crop?: ImageLayer['crop'] | null;
   /** Shared layer effects / blend mode. `null` clears effects. */
+  layerMask?: CalqoLayer['layerMask'] | null;
   effects?: CalqoLayer['effects'] | null;
   blendMode?: CalqoLayer['blendMode'];
   isolated?: boolean;
@@ -156,6 +157,8 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   }
   if (layer.type === 'group' && patch.isolated !== undefined) layer.isolated = patch.isolated;
   if (patch.blendMode !== undefined) layer.blendMode = patch.blendMode;
+  if (patch.layerMask === null) delete layer.layerMask;
+  else if (patch.layerMask) layer.layerMask = patch.layerMask;
   if (patch.effects !== undefined) {
     if (patch.effects === null) delete layer.effects;
     else if (layer.type === 'image' || !patch.effects.stack?.some(fx => fx.type === 'duotone')) {
@@ -225,14 +228,24 @@ export function isListLayer(layer: CalqoLayer): layer is ListLayer {
 /** Deep-clone a layer (and its group children) under freshly minted ids, so a
  * duplicate/paste never aliases the original's identity. */
 export function cloneLayerWithNewIds(layer: CalqoLayer): CalqoLayer {
-  const clone = structuredClone(layer);
-  const reassign = (target: CalqoLayer) => {
-    target.id = createId('layer');
-    if (isGroupLayer(target)) target.children.forEach(reassign);
-    if (target.type === 'list') target.items.forEach((item) => (item.id = createId('item')));
+  return cloneLayersWithNewIds([layer])[0];
+}
+
+/** Rebind a clip when both halves are copied together, including in groups. */
+export function cloneLayersWithNewIds(layers: CalqoLayer[]): CalqoLayer[] {
+  const copies = structuredClone(layers);
+  const reassign = (siblings: CalqoLayer[]) => {
+    const ids = new Map(siblings.map(layer => [layer.id, createId('layer')]));
+    for (const layer of siblings) {
+      layer.id = ids.get(layer.id)!;
+      const mask = layer.layerMask;
+      if (mask?.kind === 'clip') mask.sourceId = ids.get(mask.sourceId) ?? mask.sourceId;
+      if (isGroupLayer(layer)) reassign(layer.children);
+      if (layer.type === 'list') layer.items.forEach((item) => (item.id = createId('item')));
+    }
   };
-  reassign(clone);
-  return clone;
+  reassign(copies);
+  return copies;
 }
 
 /** Axis-aligned bounding box of a set of layers in their parent's coordinates.

@@ -1,3 +1,4 @@
+import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
 // Import from Konva's browser-safe modules rather than the package root, which
 // pulls the Node `canvas` build (breaks jsdom/tests).
 import { Stage } from 'konva/lib/Stage';
@@ -88,7 +89,7 @@ export interface LoadedImages {
   revoke: () => void;
 }
 
-export async function loadImages(artboard: CalqoArtboard): Promise<LoadedImages> {
+export async function loadImages(artboard: Pick<CalqoArtboard, 'layers' | 'background'>): Promise<LoadedImages> {
   const urls: string[] = [];
   const images = await loadRenderAssets(
     artboard,
@@ -319,7 +320,7 @@ export function buildNode(
   locale: string,
 ): Group | Shape | null {
   const node = buildLayerNode(layer, images, locale);
-  if (node) applyLayerBlurAttrs(node, layer);
+  if (node) applyLayerBlurAttrs(node, layer, renderMask(layer, images, locale));
   return node;
 }
 
@@ -622,7 +623,7 @@ function buildImageNode(
     : undefined;
 
   // Fast path: no frame, no sticker, no mask — a single positioned Image.
-  const needsFilterGroup = layer.effects?.stack?.length || layer.effects?.shadow || (layer.filters && layer.fit === 'contain');
+  const needsFilterGroup = layer.layerMask || layer.effects?.stack?.length || layer.effects?.shadow || (layer.filters && layer.fit === 'contain');
   if (!frame && !layer.sticker && !clipFunc && !needsFilterGroup) {
     const node = new KonvaImage({
       ...imgCfg,
@@ -822,7 +823,7 @@ export async function exportArtboardRaster(
     clipWidth: artboard.width,
     clipHeight: artboard.height,
   });
-  artboard.layers.forEach((l) => {
+  resolveMasks(artboard.layers).forEach((l) => {
     const node = buildNode(l, images, locale);
     if (node) content.add(node);
   });
@@ -860,4 +861,54 @@ export function rasterFilename(
   const scale = pixelRatio > 1 ? `@${pixelRatio}x` : '';
   const ext = format === 'jpeg' ? 'jpg' : format;
   return `${slug(projectName)}-${slug(artboardName)}${scale}.${ext}`;
+}
+
+export function renderMask(
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+) {
+  const mask = layer.layerMask;
+  if (!mask || mask.disabled) return;
+  if (mask.kind !== 'clip') return maskCanvas(mask, layer.w, layer.h);
+  const link = maskBinding(layer);
+  if (!link) return;
+  const { source, target } = link;
+  assertRasterBudget(Math.ceil(layer.w), Math.ceil(layer.h), 1);
+  const root = new Group({ rotation: -target.rotation });
+  const offset = new Group({ x: -target.x, y: -target.y });
+  root.add(offset);
+  try {
+    const child = buildNode({ ...source, blendMode: 'normal' }, images, locale);
+    if (child) offset.add(child);
+    cacheFilteredNodes(root);
+    return maskCanvas(
+      mask,
+      layer.w,
+      layer.h,
+      root.toCanvas({
+        x: 0,
+        y: 0,
+        width: Math.ceil(layer.w),
+        height: Math.ceil(layer.h),
+        pixelRatio: 1,
+      }),
+    );
+  } finally {
+    root.destroy();
+  }
+}
+
+export async function loadMask(layer: CalqoLayer, locale: string) {
+  const source = maskBinding(layer)?.source;
+  if (!source) return renderMask(layer, { get: () => undefined }, locale);
+  const { images, revoke } = await loadImages({
+    layers: [source],
+    background: { type: 'solid', color: '#ffffff' },
+  });
+  try {
+    return renderMask(layer, images, locale);
+  } finally {
+    revoke();
+  }
 }

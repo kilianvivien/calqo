@@ -4,6 +4,7 @@ import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 're
 import { CalqoText } from './CalqoText';
 import type Konva from 'konva';
 import type { ArrowStyle, CalqoLayer, ImageLayer, ListLayer } from '@/lib/schema';
+import { loadMask } from '../export/rasterExport';
 import { applyLayerBlurAttrs, cacheBlurredNode, refreshEffectAncestors } from './layerBlur';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { fillProps, imageFillProps } from './shapeStyle';
@@ -350,14 +351,24 @@ function useLayerEffects(
     if (!layer) return;
     const node = nodeRefs.current.get(layer.id);
     if (!node) return;
-    if (applyLayerBlurAttrs(node, layer)) {
-      cacheBlurredNode(node);
-    } else if (node.isCached()) {
-      node.filters([]);
-      node.clearCache();
-    }
-    refreshEffectAncestors(node);
-    node.getLayer()?.batchDraw();
+    let cancelled = false;
+    const refresh = (mask?: HTMLCanvasElement) => {
+      if (cancelled) return;
+      if (applyLayerBlurAttrs(node, layer, mask)) {
+        cacheBlurredNode(node);
+      } else if (node.isCached()) {
+        node.filters([]);
+        node.clearCache();
+      }
+      refreshEffectAncestors(node);
+      node.getLayer()?.batchDraw();
+    };
+    if (layer.layerMask && !layer.layerMask.disabled)
+      void loadMask(layer, activeLocale).then(refresh, () => refresh());
+    else refresh();
+    return () => {
+      cancelled = true;
+    };
   }, [nodeRefs, layer, activeLocale, asset, atlas, preview]);
 }
 
@@ -728,6 +739,7 @@ export function LayerRenderer(props: LayerRendererProps) {
   if (layer.type === 'svg') {
     return (
       <SvgLayerNode
+        activeLocale={activeLocale}
         nodeRefs={nodeRefs}
         layer={layer}
         base={base}
@@ -965,6 +977,7 @@ function ImageLayerNode({
 
 /** SVG layer: a rasterised asset Image with optional shadow / blend mode. */
 function SvgLayerNode({
+  activeLocale,
   nodeRefs,
   layer,
   base,
@@ -972,13 +985,14 @@ function SvgLayerNode({
   onSelect,
 }: {
   nodeRefs: LayerRendererProps['nodeRefs'];
+  activeLocale: string;
   layer: Extract<CalqoLayer, { type: 'svg' }>;
   base: ReturnType<typeof commonProps>;
   interactive: boolean;
   onSelect: (layer: CalqoLayer, additive: boolean) => void;
 }) {
   const { image, missing } = useAssetImage(layer.assetId, layer.color);
-  useLayerEffects(nodeRefs, layer, '', image);
+  useLayerEffects(nodeRefs, layer, activeLocale, image);
   if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
   if (layer.sticker) {
     return (

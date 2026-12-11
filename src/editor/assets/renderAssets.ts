@@ -1,3 +1,4 @@
+import { maskBinding } from '@/editor/canvas/layerMask';
 import { assetStorage } from '@/lib/adapters';
 import type { CalqoArtboard, CalqoLayer } from '@/lib/schema';
 import { recolorSvg, SVG_MIME } from '@/lib/utils/svg';
@@ -22,6 +23,8 @@ function collectLayerAssets(layers: CalqoLayer[], includeImageFills: boolean) {
   };
   const visit = (layers: CalqoLayer[]) => {
     for (const layer of layers) {
+      const binding = maskBinding(layer);
+      if (binding) visit([binding.source]);
       if (layer.type === 'svg') add(layer.assetId, layer.color);
       if (layer.type === 'image') {
         add(layer.assetId);
@@ -59,7 +62,7 @@ export function collectAssetIds(
 
 /** Read each original asset once and render each distinct tint independently. */
 export async function loadRenderAssets<T>(
-  artboard: CalqoArtboard,
+  artboard: Pick<CalqoArtboard, 'layers' | 'background'>,
   convert: (blob: Blob) => Promise<T | undefined>,
   { includeImageFills = false, includeBackground = false } = {},
 ): Promise<RenderAssets<T>> {

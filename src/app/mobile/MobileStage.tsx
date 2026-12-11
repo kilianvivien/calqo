@@ -1,3 +1,4 @@
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Circle, Layer, Line, Stage, Transformer } from 'react-konva';
@@ -538,7 +539,7 @@ export function MobileStage({
               width={artboard.width}
               height={artboard.height}
             />
-            {artboard.layers.map((layer) => (
+            {resolveMasks(artboard.layers).map((layer) => (
               <LayerRenderer
                 key={layer.id}
                 layer={layer}

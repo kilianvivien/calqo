@@ -1,3 +1,5 @@
+import { MaskOverlay } from './MaskOverlay';
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Arrow, Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
@@ -421,6 +423,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   const artboardX = (stageWidth - artboard.width * zoom) / 2 + pan.x;
   const artboardY = (stageHeight - artboard.height * zoom) / 2 + pan.y;
+  const renderedLayers = useMemo(() => resolveMasks(artboard.layers), [artboard.layers]);
   const selectedLayers = useMemo(
     () =>
       selectedLayerIds
@@ -1400,7 +1403,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
           {/* Blend modes sample only pixels in the same canvas. */}
           <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
-          {artboard.layers.map((layer) => (
+          {renderedLayers.map((layer) => (
             // Transient animation wrapper (§4.2): identity in Design mode, driven
             // by the evaluator during Animate playback. The base node still
             // registers itself in `nodeRefs`, so selection/transform are
@@ -1801,6 +1804,16 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           />
         </Layer>
       </Stage>}
+      {selectedLayerIds.length === 1 && (
+        <MaskOverlay
+          projectId={project.id}
+          layer={renderedLayers.find((l) => l.id === selectedLayerIds[0])}
+          locale={project.activeContentLocale}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
       {editingLayer && (
         <TextEditOverlay
           initialValue={

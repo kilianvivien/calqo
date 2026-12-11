@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1 and 2 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1–3 implemented behind Labs with verification in progress (2026-12-11).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -439,18 +439,32 @@ supported) SVG/HTML. Unsupported combinations produce a layer-specific warning.
 
 ### Batch 3 — Layer masks & clipping (L)
 
-- [ ] Layer mask on any layer type: shape mask (existing presets, generalized),
+- [x] Layer mask on any layer type: shape mask (existing presets, generalized),
   linear/radial gradient mask, brush-painted mask (hardness, size, opacity,
   feather, invert).
-- [ ] Clip to layer below ("clipping mask"): image inside text, image inside
+- [x] Clip to layer below ("clipping mask"): image inside text, image inside
   shape, texture over text.
-- [ ] Mask edit mode: toggle mask view, disable mask, apply/delete mask, mask
+- [x] Mask edit mode: toggle mask view, disable mask, apply/delete mask, mask
   from selection (cutout result, shape, text).
-- [ ] Mask strokes stored as ops (§4.1), so they are replayable and compact.
-- [ ] Export: canvas/PNG exact. SVG uses `<mask>`/`<clipPath>` for vector masks
+- [x] Mask strokes stored as ops (§4.1), so they are replayable and compact.
+- [x] Export: canvas/PNG exact. SVG uses `<mask>`/`<clipPath>` for vector masks
   and an embedded alpha raster for painted masks. Editable HTML uses CSS
   `mask-image`.
-- [ ] Desktop/tablet only for editing; phone renders masks.
+- [x] Desktop/tablet only for editing; phone renders masks.
+
+**Implemented 2026-12-11** behind Labs → Layer masks & clipping. Select a
+photo above a headline and click **Clip to layer below**. With two layers
+selected, the lower layer supplies the mask even if the pair is separated.
+The link follows the source ID within its sibling list. Neither reordering
+nor translating the text changes the link. Clip chains are unsupported.
+**Apply mask** flattens the target in the active locale and is undoable.
+Keep the mask live for multilingual output.
+
+- [x] Chrome tested one-click clipping, English and French output after
+  `.calqo` import with Labs off, SVG and PNG pixel samples, CSS mask output,
+  brush editing, undo and phone rendering at a mobile viewport.
+- [ ] Verify on Safari, a touch tablet and macOS Tauri. Profile large painted
+  masks and check animated text and nested groups on target devices.
 
 **Done when:** "photo inside headline text" takes three clicks or fewer and
 survives `.calqo` round-trip, translation (text mask re-flows per locale), and

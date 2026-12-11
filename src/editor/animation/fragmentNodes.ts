@@ -82,6 +82,7 @@ function revealStyle(layer: CalqoLayer): TextStyle | null {
 export function buildFragmentContainer(
   layer: CalqoLayer,
   fragmentAnim: CompiledFragmentAnimation,
+  mask?: HTMLCanvasElement,
 ): FragmentNodeHandles | null {
   const style = revealStyle(layer);
   if (!style) return null;
@@ -103,7 +104,7 @@ export function buildFragmentContainer(
   }
 
   if (layer.blendMode && layer.blendMode !== 'normal') container.globalCompositeOperation(layer.blendMode);
-  applyLayerBlurAttrs(container, layer);
+  applyLayerBlurAttrs(container, layer, mask);
   return { container, wrappers, boxes };
 }
 

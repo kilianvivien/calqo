@@ -87,6 +87,31 @@ layers stay editable. A baked text layer loses per-character animation in
 editable HTML. The raster animation renderer refreshes its text effects
 after the fragment transforms change.
 
+## Layer masks and clipping (1.0 Labs)
+
+The optional schema v3 `layerMask` works independently of the older image
+frame mask. Existing projects need no conversion. A clip uses the alpha of
+a sibling in the current locale. The source remains in the layer list and
+is omitted from the artwork while the clip is active. Disabling or deleting
+the mask reveals the source. If the source is removed or moved outside the
+sibling list, the target renders unclipped. Clips cannot be chained.
+
+The inspector edits top-level layers, including groups. Brush operations
+store normalized points, pixel size, hardness, opacity and erase or restore
+mode. Each gesture adds one undo step. The limit is 2,000 strokes per mask
+and 4,096 points per stroke, subject to the project budget. Mask view and
+brush settings are temporary. **Apply mask** replaces the target with a
+transparent PNG for the active locale and hides an unused clipping source.
+Undo restores the editable layers. Leave masks live for translated exports.
+
+Canvas and raster output share the same alpha calculation before stacked
+effects. SVG uses clip paths for shape presets and alpha masks for gradients,
+plain text and solid shapes. Painted, feathered, inverted and complex source
+masks embed an alpha PNG. Editable HTML uses a CSS `mask-image` with the
+exported locale's alpha PNG. A layer that requires baking for its effects
+includes the mask in that raster so shadows and glows can extend beyond the
+mask. Changing the source in Calqo requires a fresh export.
+
 ## Creative frames and stroke looks (Phase R)
 
 Decorative image **frames**, expressive **stroke looks**, and **sticker

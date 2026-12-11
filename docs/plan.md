@@ -10,6 +10,9 @@
 > in §5 of the 1.0 roadmap.
 > Batch 2 is available through Labs → Blend modes & effects. Chrome pixel
 > checks passed. Safari and native verification remain open.
+> Batch 3 is available through Labs → Layer masks & clipping. Chrome checks
+> cover translated text clips, round-trips, export and phone rendering.
+> Safari, touch tablet and Tauri checks remain open in the 1.0 roadmap.
 
 ### Tooling verification — 2026-11-03
 

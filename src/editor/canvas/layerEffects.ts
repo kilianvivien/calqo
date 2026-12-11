@@ -78,7 +78,7 @@ export function descendantPadding(layer: CalqoLayer): number {
 
 // Two separable box passes approximate a soft edge. A sliding sum keeps the
 // cost independent of radius. Outside the cache, source alpha is always zero.
-function blurAlpha(alpha: Uint8Array, w: number, h: number, r: number) {
+export function blurAlpha(alpha: Uint8Array, w: number, h: number, r: number) {
   if (!r) return alpha;
   const temp = new Uint8Array(alpha.length),
     out = new Uint8Array(alpha.length);

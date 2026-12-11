@@ -36,6 +36,14 @@ const FILL_REFERENCE = `Fill is one of:
 
 const LAYER_REFERENCE = `Every layer has: "type", "name", "x","y","w","h" (top-left box in px), and may add
 "rotation" (degrees), "opacity" (0..1), "blendMode" (${BLEND_MODES.join('|')}), "isolated" (boolean on groups),
+Optional layerMask on any layer: {kind:"shape",shape:"circle"} (also rounded
+with radius in px, ellipse, star, hexagon, triangle), {kind:"linear",angle:0}
+(degrees), {kind:"radial",radius:0.5} (fraction of larger side), or
+{kind:"clip",sourceId:"headline"} using the alpha of a sibling with that id.
+The source is hidden as artwork. Do not chain clips. Brush masks use
+kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
+hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
+invert, disabled and integer feather 0..100. Keep image.mask separate.
 "effects.stack" is an optional array inside effects, max 16. Each entry has type, color (#rrggbb), opacity (0..1).
 Use colorOverlay, gradientOverlay (endColor and angle 0..360), innerGlow or outerGlow (blur 0..100),
 innerShadow or dropShadow (blur 0..100 and offsetX, offsetY -200..200), duotone (endColor, images only).

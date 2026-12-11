@@ -96,6 +96,29 @@ function layerSchema(allowChildren: boolean): Schema {
         'width',
       ]),
       cornerRadius: NUMBER,
+      id: STRING,
+      layerMask: object(
+        {
+          kind: oneOf(['shape', 'linear', 'radial', 'brush', 'clip']),
+          angle: NUMBER,
+          radius: NUMBER,
+          shape: STRING,
+          sourceId: STRING,
+          feather: NUMBER,
+          invert: { type: 'boolean' },
+          disabled: { type: 'boolean' },
+          maskStrokes: array(
+            object({
+              mode: oneOf(['erase', 'restore']),
+              size: NUMBER,
+              hardness: NUMBER,
+              opacity: NUMBER,
+              points: array(NUMBER),
+            }),
+          ),
+        },
+        ['kind'],
+      ),
       blendMode: oneOf([...BLEND_MODES]),
       isolated: { type: 'boolean' },
       effects: object({
