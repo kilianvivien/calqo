@@ -10,6 +10,7 @@ interface ModalOverlayProps {
   /** id of the heading element that titles the dialog. */
   labelledBy?: string;
   ariaLabel?: string;
+  aboveSheet?: boolean;
   /** Classes for the inner dialog card (glass recipe, sizing, padding). */
   className?: string;
   children: ReactNode;
@@ -24,6 +25,7 @@ export function ModalOverlay({
   onClose,
   labelledBy,
   ariaLabel,
+  aboveSheet = false,
   className = '',
   children,
 }: ModalOverlayProps) {
@@ -56,7 +58,8 @@ export function ModalOverlay({
   return createPortal(
     <div
       className={[
-        'fixed inset-0 z-50 grid place-items-center p-6',
+        'fixed inset-0 grid place-items-center p-6',
+        aboveSheet ? 'z-[70]' : 'z-50',
         'bg-[var(--calqo-scrim)] backdrop-blur-[2px]',
         'transition-opacity duration-200 ease-out motion-reduce:transition-none',
         visible ? 'opacity-100' : 'opacity-0',

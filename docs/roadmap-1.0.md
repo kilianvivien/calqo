@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–3 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1–4 implemented behind Labs with verification in progress (2026-12-11).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -281,10 +281,9 @@ except the Labs pane.
 > **Status 2026-12-11** (branch `roadmap-1.0.0`): flags + Labs, schema v3,
 > raster pipeline, compute adapter and the model-pack/engine plumbing are in,
 > with tests. The build now splits React, Konva and core libraries into vendor
-> chunks: the largest chunk is about 830 kB, well under the PWA precache limit
-> of 2 MiB, and startup JS is unchanged. The spike
-> notes exist but are unmeasured. The macOS smoke and the reliability gates
-> are not started.
+> chunks. B4 adds the offline inference runtime to the PWA precache and
+> loads its JS on demand. See the B4 spike notes for the model decision.
+> The packaged macOS smoke and reliability gates remain open.
 
 - [x] Feature-flag module + Settings ▸ Labs pane (§4.4). Code:
   `src/lib/flags.ts` and `src/app/shell/LabsPane.tsx`. The Labs Agent drawing
@@ -305,9 +304,8 @@ except the Labs pane.
   - color-key is ported as the first op (one op per pass), proven
     pixel-identical to 0.9.
 
-  Storage is unchanged (`backgroundRemoval`), so no migration rewrite is
-  needed. B4/B5 add the stored `rasterEdits` field when the first new op kind
-  lands.
+  Legacy color-key passes stay in `backgroundRemoval`. B4 adds optional
+  `rasterEdits` for one cutout. B5 can extend the operation union.
 - [x] Compute adapter (§4.2) in `src/lib/adapters/compute/`:
   - injectable WebGPU / WASM SIMD / Worker / OffscreenCanvas detection;
   - worker job host with progress, cancel and crash recovery;
@@ -316,7 +314,7 @@ except the Labs pane.
   - an honest backend line in Diagnostics.
 
   Desktop reuses the web path. No native path ships.
-- [ ] Model packs + engine registry (§4.3). **Plumbing done; no packs yet.**
+- [x] Model packs + engine registry (§4.3). First pack added in B4.
   - [x] Done:
     - strict manifest format that encodes the policy
       (`src/lib/models/modelPackManifest.ts`);
@@ -325,19 +323,16 @@ except the Labs pane.
     - desktop Rust installer (`src-tauri/src/models.rs`) with the same
       validation and sequence, plus connect/read timeouts and a cancel that
       interrupts a hung request or a stalled stream. Real downloads are tested
-      against a local server (success, hash mismatch, both cancel cases);
-      nothing has been downloaded from a real model host yet;
+      against a local server (success, hash mismatch, both cancel cases).
+      The packaged app still needs a download smoke test.
     - per-capability engine registry with local/API resolution;
     - imaging store;
     - Settings ▸ AI ▸ Image models with the licence-accept dialog, shown only
       while an imaging Labs flag is on and lazy-loaded.
-  - [ ] Remaining:
-    - real pack manifests (after the model spike, §9-1);
-    - Tauri `bundle.resources` entry for them;
-    - actual local and API engine implementations (B4/B5/B10);
-    - third-party notices.
+  - [x] U²-Netp manifest, Tauri resources, runtime notices and B4 engines.
+    B5 and B10 own their additional engines, manifests and notices.
 - [ ] Spikes: notes exist in `docs/spikes/` with questions, candidates and
-  measurement protocols. **None measured or decided yet.**
+  measurement protocols. B4 decisions are recorded there.
   - GPU adjustment shader vs Konva filter performance on a 4K image.
   - Open-source model candidates per capability (cutout, inpaint, upscale,
     and whether a local generative pack is realistic): licence, size,
@@ -474,17 +469,32 @@ SVG export.
 
 ### Batch 4 — Smart cutout: local pack + API variant (L) · mobile ✓
 
-- [ ] Local engine: open-source segmentation pack, installed on demand (§4.3),
+- [x] Local engine: open-source segmentation pack, installed on demand (§4.3),
   run through the compute adapter.
-- [ ] API variant: background removal / segmentation through a configured
+- [x] API variant: background removal / segmentation through a configured
   provider, for users who skip the download or are on slow hardware.
-- [ ] One-click "Remove background" and "Select subject" (creates a mask
+- [x] One-click "Remove background" and "Select subject" (creates a mask
   instead of erasing).
-- [ ] Refine brush (add/subtract), edge feather and decontaminate colors.
-- [ ] Color-key mode kept as "Manual" tab on the same panel.
-- [ ] Batch apply to multiple selected images.
-- [ ] Optional native acceleration in Tauri, if the spike shows a clear gain.
-- [ ] Mobile: one-tap remove background with progress and cancel.
+- [x] Refine brush (add/subtract), edge feather and decontaminate colors.
+- [x] Color-key mode kept as "Manual" tab on the same panel.
+- [x] Batch apply to multiple selected images.
+- Deferred optional native acceleration pending evidence of a speedup.
+- [x] Mobile: one-tap remove background with progress and cancel.
+
+**Implemented 2026-12-11** behind Labs → Smart cutout. Install U²-Netp
+from the inspector or Settings → AI → Image models. The runtime is bundled.
+Only the pinned weights require a separate installation. The Gemini option
+uses the configured model and key. It sends a resized full photo, including
+cropped areas, after the user chooses the API and starts the action.
+
+- [x] Chrome tested real model inference after reload with remote requests
+  blocked and one-tap phone removal with WebGPU disabled. Tests supply the
+  pinned model via `CALQO_U2NETP` and never download it automatically.
+- [x] Simulated Gemini responses covered mask creation, PNG export after
+  `.calqo` import, refinement, reset, cancellation and atomic batch failure.
+- [ ] Verify a live Gemini call with an authorized key and test photo.
+- [ ] Check Safari, a real phone and a packaged Tauri install. Compare edge
+  quality and memory on the full photo set in the model spike.
 
 **Done when:** cutout works offline after the user installs the pack, and the
 API variant works with a key and no pack. It works on

@@ -589,6 +589,7 @@ pub fn run() {
             video::vt_add_frame,
             video::vt_finalize,
             video::vt_cancel,
+            models::model_pack_read,
             models::model_pack_status,
             models::model_pack_install,
             models::model_pack_cancel,

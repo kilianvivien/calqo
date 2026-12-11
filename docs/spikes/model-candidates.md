@@ -1,6 +1,6 @@
 # Spike: open-source model candidates per capability
 
-**Status:** Open · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
+**Status:** Cutout decided 2026-12-11, other capabilities open · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
 
 ## Question
 
@@ -41,9 +41,16 @@ low contrast, busy background).
 
 ## Results
 
-_To measure._
+The [pinned U²-Netp card](https://huggingface.co/BritishWerewolf/U-2-Netp/blob/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8/README.md)
+declares Apache-2.0. The ONNX file is the only download. A temporary copy
+from the pinned URL matched all 4,574,861 bytes and the SHA-256 in
+[the manifest](../../src-tauri/resources/models/u2netp-manifest.json).
+The host and redirect target returned browser CORS headers. The browser
+tests serve that file to the actual installer, then run inference on synthetic
+subjects. The ten-photo quality comparison and device profiling remain open.
 
 ## Decision
 
-_Pending. When decided, add `src-tauri/resources/models/<pack>-manifest.json`
-with the real revision, sizes and sha256 values, and the third-party notice._
+Use U²-Netp for the initial optional cutout pack. Its 320 px input makes
+the download and inference practical for mobile testing. Fine detail such
+as hair can require refinement. See the [notices](../../public/THIRD-PARTY-NOTICES.txt).

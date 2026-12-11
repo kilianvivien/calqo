@@ -551,6 +551,33 @@ export const maskStrokeSchema = z.object({
     .refine((p) => p.length % 2 === 0),
 });
 export type MaskStroke = z.infer<typeof maskStrokeSchema>;
+const subjectSchema = z
+  .object({
+    assetId: z.string().min(1),
+    engine: z.string().min(1).max(80),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{40}$/)
+      .optional(),
+    provider: z.literal('gemini').optional(),
+    width: z.number().int().positive().max(16384),
+    height: z.number().int().positive().max(16384),
+  })
+  .refine((value) => !!value.revision !== !!value.provider);
+export type SubjectMask = z.infer<typeof subjectSchema>;
+export const cutoutSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal('cutout'),
+  source: z.object({ assetId: z.string().min(1) }),
+  result: z.object({ assetId: z.string().min(1) }),
+  params: z.object({
+    subject: subjectSchema,
+    feather: z.number().int().min(0).max(100),
+    decontaminate: z.boolean(),
+    maskStrokes: z.array(maskStrokeSchema).max(COLLECTION_LIMITS.maskStrokes),
+  }),
+});
+export type CutoutEdit = z.infer<typeof cutoutSchema>;
 const maskOptions = {
   disabled: z.boolean().optional(),
   invert: z.boolean().optional(),
@@ -571,6 +598,7 @@ export const layerMaskSchema = z.discriminatedUnion('kind', [
   z.object({
     ...maskOptions,
     kind: z.literal('brush'),
+    subject:subjectSchema.optional(),
     maskStrokes: z.array(maskStrokeSchema).max(COLLECTION_LIMITS.maskStrokes),
   }),
   z.object({
@@ -751,25 +779,32 @@ export const imageFiltersSchema = z.object({
   lut: z.object({ assetId: z.string().min(1) }).optional(),
 });
 
-export const imageLayerSchema = z.object({
-  ...baseLayerShape,
-  type: z.literal('image'),
-  assetId: z.string(),
-  fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
-  crop: z
-    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
-    .optional(),
-  /** Where a `cover` crop is anchored, 0–1 on each axis (0.5 = centre). */
-  focalPoint: z
-    .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
-    .optional(),
-  mask: imageMaskSchema.optional(),
-  filters: imageFiltersSchema.optional(),
-  /** Non-destructive decorative frame (Phase R). */
-  frame: imageFrameSchema.optional(),
-  /** Non-destructive raster background removal via additive colour passes. */
-  backgroundRemoval: imageBackgroundRemovalSchema.optional(),
-});
+export const imageLayerSchema = z
+  .object({
+    ...baseLayerShape,
+    type: z.literal('image'),
+    assetId: z.string(),
+    fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
+    crop: z
+      .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+      .optional(),
+    /** Where a `cover` crop is anchored, 0–1 on each axis (0.5 = centre). */
+    focalPoint: z
+      .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+      .optional(),
+    mask: imageMaskSchema.optional(),
+    filters: imageFiltersSchema.optional(),
+    /** Non-destructive decorative frame (Phase R). */
+    frame: imageFrameSchema.optional(),
+    /** Non-destructive raster background removal via additive colour passes. */
+    backgroundRemoval: imageBackgroundRemovalSchema.optional(),
+    // One smart cutout at a time until additional op kinds land.
+    rasterEdits: z.array(cutoutSchema).length(1).optional(),
+  })
+  .refine(
+    (l) => !l.rasterEdits || l.rasterEdits[0]?.result.assetId === l.assetId,
+    { message: 'Cutout result must match the displayed image.' },
+  );
 
 export const svgLayerSchema = z.object({
   ...baseLayerShape,
@@ -876,6 +911,9 @@ export const layerSchema: z.ZodType<CalqoLayer> = z.lazy(() =>
   ]).refine(
     layer => layer.type === 'image' || !layer.effects?.stack?.some(fx => fx.type === 'duotone'),
     { message: 'Duotone requires an image layer.', path: ['effects', 'stack'] },
+  ).refine(
+    layer => layer.type === 'image' || layer.layerMask?.kind !== 'brush' || !layer.layerMask.subject,
+    {message:'Subject masks require an image layer.',path:['layerMask','subject']},
   ),
 ) as unknown as z.ZodType<CalqoLayer>;
 
@@ -959,7 +997,7 @@ export const artboardSchema = z
 export const assetRefSchema = z.object({
   id: z.string(),
   kind: z.enum(['raster', 'svg']),
-  role: z.literal('lut').optional(),
+  role: z.enum(['lut','subjectMask']).optional(),
   name: z.string(),
   mimeType: z.string(),
   width: z.number().optional(),

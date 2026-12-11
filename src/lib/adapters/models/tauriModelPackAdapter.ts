@@ -21,6 +21,11 @@ function toError(error: unknown): Error {
 }
 
 export const tauriModelPackAdapter: ModelPackAdapter = {
+  async read(manifest) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<ArrayBuffer>('model_pack_read', { packId: manifest.id });
+  },
+
   async status(manifest) {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke('model_pack_status', { manifest });

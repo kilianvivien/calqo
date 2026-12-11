@@ -21,7 +21,14 @@ export function MaskControls({
   projectId: string;
   layers: CalqoLayer[];
 }) {
-  const enabled = useFeatureFlag('masks');
+  const masks = useFeatureFlag('masks');
+  const cutout = useFeatureFlag('smartCutout');
+  const enabled =
+    masks ||
+    (cutout &&
+      layers.length === 1 &&
+      layers[0].layerMask?.kind === 'brush' &&
+      !!layers[0].layerMask.subject);
   const board = useActiveArtboard();
   const { t } = useTranslation('editor');
   const [busy, setBusy] = useState(false),

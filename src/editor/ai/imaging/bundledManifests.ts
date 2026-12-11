@@ -5,7 +5,7 @@ import {
 } from '@/lib/models/modelPackManifest';
 
 /** Model pack manifests committed in the repo (roadmap-1.0 §4.3). The web and
- * desktop builds read the same files. None ship yet: packs are chosen per
+ * desktop builds read the same files. Packs are chosen per
  * capability after the Batch 0 spikes (§9-1), and every manifest must carry a
  * real pinned revision and real sha256 values. */
 

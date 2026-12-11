@@ -53,6 +53,13 @@ export function collectAssetUsage(
         if (layer.type === 'image' || layer.type === 'svg') {
           add(layer.assetId, { ...base, role: 'layer' });
         }
+        if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
+          add(layer.layerMask.subject.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'image')
+          for (const edit of layer.rasterEdits ?? []) {
+            add(edit.source.assetId, { ...base, role: 'layer' });
+            add(edit.params.subject.assetId, { ...base, role: 'layer' });
+          }
         if (layer.type === 'image' && layer.filters?.lut) {
           add(layer.filters.lut.assetId, { ...base, role: 'layer' });
         }

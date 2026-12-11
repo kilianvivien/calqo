@@ -1,6 +1,6 @@
 # Spike: API variants per capability
 
-**Status:** Open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
+**Status:** Cutout selected 2026-12-11, live verification open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
 
 ## Question
 
@@ -29,8 +29,17 @@ and what are their request/response shapes?
 
 ## Results
 
-_To research._
+[Gemini image segmentation](https://ai.google.dev/gemini-api/docs/image-understanding)
+uses boxes and polygons. The cutout engine uses the existing Gemini
+`streamGenerateContent` adapter with the configured model, a JPEG up to
+1024 px on the longest side and a fixed prompt. The panel discloses the
+full-image upload. The response is limited to 16 boxes with up to 4096
+vertices per polygon. Calqo paints the polygons into a local alpha PNG.
+Chrome tests intercepted provider requests and used fixture replies.
+Live model quality, service availability, billing and retention remain
+unverified.
 
 ## Decision
 
-_Pending._
+Offer Gemini for cutout with an explicit user action. A missing local
+pack or an inference failure never initiates a provider request.

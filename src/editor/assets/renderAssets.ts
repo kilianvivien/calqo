@@ -25,6 +25,8 @@ function collectLayerAssets(layers: CalqoLayer[], includeImageFills: boolean) {
     for (const layer of layers) {
       const binding = maskBinding(layer);
       if (binding) visit([binding.source]);
+      if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
+        add(layer.layerMask.subject.assetId);
       if (layer.type === 'svg') add(layer.assetId, layer.color);
       if (layer.type === 'image') {
         add(layer.assetId);

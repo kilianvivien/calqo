@@ -1,3 +1,4 @@
+import { CutoutPanel } from './CutoutPanel';
 import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
 import { BLEND_MODES, type StackEffect } from '@/lib/schema';
@@ -1374,6 +1375,7 @@ function MultiControls({
       />
 
       <MaskControls projectId={projectId} layers={layers} />
+      <CutoutPanel projectId={projectId} layers={photos} />
       {adjustments && photos.length > 0 && (
         <Section title={t('photo.title')}>
           <PhotoControls projectId={projectId} layers={photos} />
@@ -2011,7 +2013,9 @@ function ImageControls({
           />
         )}
         <ReplaceAssetButton projectId={projectId} layer={layer} />
-        <BackgroundRemovalControls projectId={projectId} layer={layer} />
+        <CutoutPanel projectId={projectId} layers={[layer]}
+          manual={<BackgroundRemovalControls projectId={projectId} layer={layer} />}
+        />
       </Section>
 
       <Section title={t('properties.mask')}>

@@ -13,7 +13,7 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "'self' data: https://fonts.gstatic.com",
         "img-src": "'self' blob: data:",
@@ -27,7 +27,7 @@
       },
       "devCsp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "'self' data: https://fonts.gstatic.com",
         "img-src": "'self' blob: data:",
@@ -69,6 +69,7 @@
     }
   },
   "bundle": {
+    "resources": ["resources/models/*-manifest.json"],
     "active": true,
     "targets": ["dmg", "app"],
     "category": "GraphicsAndDesign",

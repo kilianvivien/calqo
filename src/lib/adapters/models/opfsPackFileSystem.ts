@@ -28,6 +28,17 @@ async function modelsRoot(): Promise<DirHandle> {
   return root.getDirectoryHandle(ROOT, { create: true });
 }
 
+export async function readModelFile(
+  id: string,
+  revision: string,
+  path: string,
+) {
+  const root = await modelsRoot();
+  const pack = await root.getDirectoryHandle(id);
+  const dir = await pack.getDirectoryHandle(revision);
+  return (await dir.getFileHandle(path)).getFile();
+}
+
 async function dirAt(base: DirHandle, segments: string[]): Promise<DirHandle> {
   let dir = base;
   for (const segment of segments)

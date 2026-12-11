@@ -401,6 +401,9 @@ export function checkTemplateQuality(
       if (layer.type === 'image' || layer.type === 'svg') {
         issues.push(`${layer.name}: external asset layers are not allowed in AI output.`);
       }
+      if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject) {
+        issues.push(`${layer.name}: generated subject assets are unavailable in templates.`);
+      }
       if (layer.type === 'shape' && layer.fill.type === 'image') {
         issues.push(`${layer.name}: image fills are not allowed in AI output.`);
       }

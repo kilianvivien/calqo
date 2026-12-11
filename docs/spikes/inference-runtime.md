@@ -1,6 +1,6 @@
 # Spike: inference runtime
 
-**Status:** Open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.2, §4.3, §4.5
+**Status:** Cutout decided 2026-12-11, device measurements open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.2, §4.3, §4.5
 
 ## Question
 
@@ -36,8 +36,18 @@ Using the winning cutout candidate, record:
 
 ## Results
 
-_To measure._
+Tested the B4 working tree based on `67762e7` on Apple M4 Pro, macOS
+27.2.1, Chrome 156.0.8078.81. The production build emitted one
+28.75 MB Asyncify WASM file (about 7.3 MB gzip) and a roughly
+122 kB JS inference chunk. The service worker precaches the runtime.
+The model is absent from the app build. Chrome passed the installer, reload,
+segmentation and forced WASM tests. These checks do not measure throughput
+or prove GPU execution. Safari, WKWebView and separate provider timings
+remain open.
 
 ## Decision
 
-_Pending. Record the validated version in each pack manifest's `runtime` field._
+Use ONNX Runtime Web 1.31.1 in the compute worker with WebGPU preferred
+and single-threaded WASM SIMD fallback. The WebGPU entry uses Asyncify in
+this release. Tauri allows WASM compilation with `wasm-unsafe-eval`. Native
+acceleration needs separate measurements.

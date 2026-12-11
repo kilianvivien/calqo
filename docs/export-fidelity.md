@@ -87,6 +87,21 @@ layers stay editable. A baked text layer loses per-character animation in
 editable HTML. The raster animation renderer refreshes its text effects
 after the fragment transforms change.
 
+## Smart cutout (1.0 Labs)
+
+**Remove background** saves a transparent PNG derivative. The first
+`rasterEdits` entry keeps the original asset, output, model revision or API
+provider, alpha mask, refinement strokes, feather and edge color correction.
+Reopening, exporting, refining and resetting require neither the model nor a
+key. Reset restores the image as it was before the cutout, including any
+previous manual color-key result.
+
+**Select subject** keeps the displayed image asset and adds a brush layer
+mask. The mask follows crop, fit and focal-point changes. PNG, animation,
+SVG and editable HTML use the existing mask paths below. The stored alpha
+remains portable when Labs is off. A portable project contains the original
+photo, including hidden areas. Share a flattened export to omit those pixels.
+
 ## Layer masks and clipping (1.0 Labs)
 
 The optional schema v3 `layerMask` works independently of the older image

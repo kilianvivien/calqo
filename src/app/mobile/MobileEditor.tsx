@@ -1,6 +1,10 @@
+import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
+import { Scissors } from 'lucide-react';
 import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
 import { useFeatureFlag } from '@/lib/flags';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
+import { manifestsFor } from '@/editor/ai/imaging/bundledManifests';
 import { useTranslation } from 'react-i18next';
 import {
   Brush,
@@ -65,6 +69,7 @@ import { WorkspaceSheet } from './sheets/WorkspaceSheet';
 import { AddSheet, type AddKind } from './sheets/AddSheet';
 
 type Sheet =
+  | 'cutout'
   | 'adjustments'
   | 'none'
   | 'add'
@@ -116,6 +121,12 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
   const { t } = useTranslation('editor');
   const artboard = useActiveArtboard();
   const selectedLayerIds = useSelectionStore((s) => s.selectedLayerIds);
+  const cutout = useFeatureFlag('smartCutout');
+  const [quickId,setQuickId] = useState<string>();
+  const installed = useImagingStore(s => manifestsFor('cutout').some(pack=>s.packs[pack.id]?.status==='installed'));
+  useEffect(()=>{
+    if(cutout)void useImagingStore.getState().load();
+  },[cutout]);
   const adjustments = useFeatureFlag('adjustments');
   const landscape = useIsLandscape();
   // Re-derive undo availability whenever this project's history changes.
@@ -138,6 +149,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
       ? findLayerInArtboard(artboard, selectedLayerIds[0])
       : null;
 
+  const quickCutout = installed && selectedLayer?.type==='image' && !selectedLayer.rasterEdits && !selectedLayer.layerMask;
   const cropLayer = cropLayerId ? findLayerInArtboard(artboard, cropLayerId) : null;
 
   const openImagePicker = (layerId: string) => {
@@ -243,6 +255,17 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           : []),
         ...(selectedLayer.type === 'svg'
           ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
+          : []),
+        ...(cutout && selectedLayer.type === 'image' && !selectedLayer.locked
+          ? [{
+              id: 'cutout',
+              label: quickCutout ? t('cutout.remove', { count: 1 }) : t('cutout.title'),
+              icon: Scissors,
+              onClick: () => {
+                setQuickId(quickCutout ? selectedLayer.id : undefined);
+                setSheet('cutout');
+              },
+            }]
           : []),
         ...(adjustments && selectedLayer.type === 'image' && !selectedLayer.locked
           ? [{
@@ -516,6 +539,18 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         artboard={artboard}
       />
 
+      {cutout && selectedLayer?.type === 'image' && (
+        <BottomSheet
+          open={sheet === 'cutout'}
+          onClose={() => setSheet('none')}
+          title={t('cutout.title')}
+          bodyClassName="max-h-[55dvh]"
+        >
+          {sheet === 'cutout' && (
+            <CutoutPanel mobile startLocal={quickId === selectedLayer.id} projectId={project.id} layers={[selectedLayer]} />
+          )}
+        </BottomSheet>
+      )}
       {adjustments && selectedLayer?.type === 'image' && (
         <BottomSheet
           open={sheet === 'adjustments'}

@@ -78,7 +78,7 @@ export function maskCanvas(
   mask: LayerMask,
   width: number,
   height: number,
-  source?: HTMLCanvasElement,
+  source?: HTMLCanvasElement | ImageBitmap,
 ) {
   const w = Math.max(1, Math.ceil(width)),
     h = Math.max(1, Math.ceil(height));
@@ -94,7 +94,8 @@ export function maskCanvas(
     drawMaskPath(ctx, mask, w, h);
     ctx.fill();
   } else if (mask.kind === 'brush') {
-    ctx.fillRect(0, 0, w, h);
+    if(source)ctx.drawImage(source,0,0,w,h);
+    else ctx.fillRect(0, 0, w, h);
     for (const stroke of mask.maskStrokes) paintStroke(ctx, stroke, w, h);
   } else {
     const gradient =

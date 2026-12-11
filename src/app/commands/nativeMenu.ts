@@ -14,7 +14,7 @@ import { mcpStore } from '@/lib/state/mcpStore';
 // back into the command router, pushes the resolved app locale (Rust rebuilds the
 // menu in that language), and keeps each item's enabled state in sync.
 
-let enabledTimer: ReturnType<typeof window.setTimeout> | null = null;
+let enabledTimer: number | null = null;
 
 async function tauriInvoke(
   command: string,

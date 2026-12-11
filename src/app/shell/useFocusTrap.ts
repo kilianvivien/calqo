@@ -43,6 +43,9 @@ export function useFocusTrap(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // A child dialog can be portalled outside its parent sheet.
+      const dialog = document.activeElement?.closest('[aria-modal="true"]');
+      if (dialog && dialog !== root && !dialog.contains(root)) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onEscapeRef.current();

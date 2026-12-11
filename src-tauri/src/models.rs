@@ -261,6 +261,33 @@ fn http_client() -> Result<reqwest::Client, PackError> {
         .map_err(|err| PackError::new("download_failed", err.to_string()))
 }
 
+// Only serve the artifact pinned at build time. The webview never supplies a path.
+#[tauri::command]
+pub fn model_pack_read(app: AppHandle, pack_id: String) -> Result<tauri::ipc::Response, PackError> {
+    let manifest: Manifest =
+        serde_json::from_str(include_str!("../resources/models/u2netp-manifest.json"))
+            .map_err(|_| PackError::new("invalid_manifest", "Invalid cutout manifest"))?;
+    if pack_id != manifest.id {
+        return Err(PackError::new("unsupported", "Unknown pack"));
+    }
+    let dir = models_dir(&app)?.join(pack_id);
+    let revision = manifest.upstream.revision;
+    if !read_marker(&dir).is_some_and(|m| m.revision == revision) {
+        return Err(PackError::new("unsupported", "Pack is not installed"));
+    }
+    let io = |err: std::io::Error| PackError::new("integrity", err.to_string());
+    let artifact = &manifest.artifacts[0];
+    let path = dir.join(revision).join(&artifact.path);
+    if std::fs::metadata(&path).map_err(io)?.len() != artifact.size {
+        return Err(PackError::new("integrity", "Unexpected model size"));
+    }
+    let bytes = std::fs::read(path).map_err(io)?;
+    if format!("{:x}", Sha256::digest(&bytes)) != artifact.sha256 {
+        return Err(PackError::new("integrity", "Unexpected model digest"));
+    }
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[tauri::command]
 pub fn model_pack_status(app: AppHandle, manifest: Manifest) -> Result<&'static str, PackError> {
     validate_manifest(&manifest)?;
@@ -578,6 +605,15 @@ mod tests {
         assert_eq!(iso_from_unix(0), "1970-01-01T00:00:00Z");
         assert_eq!(iso_from_unix(951_782_400), "2000-02-29T00:00:00Z");
         assert_eq!(iso_from_unix(1_797_033_599), "2026-12-11T23:59:59Z");
+    }
+
+    #[test]
+    fn accepts_pinned_cutout_manifest() {
+        let manifest: Manifest =
+            serde_json::from_str(include_str!("../resources/models/u2netp-manifest.json")).unwrap();
+        validate_manifest(&manifest).unwrap();
+        assert_eq!(manifest.capability, "cutout");
+        assert_eq!(manifest.artifacts.len(), 1);
     }
 
     #[test]

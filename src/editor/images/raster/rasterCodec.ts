@@ -1,3 +1,4 @@
+import { assertRasterBudget } from '@/lib/schema/budgets';
 /** Browser decode/encode helpers for the raster pipeline. They need a DOM
  * canvas; the compute adapter (§4.2) will add an OffscreenCanvas worker path. */
 
@@ -30,6 +31,7 @@ export async function blobToImageData(blob: Blob): Promise<ImageData> {
   const image = await blobToImage(blob);
   const width = image.naturalWidth || image.width;
   const height = image.naturalHeight || image.height;
+  assertRasterBudget(width, height, 1);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

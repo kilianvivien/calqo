@@ -1,3 +1,4 @@
+import '@/editor/ai/imaging/cutoutEngines';
 import { useEffect, useMemo, useState } from 'react';
 import { Cpu, Download, ExternalLink, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -201,8 +202,9 @@ export function LicenseDialog({
     <ModalOverlay
       open={manifest !== null}
       onClose={onClose}
+      aboveSheet
       labelledBy="model-license-title"
-      className="glass glass-strong w-[min(440px,100%)] space-y-4 rounded-[24px] border border-[var(--calqo-divider)] p-5"
+      className="glass glass-strong max-h-[85dvh] overflow-y-auto w-[min(440px,100%)] space-y-4 rounded-[24px] border border-[var(--calqo-divider)] p-5"
     >
       {manifest && (
         <>

@@ -27,6 +27,8 @@ import {
   type ImageBackgroundRemovalPass,
   type ImageFilters,
   type MaskStroke,
+  type ImageLayer,
+  type CutoutEdit,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -107,6 +109,7 @@ import {
 } from '@/editor/utils/arrange';
 import { removeBackgroundFromBlob } from '@/editor/images/backgroundRemoval';
 import {
+  bakeRasterEdits,
   clearImageEditState,
   colorKeyOpsFromPasses,
   readImageEditState,
@@ -1171,6 +1174,15 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
             if (isGroupLayer(layer)) layer.children = prune(layer.children);
             if (layer.type === 'image' && layer.filters?.lut?.assetId === assetId) {
               delete layer.filters.lut;
+            }
+            if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject?.assetId === assetId) {
+              delete layer.layerMask;
+            }
+            if (layer.type === 'image' && layer.rasterEdits?.some(edit =>
+              edit.source.assetId === assetId || edit.params.subject.assetId === assetId
+            )) {
+              // Keep the baked image when the user explicitly removes its missing inputs.
+              delete layer.rasterEdits;
             }
             // List markers keep their rows; fall back to a plain bullet.
             if (
@@ -3090,4 +3102,201 @@ export async function applyLayerMask(projectId: string, id: string) {
     )
       await assetStorage.deleteAsset(ref.id);
   }
+}
+
+type CutoutAction =
+  | {
+      mode: 'remove' | 'select';
+      engine: import('../ai/imaging/cutoutEngines').CutoutEngine;
+    }
+  | {
+      mode: 'refine';
+      changes: Pick<
+        CutoutEdit['params'],
+        'feather' | 'maskStrokes' | 'decontaminate'
+      >;
+    };
+
+/** Stage blobs first. A failed or cancelled batch never leaves a half-edited
+ * document, and intervening edits cannot be overwritten by a slow response. */
+export async function smartCutout(
+  projectId: string,
+  ids: string[],
+  action: CutoutAction,
+  options: import('../ai/imaging/engineRegistry').ImagingRunOptions = {},
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || !ids.length) throw Error('Missing selection');
+  const layers = ids
+    .map((id) => findLayer(board.layers, id))
+    .map((layer) => {
+      if (layer?.type !== 'image' || layer.locked)
+        throw Error('Unavailable image');
+      if (action.mode === 'select' && layer.layerMask)
+        throw Error('Mask already present');
+      return layer;
+    });
+  if (
+    project.assets.length + layers.length * (action.mode === 'remove' ? 2 : 1) >
+    DOCUMENT_LIMITS.assets
+  )
+    throw Error('Asset limit');
+  const staged: CalqoAssetRef[] = [];
+  const updates = new Map<string, ImageLayer>();
+  const check = () => {
+    options.signal?.throwIfAborted();
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+  };
+  const save = async (
+    blob: Blob,
+    name: string,
+    width?: number,
+    height?: number,
+  ) => {
+    check();
+    if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Asset limit');
+    const ref = await assetStorage.saveAsset(projectId, blob, {
+      name,
+      kind: 'raster',
+      mimeType: 'image/png',
+      width,
+      height,
+    });
+    staged.push(width === undefined ? { ...ref, role: 'subjectMask' } : ref);
+    return ref.id;
+  };
+  try {
+    const { findManifest } = await import('../ai/imaging/bundledManifests');
+    for (const [index, layer] of layers.entries()) {
+      check();
+      const old = layer.rasterEdits?.[0];
+      const source =
+        action.mode === 'select'
+          ? { assetId: layer.assetId }
+          : (old?.source ?? { assetId: layer.assetId });
+      const blob = await assetStorage.getAssetBlob(source.assetId);
+      if (!blob) throw Error('Image missing');
+      const progress = (v: number) =>
+        options.onProgress?.((index + v) / layers.length);
+      progress(0.02);
+      let subject = old?.params.subject;
+      if (action.mode !== 'refine') {
+        const { engine } = action;
+        const { capabilities: c } = engine;
+        const bitmap = await createImageBitmap(blob);
+        const { width, height } = bitmap;
+        bitmap.close();
+        if (
+          width * height > c.maxInputPixels ||
+          width > DOCUMENT_LIMITS.dimension ||
+          height > DOCUMENT_LIMITS.dimension
+        )
+          throw Error('Image too large');
+        check();
+        const alpha = await engine.run(blob, {
+          signal: options.signal,
+          onProgress: (f) => progress(0.1 + 0.65 * f),
+        });
+        const assetId = await save(alpha, layer.name + ' mask.png');
+        subject = {
+          assetId,
+          width,
+          height,
+          engine: engine.id,
+          ...(c.local
+            ? { revision: findManifest(c.packId!)!.upstream.revision }
+            : { provider: c.provider as 'gemini' }),
+        };
+      }
+      if (!subject) throw Error('No mask');
+      const next = { ...layer };
+      if (action.mode === 'select') {
+        next.layerMask = { kind: 'brush', subject, maskStrokes: [] };
+      } else {
+        const params = {
+          subject,
+          ...(action.mode === 'refine'
+            ? action.changes
+            : { feather: 0, maskStrokes: [], decontaminate: false }),
+        };
+        const op = {
+          id: old?.id ?? createId('op'),
+          kind: 'cutout' as const,
+          params,
+        };
+        progress(0.8);
+        const result = await bakeRasterEdits(blob, [op]);
+        const resultAssetId = await save(
+          result.blob,
+          layer.name + ' cutout.png',
+          result.width,
+          result.height,
+        );
+        writeImageEditState(next, {
+          sourceAssetId: source.assetId,
+          resultAssetId,
+          ops: [op],
+        });
+      }
+      updates.set(layer.id, next);
+      progress(1);
+    }
+    check();
+    const artboards = project.artboards.map((b) =>
+      b === board
+        ? { ...b, layers: b.layers.map((l) => updates.get(l.id) ?? l) }
+        : b,
+    );
+    if (
+      documentBudgetError({
+        ...project,
+        artboards,
+        assets: [...project.assets, ...staged],
+      })
+    )
+      throw Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        const target = getArtboard(draft, board.id)!;
+        for (const [id, next] of updates)
+          updateLayer(target.layers as CalqoLayer[], id, (l) =>
+            Object.assign(l, next),
+          );
+        draft.assets.push(...staged);
+      },
+      { undoable: true },
+    );
+  } finally {
+    const assets = projectStore.getState().projects[projectId]?.assets;
+    await Promise.all(
+      staged
+        .filter((ref) => !assets?.some((a) => a.id === ref.id))
+        .map((ref) => assetStorage.deleteAsset(ref.id)),
+    );
+  }
+}
+
+export function resetSmartCutout(projectId: string, ids: string[]) {
+  editProject(
+    projectId,
+    (draft) => {
+      const board = draft.artboards.find(
+        (b) => b.id === activeArtboardId(draft as CalqoProject),
+      );
+      if (!board) return;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.type !== 'image' || layer.locked) return;
+          if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
+            delete layer.layerMask;
+          else if (layer.rasterEdits?.length) resetImageEditState(layer);
+        });
+    },
+    { undoable: true },
+  );
 }

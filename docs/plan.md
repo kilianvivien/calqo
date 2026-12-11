@@ -13,6 +13,10 @@
 > Batch 3 is available through Labs → Layer masks & clipping. Chrome checks
 > cover translated text clips, round-trips, export and phone rendering.
 > Safari, touch tablet and Tauri checks remain open in the 1.0 roadmap.
+> Batch 4 is available in Labs → Smart cutout. The real U²-Netp model
+> passed Chrome checks, including the phone layout with WebGPU disabled.
+> Gemini used simulated replies. Live API, Safari and packaged desktop checks
+> remain open in the 1.0 roadmap.
 
 ### Tooling verification — 2026-11-03
 

@@ -100,7 +100,7 @@ export function buildAssetHealthReport(
   thresholds: AssetHealthThresholds = DEFAULT_ASSET_HEALTH_THRESHOLDS,
 ): AssetHealthEntry[] {
   return project.assets
-    .filter((ref) => ref.kind === 'raster' && ref.role !== 'lut')
+    .filter((ref) => ref.kind === 'raster' && ref.role !== 'lut' && ref.role !== 'subjectMask')
     .map((ref) => {
       const decoded =
         ref.width && ref.height ? decodedBytes(ref.width, ref.height) : undefined;

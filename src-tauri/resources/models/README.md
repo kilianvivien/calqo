@@ -6,8 +6,8 @@ read by both the web build (Vite glob in
 `src/editor/ai/imaging/bundledManifests.ts`) and the desktop installer
 (`src-tauri/src/models.rs`), which re-validates it before writing anything.
 
-**No packs are committed yet.** The B0 spike (`docs/spikes/model-candidates.md`)
-chooses one per capability. Never commit a manifest whose revision, sizes or
+**B4 ships the U²-Netp manifest.** Weights are installed separately.
+See `docs/spikes/model-candidates.md` for the decision. Never commit a manifest whose revision, sizes or
 sha256 values were not read from the upstream repository at that revision.
 
 ```json
@@ -43,5 +43,5 @@ Rules enforced by both validators:
   WebAssembly are refused (packs are data only, §4.5).
 - Each artifact has an exact `size` and `sha256`; any mismatch discards the
   download.
-- Tauri bundling (`bundle.resources`) is added together with the first pack:
-  Tauri fails the build on a resource glob that matches nothing.
+- Tauri bundles the manifests via `bundle.resources`. Keep the native
+  reader restricted to known artifacts and their pinned digests.

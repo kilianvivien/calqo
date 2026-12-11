@@ -44,6 +44,10 @@ The source is hidden as artwork. Do not chain clips. Brush masks use
 kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
 hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
 invert, disabled and integer feather 0..100. Keep image.mask separate.
+Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
+These reference real local assets. Preserve existing cutouts when editing.
+Never invent these fields, request credentials or initiate a model download.
+The user runs Smart cutout in the image inspector.
 "effects.stack" is an optional array inside effects, max 16. Each entry has type, color (#rrggbb), opacity (0..1).
 Use colorOverlay, gradientOverlay (endColor and angle 0..360), innerGlow or outerGlow (blur 0..100),
 innerShadow or dropShadow (blur 0..100 and offsetX, offsetY -200..200), duotone (endColor, images only).

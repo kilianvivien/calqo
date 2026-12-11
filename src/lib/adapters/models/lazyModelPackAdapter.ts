@@ -8,6 +8,11 @@ export function lazyModelPackAdapter(
   let adapter: Promise<ModelPackAdapter> | null = null;
   const get = () => (adapter ??= load());
   return {
+    read: async (manifest) => {
+      const adapter = await get();
+      if (!adapter.read) throw Error('Model reading unavailable');
+      return adapter.read(manifest);
+    },
     status: async (manifest) => (await get()).status(manifest),
     install: async (manifest, options) =>
       (await get()).install(manifest, options),

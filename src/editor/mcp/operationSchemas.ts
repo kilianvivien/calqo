@@ -80,7 +80,13 @@ export const layerPatchSchema = z
     locked: z.boolean(),
     blendMode: blendModeSchema,
     isolated: z.boolean(),
-    layerMask: layerMaskSchema.nullable(),
+    // Only the editor can create subject assets and record model provenance.
+    layerMask: layerMaskSchema
+      .refine(
+        (mask) => mask.kind !== 'brush' || !mask.subject,
+        'Create subject masks in the cutout panel.',
+      )
+      .nullable(),
     effects: layerEffectsSchema.nullable(),
     sticker: stickerOutlineSchema.nullable(),
     filters: imageFiltersSchema.strict().nullable(),

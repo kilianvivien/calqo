@@ -870,6 +870,64 @@ export function renderMask(
 ) {
   const mask = layer.layerMask;
   if (!mask || mask.disabled) return;
+  if (mask.kind === 'brush' && mask.subject) {
+    const alpha = images.get(mask.subject.assetId);
+    if (!alpha) throw Error('Missing subject mask');
+    const { width, height } = mask.subject;
+    assertRasterBudget(Math.ceil(layer.w), Math.ceil(layer.h), 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(layer.w);
+    canvas.height = Math.ceil(layer.h);
+    const ctx = canvas.getContext('2d')!;
+    if (layer.type === 'image') {
+      const inset = layer.frame
+        ? frameRender(
+            layer.frame,
+            layer.w,
+            layer.h,
+            layer.frame.caption?.[locale] ?? '',
+          ).inset
+        : { top: 0, left: 0, right: 0, bottom: 0 };
+      const w = Math.max(1, layer.w - inset.left - inset.right),
+        h = Math.max(1, layer.h - inset.top - inset.bottom);
+      ctx.translate(inset.left, inset.top);
+      const crop = layer.crop
+        ? {
+            x: layer.crop.x,
+            y: layer.crop.y,
+            width: layer.crop.w,
+            height: layer.crop.h,
+          }
+        : layer.fit === 'cover'
+          ? coverCropRect(width, height, w, h, layer.focalPoint)
+          : null;
+      if (crop) {
+        const sx = alpha.width / width,
+          sy = alpha.height / height;
+        ctx.drawImage(
+          alpha,
+          crop.x * sx,
+          crop.y * sy,
+          crop.width * sx,
+          crop.height * sy,
+          0,
+          0,
+          w,
+          h,
+        );
+      } else if (layer.fit === 'contain') {
+        const scale = Math.min(w / width, h / height);
+        ctx.drawImage(
+          alpha,
+          (w - width * scale) / 2,
+          (h - height * scale) / 2,
+          width * scale,
+          height * scale,
+        );
+      } else ctx.drawImage(alpha, 0, 0, w, h);
+    } else ctx.drawImage(alpha, 0, 0, layer.w, layer.h);
+    return maskCanvas(mask, layer.w, layer.h, canvas);
+  }
   if (mask.kind !== 'clip') return maskCanvas(mask, layer.w, layer.h);
   const link = maskBinding(layer);
   if (!link) return;
@@ -900,7 +958,7 @@ export function renderMask(
 }
 
 export async function loadMask(layer: CalqoLayer, locale: string) {
-  const source = maskBinding(layer)?.source;
+  const source = layer.layerMask?.kind==='brush'&&layer.layerMask.subject?layer:maskBinding(layer)?.source;
   if (!source) return renderMask(layer, { get: () => undefined }, locale);
   const { images, revoke } = await loadImages({
     layers: [source],

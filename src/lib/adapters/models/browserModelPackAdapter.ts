@@ -1,5 +1,26 @@
 import { createInstallerModelPackAdapter } from './packInstaller';
-import { opfsPackFileSystem } from './opfsPackFileSystem';
+import { readModelFile, opfsPackFileSystem } from './opfsPackFileSystem';
 
-export const browserModelPackAdapter =
-  createInstallerModelPackAdapter(opfsPackFileSystem);
+import { Sha256 } from '@/lib/models/sha256';
+import { ModelPackError, type ModelPackAdapter } from './ModelPackAdapter';
+
+const installer = createInstallerModelPackAdapter(opfsPackFileSystem);
+export const browserModelPackAdapter: ModelPackAdapter = {
+  ...installer,
+  async read(manifest) {
+    if ((await installer.status(manifest)) !== 'installed')
+      throw new ModelPackError('unsupported', 'Pack not installed');
+    const [artifact] = manifest.artifacts;
+    const file = await readModelFile(
+      manifest.id,
+      manifest.upstream.revision,
+      artifact.path,
+    );
+    if (file.size !== artifact.size)
+      throw new ModelPackError('integrity', 'Model size changed');
+    const bytes = await file.arrayBuffer();
+    if (new Sha256().update(new Uint8Array(bytes)).hex() !== artifact.sha256)
+      throw new ModelPackError('integrity', 'Model digest changed');
+    return bytes;
+  },
+};

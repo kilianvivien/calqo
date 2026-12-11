@@ -13,6 +13,10 @@ export interface RasterApplyEditsInput {
 }
 
 export const computeJobs: ComputeJobRegistry = {
+  'cutout.u2netp': async (input, context) => {
+    const { infer } = await import('./u2netp');
+    return infer(input as import('./u2netp').InferenceInput, context);
+  },
   [RASTER_APPLY_EDITS_JOB]: async (input, { signal }) => {
     const { imageData, ops } = input as RasterApplyEditsInput;
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');

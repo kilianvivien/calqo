@@ -17,6 +17,7 @@ export interface ModelPackInstallOptions {
 export type StoredPackStatus = 'installed' | 'not_installed' | 'unsupported';
 
 export interface ModelPackAdapter {
+  read?(manifest: ModelPackManifest): Promise<ArrayBuffer>;
   status(manifest: ModelPackManifest): Promise<StoredPackStatus>;
   install(
     manifest: ModelPackManifest,

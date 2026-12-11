@@ -51,6 +51,7 @@ function Field({
  * full desktop tabbed settings modal, which is too dense for a phone. */
 export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps) {
   const { t } = useTranslation('common');
+  const cutout = useFlagsStore((s) => s.flags.smartCutout);
   const adjustments = useFlagsStore((s) => s.flags.adjustments);
   const settings = useAiSettingsStore((s) => s.settings);
   const setProvider = useAiSettingsStore((s) => s.setProvider);
@@ -79,6 +80,11 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
         {t('settings.labs.title')} · {t('settings.labs.flags.adjustments.title')}
         <input type="checkbox" checked={adjustments}
           onChange={(event) => useFlagsStore.getState().setFlag('adjustments', event.target.checked)} />
+      </label>
+      <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
+        {t('settings.labs.title')} · {t('settings.labs.flags.smartCutout.title')}
+        <input type="checkbox" checked={cutout}
+          onChange={(event) => useFlagsStore.getState().setFlag('smartCutout', event.target.checked)} />
       </label>
       <h3 className="mt-3 font-medium">{t('settings.ai.title')}</h3>
       <label className="block py-2">
