@@ -1,31 +1,59 @@
 import { Text } from 'konva/lib/shapes/Text';
 import type { TextLayer, PathSegment } from '@/lib/schema';
+import { WarpText } from '@/editor/canvas/warpText';
+import { shapedLayout } from '@/editor/typography/textEffectsRender';
 
 // Trace the actual shaped glyphs, including fallback fonts and ligatures.
 // Walk oriented pixel boundaries so counters remain separate contours.
 export async function outlineText(layer: TextLayer, locale: string) {
-  const { w, h, style } = layer;
+  const { style } = layer;
+  await document.fonts.ready;
+  // Shaped text traces the glyphs where they are drawn, which may leave the box.
+  const warp = shapedLayout(layer, locale);
+  const region = warp
+    ? new WarpText({
+        width: layer.w,
+        height: layer.h,
+        glyphs: warp.glyphs,
+        font: warp.font,
+        fontSize: warp.fontSize,
+        bounds: warp.bounds,
+      }).getSelfRect()
+    : { x: 0, y: 0, width: layer.w, height: layer.h };
+  const ox = Math.floor(region.x),
+    oy = Math.floor(region.y);
+  const w = Math.ceil(region.x + region.width) - ox,
+    h = Math.ceil(region.y + region.height) - oy;
   const scale = Math.min(
     4,
     4096 / Math.max(w, h),
     Math.sqrt(8_000_000 / (w * h)),
   );
   if (!Number.isFinite(scale) || scale < 0.5) throw Error('Outline budget');
-  await document.fonts.ready;
-  const text = new Text({
-    ...style,
-    width: w,
-    height: h,
-    x: 0,
-    y: 0,
-    stroke: undefined,
-    strokeWidth: 0,
-    fill: '#000',
-    text: layer.text[locale] ?? Object.values(layer.text)[0] ?? '',
-  });
+  const text = warp
+    ? new WarpText({
+        width: layer.w,
+        height: layer.h,
+        glyphs: warp.glyphs,
+        font: warp.font,
+        fontSize: warp.fontSize,
+        bounds: warp.bounds,
+        fill: '#000',
+      })
+    : new Text({
+        ...style,
+        width: w,
+        height: h,
+        x: 0,
+        y: 0,
+        stroke: undefined,
+        strokeWidth: 0,
+        fill: '#000',
+        text: layer.text[locale] ?? Object.values(layer.text)[0] ?? '',
+      });
   const canvas = text.toCanvas({
-    x: 0,
-    y: 0,
+    x: ox,
+    y: oy,
     width: w,
     height: h,
     pixelRatio: scale,
@@ -67,8 +95,8 @@ export async function outlineText(layer: TextLayer, locale: string) {
       if (!next.length) edges.delete(i);
       if (j - i !== previous)
         path.push({
-          x: (i % stride) / scale,
-          y: Math.floor(i / stride) / scale,
+          x: ox + (i % stride) / scale,
+          y: oy + Math.floor(i / stride) / scale,
         });
       previous = j - i;
       i = j;

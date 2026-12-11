@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
 import { CalqoText } from './CalqoText';
+import { WARP_TEXT_NODE, type WarpTextConfig } from './warpText';
+import { textNodeSpecs, type TextNodeSpec } from '@/editor/typography/textEffectsRender';
 import type Konva from 'konva';
 import type { ArrowStyle, CalqoLayer, ImageLayer, ListLayer } from '@/lib/schema';
 import { loadMask } from '../export/rasterExport';
@@ -20,6 +22,15 @@ import { useAssetImage } from './useAssetImage';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
 
 export type NodeRegistry = Map<string, Konva.Node>;
+
+// react-konva resolves this registered class by name.
+const WarpTextNode = WARP_TEXT_NODE as unknown as React.FC<WarpTextConfig>;
+
+function TextSpecNode({ spec }: { spec: TextNodeSpec }) {
+  if (spec.kind === 'rect') return <Rect {...spec.config} />;
+  if (spec.kind === 'warp') return <WarpTextNode {...spec.config} />;
+  return <CalqoText {...spec.config} />;
+}
 
 interface LayerRendererProps {
   layer: CalqoLayer;
@@ -394,7 +405,9 @@ export function LayerRenderer(props: LayerRendererProps) {
   // Image fills load their asset asynchronously; resolve it here so the hook is
   // always called in the same order regardless of layer type.
   const shapeFill = layer.type === 'shape' ? layer.fill : null;
-  const fillImageAssetId = shapeFill?.type === 'image' ? shapeFill.assetId : null;
+  const ownFill =
+    layer.type === 'text' ? layer.textEffects?.fill : shapeFill;
+  const fillImageAssetId = ownFill?.type === 'image' ? ownFill.assetId : null;
   const { image: fillImage } = useAssetImage(fillImageAssetId);
   useLayerEffects(nodeRefs, layer.type==='image'||layer.type==='svg'||layer.type==='list'?null:layer, activeLocale, fillImage);
   const resolveFillProps = (w: number, h: number, centered = false) => {
@@ -476,6 +489,17 @@ export function LayerRenderer(props: LayerRendererProps) {
       onDblClick: interactive ? () => onTextEdit(layer) : undefined,
       onDblTap: interactive ? () => onTextEdit(layer) : undefined,
     };
+
+    if (layer.textEffects) {
+      return (
+        <Group {...base} {...blendProps(layer)} {...editHandlers}>
+          <LocalHitRect layer={layer} interactive={interactive} onSelect={onSelect} />
+          {textNodeSpecs(layer, activeLocale, fillImage).map((spec) => (
+            <TextSpecNode key={spec.key} spec={spec} />
+          ))}
+        </Group>
+      );
+    }
 
     if (!layer.sticker) {
       return (

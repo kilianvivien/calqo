@@ -14,6 +14,8 @@ import { Line } from 'konva/lib/shapes/Line';
 import { Arrow } from 'konva/lib/shapes/Arrow';
 import { Circle } from 'konva/lib/shapes/Circle';
 import { Path } from 'konva/lib/shapes/Path';
+import { WarpText } from '@/editor/canvas/warpText';
+import { textNodeSpecs } from '@/editor/typography/textEffectsRender';
 import type { Node as KonvaNode } from 'konva/lib/Node';
 import type { Container } from 'konva/lib/Container';
 import type { Shape } from 'konva/lib/Shape';
@@ -366,6 +368,21 @@ function buildLayerNode(
       shadowOffsetY: layer.style.shadow?.offsetY,
       shadowOpacity: layer.style.shadow?.opacity,
     };
+    if (layer.textEffects) {
+      const fill = layer.textEffects.fill;
+      const image = fill?.type === 'image' ? images.get(fill.assetId) : null;
+      const group = new Group({ ...base, ...blendAttrs(layer) });
+      for (const spec of textNodeSpecs(layer, locale, image)) {
+        group.add(
+          spec.kind === 'rect'
+            ? new Rect(spec.config)
+            : spec.kind === 'warp'
+              ? new WarpText(spec.config)
+              : new Text(spec.config),
+        );
+      }
+      return group;
+    }
     if (!layer.sticker) {
       return new Text({ ...base, ...blendAttrs(layer), ...typeProps, fill: layer.style.color, ...ownStroke, ...shadow });
     }

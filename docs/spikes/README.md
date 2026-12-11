@@ -26,3 +26,4 @@ Rules for filling these in:
 | [PDF library](pdf-library.md) | B9 | Open |
 | [Boolean path ops library](boolean-path-ops.md) | B6 | Decided, profiling open |
 | [Inference runtime](inference-runtime.md) | B4, B5, B10 | B4 decided, profiling open |
+| [Text warp rendering](text-warp.md) | B7 | Decided, Safari checks open |

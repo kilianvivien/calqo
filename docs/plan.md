@@ -24,6 +24,12 @@
 > Batch 6 is available in Labs → Pen & paths. Chrome covered cubic editing,
 > booleans and SVG round-trips. Physical tablet, Safari, packaged desktop
 > and performance checks remain open.
+> Batch 7 is available in Labs → Text effects. Chrome covered curved FR text
+> against native SVG, overflow per locale, every effect in raster, SVG and
+> HTML, text on a path, and phone render and edit. Arc presets were applied
+> to the bundled starters in EN, FR and TR. On 13 of 77 one-line labels the
+> fitted arc overlaps a neighbour, and 1 leaves the artboard. Safari, tablet, packaged desktop
+> and a visual review of the remaining starters remain open.
 
 ### Tooling verification — 2026-11-03
 

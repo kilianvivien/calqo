@@ -48,6 +48,13 @@ export function maxRenderedEdge(project: CalqoProject, assetId: string): number 
           consider(layer.w, layer.h);
         }
         if (
+          layer.type === 'text' &&
+          layer.textEffects?.fill?.type === 'image' &&
+          layer.textEffects.fill.assetId === assetId
+        ) {
+          consider(layer.w, layer.h);
+        }
+        if (
           layer.type === 'list' &&
           layer.marker.kind === 'asset' &&
           layer.marker.assetId === assetId

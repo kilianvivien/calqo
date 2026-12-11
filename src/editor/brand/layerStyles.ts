@@ -3,6 +3,8 @@ import { appSettings } from '@/lib/adapters';
 import {
   blendModeSchema,
   layerEffectsSchema,
+  textEffectsSchema,
+  textStyleSchema,
   type CalqoLayer,
   type StackEffect,
 } from '@/lib/schema';
@@ -14,8 +16,27 @@ const schema = z.object({
   name: z.string().trim().min(1).max(64),
   blendMode: blendModeSchema,
   effects: layerEffectsSchema.optional(),
+  /** Text styles (1.0 B7) also carry typography and text effects. */
+  text: z
+    .object({
+      style: textStyleSchema.partial(),
+      textEffects: textEffectsSchema.optional(),
+    })
+    .optional(),
 });
 export type LayerStyle = z.infer<typeof schema>;
+
+/** Typography and text effects worth saving. Image fills point at a
+ * project's own asset, so they are not portable between projects. */
+function textPart(layer: CalqoLayer): LayerStyle['text'] {
+  if (layer.type !== 'text') return undefined;
+  const { fill, ...rest } = layer.textEffects ?? {};
+  const textEffects = fill?.type === 'image' ? rest : layer.textEffects;
+  return {
+    style: layer.style,
+    ...(textEffects && Object.keys(textEffects).length ? { textEffects } : {}),
+  };
+}
 export const STYLE_SETTINGS_KEY = 'layer.styles';
 export async function listStyles(): Promise<LayerStyle[]> {
   const result = z
@@ -30,6 +51,7 @@ export async function saveStyle(name: string, layer: CalqoLayer) {
     name,
     blendMode: layer.blendMode ?? 'normal',
     effects: layer.effects,
+    text: textPart(layer),
   });
   if (styles.some((style) => style.name === next.name))
     throw Error('Duplicate style');

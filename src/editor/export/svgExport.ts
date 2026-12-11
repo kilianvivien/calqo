@@ -1,9 +1,8 @@
 import { layerPath } from '@/editor/paths/geometry';
-// Browser-safe Konva Text shape, used purely to reproduce Konva's own line
-// wrapping / height clipping so SVG text matches the canvas render.
 import { svgMask } from './maskSvg';
+import { layoutTextLines } from '@/editor/typography/textLines';
+import { textEffectsNeedRaster, textEffectsSvg } from './textEffectsSvg';
 import { resolveMasks } from '../canvas/layerMask';
-import { Text } from 'konva/lib/shapes/Text';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
@@ -20,43 +19,8 @@ import type { ArrowStyle, CalqoArtboard, CalqoLayer, ListLayer, ShapeLayer, Stro
 
 import { blendCss, escapeMarkup, round } from './styleConversions';
 
-interface TextLine {
-  text: string;
-  width: number;
-}
-
-/** Reproduce Konva.Text's wrapped, height-clipped lines so the SVG output keeps
- * the same line breaks and visible text as the on-canvas/raster render. */
-function layoutText(layer: TextLayer, value: string): { lines: TextLine[]; lineHeightPx: number } {
-  const style = layer.style;
-  const lineHeightPx = style.fontSize * style.lineHeight;
-  try {
-    const node = new Text({
-      text: value,
-      fontFamily: style.fontFamily,
-      fontSize: style.fontSize,
-      fontStyle: style.fontStyle,
-      // Calqo's startup patch reads this custom attribute when constructing
-      // the canvas font shorthand. Keeping weight out of fontStyle also makes
-      // italic wrapping use the same metrics as the live CalqoText node.
-      fontWeight: style.fontWeight,
-      lineHeight: style.lineHeight,
-      letterSpacing: style.letterSpacing,
-      align: style.align,
-      width: layer.w,
-      height: layer.h,
-      padding: 0,
-      wrap: 'word',
-    } as ConstructorParameters<typeof Text>[0] & { fontWeight: number });
-    const arr = (node as unknown as { textArr?: TextLine[] }).textArr;
-    node.destroy();
-    if (arr && arr.length > 0) {
-      return { lines: arr.map((l) => ({ text: l.text, width: l.width })), lineHeightPx };
-    }
-  } catch {
-    /* jsdom/no-canvas — fall back to naive newline splitting */
-  }
-  return { lines: value.split('\n').map((text) => ({ text, width: 0 })), lineHeightPx };
+function layoutText(layer: TextLayer, value: string) {
+  return layoutTextLines(layer, value);
 }
 
 /** Limited SVG serializer (plan §12.5). Supports rectangles, ellipses,
@@ -241,6 +205,11 @@ export function serializeLayer(
     return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
   }
   if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
+  if (layer.type === 'text' && layer.textEffects) {
+    // Image and pattern fills are baked before this in the SVG export. Mask
+    // sources and inline HTML reach here unbaked and use the text colour.
+    return `${open}${textEffectsSvg(layer, locale, warnings)}${close}`;
+  }
   if (layer.sticker) warnings.push(EXPORT_WARNINGS.stickerOutline);
 
   if (isGroupLayer(layer)) {
@@ -520,8 +489,10 @@ export async function exportArtboardSvg(
           defs.push(mask.defs);
         }
       }
+      const textFill = layer.type === 'text' && textEffectsNeedRaster(layer);
       if (
         hasEffects ||
+        textFill ||
         (layer.type === 'image' && hasActiveFilters(layer.filters))
       ) {
         const raster = await rasterizeEffects(
@@ -531,7 +502,7 @@ export async function exportArtboardSvg(
         );
         if (raster) {
           baked.set(layer, raster);
-          if (hasEffects)
+          if (hasEffects || textFill)
             warnings.push(
               `Layer "${layer.name}" was embedded as a PNG to preserve its effects.`,
             );

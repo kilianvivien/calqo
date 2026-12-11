@@ -2,6 +2,7 @@ import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import {
   pathSegmentsSchema,
+  textEffectsSchema,
   imageFiltersSchema,
   layerMaskSchema,
   blendModeSchema,
@@ -95,6 +96,7 @@ export const layerPatchSchema = z
     // Text / list typography.
     text: z.record(localeCodeSchema, z.string()),
     style: patchOf(textStyleSchema),
+    textEffects: textEffectsSchema.nullable(),
     // Shape fields.
     fill: fillSchema,
     stroke: strokeSchema,

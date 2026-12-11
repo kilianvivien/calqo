@@ -12,6 +12,7 @@ import type {
   ShapeLayer,
   StickerOutline,
   SvgLayer,
+  TextEffects,
   TextLayer,
 } from '@/lib/schema';
 
@@ -20,6 +21,8 @@ export type LayerPatch = Partial<
 > & {
   text?: TextLayer['text'];
   style?: Partial<TextLayer['style']>;
+  /** Text-only effects (1.0 B7). `null` clears them. */
+  textEffects?: TextEffects | null;
   shape?: ShapeLayer['shape'];
   fill?: Fill;
   stroke?: ShapeLayer['stroke'];
@@ -140,6 +143,11 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (layer.type === 'text') {
     if (patch.text) layer.text = { ...layer.text, ...patch.text };
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
+    if (patch.textEffects !== undefined) {
+      const fx = patch.textEffects && pruneTextEffects(patch.textEffects);
+      if (fx) layer.textEffects = fx;
+      else delete layer.textEffects;
+    }
   }
   if (layer.type === 'shape') {
     if (
@@ -292,6 +300,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   layer.h = Math.max(1, layer.h * sy);
   if (layer.type === 'text') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
+    if (layer.textEffects) scaleTextEffects(layer.textEffects, Math.sqrt(sx * sy));
   }
   if (layer.type === 'list') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
@@ -312,4 +321,32 @@ export function moveInArray<T>(items: T[], from: number, to: number): T[] {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** Drop empty parts so a cleared effect leaves no `textEffects` behind. */
+export function pruneTextEffects(fx: TextEffects): TextEffects | null {
+  const next: TextEffects = {};
+  if (fx.fill) next.fill = fx.fill;
+  if (fx.outlines?.length) next.outlines = fx.outlines;
+  if (fx.highlight) next.highlight = fx.highlight;
+  if (fx.shape) next.shape = fx.shape;
+  return Object.keys(next).length ? next : null;
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+/** Scale pixel sizes inside text effects with the text, within schema bounds.
+ * Path baselines are normalised to the box and warps are unitless. */
+export function scaleTextEffects(fx: TextEffects, scale: number): void {
+  if (fx.outlines)
+    fx.outlines = fx.outlines.map((o) => ({ ...o, width: clamp(o.width * scale, 0.5, 100) }));
+  if (fx.highlight)
+    fx.highlight = {
+      ...fx.highlight,
+      padding: clamp(fx.highlight.padding * scale, 0, 200),
+      radius: clamp(fx.highlight.radius * scale, 0, 200),
+    };
+  if (fx.shape && (fx.shape.kind === 'arc' || fx.shape.kind === 'circle'))
+    fx.shape = { ...fx.shape, radius: clamp(fx.shape.radius * scale, 8, 20_000) };
 }

@@ -230,3 +230,25 @@ hidden operands, editable text and all locales.
 Text outlines trace the active locale at up to 4× resolution and fit curves
 to the rendered contours. Thin strokes and small counters can change. The
 original text is hidden and remains translatable. The new shape is static.
+
+## Text effects (1.0 Labs)
+
+The editor, phone renderer, raster, GIF and video exports share one glyph
+layout. Arc, circle and path text is one line. Warped text keeps its line
+breaks. Either shrinks to fit its curve.
+
+- SVG writes arc, circle and path text as native `<textPath>`. Linear and
+  radial fills become SVG gradients. Highlights become rectangles and outlines
+  become stroked copies behind the glyphs.
+- Warps are written as one vector `<text>` element per glyph.
+- Image and pattern fills are embedded as a PNG. A mask source or editable
+  HTML cannot embed that PNG, so there the glyphs use the text colour.
+- Editable HTML keeps a gradient fill (CSS `background-clip:text`) or a
+  highlight (`box-decoration-break:clone`) as live text.
+- Editable HTML rasterizes curved text and outlines, and also a gradient
+  combined with a highlight or a text shadow.
+- Text with effects reveals as one layer. A word or letter reveal fades the
+  whole layer in.
+- Converting text with a curve to outlines traces the curved glyphs.
+- SVG export readiness warns when an image or pattern fill will be embedded
+  as a PNG.

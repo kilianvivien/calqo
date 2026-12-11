@@ -37,6 +37,10 @@ export const COLLECTION_LIMITS = {
   maskStrokes: 2_000,
   /** Cubic Bézier segments in one path layer (B6). */
   pathSegments: 20_000,
+  /** Stacked outer outlines on one text layer (B7). */
+  outlines: 4,
+  /** Path baseline copied into a text layer (B7), as `pathSegments`. */
+  segments: 20_000,
 } as const;
 
 const COLLECTION_LIMIT_ENTRIES = Object.entries(COLLECTION_LIMITS) as [

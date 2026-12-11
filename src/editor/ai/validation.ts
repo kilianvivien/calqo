@@ -404,7 +404,10 @@ export function checkTemplateQuality(
       if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject) {
         issues.push(`${layer.name}: generated subject assets are unavailable in templates.`);
       }
-      if (layer.type === 'shape' && layer.fill.type === 'image') {
+      if (
+        (layer.type === 'shape' && layer.fill.type === 'image') ||
+        (layer.type === 'text' && layer.textEffects?.fill?.type === 'image')
+      ) {
         issues.push(`${layer.name}: image fills are not allowed in AI output.`);
       }
       if (layer.type === 'list' && layer.marker.kind === 'asset') {

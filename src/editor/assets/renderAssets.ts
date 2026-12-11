@@ -40,6 +40,13 @@ function collectLayerAssets(layers: CalqoLayer[], includeImageFills: boolean) {
         add(layer.fill.assetId);
       }
       if (
+        includeImageFills &&
+        layer.type === 'text' &&
+        layer.textEffects?.fill?.type === 'image'
+      ) {
+        add(layer.textEffects.fill.assetId);
+      }
+      if (
         layer.type === 'list' &&
         layer.marker.kind === 'asset' &&
         layer.marker.assetId

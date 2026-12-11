@@ -78,6 +78,7 @@ export function StyleLibrary({
           .filter((b) => b.styleIds?.includes(style.id))
           .map((b) => b.name);
         if (imageOnly) labels.push(t('fx.imageOnly'));
+        if (style.text) labels.push(t('textFx.textStyle'));
         return (
           <div key={style.id} className="flex items-center gap-1">
             <GlassButton
@@ -88,6 +89,12 @@ export function StyleLibrary({
                 update({
                   effects: style.effects ?? null,
                   blendMode: style.blendMode,
+                  ...(style.text && layer.type === 'text'
+                    ? {
+                        style: style.text.style,
+                        textEffects: style.text.textEffects ?? null,
+                      }
+                    : {}),
                 })
               }
             >

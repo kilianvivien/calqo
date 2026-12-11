@@ -101,6 +101,7 @@ import {
   isGroupLayer,
   moveInArray,
   removeLayer,
+  scaleTextEffects,
   updateLayer,
   type LayerPatch,
 } from '@/editor/utils/layers';
@@ -1210,6 +1211,14 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
             if (isGroupLayer(layer)) layer.children = prune(layer.children);
             if (layer.type === 'image' && layer.filters?.lut?.assetId === assetId) {
               delete layer.filters.lut;
+            }
+            // Keep the words: a missing text fill falls back to the text colour.
+            if (
+              layer.type === 'text' &&
+              layer.textEffects?.fill?.type === 'image' &&
+              layer.textEffects.fill.assetId === assetId
+            ) {
+              delete layer.textEffects.fill;
             }
             if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject?.assetId === assetId) {
               delete layer.layerMask;
@@ -2475,6 +2484,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
     target.h = Math.max(1, target.h * scale);
     if (target.type === 'text') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
+      if (target.textEffects) scaleTextEffects(target.textEffects, scale);
     }
     if (target.type === 'list') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
@@ -3637,4 +3647,65 @@ export async function pathOperation(
     ...pathBox(nodes),
   });
   commitPath(project, layer, ids, replace);
+}
+
+/** Put a text layer on a path layer's baseline as one undoable edit (1.0 B7).
+ * The text copies the path's box, rotation and normalised segments, so it
+ * keeps its shape when the path is later edited or deleted. The path is
+ * hidden, not removed, and stays available for undo or further edits. */
+export function placeTextOnPath(
+  projectId: string,
+  textId: string,
+  pathId: string,
+): void {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const text = board && findLayer(board.layers, textId);
+  const path = board && findLayer(board.layers, pathId);
+  if (
+    !board ||
+    text?.type !== 'text' ||
+    path?.type !== 'shape' ||
+    path.shape !== 'path' ||
+    !path.pathSegments ||
+    text.locked ||
+    path.locked
+  )
+    throw Error('Unsupported layers');
+  // Both layers must share a parent so the copied box lands in the same space.
+  const parentOf = (layers: CalqoLayer[], id: string): CalqoLayer[] | null => {
+    if (layers.some((l) => l.id === id)) return layers;
+    for (const l of layers)
+      if (isGroupLayer(l)) {
+        const found = parentOf(l.children, id);
+        if (found) return found;
+      }
+    return null;
+  };
+  if (parentOf(board.layers, textId) !== parentOf(board.layers, pathId))
+    throw Error('Different parents');
+  const segments = path.pathSegments;
+  editProject(
+    projectId,
+    (draft) => {
+      const layers = getArtboard(draft, board.id)!.layers;
+      const target = findLayer(layers, textId);
+      const source = findLayer(layers, pathId);
+      if (target?.type !== 'text' || !source) return;
+      target.x = path.x;
+      target.y = path.y;
+      target.w = path.w;
+      target.h = path.h;
+      target.rotation = path.rotation;
+      target.textEffects = {
+        ...target.textEffects,
+        shape: { kind: 'path', segments: structuredClone(segments) },
+      };
+      source.visible = false;
+    },
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(textId);
 }

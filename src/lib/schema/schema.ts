@@ -680,46 +680,6 @@ const baseLayerShape = {
   animation: layerAnimationSchema.optional(),
 };
 
-export const textStyleSchema = z.object({
-  fontFamily: z.string().default('Inter'),
-  fontSize: z.number().positive().default(48),
-  fontWeight: z.union([z.number(), z.string()]).default(400),
-  fontStyle: z.enum(['normal', 'italic']).default('normal'),
-  textDecoration: z.enum(['none', 'underline']).default('none'),
-  color: hexish.default('#000000'),
-  align: z.enum(['left', 'center', 'right', 'justify']).default('left'),
-  verticalAlign: z.enum(['top', 'middle', 'bottom']).optional(),
-  lineHeight: z.number().positive().default(1.2),
-  letterSpacing: z.number().default(0),
-  stroke: strokeSchema.optional(),
-  shadow: shadowSchema.optional(),
-});
-
-const textOverflowSchema = z.object({
-  hasOverflow: z.boolean(),
-  measuredAtLocale: localeCodeSchema,
-  suggestedAction: z.enum(['increase-box', 'reduce-font', 'manual-check']),
-});
-
-export const textLayerSchema = z.object({
-  ...baseLayerShape,
-  type: z.literal('text'),
-  /** One string per content locale. */
-  text: z.record(localeCodeSchema, z.string()),
-  style: textStyleSchema,
-  autoFit: z.boolean().optional(),
-  overflow: textOverflowSchema.optional(),
-});
-
-/** Arrow head configuration for `shape: 'arrow'` layers. */
-const arrowStyleSchema = z.object({
-  start: z.boolean().default(false),
-  end: z.boolean().default(true),
-  pointerLength: z.number().positive().default(16),
-  pointerWidth: z.number().positive().default(16),
-  headStyle: z.enum(['triangle', 'chevron', 'bar', 'dot']).optional(),
-});
-
 /** Anchors are relative to the layer box. Handle vectors are relative to
  * their anchor. A move starts a contour and close ends it with a cubic. */
 const pathNumber = z.number().min(-65536).max(65536);
@@ -751,6 +711,107 @@ export const pathSegmentsSchema = z
       }),
     'Each contour needs at least two anchors and a move after closing.',
   );
+
+export const textStyleSchema = z.object({
+  fontFamily: z.string().default('Inter'),
+  fontSize: z.number().positive().default(48),
+  fontWeight: z.union([z.number(), z.string()]).default(400),
+  fontStyle: z.enum(['normal', 'italic']).default('normal'),
+  textDecoration: z.enum(['none', 'underline']).default('none'),
+  color: hexish.default('#000000'),
+  align: z.enum(['left', 'center', 'right', 'justify']).default('left'),
+  verticalAlign: z.enum(['top', 'middle', 'bottom']).optional(),
+  lineHeight: z.number().positive().default(1.2),
+  letterSpacing: z.number().default(0),
+  stroke: strokeSchema.optional(),
+  shadow: shadowSchema.optional(),
+});
+
+const textOverflowSchema = z.object({
+  hasOverflow: z.boolean(),
+  measuredAtLocale: localeCodeSchema,
+  suggestedAction: z.enum(['increase-box', 'reduce-font', 'manual-check']),
+});
+
+/** Text effects (1.0 B7). Every part is optional. A text layer without them
+ * renders exactly as before. */
+const textRadius = z.number().min(8).max(20_000);
+export const TEXT_WARP_PRESETS = [
+  'arch',
+  'bulge',
+  'wave',
+  'flag',
+  'rise',
+] as const;
+export const textShapeSchema = z.discriminatedUnion('kind', [
+  /** Baseline on a circle whose apex sits at the box middle. `up` arches like
+   * a rainbow; `down` curves like a smile. */
+  z.object({
+    kind: z.literal('arc'),
+    radius: textRadius,
+    direction: z.enum(['up', 'down']),
+  }),
+  /** Baseline on a circle centred in the box. The run is centred on
+   * `startAngle` (degrees clockwise from 12 o'clock). */
+  z.object({
+    kind: z.literal('circle'),
+    radius: textRadius,
+    direction: z.enum(['clockwise', 'counterclockwise']),
+    startAngle: z.number().min(-360).max(360).default(0),
+  }),
+  /** Baseline copied from a path layer, normalised to the text box. */
+  z.object({
+    kind: z.literal('path'),
+    segments: pathSegmentsSchema,
+  }),
+  z.object({
+    kind: z.literal('warp'),
+    preset: z.enum(TEXT_WARP_PRESETS),
+    bend: z.number().min(-1).max(1),
+  }),
+]);
+export type TextShape = z.infer<typeof textShapeSchema>;
+export const textOutlineSchema = z.object({
+  color: hexish,
+  width: z.number().min(0.5).max(100),
+});
+export const textHighlightSchema = z.object({
+  color: hexish,
+  padding: z.number().min(0).max(200).default(12),
+  radius: z.number().min(0).max(200).default(8),
+  opacity: z.number().min(0).max(1).default(1),
+});
+export const textEffectsSchema = z.object({
+  /** Glyph fill. Overrides `style.color`, which stays the fallback colour. */
+  fill: fillSchema.optional(),
+  /** Outer outlines behind the glyphs, innermost first. */
+  outlines: z.array(textOutlineSchema).max(COLLECTION_LIMITS.outlines).optional(),
+  /** Per-line box behind straight text (the caption look). */
+  highlight: textHighlightSchema.optional(),
+  shape: textShapeSchema.optional(),
+});
+export type TextEffects = z.infer<typeof textEffectsSchema>;
+
+export const textLayerSchema = z.object({
+  ...baseLayerShape,
+  type: z.literal('text'),
+  /** One string per content locale. */
+  text: z.record(localeCodeSchema, z.string()),
+  style: textStyleSchema,
+  autoFit: z.boolean().optional(),
+  overflow: textOverflowSchema.optional(),
+  textEffects: textEffectsSchema.optional(),
+});
+
+/** Arrow head configuration for `shape: 'arrow'` layers. */
+const arrowStyleSchema = z.object({
+  start: z.boolean().default(false),
+  end: z.boolean().default(true),
+  pointerLength: z.number().positive().default(16),
+  pointerWidth: z.number().positive().default(16),
+  headStyle: z.enum(['triangle', 'chevron', 'bar', 'dot']).optional(),
+});
+
 
 export const shapeLayerSchema = z
   .object({

@@ -45,6 +45,7 @@ export const HTML_RASTER_REASONS = {
   patternFill: true,
   imageFill: true,
   markerAsset: true,
+  textEffects: true,
   group: true,
 } as const;
 

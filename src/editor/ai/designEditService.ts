@@ -109,8 +109,13 @@ function describeLayer(
 
   if (layer.type === 'text') {
     out.text = resolveLocaleValue(layer.text, locale);
-    if (detailed) out.style = layer.style;
-    else out.fontSize = layer.style.fontSize;
+    if (detailed) {
+      out.style = layer.style;
+      const fx = layer.textEffects;
+      if (fx)
+        out.textEffects =
+          fx.fill?.type === 'image' ? { ...fx, fill: { type: 'image' } } : fx;
+    } else out.fontSize = layer.style.fontSize;
   } else if (layer.type === 'list') {
     out.items = layer.items.map((item) =>
       resolveLocaleValue(item.text, locale),
@@ -314,6 +319,12 @@ function collectKinds(
 ): Set<string> {
   if (typeof layer.type === 'string') kinds.add(layer.type);
   if (isRecord(layer.fill) && layer.fill.type === 'image') kinds.add('image');
+  if (
+    isRecord(layer.textEffects) &&
+    isRecord(layer.textEffects.fill) &&
+    layer.textEffects.fill.type === 'image'
+  )
+    kinds.add('image');
   if (Array.isArray(layer.children)) {
     for (const child of layer.children) {
       if (isRecord(child)) collectKinds(child, kinds);

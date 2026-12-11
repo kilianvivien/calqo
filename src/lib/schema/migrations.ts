@@ -132,10 +132,21 @@ function anyLayerAnimated(layers: CalqoLayer[]): boolean {
 
 /** True when the project has no v2- or v3-only fields and can safely serialize
  * to a v1 envelope. */
+function anyLayerTextEffects(layers: CalqoLayer[]): boolean {
+  return layers.some(
+    (layer) =>
+      (layer.type === 'text' && !!layer.textEffects) ||
+      (layer.type === 'group' && anyLayerTextEffects(layer.children)),
+  );
+}
+
 export function canDowngradeToV1(project: CalqoProject): boolean {
   if (project.clipSettings) return false;
   return project.artboards.every(
-    (ab) => !ab.timing && !anyLayerAnimated(ab.layers),
+    (ab) =>
+      !ab.timing &&
+      !anyLayerAnimated(ab.layers) &&
+      !anyLayerTextEffects(ab.layers),
   );
 }
 

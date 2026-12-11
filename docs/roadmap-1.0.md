@@ -591,24 +591,77 @@ to clean SVG and re-imported without loss.
 
 ### Batch 7 — Text effects (M)
 
+> Implemented behind Labs → Text effects. Text layers gain an optional
+> `textEffects` with these parts:
+>
+> - a gradient, image or pattern fill;
+> - up to four outer outlines;
+> - a per-line highlight;
+> - an arc, circle, path or warp baseline.
+>
+> The canvas, phone, raster, video and SVG renderers share one glyph layout
+> ([spike](spikes/text-warp.md)). Arc, circle and path text is one line.
+> Warps keep line breaks. Shaped text shrinks to fit its curve; an arc keeps
+> to its upper or lower half. The text-fit check reports a locale that has to
+> shrink below 85%, whose warped lines outgrow the box, or whose glyphs leave
+> the box by more than half a line. Choosing an arc or circle in the inspector
+> sizes the radius for the longest content locale and grows the box about its
+> centre to hold the glyphs (about twice the height for a one-line label), so
+> it can cover nearby layers.
+>
+> Starter results, all in EN, FR and TR:
+>
+> - Gradient, caption and outline presets leave every one of the 205 starter
+>   text layers fitting.
+> - Wave newly overflows on one layer, a multi-line program listing.
+> - Fitted arcs were applied to 77 one-line labels. 13 now overlap another
+>   layer, mostly a kicker sagging into the headline below, and 1 leaves the
+>   artboard.
+> - With circle seals on the same labels, 23 overlap and 2 leave the
+>   artboard.
+> - Curves suit labels and headlines, not paragraphs.
+>
+> The French and English arc headlines of the multilingual card were checked
+> by eye. Letter shadows and glows use the B2 effects stack on the text
+> layer.
+>
+> To put text on a path, select a text layer and a path layer, then choose
+> Put text on path. It copies the path's geometry into the text layer and
+> hides the path, in one undo step.
+>
+> One-click presets include brand looks built from each Brand Lite palette
+> and heading font. Saved layer styles now keep typography and text effects.
+>
+> Chrome checks cover these cases:
+>
+> - French arc text in PNG against the native SVG `<textPath>`;
+> - circle overflow per locale;
+> - gradient, outline, warp and highlight rendering in raster, SVG and HTML;
+> - the inspector preset;
+> - placing text on a path, then undo.
+>
+> Safari, physical tablet, packaged desktop and a visual review of the
+> starters remain open.
+
 Text already has `stroke` and `shadow`. This batch is the delta:
 
-- [ ] Curved text (arc/circle with radius and direction) and text on any
+- [x] Curved text (arc/circle with radius and direction) and text on any
   `path` layer (from B6).
-- [ ] Fill types for text: gradient and image fill (reuses the `fillSchema`
+- [x] Fill types for text: gradient and image fill (reuses the `fillSchema`
   types already used by shapes).
-- [ ] Multiple strokes (outline + outer outline), letter shadows from the B2
+- [x] Multiple strokes (outline + outer outline), letter shadows from the B2
   effects stack.
-- [ ] Warp presets: arch, bulge, wave, flag, rise. Rendered as text-on-path or
+- [x] Warp presets: arch, bulge, wave, flag, rise. Rendered as text-on-path or
   a distortion, chosen in the spike.
-- [ ] Highlight/background box per line (padding, radius, color): the
+- [x] Highlight/background box per line (padding, radius, color): the
   "Instagram caption" look.
-- [ ] One-click text style presets (combine font + fill + effects), local
+- [x] One-click text style presets (combine font + fill + effects), local
   library, Brand Lite aware.
-- [ ] Translation: per-locale overflow checks extended to curved and warped text.
-- [ ] Export: SVG `<textPath>` and gradients natively. Warp and image fill
-  rasterize with warnings where needed.
-- [ ] Phone: renders and text stays editable. Effect editing is desktop/tablet.
+- [x] Translation: per-locale overflow checks extended to curved and warped text.
+- [x] Export: SVG `<textPath>` and gradients natively. Warp and image fill
+  rasterize with warnings where needed. Warps stay vector, one glyph per
+  element. Only image and pattern fills become a PNG.
+- [x] Phone: renders and text stays editable. Effect editing is desktop/tablet.
 
 **Done when:** curved, gradient and highlighted text still read correctly in
 EN and FR without manual repositioning in common starters.

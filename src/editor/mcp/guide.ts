@@ -293,6 +293,17 @@ For type "shape", shape "path", set pathSegments to 2–20000 anchors.
 x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
 handle vectors in those units. Use close:true on the last anchor of a closed
 contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
+Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
+{color,width} rings behind the glyphs, innermost first), highlight
+({color,padding,radius,opacity}: a box behind each line of straight text) and
+shape: {kind:"arc",radius,direction:"up"|"down"}, {kind:"circle",radius,
+direction:"clockwise"|"counterclockwise",startAngle}, {kind:"path",segments}
+or {kind:"warp",preset:"arch|bulge|wave|flag|rise",bend:-1..1}. Arc, circle
+and path text is one line; warps keep line breaks. Both shrink to fit, and
+an arc keeps to half its circle. Arcs and circles centre on the box middle,
+so size the box to hold them: for an arc use a radius near the text width and
+a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
+radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
 Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
 Preserve existing edits and local asset references, including saved patches.

@@ -52,6 +52,27 @@ const FILL = object(
   ['type'],
 );
 
+// Image fills are not allowed in generated templates (no local assets).
+const TEXT_EFFECTS = object({
+  fill: FILL,
+  outlines: array(object({ color: STRING, width: NUMBER }, ['color', 'width'])),
+  highlight: object(
+    { color: STRING, padding: NUMBER, radius: NUMBER, opacity: NUMBER },
+    ['color'],
+  ),
+  shape: object(
+    {
+      kind: oneOf(['arc', 'circle', 'warp']),
+      radius: NUMBER,
+      direction: oneOf(['up', 'down', 'clockwise', 'counterclockwise']),
+      startAngle: NUMBER,
+      preset: oneOf(['arch', 'bulge', 'wave', 'flag', 'rise']),
+      bend: NUMBER,
+    },
+    ['kind'],
+  ),
+});
+
 const TEXT_STYLE = object({
   fontFamily: STRING,
   fontSize: NUMBER,
@@ -84,6 +105,7 @@ function layerSchema(allowChildren: boolean): Schema {
       text: STRING,
       items: array(STRING),
       style: TEXT_STYLE,
+      textEffects: TEXT_EFFECTS,
       marker: object({
         kind: oneOf(['bullet', 'dash', 'arrow', 'none', 'character']),
         color: STRING,

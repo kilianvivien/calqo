@@ -262,7 +262,22 @@ export function rasterReasonForLayer(
   if (layer.type === 'list' && layer.marker.kind === 'asset') {
     return 'markerAsset';
   }
+  if (layer.type === 'text' && layer.textEffects && !textEffectsCssNative(layer))
+    return 'textEffects';
   return null;
+}
+
+/** Gradient fills and caption highlights have CSS forms. Each stays native
+ * alone; together, or with shapes, outlines or other fills, they rasterize. */
+function textEffectsCssNative(layer: TextLayer): boolean {
+  const fx = layer.textEffects ?? {};
+  const fill = fx.fill;
+  const gradient = fill?.type === 'linear' || fill?.type === 'radial';
+  if (fx.shape || fx.outlines?.length) return false;
+  if (fill && fill.type !== 'solid' && !gradient) return false;
+  // Clipped gradient text draws text-shadow over the glyphs.
+  if (gradient && (fx.highlight || layer.style.shadow)) return false;
+  return true;
 }
 
 function boxCss(layer: CalqoLayer): string {
@@ -310,12 +325,29 @@ function textLayerHtml(layer: TextLayer, locale: string): string {
   const vAlign = layer.style.verticalAlign ?? 'top';
   const align =
     vAlign === 'middle' ? 'center' : vAlign === 'bottom' ? 'flex-end' : 'flex-start';
+  const fx = layer.textEffects;
+  const fill = fx?.fill;
+  let fillCss = '';
+  if (fill?.type === 'solid') fillCss = `color:${fill.color};`;
+  else if (fill && (fill.type === 'linear' || fill.type === 'radial'))
+    fillCss = `background:${fillToCss(fill)};-webkit-background-clip:text;background-clip:text;color:transparent;`;
   const css =
     boxCss(layer) +
     commonEffectsCss(layer) +
     textStyleToCss(layer.style) +
+    fillCss +
     `display:flex;flex-direction:column;justify-content:${align};white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;`;
-  return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${escapeMarkup(value)}</p>`;
+  let content = escapeMarkup(value);
+  const highlight = fx?.highlight;
+  if (highlight) {
+    const color =
+      highlight.opacity < 1
+        ? `color-mix(in srgb, ${highlight.color} ${round(highlight.opacity * 100)}%, transparent)`
+        : highlight.color;
+    // A block child of the flex column keeps the inline box wrapping per line.
+    content = `<span style="display:block"><span style="background:${color};padding:0 ${round(highlight.padding)}px;border-radius:${round(highlight.radius)}px;-webkit-box-decoration-break:clone;box-decoration-break:clone">${content}</span></span>`;
+  }
+  return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${content}</p>`;
 }
 
 function listLayerHtml(layer: ListLayer, locale: string): string {

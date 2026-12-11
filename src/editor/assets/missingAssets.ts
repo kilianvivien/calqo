@@ -71,6 +71,9 @@ export function collectAssetUsage(
         if (layer.type === 'shape' && layer.fill.type === 'image') {
           add(layer.fill.assetId, { ...base, role: 'fill' });
         }
+        if (layer.type === 'text' && layer.textEffects?.fill?.type === 'image') {
+          add(layer.textEffects.fill.assetId, { ...base, role: 'fill' });
+        }
         if (
           layer.type === 'list' &&
           layer.marker.kind === 'asset' &&

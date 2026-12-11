@@ -86,7 +86,7 @@ import {
   setListMarker,
   setArtboardBackground,
 } from '@/editor/commands/projectCommands';
-import { findLayerInArtboard } from '@/editor/utils/layers';
+import { findLayerInArtboard, type LayerPatch } from '@/editor/utils/layers';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
 import { useActiveProject, useActiveArtboard } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
@@ -109,8 +109,11 @@ import type {
   ShadowStyle,
   StickerOutline,
   StrokeStyle,
+  TextEffects,
   TextLayer,
+  TextShape,
 } from '@/lib/schema';
+import { TEXT_WARP_PRESETS } from '@/lib/schema';
 import {
   BACKGROUND_FILL_TYPE_OPTIONS,
   FILL_TYPE_OPTIONS,
@@ -132,6 +135,16 @@ import {
   textPresetStyle,
   type TextPresetId,
 } from '@/editor/typography/textPresets';
+import {
+  TEXT_EFFECT_PRESET_IDS,
+  brandTextPresets,
+  fitShapedBox,
+  textEffectPreset,
+} from '@/editor/typography/textEffectPresets';
+import { canvasGlyphMeasurer } from '@/editor/typography/textWarp';
+import { listBrandProfiles } from '@/editor/brand/brandService';
+import type { BrandProfileRecord } from '@/lib/adapters';
+import { placeTextOnPath } from '@/editor/commands/projectCommands';
 import { FRAME_PRESET_IDS, framePreset } from '@/editor/images/framePresets';
 import { STROKE_LOOK_IDS, strokeLookStyle, type StrokeLookId } from '@/editor/canvas/strokePresets';
 import { ColorPickerPopover } from './ColorPickerPopover';
@@ -1377,6 +1390,7 @@ function MultiControls({
       />
 
       <PathControls projectId={projectId} layers={layers} />
+      <TextOnPathButton projectId={projectId} layers={layers} />
       <MaskControls projectId={projectId} layers={layers} />
       <CutoutPanel projectId={projectId} layers={photos} />
       {adjustments && photos.length > 0 && (
@@ -1900,6 +1914,12 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   if (layer.type === 'text' || layer.type === 'list') {
     if (layer.style.stroke || layer.style.shadow)
       warnings.push(t('properties.warnTextEffect'));
+  }
+  if (layer.type === 'text' && layer.textEffects) {
+    const fill = layer.textEffects.fill?.type;
+    if (fill === 'image' || fill === 'pattern') warnings.push(t('textFx.warnFill'));
+    if (layer.textEffects.shape || layer.textEffects.outlines?.length)
+      warnings.push(t('textFx.warnHtml'));
   }
   if (layer.type === 'shape' && layer.stroke?.look &&
     ['neon', 'glow', 'double', 'outline', 'marker'].includes(layer.stroke.look)) {
@@ -2845,7 +2865,361 @@ function TextControls({
         shadow={shadow}
         onChange={(shadow) => update({ style: { shadow } })}
       />
+
+      <TextEffectsControls projectId={projectId} layer={layer} update={update} />
     </>
+  );
+}
+
+/** Text effects (1.0 B7): presets, fill, outlines, caption highlight and
+ * curved or warped baselines. Editing is Labs-gated; rendering never is. */
+function TextEffectsControls({
+  projectId,
+  layer,
+  update,
+}: {
+  projectId: string;
+  layer: TextLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const enabled = useFeatureFlag('textEffects');
+  const effectsLab = useFeatureFlag('effects');
+  const project = useActiveProject();
+  const [brands, setBrands] = useState<BrandProfileRecord[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void listBrandProfiles()
+      .then((list) => alive && setBrands(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  if (!enabled) return null;
+  const fx: TextEffects = layer.textEffects ?? {};
+  const set = (patch: Partial<TextEffects>) =>
+    update({ textEffects: { ...fx, ...patch } });
+  const shape = fx.shape;
+  const outlines = fx.outlines ?? [];
+  const highlight = fx.highlight;
+  const radiusMax = Math.max(400, Math.round(Math.max(layer.w, layer.h) * 2));
+  const kind = shape?.kind ?? 'none';
+  const shapeFor = (next: string): TextShape | undefined => {
+    if (next === 'arc')
+      return { kind: 'arc', radius: Math.round(Math.max(80, layer.w * 0.6)), direction: 'up' };
+    if (next === 'circle')
+      return {
+        kind: 'circle',
+        radius: Math.round(Math.max(24, (Math.min(layer.w, layer.h) / 2) * 0.8)),
+        direction: 'clockwise',
+        startAngle: 0,
+      };
+    if (next === 'warp') return { kind: 'warp', preset: 'arch', bend: 0.5 };
+    return undefined;
+  };
+  // Curves get a radius and box that hold every content locale.
+  const fitted = (patch: LayerPatch): LayerPatch => {
+    const shape = patch.textEffects?.shape;
+    if (!shape) return patch;
+    const next = { ...layer, textEffects: patch.textEffects ?? undefined };
+    return {
+      ...patch,
+      ...fitShapedBox(
+        next,
+        shape,
+        project?.contentLocales ?? [],
+        canvasGlyphMeasurer(),
+      ),
+    };
+  };
+  const presetButton =
+    'rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-2.5 py-1 text-[11.5px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]';
+  return (
+    <Section title={t('textFx.title')}>
+      <div className="flex flex-wrap gap-1.5 px-2 py-1.5">
+        {TEXT_EFFECT_PRESET_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={presetButton}
+            onClick={() => update(fitted(textEffectPreset(id, layer)))}
+          >
+            {t(`textFx.preset_${id}`)}
+          </button>
+        ))}
+        {brands.flatMap((brand) =>
+          brandTextPresets(brand, layer).map((preset) => (
+            <button
+              key={`${brand.id}-${preset.id}`}
+              type="button"
+              className={presetButton}
+              onClick={() => update(preset.patch)}
+            >
+              {t(`textFx.${preset.id}`, { brand: brand.name })}
+            </button>
+          )),
+        )}
+      </div>
+      {!effectsLab && <StyleLibrary layer={layer} update={update} />}
+
+      <FillField
+        fill={fx.fill ?? { type: 'solid', color: layer.style.color }}
+        projectId={projectId}
+        onChange={(fill) =>
+          fill.type === 'solid'
+            ? update({
+                style: { color: fill.color },
+                textEffects: { ...fx, fill: undefined },
+              })
+            : set({ fill })
+        }
+      />
+
+      <SelectField
+        label={t('textFx.shape')}
+        value={kind}
+        options={[
+          { value: 'none', label: t('textFx.shape_none') },
+          { value: 'arc', label: t('textFx.shape_arc') },
+          { value: 'circle', label: t('textFx.shape_circle') },
+          { value: 'warp', label: t('textFx.shape_warp') },
+          ...(kind === 'path'
+            ? [{ value: 'path', label: t('textFx.shape_path') }]
+            : []),
+        ]}
+        onChange={(next) =>
+          update(fitted({ textEffects: { ...fx, shape: shapeFor(next) } }))
+        }
+      />
+      {shape?.kind === 'arc' && (
+        <>
+          <SliderField
+            label={t('textFx.radius')}
+            value={shape.radius}
+            min={8}
+            max={radiusMax}
+            onChange={(radius) => set({ shape: { ...shape, radius } })}
+          />
+          <SelectField
+            label={t('textFx.direction')}
+            value={shape.direction}
+            options={[
+              { value: 'up', label: t('textFx.dir_up') },
+              { value: 'down', label: t('textFx.dir_down') },
+            ]}
+            onChange={(direction) =>
+              set({ shape: { ...shape, direction: direction as 'up' | 'down' } })
+            }
+          />
+        </>
+      )}
+      {shape?.kind === 'circle' && (
+        <>
+          <SliderField
+            label={t('textFx.radius')}
+            value={shape.radius}
+            min={8}
+            max={radiusMax}
+            onChange={(radius) => set({ shape: { ...shape, radius } })}
+          />
+          <SelectField
+            label={t('textFx.direction')}
+            value={shape.direction}
+            options={[
+              { value: 'clockwise', label: t('textFx.dir_clockwise') },
+              { value: 'counterclockwise', label: t('textFx.dir_counterclockwise') },
+            ]}
+            onChange={(value) => {
+              const direction = value as 'clockwise' | 'counterclockwise';
+              // Counter-clockwise text reads upright at the bottom.
+              set({
+                shape: {
+                  ...shape,
+                  direction,
+                  startAngle: direction === 'clockwise' ? 0 : 180,
+                },
+              });
+            }}
+          />
+          <SliderField
+            label={t('textFx.startAngle')}
+            value={shape.startAngle}
+            min={-180}
+            max={180}
+            onChange={(startAngle) => set({ shape: { ...shape, startAngle } })}
+          />
+        </>
+      )}
+      {shape?.kind === 'warp' && (
+        <>
+          <SelectField
+            label={t('textFx.warp')}
+            value={shape.preset}
+            options={TEXT_WARP_PRESETS.map((preset) => ({
+              value: preset,
+              label: t(`textFx.warp_${preset}`),
+            }))}
+            onChange={(preset) =>
+              set({
+                shape: {
+                  ...shape,
+                  preset: preset as (typeof TEXT_WARP_PRESETS)[number],
+                },
+              })
+            }
+          />
+          <SliderField
+            label={t('textFx.bend')}
+            value={Math.round(shape.bend * 100)}
+            min={-100}
+            max={100}
+            onChange={(bend) => set({ shape: { ...shape, bend: bend / 100 } })}
+          />
+        </>
+      )}
+      {shape ? (
+        <p className="px-2 py-1 text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
+          {t('textFx.shapedHint')}
+        </p>
+      ) : (
+        <p className="px-2 py-1 text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
+          {t('textFx.pathHint')}
+        </p>
+      )}
+
+      {outlines.map((outline, index) => (
+        <div key={index} className="border-t border-[var(--calqo-divider)] pt-1">
+          <ColorField
+            label={t('textFx.outline', { n: index + 1 })}
+            value={outline.color}
+            onChange={(color) =>
+              set({
+                outlines: outlines.map((o, i) => (i === index ? { ...o, color } : o)),
+              })
+            }
+          />
+          <SliderField
+            label={t('properties.strokeWidth')}
+            value={outline.width}
+            min={0.5}
+            max={40}
+            step={0.5}
+            onChange={(width) =>
+              set({
+                outlines: outlines.map((o, i) => (i === index ? { ...o, width } : o)),
+              })
+            }
+          />
+          <InlineButton
+            icon={Trash2}
+            label={t('textFx.removeOutline')}
+            onClick={() => set({ outlines: outlines.filter((_, i) => i !== index) })}
+          />
+        </div>
+      ))}
+      <InlineButton
+        icon={Plus}
+        label={t('textFx.addOutline')}
+        disabled={outlines.length >= 4}
+        onClick={() =>
+          set({
+            outlines: [
+              ...outlines,
+              { color: outlines.length % 2 ? '#111827' : '#FFFFFF', width: 6 },
+            ],
+          })
+        }
+      />
+
+      <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
+        <input
+          type="checkbox"
+          checked={Boolean(highlight)}
+          disabled={Boolean(shape)}
+          onChange={(event) =>
+            set({
+              highlight: event.target.checked
+                ? { color: '#111827', padding: 12, radius: 8, opacity: 1 }
+                : undefined,
+            })
+          }
+          className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
+        />
+        {t('textFx.highlight')}
+      </label>
+      {highlight && !shape && (
+        <>
+          <ColorField
+            label={t('properties.color')}
+            value={highlight.color}
+            onChange={(color) => set({ highlight: { ...highlight, color } })}
+          />
+          <SliderField
+            label={t('textFx.padding')}
+            value={highlight.padding}
+            min={0}
+            max={80}
+            onChange={(padding) => set({ highlight: { ...highlight, padding } })}
+          />
+          <SliderField
+            label={t('properties.cornerRadius')}
+            value={highlight.radius}
+            min={0}
+            max={80}
+            onChange={(radius) => set({ highlight: { ...highlight, radius } })}
+          />
+          <SliderField
+            label={t('properties.opacity')}
+            value={Math.round(highlight.opacity * 100)}
+            min={0}
+            max={100}
+            onChange={(opacity) =>
+              set({ highlight: { ...highlight, opacity: opacity / 100 } })
+            }
+          />
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Multi-selection action: one text and one path layer (1.0 B7). */
+function TextOnPathButton({
+  projectId,
+  layers,
+}: {
+  projectId: string;
+  layers: CalqoLayer[];
+}) {
+  const { t } = useTranslation('editor');
+  const enabled = useFeatureFlag('textEffects');
+  const [failed, setFailed] = useState(false);
+  if (!enabled || layers.length !== 2) return null;
+  const text = layers.find((l) => l.type === 'text');
+  const path = layers.find((l) => l.type === 'shape' && l.shape === 'path');
+  if (!text || !path || text.locked || path.locked) return null;
+  return (
+    <Section title={t('textFx.title')}>
+      <InlineButton
+        icon={PenTool}
+        label={t('textFx.placeOnPath')}
+        onClick={() => {
+          try {
+            placeTextOnPath(projectId, text.id, path.id);
+            setFailed(false);
+          } catch {
+            setFailed(true);
+          }
+        }}
+      />
+      {failed && (
+        <p role="alert" className="px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)]">
+          {t('textFx.placeFailed')}
+        </p>
+      )}
+    </Section>
   );
 }
 
