@@ -1,5 +1,5 @@
-import type { Draft } from 'immer';
-import { assetStorage, dialog, storage } from '@/lib/adapters';
+import { produce, type Draft } from 'immer';
+import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
 import type { AssetMeta } from '@/lib/adapters';
 import {
   remapProjectAssetIds,
@@ -29,6 +29,9 @@ import {
   type MaskStroke,
   type ImageLayer,
   type CutoutEdit,
+  retouchEditSchema,
+  type RetouchEdit,
+  type RetouchStroke,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -41,7 +44,7 @@ import {
   type StrokeStyle,
   type TextLayer,
 } from '@/lib/schema';
-import { documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { COLLECTION_LIMITS, documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import {
   validatePresetAnimation,
   type AnimationValidationCode,
@@ -1179,7 +1182,9 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
               delete layer.layerMask;
             }
             if (layer.type === 'image' && layer.rasterEdits?.some(edit =>
-              edit.source.assetId === assetId || edit.params.subject.assetId === assetId
+              edit.source.assetId === assetId ||
+              (edit.kind === 'cutout' && (edit.params.subject.assetId === assetId || edit.result.assetId === assetId)) ||
+              ('patch' in edit.params && edit.params.patch.assetId === assetId)
             )) {
               // Keep the baked image when the user explicitly removes its missing inputs.
               delete layer.rasterEdits;
@@ -1222,6 +1227,7 @@ export async function applyImageBackgroundRemovalPasses(
   const layer = findLayer(artboard?.layers ?? [], layerId);
   if (!layer || layer.type !== 'image') return;
 
+  if (layer.rasterEdits?.length) throw Error('Reset raster edits before colour removal');
   const { sourceAssetId } = readImageEditState(layer);
   const sourceBlob = await assetStorage.getAssetBlob(sourceAssetId);
   if (!sourceBlob) throw new Error('Original image asset is missing.');
@@ -1257,7 +1263,11 @@ export async function applyImageBackgroundRemovalPasses(
   );
 }
 
-export function resetImageBackgroundRemoval(
+export function resetImageBackgroundRemoval(projectId: string, layerId: string) {
+  resetImageEdits(projectId, layerId);
+}
+
+export function resetImageEdits(
   projectId: string,
   layerId: string,
 ): void {
@@ -1270,7 +1280,22 @@ export function resetImageBackgroundRemoval(
       if (!artboard) return;
       updateLayer(artboard.layers as CalqoLayer[], layerId, (layer) => {
         if (layer.type !== 'image') return;
+        if (layer.locked) return;
+        const discarded = new Set<string>();
+        if (layer.rasterEdits?.some((edit) => edit.kind !== 'cutout')) {
+          discarded.add(layer.assetId);
+          for (const edit of layer.rasterEdits) {
+            if ('patch' in edit.params)
+              discarded.add(edit.params.patch.assetId);
+          }
+        }
         resetImageEditState(layer);
+        if (discarded.size) {
+          const used = collectAssetUsage(draft);
+          draft.assets = draft.assets.filter(
+            (ref) => !discarded.has(ref.id) || used.has(ref.id),
+          );
+        }
       });
     },
     { undoable: true },
@@ -3173,7 +3198,8 @@ export async function smartCutout(
     const { findManifest } = await import('../ai/imaging/bundledManifests');
     for (const [index, layer] of layers.entries()) {
       check();
-      const old = layer.rasterEdits?.[0];
+      const last = layer.rasterEdits?.at(-1);
+      const old = last?.kind === 'cutout' ? last : undefined;
       const source =
         action.mode === 'select'
           ? { assetId: layer.assetId }
@@ -3294,9 +3320,166 @@ export function resetSmartCutout(projectId: string, ids: string[]) {
           if (layer.type !== 'image' || layer.locked) return;
           if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
             delete layer.layerMask;
-          else if (layer.rasterEdits?.length) resetImageEditState(layer);
+          else if (layer.rasterEdits?.at(-1)?.kind === 'cutout') {
+            layer.assetId = layer.rasterEdits.pop()!.source.assetId;
+            if (!layer.rasterEdits.length) delete layer.rasterEdits;
+          }
         });
     },
     { undoable: true },
   );
+}
+
+export type RetouchAction =
+  | { kind: 'heal'; params: RetouchStroke }
+  | {
+      kind: 'clone';
+      params: Extract<RetouchEdit, { kind: 'clone' }>['params'];
+    }
+  | {
+      kind: 'inpaint' | 'generativeFill';
+      engine: import('../ai/imaging/retouchEngines').RetouchEngine;
+      strokes: RetouchStroke[];
+      prompt?: string;
+    };
+
+/** One pointer stroke or one explicitly submitted AI selection per undo step.
+ * The current derivative is the only full-size cache needed for consecutive
+ * retouches. Previous blobs remain available to history. */
+export async function retouchImage(
+  projectId: string,
+  layerId: string,
+  action: RetouchAction,
+  options: import('../ai/imaging/engineRegistry').ImagingRunOptions = {},
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const layer = board && findLayer(board.layers, layerId);
+  if (!board || layer?.type !== 'image' || layer.locked)
+    throw Error('Unavailable image');
+  const name = layer.name;
+  const edits = layer.rasterEdits ?? [],
+    last = edits.at(-1);
+  const consecutive = last && last.kind !== 'cutout';
+  const base = {
+    id: createId('op'),
+    source: consecutive ? last.source : { assetId: layer.assetId },
+  };
+  const check = () => {
+    options.signal?.throwIfAborted();
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+  };
+  const staged: CalqoAssetRef[] = [];
+  const { blobToImageData, imageDataToPngBlob } =
+    await import('../images/raster/rasterCodec');
+  async function save(pixels: ImageData, patch = false) {
+    const blob = await imageDataToPngBlob(pixels);
+    check();
+    if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Image too large');
+    const ref = await assetStorage.saveAsset(projectId, blob, {
+      name: name + (patch ? ' patch.png' : ' retouch.png'),
+      mimeType: 'image/png',
+      kind: 'raster',
+      width: pixels.width,
+      height: pixels.height,
+    });
+    staged.push(patch ? { ...ref, role: 'retouchPatch' } : ref);
+    return ref.id;
+  }
+  try {
+    check();
+    const blob = await assetStorage.getAssetBlob(layer.assetId);
+    if (!blob) throw Error('Missing photo');
+    const image = await blobToImageData(blob);
+    let op: RetouchEdit, output: ImageData;
+    check();
+    if ('engine' in action) {
+      const { engine, kind } = action;
+      if (engine.capability !== kind) throw Error('Wrong engine');
+      const { findManifest } = await import('../ai/imaging/bundledManifests');
+      const { preparePatch, compositeRetouch } =
+        await import('../images/raster/ops/retouch');
+      const c = engine.capabilities;
+      const params = {
+        strokes: action.strokes,
+        engine: engine.id,
+        patch: { assetId: 'pending' },
+        ...(c.local
+          ? { revision: findManifest(c.packId!)?.upstream.revision }
+          : { provider: c.provider }),
+      };
+      const pending = retouchEditSchema.parse({ ...base, kind, params });
+      if (!('strokes' in pending.params)) throw Error('Invalid selection');
+      if (
+        documentBudgetError({ ...project, pending }) ||
+        edits.length >= COLLECTION_LIMITS.rasterEdits ||
+        project.assets.length + (consecutive ? 1 : 2) > DOCUMENT_LIMITS.assets
+      )
+        throw Error('Project limit');
+      check();
+      const patch = await engine.run(
+        {
+          ...preparePatch(image, pending.params.strokes),
+          prompt: action.prompt,
+        },
+        options,
+      );
+      check();
+      pending.params.patch.assetId = await save(patch, true);
+      op = pending;
+      output = compositeRetouch(
+        image,
+        pending.params.strokes,
+        undefined,
+        patch,
+      );
+    } else {
+      op = retouchEditSchema.parse({ ...base, ...action });
+      output = await compute.run<
+        import('../compute/jobs').RasterApplyEditsInput,
+        ImageData
+      >(
+        'raster.applyEdits',
+        { imageData: image, ops: [op] },
+        { signal: options.signal, transfer: [image.data.buffer] },
+      );
+    }
+    check();
+    const assetId = await save(output);
+    check();
+    const next = produce(project, (draft) => {
+      const target = findLayer(
+        getArtboard(draft, board.id)!.layers,
+        layerId,
+      ) as ImageLayer;
+      writeImageEditState(target, {
+        sourceAssetId: base.source.assetId,
+        resultAssetId: assetId,
+        ops: [op],
+      });
+      if (consecutive && !collectAssetUsage(draft).has(layer.assetId)) {
+        draft.assets = draft.assets.filter((a) => a.id !== layer.assetId);
+      }
+      draft.assets.push(...staged);
+    });
+    if (documentBudgetError(next)) throw Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        draft.artboards = next.artboards;
+        draft.assets = next.assets;
+      },
+      { undoable: true },
+    );
+  } finally {
+    const assets = projectStore.getState().projects[projectId]?.assets;
+    await Promise.all(
+      staged
+        .filter((ref) => !assets?.some((a) => a.id === ref.id))
+        .map((ref) => assetStorage.deleteAsset(ref.id)),
+    );
+  }
 }

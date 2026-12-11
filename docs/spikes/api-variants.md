@@ -1,6 +1,6 @@
 # Spike: API variants per capability
 
-**Status:** Cutout selected 2026-12-11, live verification open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
+**Status:** Cutout and retouch selected 2026-12-11, live verification open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
 
 ## Question
 
@@ -39,7 +39,17 @@ Chrome tests intercepted provider requests and used fixture replies.
 Live model quality, service availability, billing and retention remain
 unverified.
 
+[OpenAI image edits](https://developers.openai.com/api/reference/resources/images/methods/edit)
+uses a multipart POST to `/v1/images/edits` with `gpt-image-2`, a 1024² PNG
+context crop, an equal-sized PNG mask with transparent edit pixels and a
+removal instruction or fill prompt. Calqo decodes the base64 PNG and limits
+the result to the selection. Chrome used intercepted requests and fixture
+replies. Live access, CORS, billing and output quality remain unverified.
+
 ## Decision
+
+Offer OpenAI as an explicit erase option and the only fill engine in B5.
+Generation and fill are API-only for 1.0.
 
 Offer Gemini for cutout with an explicit user action. A missing local
 pack or an inference failure never initiates a provider request.

@@ -6,7 +6,9 @@ read by both the web build (Vite glob in
 `src/editor/ai/imaging/bundledManifests.ts`) and the desktop installer
 (`src-tauri/src/models.rs`), which re-validates it before writing anything.
 
-**B4 ships the U²-Netp manifest.** Weights are installed separately.
+The optional packs are U²-Netp for cutout and MI-GAN for object erase.
+Weights are installed separately. Reserve local packs for small downloads
+and fast inference. Generation and generative fill are API-only.
 See `docs/spikes/model-candidates.md` for the decision. Never commit a manifest whose revision, sizes or
 sha256 values were not read from the upstream repository at that revision.
 

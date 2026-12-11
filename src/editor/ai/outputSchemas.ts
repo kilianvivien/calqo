@@ -97,7 +97,7 @@ function layerSchema(allowChildren: boolean): Schema {
       ]),
       cornerRadius: NUMBER,
       id: STRING,
-      // Generated templates cannot reference saved rasterEdits or subject assets.
+      // Generated templates cannot reference saved rasterEdits, retouch patches or subject assets.
       layerMask: object(
         {
           kind: oneOf(['shape', 'linear', 'radial', 'brush', 'clip']),

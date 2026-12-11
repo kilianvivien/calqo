@@ -100,10 +100,18 @@ export function buildAssetHealthReport(
   thresholds: AssetHealthThresholds = DEFAULT_ASSET_HEALTH_THRESHOLDS,
 ): AssetHealthEntry[] {
   return project.assets
-    .filter((ref) => ref.kind === 'raster' && ref.role !== 'lut' && ref.role !== 'subjectMask')
+    .filter(
+      (ref) =>
+        ref.kind === 'raster' &&
+        ref.role !== 'lut' &&
+        ref.role !== 'subjectMask' &&
+        ref.role !== 'retouchPatch',
+    )
     .map((ref) => {
       const decoded =
-        ref.width && ref.height ? decodedBytes(ref.width, ref.height) : undefined;
+        ref.width && ref.height
+          ? decodedBytes(ref.width, ref.height)
+          : undefined;
       const assetEdge = Math.max(ref.width ?? 0, ref.height ?? 0);
       const recommended = recommendedMaxEdge(project, ref);
       return {

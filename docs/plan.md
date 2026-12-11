@@ -17,6 +17,10 @@
 > passed Chrome checks, including the phone layout with WebGPU disabled.
 > Gemini used simulated replies. Live API, Safari and packaged desktop checks
 > remain open in the 1.0 roadmap.
+> Batch 5 is in Labs → Retouch & erase. Chrome passed with MI-GAN and
+> simulated OpenAI edits. Live API, quality and target-device checks remain.
+> Reserve local packs for small, fast tasks. Generative fill and B10 image
+> generation are API-only for 1.0.
 
 ### Tooling verification — 2026-11-03
 

@@ -1,3 +1,4 @@
+import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import {
   imageFiltersSchema,
@@ -116,7 +117,13 @@ export const addLayerOperationSchema = z
     type: z.literal('addLayer'),
     /** Full layer document; agent-provided ids are honoured when unused,
      * otherwise Calqo mints replacements and returns them in `idMap`. */
-    layer: layerSchema,
+    layer: layerSchema.refine(
+      (layer) =>
+        !flattenLayers([layer]).some(
+          (item) => item.type === 'image' && item.rasterEdits?.length,
+        ),
+      'Create raster edits in the image inspector.',
+    ),
     /** Insertion index in the artboard's top-level z-order (append if omitted). */
     index: z.number().int().nonnegative().optional(),
   })

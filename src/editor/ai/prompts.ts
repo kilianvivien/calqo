@@ -45,7 +45,9 @@ kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
 hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
 invert, disabled and integer feather 0..100. Keep image.mask separate.
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
-These reference real local assets. Preserve existing cutouts when editing.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
+Preserve existing edits and local asset references, including saved patches.
+Only the user can submit a photo, selection or prompt to an imaging provider.
 Never invent these fields, request credentials or initiate a model download.
 The user runs Smart cutout in the image inspector.
 "effects.stack" is an optional array inside effects, max 16. Each entry has type, color (#rrggbb), opacity (0..1).

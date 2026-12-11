@@ -1,4 +1,6 @@
 import '@/editor/ai/imaging/cutoutEngines';
+import '@/editor/ai/imaging/retouchEngines';
+import { isApiOnly } from '@/lib/models/modelPackManifest';
 import { useEffect, useMemo, useState } from 'react';
 import { Cpu, Download, ExternalLink, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -102,7 +104,11 @@ function CapabilityRow({
 
       {packs.length === 0 ? (
         <p className="text-[11.5px] text-[var(--calqo-text-3)]">
-          {t('settings.imageModels.noPack')}
+          {t(
+            isApiOnly(capability)
+              ? 'settings.imageModels.apiOnly'
+              : 'settings.imageModels.noPack',
+          )}
         </p>
       ) : (
         packs.map((manifest) => {

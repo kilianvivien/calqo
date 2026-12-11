@@ -1,6 +1,6 @@
 # Spike: inpainting approach for heal and erase
 
-**Status:** Open · **Feeds:** B5, open decision §9-2
+**Status:** Selected 2026-12-11, profiling open · **Feeds:** B5, open decision §9-2
 
 ## Question
 
@@ -26,9 +26,13 @@ shirt, person in the background, and so on. Record:
 
 ## Results
 
-_To measure._
+Chrome passed the real MI-GAN pipeline on synthetic spots, including a
+run with WebGPU disabled. A 2048 × 1024 fixture checks clone opacity and heal
+across three tile boundaries. The photo set and timings remain open.
 
 ## Decision
 
-_Pending. Default until decided (§9-2): local pack + API variant for erase,
-API-only fallback if no pack meets the bar._
+Use directional interpolation between unpainted samples for small marks.
+Clone reads the immutable pre-stroke pixels. Erase uses the optional MIT
+MI-GAN pack or OpenAI image edits. Fill requires the API. Only the painted
+area is composited, and replay uses a saved PNG patch.

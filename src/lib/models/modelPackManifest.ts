@@ -20,6 +20,10 @@ export const IMAGING_CAPABILITIES = [
 ] as const;
 export type ImagingCapability = (typeof IMAGING_CAPABILITIES)[number];
 
+export function isApiOnly(capability: ImagingCapability) {
+  return capability === 'generativeFill' || capability === 'imageGeneration';
+}
+
 /** SPDX ids accepted for weights and every other downloaded file. */
 export const PERMISSIVE_LICENSES = [
   'Apache-2.0',
@@ -72,7 +76,9 @@ export const modelPackManifestSchema = z
     formatVersion: z.literal(1),
     id: z.string().regex(PACK_ID),
     name: z.string().min(1).max(80),
-    capability: z.enum(IMAGING_CAPABILITIES),
+    capability: z
+      .enum(IMAGING_CAPABILITIES)
+      .refine((value) => !isApiOnly(value), 'This capability is API-only.'),
     upstream: z.object({
       model: z.string().min(1),
       repository: httpsUrl,

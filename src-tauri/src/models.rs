@@ -157,6 +157,12 @@ pub fn validate_manifest(manifest: &Manifest) -> Result<(), PackError> {
     if manifest.format_version != 1 {
         return invalid("unsupported manifest format");
     }
+    if !matches!(
+        manifest.capability.as_str(),
+        "cutout" | "inpaint" | "upscale"
+    ) {
+        return invalid("unsupported local capability");
+    }
     if !is_pack_id(&manifest.id) {
         return invalid("invalid pack id");
     }
@@ -264,9 +270,12 @@ fn http_client() -> Result<reqwest::Client, PackError> {
 // Only serve the artifact pinned at build time. The webview never supplies a path.
 #[tauri::command]
 pub fn model_pack_read(app: AppHandle, pack_id: String) -> Result<tauri::ipc::Response, PackError> {
-    let manifest: Manifest =
-        serde_json::from_str(include_str!("../resources/models/u2netp-manifest.json"))
-            .map_err(|_| PackError::new("invalid_manifest", "Invalid cutout manifest"))?;
+    let manifest: Manifest = serde_json::from_str(match pack_id.as_str() {
+        "migan" => include_str!("../resources/models/migan-manifest.json"),
+        "u2netp" => include_str!("../resources/models/u2netp-manifest.json"),
+        _ => return Err(PackError::new("unsupported", "Unknown pack")),
+    })
+    .map_err(|_| PackError::new("invalid_manifest", "Invalid model manifest"))?;
     if pack_id != manifest.id {
         return Err(PackError::new("unsupported", "Unknown pack"));
     }
@@ -608,12 +617,30 @@ mod tests {
     }
 
     #[test]
+    fn accepts_pinned_inpaint_manifest() {
+        let manifest: Manifest =
+            serde_json::from_str(include_str!("../resources/models/migan-manifest.json")).unwrap();
+        validate_manifest(&manifest).unwrap();
+        assert_eq!(manifest.capability, "inpaint");
+        assert_eq!(manifest.artifacts.len(), 1);
+    }
+
+    #[test]
     fn accepts_pinned_cutout_manifest() {
         let manifest: Manifest =
             serde_json::from_str(include_str!("../resources/models/u2netp-manifest.json")).unwrap();
         validate_manifest(&manifest).unwrap();
         assert_eq!(manifest.capability, "cutout");
         assert_eq!(manifest.artifacts.len(), 1);
+    }
+
+    #[test]
+    fn rejects_api_only_packs() {
+        for capability in ["imageGeneration", "generativeFill"] {
+            let mut item = manifest();
+            item.capability = capability.into();
+            assert!(validate_manifest(&item).is_err());
+        }
     }
 
     #[test]

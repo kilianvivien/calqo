@@ -202,3 +202,14 @@ and the standard 0–1 domain. Values are clamped and quantized to 8-bit RGB
 in a lossless PNG lookup table stored as a project asset. The original
 text file is not retained. Saved presets include their own copy of this
 table so they work across projects and after backup restore.
+
+## Retouch and erase (1.0 Labs)
+
+Heal, clone, object erase and generative fill bake a full-size PNG before
+crop, filters and masks. Canvas, phone playback and exports use that same
+image even with Labs off. JPEG and lossy WebP can introduce compression
+differences. Flat exports contain the visible result. Portable projects
+retain the source, operations and generated patches, so opening, replaying
+and exporting require neither an API key nor installed weights. Reset image
+restores the original raster, including removal of earlier cutouts and
+colour-key passes. Layer crop, filters and separate masks stay in place.

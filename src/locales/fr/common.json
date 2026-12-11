@@ -286,7 +286,7 @@
         },
         "aiImaging": {
           "title": "Imagerie IA",
-          "hint": "Génération d’images, extension du cadre et agrandissement avec un modèle local ou votre clé d’API."
+          "hint": "Générez et étendez vos images par API. Agrandissez-les en local ou avec votre clé API."
         }
       }
     },
@@ -300,6 +300,7 @@
         "generativeFill": "Remplissage génératif",
         "imageGeneration": "Génération d’images"
       },
+      "apiOnly": "Par API uniquement. Clé du fournisseur requise.",
       "noPack": "Aucun modèle local n’est encore disponible pour cet outil.",
       "noApiEngine": "aucun pour l’instant",
       "apiEngine": "Moteur d’API :",

@@ -20,9 +20,9 @@ Rules for filling these in:
 | Spike | Feeds | Status |
 | --- | --- | --- |
 | [GPU adjustments vs Konva filters](gpu-adjustments.md) | B1 | Open |
-| [Model candidates per capability](model-candidates.md) | B4, B5, B10, §9-1, §9-6 | B4 decided, others open |
-| [API variants per capability](api-variants.md) | B4, B5, B10 | B4 selected, live call open |
-| [Inpainting approach for heal/erase](inpainting.md) | B5, §9-2 | Open |
+| [Model candidates per capability](model-candidates.md) | B4, B5, B10, §9-1, §9-6 | Cutout and erase selected, upscale open |
+| [API variants per capability](api-variants.md) | B4, B5, B10 | B4 and B5 selected, live calls open |
+| [Inpainting approach for heal/erase](inpainting.md) | B5, §9-2 | Implemented, quality checks open |
 | [PDF library](pdf-library.md) | B9 | Open |
 | [Boolean path ops library](boolean-path-ops.md) | B6 | Open |
 | [Inference runtime](inference-runtime.md) | B4, B5, B10 | B4 decided, profiling open |

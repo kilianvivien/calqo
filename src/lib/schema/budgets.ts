@@ -28,6 +28,8 @@ export const COLLECTION_LIMITS = {
   b: 5,
   /** Non-destructive raster edit ops replayed into a derivative (§4.1). */
   rasterEdits: 256,
+  coordinates: 8192,
+  strokes: 128,
   /** Stacked shadows/glows in the effects stack (B2). */
   shadows: 16,
   stack: 16,
@@ -133,3 +135,13 @@ export function assertRasterBudget(
     );
   }
 }
+
+export const RETOUCH_LIMITS = {
+  tile: 512,
+  patch: 1024,
+  preview: 1600,
+  diameter: 256,
+  coordinates: COLLECTION_LIMITS.coordinates,
+  strokes: COLLECTION_LIMITS.strokes,
+  prompt: 2000,
+} as const;

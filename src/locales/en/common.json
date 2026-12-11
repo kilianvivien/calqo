@@ -286,7 +286,7 @@
         },
         "aiImaging": {
           "title": "AI imaging",
-          "hint": "Image generation, expand canvas and upscale with a local model or your API key."
+          "hint": "Generate and expand images by API. Upscale locally or with your API key."
         }
       }
     },
@@ -300,6 +300,7 @@
         "generativeFill": "Generative fill",
         "imageGeneration": "Image generation"
       },
+      "apiOnly": "API only. Requires your provider key.",
       "noPack": "No local model is available for this tool yet.",
       "noApiEngine": "none available yet",
       "apiEngine": "API engine:",

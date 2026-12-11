@@ -1,4 +1,4 @@
-import { COLLECTION_LIMITS } from './budgets';
+import { COLLECTION_LIMITS, RETOUCH_LIMITS } from './budgets';
 import { z } from 'zod';
 
 /** The project document is the single contract shared by the editor, Dexie
@@ -578,6 +578,56 @@ export const cutoutSchema = z.object({
   }),
 });
 export type CutoutEdit = z.infer<typeof cutoutSchema>;
+const unitCoordinate = z.number().min(0).max(1);
+export const retouchStrokeSchema = z.object({
+  diameter: z.number().int().min(1).max(RETOUCH_LIMITS.diameter),
+  coordinates: z
+    .array(unitCoordinate)
+    .min(2)
+    .max(RETOUCH_LIMITS.coordinates)
+    .refine((a) => a.length % 2 === 0),
+});
+export type RetouchStroke = z.infer<typeof retouchStrokeSchema>;
+const editBase = {
+  id: z.string().min(1),
+  source: z.object({ assetId: z.string().min(1) }),
+};
+const cloneOffset = z.number().min(-1).max(1);
+const patchParams = z
+  .object({
+    strokes: z.array(retouchStrokeSchema).min(1).max(RETOUCH_LIMITS.strokes),
+    patch: z.object({ assetId: z.string().min(1) }),
+    engine: z.string().min(1).max(80),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{40}$/)
+      .optional(),
+    provider: z.literal('openai').optional(),
+  })
+  .refine((value) => !!value.revision !== !!value.provider);
+export const retouchEditSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...editBase,
+    kind: z.literal('heal'),
+    params: retouchStrokeSchema,
+  }),
+  z.object({
+    ...editBase,
+    kind: z.literal('clone'),
+    params: retouchStrokeSchema.extend({
+      dx: cloneOffset,
+      dy: cloneOffset,
+      opacity: unitCoordinate,
+    }),
+  }),
+  z.object({ ...editBase, kind: z.literal('inpaint'), params: patchParams }),
+  z.object({
+    ...editBase,
+    kind: z.literal('generativeFill'),
+    params: patchParams,
+  }),
+]);
+export type RetouchEdit = z.infer<typeof retouchEditSchema>;
 const maskOptions = {
   disabled: z.boolean().optional(),
   invert: z.boolean().optional(),
@@ -798,11 +848,17 @@ export const imageLayerSchema = z
     frame: imageFrameSchema.optional(),
     /** Non-destructive raster background removal via additive colour passes. */
     backgroundRemoval: imageBackgroundRemovalSchema.optional(),
-    // One smart cutout at a time until additional op kinds land.
-    rasterEdits: z.array(cutoutSchema).length(1).optional(),
+    rasterEdits: z
+      .array(z.union([cutoutSchema, retouchEditSchema]))
+      .min(1)
+      .max(COLLECTION_LIMITS.rasterEdits)
+      .optional(),
   })
   .refine(
-    (l) => !l.rasterEdits || l.rasterEdits[0]?.result.assetId === l.assetId,
+    (l) => {
+      const last = l.rasterEdits?.at(-1);
+      return last?.kind !== 'cutout' || last.result.assetId === l.assetId;
+    },
     { message: 'Cutout result must match the displayed image.' },
   );
 
@@ -997,7 +1053,7 @@ export const artboardSchema = z
 export const assetRefSchema = z.object({
   id: z.string(),
   kind: z.enum(['raster', 'svg']),
-  role: z.enum(['lut','subjectMask']).optional(),
+  role: z.enum(['lut', 'subjectMask', 'retouchPatch']).optional(),
   name: z.string(),
   mimeType: z.string(),
   width: z.number().optional(),

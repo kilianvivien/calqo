@@ -7,7 +7,7 @@ import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { StyleLibrary } from './StyleLibrary';
 import { PhotoControls } from './PhotoControls';
 import { useFeatureFlag } from '@/lib/flags';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlignCenter,
@@ -1939,6 +1939,7 @@ const MASK_LABEL_KEY: Record<ImageMask['shape'], string> = {
 };
 
 /** Image inspector: fit, focal point, mask, non-destructive filters, replace. */
+const RetouchDialog = lazy(() => import('./RetouchDialog'));
 function ImageControls({
   projectId,
   layer,
@@ -1951,6 +1952,8 @@ function ImageControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
+  const retouch = useFeatureFlag('retouch');
+  const [retouching, setRetouching] = useState(false);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
   const adjustments = useFeatureFlag('adjustments');
@@ -2013,8 +2016,32 @@ function ImageControls({
           />
         )}
         <ReplaceAssetButton projectId={projectId} layer={layer} />
-        <CutoutPanel projectId={projectId} layers={[layer]}
-          manual={<BackgroundRemovalControls projectId={projectId} layer={layer} />}
+        {retouch && !layer.locked && (
+          <>
+            <InlineButton
+              label={t('retouch.title')}
+              onClick={() => setRetouching(true)}
+            />
+            {retouching && (
+              <Suspense fallback={null}>
+                <RetouchDialog
+                  key={layer.id}
+                  layer={layer}
+                  projectId={projectId}
+                  onClose={() => setRetouching(false)}
+                />
+              </Suspense>
+            )}
+          </>
+        )}
+        <CutoutPanel
+          projectId={projectId}
+          layers={[layer]}
+          manual={
+            !layer.rasterEdits?.length ? (
+              <BackgroundRemovalControls projectId={projectId} layer={layer} />
+            ) : undefined
+          }
         />
       </Section>
 

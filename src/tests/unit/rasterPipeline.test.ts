@@ -148,7 +148,7 @@ describe('image edit state', () => {
       writeImageEditState(layer, {
         sourceAssetId: 'asset_src',
         resultAssetId: 'asset_out',
-        ops: [{ id: 'x', kind: 'heal', params: {} }],
+        ops: [{ id: 'x', kind: 'futureOp', params: {} }],
       }),
     ).toThrow(/cannot be stored/);
     expect(layer.backgroundRemoval).toBeUndefined();

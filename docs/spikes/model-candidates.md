@@ -1,14 +1,17 @@
 # Spike: open-source model candidates per capability
 
-**Status:** Cutout decided 2026-12-11, other capabilities open · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
+**Status:** Cutout and erase selected 2026-12-11, upscale open · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
 
 ## Question
 
-For each capability (`cutout`, `inpaint`, `upscale`, and whether a local
-`generativeFill`/`imageGeneration` pack is realistic), which open-weight model
+For cutout, object erase and upscale, which small open-weight model
 meets the licence policy and runs acceptably in WebGPU/WASM?
 
+Image generation and generative fill are API-only in 1.0.
+
 ## Hard requirements
+
+- Small download, fast on supported devices and good results on real photos.
 
 - Licence Apache-2.0, MIT, BSD-2-Clause or BSD-3-Clause for **every**
   downloaded file, checked at the pinned revision. Anything else is out (§4.3).
@@ -30,7 +33,6 @@ licence at the revision you pin before it goes in the table.
 | inpaint | MI-GAN | MIT? | Much smaller than LaMa; mobile-oriented |
 | upscale | Real-ESRGAN (x2/x4) | BSD-3-Clause? | Check the licence of each weights file separately |
 | upscale | Swin2SR | Apache-2.0? | Heavier; check WebGPU op coverage |
-| generative | Diffusion models | Varies, many RAIL: often out | Multi-GB; see §9-6 |
 
 ## How to measure
 
@@ -49,7 +51,17 @@ The host and redirect target returned browser CORS headers. The browser
 tests serve that file to the actual installer, then run inference on synthetic
 subjects. The ten-photo quality comparison and device profiling remain open.
 
+The [pinned MI-GAN card](https://huggingface.co/andraniksargsyan/migan/blob/406830d0fa60666da0071c342ad2fbc8f30c5c64/README.md)
+declares MIT, consistent with the [weights licence](https://github.com/Picsart-AI-Research/MI-GAN/blob/main/LICENSE-WEIGHTS).
+The pipeline v2 ONNX file matched the [manifest](../../src-tauri/resources/models/migan-manifest.json)
+at 28,079,181 bytes and the recorded SHA-256. Run the Chrome tests with
+`CALQO_MIGAN` pointing to the verified local ONNX file. The installer uses a
+test route and the inference check blocks external requests.
+
 ## Decision
+
+Use MI-GAN for object erase in Labs, pending real-photo and device checks.
+Evaluate upscale under the same small-download and speed requirements.
 
 Use U²-Netp for the initial optional cutout pack. Its 320 px input makes
 the download and inference practical for mobile testing. Fine detail such

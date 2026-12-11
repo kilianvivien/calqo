@@ -1,4 +1,4 @@
-import { cutoutSchema, type ImageLayer } from '@/lib/schema';
+import { retouchEditSchema, cutoutSchema, type ImageLayer } from '@/lib/schema';
 import type { RasterEditOp } from './rasterPipeline';
 import {
   COLOR_KEY_OP,
@@ -26,22 +26,24 @@ export interface ImageEditState {
 export const STORABLE_IMAGE_OP_KINDS: readonly string[] = [
   COLOR_KEY_OP,
   'cutout',
+  'heal',
+  'clone',
+  'inpaint',
+  'generativeFill',
 ];
 
 export function readImageEditState(layer: ImageLayer): ImageEditState {
-  const cutout = layer.rasterEdits?.[0];
-  if (cutout)
-    return {
-      sourceAssetId: cutout.source.assetId,
-      resultAssetId: cutout.result.assetId,
-      ops: [{ id: cutout.id, kind: cutout.kind, params: cutout.params }],
-    };
   const removal = layer.backgroundRemoval;
-  if (!removal) return { sourceAssetId: layer.assetId, ops: [] };
+  const edits = layer.rasterEdits ?? [];
+  if (!removal && !edits.length)
+    return { sourceAssetId: layer.assetId, ops: [] };
   return {
-    sourceAssetId: removal.source.assetId,
-    resultAssetId: removal.result?.assetId,
-    ops: colorKeyOpsFromPasses(removal.passes),
+    sourceAssetId: removal?.source.assetId ?? edits[0].source.assetId,
+    resultAssetId: layer.assetId,
+    ops: [
+      ...(removal ? colorKeyOpsFromPasses(removal.passes) : []),
+      ...edits.map(({ id, kind, params }) => ({ id, kind, params })),
+    ],
   };
 }
 
@@ -61,6 +63,18 @@ export function writeImageEditState(
   if (unsupported) {
     throw new Error(`Image edit "${unsupported.kind}" cannot be stored yet.`);
   }
+  if (
+    state.ops.some((op) => op.kind !== COLOR_KEY_OP && op.kind !== 'cutout')
+  ) {
+    if (state.ops.length !== 1) throw Error('Append one retouch at a time.');
+    const edit = retouchEditSchema.parse({
+      ...state.ops[0],
+      source: { assetId: state.sourceAssetId },
+    });
+    layer.rasterEdits = [...(layer.rasterEdits ?? []), edit];
+    layer.assetId = state.resultAssetId;
+    return;
+  }
   if (state.ops.some((op) => op.kind === 'cutout')) {
     if (state.ops.length !== 1) throw Error('A cutout must be a single edit.');
     const edit = cutoutSchema.parse({
@@ -68,7 +82,11 @@ export function writeImageEditState(
       source: { assetId: state.sourceAssetId },
       result: { assetId: state.resultAssetId },
     });
-    layer.rasterEdits = [edit];
+    const edits = layer.rasterEdits ?? [];
+    layer.rasterEdits = [
+      ...(edits.at(-1)?.kind === 'cutout' ? edits.slice(0, -1) : edits),
+      edit,
+    ];
     layer.assetId = state.resultAssetId;
     return;
   }
@@ -83,13 +101,11 @@ export function writeImageEditState(
 
 /** Restore the original raster and drop every recorded edit. */
 export function resetImageEditState(layer: ImageLayer): void {
-  if (layer.rasterEdits?.length) {
-    layer.assetId = layer.rasterEdits[0].source.assetId;
-    delete layer.rasterEdits;
-    return;
-  }
-  if (!layer.backgroundRemoval) return;
-  layer.assetId = layer.backgroundRemoval.source.assetId;
+  layer.assetId =
+    layer.backgroundRemoval?.source.assetId ??
+    layer.rasterEdits?.[0]?.source.assetId ??
+    layer.assetId;
+  delete layer.rasterEdits;
   delete layer.backgroundRemoval;
 }
 

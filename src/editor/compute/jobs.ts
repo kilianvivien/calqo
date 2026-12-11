@@ -13,6 +13,10 @@ export interface RasterApplyEditsInput {
 }
 
 export const computeJobs: ComputeJobRegistry = {
+  'inpaint.migan': async (input, context) => {
+    const { infer } = await import('./migan');
+    return infer(input as import('./migan').InferenceInput, context);
+  },
   'cutout.u2netp': async (input, context) => {
     const { infer } = await import('./u2netp');
     return infer(input as import('./u2netp').InferenceInput, context);

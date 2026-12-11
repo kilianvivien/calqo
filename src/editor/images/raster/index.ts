@@ -1,3 +1,4 @@
+import { applyClone, applyHeal, replayPatch } from './ops/retouch';
 import { registerRasterOp } from './rasterPipeline';
 import { cutoutOp } from './ops/cutout';
 import { colorKeyOp } from './ops/colorKey';
@@ -6,6 +7,10 @@ import { colorKeyOp } from './ops/colorKey';
  * op handlers. Later batches register their ops here too. */
 registerRasterOp(colorKeyOp);
 registerRasterOp(cutoutOp);
+registerRasterOp({ kind: 'heal', apply: applyHeal });
+registerRasterOp({ kind: 'clone', apply: applyClone });
+registerRasterOp({ kind: 'inpaint', apply: replayPatch });
+registerRasterOp({ kind: 'generativeFill', apply: replayPatch });
 
 export * from './rasterPipeline';
 export * from './imageEditState';

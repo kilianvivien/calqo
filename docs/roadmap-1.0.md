@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–4 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1–5 implemented behind Labs with verification in progress (2026-12-11).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -43,7 +43,7 @@ real-time collaboration platform, or a full Photoshop/Illustrator replacement.
 | Photo tools | Pro adjustments, on-device smart cutout, retouch & erase, layer/brush masks — **all in 1.0** |
 | Graphics tools | Bézier pen + node editing, text effects, full blend modes & effects — **in 1.0** |
 | Workflow | Magic resize, carousels & PDF export — **in 1.0** |
-| AI imaging | **Permissive-licence open-source models only (Apache-2.0/MIT/BSD), optional in-app download, with API variants** (same pattern as NotaBene's speech models). Each AI imaging tool has a local engine (an open-source model pack the user chooses to install) and one or more API engines (the user's own key). Nothing is bundled and nothing downloads without consent. Manual tools never need a model (§4.3) |
+| AI imaging | Manual tools need no model. Offer optional small, fast, permissively licensed packs for suitable tasks. Image generation and generative fill are API-only with the user's own key (§4.3). |
 | Release path | **One 1.0.0.** No 0.10–0.13 feature releases. Work lands on `main` behind flags in batches; patch releases of 0.9.x stay possible for fixes |
 | Platform | **Browser and desktop at parity.** WebGPU/WASM everywhere; native (Core ML / Metal) is an optional speed-up in Tauri, never a requirement |
 | macOS distribution | **Ad-hoc signed, not notarized** (as today). Every feature must work under that: no downloaded executables, no sidecars, no Apple-gated entitlements (§4.5) |
@@ -70,7 +70,7 @@ real-time collaboration platform, or a full Photoshop/Illustrator replacement.
 | --- | --- | --- |
 | Image adjustments | 4 filters: brightness, contrast, saturation, blur | Exposure, temperature/tint, highlights/shadows, whites/blacks, vibrance, curves (RGB + per channel), HSL per color, vignette, grain, sharpen, clarity; saveable presets; LUT (`.cube`) import |
 | Background removal | Color-key passes (tolerance, softness, connected/global) | On-device subject segmentation + refine brush; color-key kept as a "manual" mode |
-| Retouch | None | Spot heal and clone stamp (classic algorithms, no model); object erase and generative fill (local model pack or API engine) |
+| Retouch | None | Spot heal and clone stamp (classic algorithms, no model); object erase (small local pack or API), generative fill (API only) |
 | Masks | Image-only shape masks (rounded, circle, ellipse, triangle, star, hexagon) | Layer masks on any layer: gradient, brush-painted, shape; clip to layer below (image inside text or shape) |
 | Blend modes | 4: normal, multiply, screen, overlay | Full set of 16 (darken, lighten, color-dodge, color-burn, hard/soft-light, difference, exclusion, hue, saturation, color, luminosity…) |
 | Effects | One shadow + layer blur; sticker outline | Multiple shadows, inner shadow, outer/inner glow, duotone, color overlay, reusable **style presets** |
@@ -126,9 +126,18 @@ image layer
 This follows the pattern NotaBene uses for its speech models (Kokoro/Voxtral
 manifests and the ASR engine registry).
 
-**Only open-source models.**
+**Local model policy, decided 2026-12-11**
 
-- Calqo uses only open-weight models under a **permissive licence**
+Reserve local packs for focused tasks with a small download, fast inference
+on supported hardware and acceptable quality. Record download size, cold
+start, inference time, memory use and representative output before promotion
+from Labs. Upscale must pass the same checks. Keep heavier tasks API-only.
+Image generation, generative fill and canvas expansion use an API in 1.0.
+Never offer a model download for those capabilities.
+
+**Licensing for local packs**
+
+- Calqo downloads only open-weight models under a **permissive licence**
   (Apache-2.0, MIT, BSD), decided 2026-12-11. That covers the weights and
   anything else the pack downloads (tokenizers, configs).
 - Models under restrictive licences (non-commercial, RAIL-style use
@@ -177,7 +186,7 @@ manifests and the ASR engine registry).
 - Local engines wrap an installed model pack. API engines reuse the existing
   `providerRegistry` and keys (Gemini, OpenAI-compatible, Mistral…), plus
   OpenAI-compatible custom endpoints, which also cover self-hosted open models.
-- Defaults: the local engine is used when its pack is installed. Otherwise the
+- For tools with a local option, the local engine is used when its pack is installed. Otherwise the
   tool offers two choices, "Install model (size, licence)" or "Use <provider>
   API". The user picks an API engine per capability in settings.
 - Each API call is started by the user and shows what leaves the device
@@ -332,10 +341,10 @@ except the Labs pane.
   - [x] U²-Netp manifest, Tauri resources, runtime notices and B4 engines.
     B5 and B10 own their additional engines, manifests and notices.
 - [ ] Spikes: notes exist in `docs/spikes/` with questions, candidates and
-  measurement protocols. B4 decisions are recorded there.
+  measurement protocols. B4 and B5 decisions are recorded there.
   - GPU adjustment shader vs Konva filter performance on a 4K image.
-  - Open-source model candidates per capability (cutout, inpaint, upscale,
-    and whether a local generative pack is realistic): licence, size,
+  - Open-source model candidates for cutout, inpaint and upscale (§9-6),
+    including licence, size,
     quality, WebGPU/WASM support, pinned Hugging Face revision.
   - API variants per capability: which configured providers offer image
     edit/generation/background removal, and their request/response shapes.
@@ -505,18 +514,30 @@ result is a non-destructive op that can be reset.
 
 ### Batch 5 — Retouch & erase (XL)
 
-- [ ] Spot heal brush (click/brush, content-aware from surroundings).
-- [ ] Clone stamp (source point, aligned/non-aligned, opacity).
-- [ ] Object erase: brush over an object → `inpaint` engine (local
+> Implemented behind Labs → Retouch & erase. Select a photo and open
+> Retouch image. Heal and clone use local pixels. Object erase offers
+> MI-GAN (28,079,181 bytes, MIT) or OpenAI. Fill uses OpenAI only.
+> The preview is capped at 1600 px, inference at 1024² and compositing
+> uses 512 px tiles within the existing raster budget. Each manual stroke
+> is undoable. AI mask strokes can be undone individually before submission,
+> with one project undo per submitted selection. The project saves the patch
+> for offline replay and omits the prompt and key.
+>
+> Chrome checks cover the real pack with and without WebGPU available,
+> manual edits, tile boundaries, simulated API responses, portable replay
+> and PNG/JPEG/WebP output with Labs off. Live API, real-photo quality,
+> minimum-device performance, Safari, tablet and packaged macOS remain open.
+
+- [x] Spot heal brush (click/brush, content-aware from surroundings).
+- [x] Clone stamp (source point, aligned/non-aligned, opacity).
+- [x] Object erase: brush over an object → `inpaint` engine (local
   open-source pack or API variant).
-- [ ] Generative fill: brush + prompt → `generativeFill` engine. The API
-  variant is the primary path. A local open-source pack ships only if the B0
-  spike finds one that fits the size and hardware budget (§9-6).
-- [ ] All retouch strokes are ops in the raster pipeline. Undo per stroke,
+- [x] Generative fill uses a brush and prompt with an API-only `generativeFill` engine.
+- [x] All retouch strokes are ops in the raster pipeline. Undo per stroke,
   "reset image" restores the source.
-- [ ] Working resolution cap + tiled processing for large images
+- [x] Working resolution cap + tiled processing for large images
   (`budgets.ts`).
-- [ ] Desktop/tablet only.
+- [x] Desktop/tablet only.
 
 **Done when:** heal/clone work with no model at all; object erase works offline
 with the inpaint pack installed and online with an API engine instead. Generative
@@ -620,14 +641,14 @@ accepts, with selectable text, in EN and FR.
 
 ### Batch 10 — AI imaging: generation, upscale, AI/MCP coverage (M)
 
-Everything here is opt-in and goes through the engine registry (§4.3): a local
-open-source pack when installed, or an API variant with the user's own key.
+Everything here is opt-in and goes through the engine registry (§4.3).
+Generation and canvas expansion require the user's own API key.
 
 - [ ] Image generation into an image layer through `imageGeneration` engines
-  (API variants, plus a local pack only if §9-6 allows), with aspect presets
+  (API only), with aspect presets
   matching the artboard.
 - [ ] Expand canvas (outpainting) through `generativeFill`, sharing UI with B5.
-- [ ] Upscale: open-source local pack, with an API variant.
+- [ ] Upscale via API. Add a local pack only if small, fast and good enough (§4.3).
 - [ ] Prompt-to-template and Edit Design learn the new schema features
   (adjustments, masks, paths, text effects, blend modes), and validation
   covers them.
@@ -638,8 +659,8 @@ open-source pack when installed, or an API variant with the user's own key.
   resources.
 
 **Done when:** with no key and no model installed, every manual tool works, and
-each AI tool offers both "install model" and "use API" with clear size,
-licence and privacy information.
+each AI tool explains its requirements. Offer downloads only for qualified
+local packs, with size and licence information. Disclose all API uploads.
 
 ---
 
@@ -679,9 +700,9 @@ Definition of Done in `plan.md` §5:
 - [ ] Asset ids reachable by `remapProjectAssetIds` (copies, starters,
   backups).
 - [ ] AI prompts, output schemas, `agentSkillFile`, MCP `operationSchemas`.
-- [ ] AI tools only: a local engine (permissive-licence pack, pinned manifest,
-  licence in third-party notices) **and** an API engine, both tested; works with
-  neither installed by explaining both options.
+- [ ] Test every offered AI engine and the missing-key state. For local options,
+  verify the pinned manifest, licence, notices, size, speed, quality and
+  missing-pack state. Keep API-only tools free of download prompts.
 - [ ] EN + FR strings. Light, dark and `data-transparency="solid"`.
 - [ ] Mobile decision applied (edit / render-only).
 - [ ] Browser (Chrome + Safari) and desktop parity verified. Native
@@ -755,5 +776,5 @@ images and use generative fill.
 | 3 | **PDF grade**: screen-only (RGB) or print-grade (CMYK, bleed, crop marks)? | Screen-grade in 1.0; print-grade in 1.x |
 | 4 | **Gate split** in §7: confirm which gates stay as 1.0 blockers | As proposed in §7 |
 | 5 | **Linked copies** in magic resize: in 1.0 or 1.1? | Stretch goal in B8 |
-| 6 | **Model download size budget** per pack, and whether a local generative (diffusion) pack is offered at all, given multi-GB weights | Show size and free-space check before download; packs are optional so there is no total cap; local generative pack only if the spike shows it runs acceptably on the minimum Mac |
+| 6 | **Local model scope** (decided 2026-12-11) | Small downloads and fast, focused tasks only. Show size and check free space. Image generation and generative fill are API-only for 1.0. |
 | 7 | **Warp text rendering**: path-based (vector, exportable) or raster distortion | Decided by the B7 spike |

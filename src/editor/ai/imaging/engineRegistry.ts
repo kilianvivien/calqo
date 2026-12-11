@@ -1,4 +1,7 @@
-import type { ImagingCapability } from '@/lib/models/modelPackManifest';
+import {
+  isApiOnly,
+  type ImagingCapability,
+} from '@/lib/models/modelPackManifest';
 import type { AiProviderId } from '@/editor/ai/aiSettings';
 
 /** Per-capability engine registry for AI imaging (roadmap-1.0 §4.3).
@@ -44,6 +47,9 @@ export interface ImagingEngine<TInput = unknown, TOutput = unknown> {
 const engines = new Map<string, ImagingEngine>();
 
 export function registerImagingEngine(engine: ImagingEngine): () => void {
+  if (engine.capabilities.local && isApiOnly(engine.capability)) {
+    throw Error('This capability is API-only.');
+  }
   if (engine.capabilities.local && !engine.capabilities.packId) {
     throw new Error(
       `Local imaging engine "${engine.id}" must name its model pack.`,

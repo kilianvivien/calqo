@@ -59,10 +59,11 @@ export default function CutoutControls({
   const remote = !engine.capabilities.local;
   const ready = remote ? keyReady : installed;
   const ids = layers.map((l) => l.id);
-  const edit = layers.length === 1 ? layers[0].rasterEdits?.[0] : undefined;
+  const last = layers.length === 1 ? layers[0].rasterEdits?.at(-1) : undefined;
+  const edit = last?.kind === 'cutout' ? last : undefined;
   const hasResult = layers.some(
     (l) =>
-      l.rasterEdits?.length ||
+      l.rasterEdits?.at(-1)?.kind === 'cutout' ||
       (l.layerMask?.kind === 'brush' && l.layerMask.subject),
   );
   useEffect(() => {

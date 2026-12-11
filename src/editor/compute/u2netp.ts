@@ -1,5 +1,4 @@
-import * as ort from 'onnxruntime-web/webgpu';
-import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { ort } from './onnx';
 import type { ComputeJobContext } from '@/lib/adapters/compute/jobProtocol';
 
 export interface InferenceInput {
@@ -7,11 +6,6 @@ export interface InferenceInput {
   pixels: ImageData;
   gpu: boolean;
 }
-
-// The JS glue is bundled in the webgpu entry. Both execution providers use
-// this same local binary. A single thread also works without cross-origin isolation.
-ort.env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href };
-ort.env.wasm.numThreads = 1;
 
 export async function infer(
   { model, pixels, gpu }: InferenceInput,

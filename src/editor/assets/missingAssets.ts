@@ -58,7 +58,12 @@ export function collectAssetUsage(
         if (layer.type === 'image')
           for (const edit of layer.rasterEdits ?? []) {
             add(edit.source.assetId, { ...base, role: 'layer' });
-            add(edit.params.subject.assetId, { ...base, role: 'layer' });
+            if (edit.kind === 'cutout') {
+              add(edit.params.subject.assetId, { ...base, role: 'layer' });
+              if (edit.result.assetId !== layer.assetId)
+                add(edit.result.assetId, { ...base, role: 'layer' });
+            } else if ('patch' in edit.params)
+              add(edit.params.patch.assetId, { ...base, role: 'layer' });
           }
         if (layer.type === 'image' && layer.filters?.lut) {
           add(layer.filters.lut.assetId, { ...base, role: 'layer' });
