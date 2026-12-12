@@ -101,11 +101,11 @@ export const compute: ComputeAdapter = createWebComputeAdapter({
 });
 
 // Optional model packs (roadmap-1.0 §4.3): desktop installs through Rust into
-// app data; the browser installs into OPFS. Weights only, verified by sha256.
+// app data; the browser uses OPFS or IndexedDB. Weights only, verified by sha256.
 export const modelPacks: ModelPackAdapter = lazyModelPackAdapter(() =>
   isTauri
     ? import('./models/tauriModelPackAdapter').then((m) => m.tauriModelPackAdapter)
-    : import('./models/browserModelPackAdapter').then((m) => m.browserModelPackAdapter),
+    : import('./models/browserModelPackAdapter').then((m) => m.createBrowserModelPackAdapter()),
 );
 
 export type { StorageAdapter, ProjectSummary } from './storage/StorageAdapter';

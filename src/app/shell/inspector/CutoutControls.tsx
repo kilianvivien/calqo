@@ -124,7 +124,7 @@ export default function CutoutControls({
     </>
   );
   return (
-    <div className="flex min-w-0 flex-col gap-2 text-xs">
+    <div className="tool-controls flex min-w-0 flex-col gap-2 px-2 py-1.5">
       {manual && (
         <GlassSegmentedControl
           ariaLabel={t('cutout.title')}
@@ -378,9 +378,9 @@ function Refine({
       open
       onClose={onClose}
       labelledBy="cutout-refine"
-      className="glass glass-strong w-[min(620px,100%)] space-y-3 rounded-[22px] p-5 text-xs"
+      className="tool-dialog tool-controls glass glass-strong calqo-scroll max-h-[90dvh] overflow-y-auto w-[min(620px,100%)] space-y-3 rounded-[22px] p-5 text-xs"
     >
-      <h2 className="font-semibold" id="cutout-refine">
+      <h2 className="text-base font-semibold" id="cutout-refine">
         {t('cutout.refine')}
       </h2>
       {failed && <p role="alert">{t('cutout.error')}</p>}
@@ -389,7 +389,7 @@ function Refine({
         ref={preview}
         width={w}
         height={h}
-        className="mx-auto max-h-[45dvh] max-w-full touch-none cursor-crosshair rounded-lg bg-neutral-400"
+        className="mx-auto max-h-[45dvh] max-w-full touch-none cursor-crosshair rounded-lg tool-preview"
         onPointerDown={(e) => {
           if (
             !images ||
@@ -482,7 +482,7 @@ function Refine({
           />{' '}
           {t('cutout.decontaminate')}
         </label>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <GlassButton onClick={onClose}>{t('cutout.cancel')}</GlassButton>
           <GlassButton
             variant="primary"

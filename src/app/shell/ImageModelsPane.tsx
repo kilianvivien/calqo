@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cpu, Download, ExternalLink, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, ModalOverlay } from '@/components/glass';
-import { useFeatureFlag } from '@/lib/flags';
 import {
   IMAGING_CAPABILITIES,
   packDownloadBytes,
@@ -19,8 +18,7 @@ import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
 
 /** Settings ▸ AI ▸ Image models (roadmap-1.0 §4.3): install or remove the
  * optional open-source model packs, and pick an API engine per tool. Nothing
- * downloads until the user has seen size, licence and source and accepted.
- * Shown only while an AI imaging tool is enabled in Labs. */
+ * downloads until the user has seen size, licence and source and accepted. */
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
@@ -30,22 +28,16 @@ function formatBytes(bytes: number): string {
 
 export function ImageModelsPane() {
   const { t } = useTranslation('common');
-  const smartCutout = useFeatureFlag('smartCutout');
-  const retouch = useFeatureFlag('retouch');
-  const aiImaging = useFeatureFlag('aiImaging');
-  const visible = smartCutout || retouch || aiImaging;
   const [licenseFor, setLicenseFor] = useState<ModelPackManifest | null>(null);
 
   useEffect(() => {
-    if (visible) void useImagingStore.getState().load();
-  }, [visible]);
-
-  if (!visible) return null;
+    void useImagingStore.getState().load();
+  }, []);
 
   return (
     <section
       aria-labelledby="image-models-title"
-      className="mt-4 space-y-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4"
+      className="tool-controls mt-4 space-y-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4"
     >
       <div className="space-y-1">
         <p
@@ -163,7 +155,7 @@ function CapabilityRow({
         })
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label
           htmlFor={selectId}
           className="text-[11.5px] text-[var(--calqo-text-3)]"
@@ -211,7 +203,7 @@ export function LicenseDialog({
       onClose={onClose}
       aboveSheet
       labelledBy="model-license-title"
-      className="glass glass-strong max-h-[85dvh] overflow-y-auto w-[min(440px,100%)] space-y-4 rounded-[24px] border border-[var(--calqo-divider)] p-5"
+      className="tool-dialog tool-controls calqo-scroll glass glass-strong max-h-[85dvh] overflow-y-auto w-[min(440px,100%)] space-y-4 rounded-[24px] border border-[var(--calqo-divider)] p-5"
     >
       {manifest && (
         <>
@@ -253,7 +245,7 @@ export function LicenseDialog({
           <p className="text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
             {t('settings.imageModels.licenseNote')}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <GlassButton onClick={onClose}>
               {t('settings.imageModels.cancel')}
             </GlassButton>

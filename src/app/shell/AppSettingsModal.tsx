@@ -50,9 +50,8 @@ import { platformRuntime } from '@/lib/platform/runtime';
 import { DiagnosticsPane } from './inspector/DiagnosticsPane';
 import { AgentDrawingPane } from './AgentDrawingPane';
 import { LabsPane } from './LabsPane';
-import { useFeatureFlag } from '@/lib/flags';
 
-// Loaded only once an AI imaging tool is enabled in Labs (keeps the model-pack
+// Loaded when AI settings open (keeps the model-pack
 // UI, manifest schema and store out of the startup bundle).
 const ImageModelsPane = lazy(() =>
   import('./ImageModelsPane').then((m) => ({ default: m.ImageModelsPane })),
@@ -142,10 +141,6 @@ export function AppSettingsModal({
     getStoredLanguageMode,
   );
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
-  const smartCutoutEnabled = useFeatureFlag('smartCutout');
-  const retouchEnabled = useFeatureFlag('retouch');
-  const aiImagingEnabled = useFeatureFlag('aiImaging');
-  const imagingToolsEnabled = smartCutoutEnabled || retouchEnabled || aiImagingEnabled;
   const secureSettings = platformRuntime.capabilities.secureSettings;
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -581,7 +576,7 @@ export function AppSettingsModal({
               </section>
             )}
 
-            {activeTab === 'ai' && imagingToolsEnabled && (
+            {activeTab === 'ai' && (
               <Suspense fallback={null}>
                 <ImageModelsPane />
               </Suspense>

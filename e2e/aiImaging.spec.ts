@@ -33,9 +33,6 @@ async function open(page: Page, key = true) {
   await page.evaluate(
     async ({ key }) => {
       const load = (p: string) => import('/src/' + p + '.ts');
-      (await load('lib/flags')).useFlagsStore
-        .getState()
-        .setFlag('aiImaging', true);
       const ai = (await load('editor/ai/aiSettings')).aiSettingsStore;
       if (key)
         for (const id of ['openai', 'gemini'])
@@ -245,9 +242,6 @@ test('expand keeps the photo, grows the layer, resets and exports offline', asyn
 
   const replay = await page.evaluate(async () => {
     const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('aiImaging', false);
     const { projectStore } = await load('lib/state/projectStore');
     const { buildCalqoFileText, importProjectText } = await load(
       'editor/export/calqoFile',
@@ -288,9 +282,6 @@ test('expand keeps the photo, grows the layer, resets and exports offline', asyn
         4;
       out.push(image.data[at] > 230 && image.data[at + 2] < 40);
     }
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('aiImaging', true);
     return {
       size: [baked.width, baked.height],
       edge: Array.from(
@@ -424,9 +415,6 @@ test('phone renders an expanded photo and offers no AI imaging tools', async ({
   await page.evaluate(
     async ({ data }) => {
       const load = (p: string) => import('/src/' + p + '.ts');
-      (await load('lib/flags')).useFlagsStore
-        .getState()
-        .setFlag('aiImaging', true);
       const { assetStorage } = await load('lib/adapters/index');
       const { projectStore } = await load('lib/state/projectStore');
       const { addImportedAssetLayer, editProject } = await load(

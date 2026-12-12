@@ -76,7 +76,7 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
 
   await page.getByRole('button', { name: 'Prompt a template' }).click();
   await page.getByPlaceholder(/bold sale announcement/i).fill('Bold coffee launch post');
-  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Bold coffee launch post', exact: true }),
   ).toBeVisible();

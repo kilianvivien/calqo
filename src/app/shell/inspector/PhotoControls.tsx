@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { GlassButton } from '@/components/glass';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,8 +42,7 @@ const bands = [
   'purple',
   'magenta',
 ];
-const button =
-  'rounded-lg bg-[var(--calqo-hover)] border border-[var(--calqo-divider)] px-2 py-1.5 hover:text-[var(--calqo-accent)] disabled:opacity-40';
+const button = 'tool-action disabled:opacity-40';
 let clipboard: PhotoPreset | undefined;
 
 function finishDrag() {
@@ -68,7 +68,7 @@ function Range({
   change: (v: number) => void;
 }) {
   return (
-    <label className="grid grid-cols-[minmax(76px,auto)_1fr_34px] items-center gap-2 py-1">
+    <label className="grid grid-cols-[minmax(76px,38%)_1fr_38px] items-center gap-2 py-1">
       {label}
       <input
         className="h-6 w-full min-w-0 accent-[var(--calqo-accent)]"
@@ -88,7 +88,7 @@ function Range({
         onBlur={finishDrag}
         onChange={(event) => change(event.currentTarget.valueAsNumber)}
       />
-      <output className="text-right tabular-nums">
+      <output className="rounded-[var(--calqo-radius-xs)] bg-[var(--calqo-hover)] py-0.5 text-center text-[11px] tabular-nums">
         {Number(value.toFixed(2))}
       </output>
     </label>
@@ -106,6 +106,7 @@ export function PhotoControls({
 }) {
   const { t } = useTranslation('editor');
   const label = (key: string) => t('photo.' + key);
+  const [expanded, setExpanded] = useState(false);
   const [presets, setPresets] = useState<PhotoPreset[]>([]);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
@@ -154,17 +155,32 @@ export function PhotoControls({
   const hsl =
     f.hsl ?? bands.map(() => ({ hue: 0, saturation: 0, lightness: 0 }));
   return (
-    <div className="flex min-w-0 flex-col gap-2 px-2 text-xs">
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {Object.entries(looks).map(([key, filters]) => (
-          <GlassButton
-            key={key}
-            className="shrink-0"
-            onClick={() => update(filters, true)}
-          >
-            {label(key)}
-          </GlassButton>
-        ))}
+    <div className="tool-controls flex flex-col gap-2 px-2">
+      <div className="grid grid-cols-3 gap-1">
+        {Object.entries(looks)
+          .slice(0, expanded ? undefined : 8)
+          .map(([key, filters]) => (
+            <GlassButton
+              key={key}
+              className="!px-1"
+              onClick={() => update(filters, true)}
+            >
+              {label(key)}
+            </GlassButton>
+          ))}
+        <GlassButton
+          variant="ghost"
+          className="h-full gap-1 !px-1 text-[var(--calqo-accent)]"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {label(expanded ? 'fewer' : 'more')}
+          {expanded ? (
+            <ChevronUp size={14} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={14} aria-hidden="true" />
+          )}
+        </GlassButton>
       </div>
       {presets.map((preset, i) => (
         <div className="flex gap-1" key={preset.name}>
@@ -181,13 +197,13 @@ export function PhotoControls({
               void run(() => persist(presets.filter((_, index) => index !== i)))
             }
           >
-            ×
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       ))}
       <div className="flex gap-1">
         <input
-          className={button + ' min-w-0 flex-1'}
+          className="min-w-0 flex-1"
           maxLength={64}
           aria-label={label('name')}
           placeholder={label('name')}
@@ -207,7 +223,7 @@ export function PhotoControls({
           {label('save')}
         </button>
       </div>
-      <div className="flex flex-wrap gap-1">
+      <div className="grid grid-cols-2 gap-1.5">
         <button
           className={button + ' touch-none select-none'}
           onPointerDown={(e) => {
@@ -254,7 +270,11 @@ export function PhotoControls({
       />
       {message && <span role="status">{label(message)}</span>}
       {Object.entries(groups).map(([group, keys]) => (
-        <details key={group} open={group === 'light'}>
+        <details
+          className="tool-subsection"
+          key={group}
+          open={group === 'light'}
+        >
           <summary className="cursor-pointer py-1 font-medium">
             {label(group)}
           </summary>
@@ -288,7 +308,7 @@ export function PhotoControls({
       ))}
       {!mobile && (
         <>
-          <details>
+          <details className="tool-subsection">
             <summary className="cursor-pointer py-1 font-medium">
               {label('curves')}
             </summary>
@@ -350,12 +370,12 @@ export function PhotoControls({
               />
             ))}
           </details>
-          <details>
+          <details className="tool-subsection">
             <summary className="cursor-pointer py-1 font-medium">
               {label('hsl')}
             </summary>
             <select
-              className={button + ' w-full'}
+              className="w-full"
               aria-label={label('hsl')}
               value={band}
               onChange={(e) => setBand(Number(e.target.value))}

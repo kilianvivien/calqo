@@ -1,3 +1,4 @@
+import { FlaskConical, Sparkles } from 'lucide-react';
 import { useFlagsStore } from '@/lib/flags';
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { useEffect } from 'react';
@@ -49,13 +50,17 @@ function Field({
 
 /** Phone settings — mobile Labs and AI provider essentials, without the
  * full desktop tabbed settings modal, which is too dense for a phone. */
-export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps) {
+export function MobileSettingsSheet({
+  open,
+  onClose,
+}: MobileSettingsSheetProps) {
   const { t } = useTranslation('common');
-  const cutout = useFlagsStore((s) => s.flags.smartCutout);
-  const adjustments = useFlagsStore((s) => s.flags.adjustments);
+  const flags = useFlagsStore((s) => s.flags);
   const settings = useAiSettingsStore((s) => s.settings);
   const setProvider = useAiSettingsStore((s) => s.setProvider);
-  const updateProviderConfig = useAiSettingsStore((s) => s.updateProviderConfig);
+  const updateProviderConfig = useAiSettingsStore(
+    (s) => s.updateProviderConfig,
+  );
 
   // A phone may inherit a desktop-only Apple/Ollama selection that it can't
   // reach — fall back to turning AI off rather than calling an unavailable host.
@@ -76,17 +81,42 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
       subtitle={t('settings.subtitle')}
       bodyClassName="pb-4"
     >
-      <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
-        {t('settings.labs.title')} · {t('settings.labs.flags.adjustments.title')}
-        <input type="checkbox" checked={adjustments}
-          onChange={(event) => useFlagsStore.getState().setFlag('adjustments', event.target.checked)} />
-      </label>
-      <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
-        {t('settings.labs.title')} · {t('settings.labs.flags.smartCutout.title')}
-        <input type="checkbox" checked={cutout}
-          onChange={(event) => useFlagsStore.getState().setFlag('smartCutout', event.target.checked)} />
-      </label>
-      <h3 className="mt-3 font-medium">{t('settings.ai.title')}</h3>
+      <h3 className="mb-2 flex items-center gap-2 font-medium">
+        <FlaskConical
+          size={16}
+          aria-hidden="true"
+          className="text-[var(--calqo-accent)]"
+        />
+        {t('settings.labs.title')}
+      </h3>
+      <div className="tool-controls glass-thin divide-y divide-[var(--calqo-divider)] rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] px-3">
+        {(['adjustments', 'smartCutout', 'carousel', 'pdfExport'] as const).map(
+          (flag) => (
+            <label
+              key={flag}
+              className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
+            >
+              {t(`settings.labs.flags.${flag}.title`)}
+              <input
+                className="tool-switch"
+                type="checkbox"
+                checked={flags[flag]}
+                onChange={(event) =>
+                  useFlagsStore.getState().setFlag(flag, event.target.checked)
+                }
+              />
+            </label>
+          ),
+        )}
+      </div>
+      <h3 className="mt-5 flex items-center gap-2 font-medium">
+        <Sparkles
+          size={16}
+          aria-hidden="true"
+          className="text-[var(--calqo-accent)]"
+        />
+        {t('settings.ai.title')}
+      </h3>
       <label className="block py-2">
         <span className="mb-1 block text-[12px] font-medium text-[var(--calqo-text-2)]">
           {t('settings.ai.provider')}
@@ -100,9 +130,7 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
         >
           {MOBILE_PROVIDER_LIST.map((option) => (
             <option key={option.id} value={option.id}>
-              {option.id === 'off'
-                ? t('settings.ai.off')
-                : option.label}
+              {option.id === 'off' ? t('settings.ai.off') : option.label}
             </option>
           ))}
         </select>
@@ -119,7 +147,9 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
               label={t('settings.ai.baseUrl')}
               value={config.baseUrl}
               placeholder={preset.baseUrl || 'https://…/v1'}
-              onChange={(baseUrl) => updateProviderConfig(preset.id, { baseUrl })}
+              onChange={(baseUrl) =>
+                updateProviderConfig(preset.id, { baseUrl })
+              }
             />
           )}
           <div className="py-2">
@@ -141,7 +171,9 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
                 value={config.apiKey}
                 type="password"
                 placeholder="sk-…"
-                onChange={(apiKey) => updateProviderConfig(preset.id, { apiKey })}
+                onChange={(apiKey) =>
+                  updateProviderConfig(preset.id, { apiKey })
+                }
               />
               <p className="mt-1 text-[11.5px] text-[var(--calqo-text-3)]">
                 {t('settings.ai.keyWarning')}

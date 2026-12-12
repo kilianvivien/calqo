@@ -1,5 +1,6 @@
 {
   "carousel": {
+    "budget": "This export needs too much memory. Select fewer pages or languages, or reduce the page size.",
     "download": "Download file",
     "title": "Carousel",
     "help": "Select matching sizes. Drag artboards to change the page order.",
@@ -231,6 +232,8 @@
     "error": "Could not update the style library."
   },
   "photo": {
+    "more": "More",
+    "fewer": "Fewer",
     "title": "Adjustments",
     "light": "Light",
     "color": "Color",

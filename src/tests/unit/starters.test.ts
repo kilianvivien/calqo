@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CalqoAssetRef } from '@/lib/schema';
 
 const adapterMocks = vi.hoisted(() => ({
   assetStorage: {
@@ -204,24 +203,6 @@ describe('bundled starter gallery', () => {
 describe('createProjectFromStarter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    let counter = 0;
-    adapterMocks.assetStorage.saveAsset.mockImplementation(
-      async (
-        _projectId: string,
-        _blob: Blob,
-        meta: { name: string; mimeType: string; kind: 'raster' | 'svg' },
-      ) => {
-        counter += 1;
-        return {
-          id: `asset-fresh-${counter}`,
-          kind: meta.kind,
-          name: meta.name,
-          mimeType: meta.mimeType,
-          storageKey: `asset-fresh-${counter}`,
-          createdAt: '2026-07-01T00:00:00.000Z',
-        } satisfies CalqoAssetRef;
-      },
-    );
   });
 
   afterEach(() => {
@@ -284,14 +265,12 @@ describe('createProjectFromStarter', () => {
     const image = created.artboards[0].layers.find(
       (layer) => layer.name === 'Pic',
     );
-    expect(image && image.type === 'image' && image.assetId).toBe(
-      'asset-fresh-1',
-    );
-    expect(
-      created.assets.find((ref) => ref.id === 'asset-orig'),
-    ).toBeUndefined();
-    const [savedProjectId, , savedMeta] =
-      adapterMocks.assetStorage.saveAsset.mock.calls[0];
+    const [savedProjectId, savedMeta, blob] =
+      adapterMocks.assetStorage.restoreAsset.mock.calls[0];
+    expect(savedMeta.id).not.toBe('asset-orig');
+    expect(image && image.type === 'image' && image.assetId).toBe(savedMeta.id);
+    expect(created.assets).toContainEqual(savedMeta);
+    expect(blob.size).toBeGreaterThan(0);
     expect(savedProjectId).toBe(created.id);
     expect(savedMeta).toMatchObject({ name: 'pic.png', kind: 'raster' });
     // The starter envelope itself is untouched.

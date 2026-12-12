@@ -4,9 +4,9 @@
 **Starting point:** `0.9.4` (released 2026-12-10), schema v2
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
-**Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–10 implemented behind Labs with verification in progress (2026-12-12).
-See §5 for remaining checks and §9 for open decisions.
+**Status:** Local 1.0.0 candidate (2026-12-12). Batches 1–10 are implemented.
+Batch 11 records which tools ship by default and the remaining release checks.
+The release workflow and the full §8 acceptance run are pending.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
 > not bigger" and keeps 1.0 from broadening the product. This roadmap
@@ -200,12 +200,12 @@ Never offer a model download for those capabilities.
 ### 4.4 Feature flags
 
 - `src/lib/flags.ts`: typed flags persisted as app settings, with a
-  Settings ▸ Labs pane (EN/FR). There is no generic flag system today (only the
-  persisted Agent Drawing/MCP setting); the Labs pane absorbs that toggle too.
+  Settings ▸ Labs pane (EN/FR). Agent drawing shares the persisted MCP
+  setting with its dedicated pane.
 - Every batch lands behind its flag. A project that uses a flagged feature
   still **opens and renders** with the flag off; only the editing UI is hidden.
-- Flags are removed at the release candidate (Batch 11), not left as permanent
-  toggles.
+- Batch 11 removes flags for qualified tools. The rest remain opt-in pending
+  the checks listed below.
 
 ### 4.5 Distribution constraint: non-notarized macOS app
 
@@ -266,14 +266,14 @@ EN/FR strings and docs. Batches are **ordered by dependency**.
 | B0 Foundations | — | (Labs pane itself) | L | — |
 | B1 Pro adjustments & presets | B0 | `adjustments` | M | Edit |
 | B2 Blend modes & effects | B0 | `effects` | M | Render |
-| B3 Layer masks & clipping | B0 | `masks` | L | Render |
+| B3 Layer masks & clipping | B0 | Default | L | Render |
 | B4 Smart cutout | B0 (model manager, compute) | `smartCutout` | L | Edit |
 | B5 Retouch & erase | B0, B3 (mask strokes as ops) | `retouch` | XL | Render |
-| B6 Bézier pen & paths | B0 | `paths` | L | Render |
+| B6 Bézier pen & paths | B0 | Default | L | Render |
 | B7 Text effects | B2 (effects stack), B6 (text on path) | `textEffects` | M | Render (text still editable) |
-| B8 Magic resize | B0 | `magicResize` | M | Edit |
+| B8 Magic resize | B0 | Default | M | Edit |
 | B9 Carousels & PDF | B0 | `carousel`, `pdfExport` | M | Export/share |
-| B10 AI imaging (generation, upscale, AI/MCP) | B5 (fill UI), B1–B9 (schema features for AI/MCP) | `aiImaging` | M | Render |
+| B10 AI imaging (generation, upscale, AI/MCP) | B5 (fill UI), B1–B9 (schema features for AI/MCP) | Default | M | Render |
 | B11 Hardening & RC | B1–B10 | removes flags | L | — |
 
 B1, B2, B3, B4, B6, B8 and B9 can run in parallel once B0 lands.
@@ -336,8 +336,8 @@ except the Labs pane.
       The packaged app still needs a download smoke test.
     - per-capability engine registry with local/API resolution;
     - imaging store;
-    - Settings ▸ AI ▸ Image models with the licence-accept dialog, shown only
-      while an imaging Labs flag is on and lazy-loaded.
+    - Settings ▸ AI ▸ Image models with a licence dialog,
+      loaded on demand when opening AI settings.
   - [x] U²-Netp manifest, Tauri resources, runtime notices and B4 engines.
     B5 and B10 own their additional engines, manifests and notices.
 - [ ] Spikes: notes exist in `docs/spikes/` with questions, candidates and
@@ -456,7 +456,7 @@ supported) SVG/HTML. Unsupported combinations produce a layer-specific warning.
   `mask-image`.
 - [x] Desktop/tablet only for editing; phone renders masks.
 
-**Implemented 2026-12-11** behind Labs → Layer masks & clipping. Select a
+**Default in the candidate.** Select a
 photo above a headline and click **Clip to layer below**. With two layers
 selected, the lower layer supplies the mask even if the pair is separated.
 The link follows the source ID within its sibling list. Neither reordering
@@ -548,7 +548,7 @@ export identically in every raster format.
 
 ### Batch 6 — Bézier pen, node editing & boolean ops (L)
 
-> Implemented behind Labs → Pen & paths. Press P, click for corners, drag
+> Pen & paths are enabled by default. Press P, click for corners, drag
 > for handles and click the first anchor to close. Enter keeps a path open.
 > Edit nodes in the inspector. Shift constrains to 45° increments, Alt
 > separates handles and the arrow keys nudge the selected anchor. Draft
@@ -670,7 +670,7 @@ EN and FR without manual repositioning in common starters.
 
 ### Batch 8 — Magic resize (M) · mobile ✓
 
-> **2026-12-12** — Available in Labs → Magic resize, under Layers on desktop
+> **2026-12-12** — Magic resize is available under Layers on desktop
 > and Workspace on phones. Manual anchors override AI suggestions. The optional
 > provider receives geometry and layer types only. Each target uses the largest
 > tested font size that fits all project locales. Links sync text content and
@@ -736,11 +736,11 @@ accepts, with selectable text, in EN and FR.
 
 ### Batch 10 — AI imaging: generation, upscale, AI/MCP coverage (M)
 
-> **2026-12-12** — Implemented behind AI imaging in Labs. **Generate image**
+> **2026-12-12** — API imaging is enabled by default. **Generate image**
 > in the title bar sends a description and a size to OpenAI, Gemini or the
 > user's own OpenAI-compatible endpoint, and adds one image layer. **Expand**
 > and **Upscale** share the retouch dialog. Both save the provider's result as
-> a patch, so they replay, export and reset offline, also with the flag off.
+> a patch, so they replay, export and reset offline without a provider.
 > Expand keeps every photo pixel and only fills the new margins.
 >
 > Upscale is API-only (OpenAI or Gemini, 2× or 4×, up to 3840 px per side).
@@ -785,21 +785,48 @@ local packs, with size and licence information. Disclose all API uploads.
 
 ### Batch 11 — Hardening, flag removal & release candidate (L)
 
-- [ ] Remove the flags for every batch that meets its "done when" bar. Any
-  batch that misses it stays flagged as Labs or moves to 1.1. The decision is
-  recorded here.
-- [ ] Freeze the schema v3 compatibility promise: fixtures for v1, v2 and v3,
-  corrupt or missing derivative assets (re-bake from source + ops).
-- [ ] Performance pass: large images, many effects, long carousels. Memory
-  budgets on phone.
-- [ ] Accessibility pass for the new panels (keyboard, focus, reduced motion,
-  solid transparency).
-- [ ] Update `export-fidelity.md`, `mcp-known-limitations.md`, README, in-app
-  known limitations.
-- [ ] Third-party notices for every model and library added.
-- [ ] Re-run the non-notarized macOS smoke (§4.5) on the RC DMG.
-- [ ] 1.0 smoke matrix (§7) + release via the Release workflow (`releasing.md`),
-  version bump in all three manifests.
+**2026-12-12 — Local candidate.** The version is 1.0.0 in the web and
+native manifests and Cargo lockfile. No release has been published.
+The local run passed 851 unit tests, 27 Rust tests and 55 scenarios in
+each of Chrome and Playwright WebKit. The Apple Silicon build passed
+ad-hoc signature, SDK 27.2, macOS 11 deployment target, AVFoundation,
+DMG integrity and SHA-256 checks.
+
+| Batch | Decision and evidence |
+| --- | --- |
+| B3 | Default. One-click headline clips survive translation, portable import and SVG export. |
+| B6 | Default. Pen editing, booleans and SVG round-trips passed. |
+| B8 | Default. All 42 starters passed EN/FR bounds and fit checks in three target formats, using synthetic French where needed. |
+| B10 | Default. Manual editing works without a key. API tools explain requirements and uploads. Pack downloads require user consent. Provider responses were simulated. |
+| B1, B2 | Labs pending target-device latency, wider photo comparisons and Safari/native effects parity. |
+| B4, B5 | Labs pending live API, real-photo quality and device checks. Local tests used the pinned U²-Netp and MI-GAN weights. |
+| B7 | Labs pending fixes for starter collisions and overflow documented above. |
+| B9 | Carousel and PDF remain in Labs pending LinkedIn acceptance and native sharing. |
+| MCP | Agent drawing remains opt-in pending the safety review. |
+
+- [x] Remove qualified flags and ignore obsolete persisted values.
+- [x] Freeze schema v3 with v1–v3 fixtures and guard against lossy downgrade.
+  Portable imports, starters and backup restores isolate asset IDs and rebuild
+  missing or corrupt derived PNGs from originals, operations and saved patches.
+  Missing inputs remain visible for repair. Backups filter provider secrets.
+- [x] Exercise 4K effects and ten-page bilingual exports. Phone limits are
+  8.5 MP per surface, 10 MP of effect caches, 24 MP of PDF rasters and
+  48 MiB of archive inputs. Physical-device profiling remains open.
+- [x] Unify inspector sections, preset grids, selection lists, dialogs and
+  mobile Labs controls. Check keyboard navigation, focus return, reduced
+  motion, solid surfaces, dark mode and representative EN/FR layouts.
+- [x] Update export fidelity, MCP limitations, README, in-app limitations,
+  model and dependency notices. Attach verified SHA-256 checksums, licence
+  and notices when drafting with the Release workflow.
+- [x] Run local typecheck, lint, unit and native tests, production build and
+  the Chrome and Playwright WebKit suites. WebKit covers the storage fallback
+  and SVG baseline fix. It does not certify Safari.
+- [ ] Complete the §7–8 flow on Safari, target devices and packaged macOS,
+  including physical file transfer, one live provider and offline replay.
+  Enable the relevant Labs tools and install both packs before going offline.
+- [ ] Build the draft from a reviewed tag via the [Release workflow](releasing.md).
+  Download the quarantined DMG and repeat §4.5, including model installation,
+  WebGPU, native encoding and a signed updater check before publication.
 
 **Done when:** the acceptance criteria in §8 pass.
 

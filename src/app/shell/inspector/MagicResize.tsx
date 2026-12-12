@@ -1,7 +1,7 @@
+import { Scaling, Maximize, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlassButton } from '@/components/glass';
-import { useFeatureFlag } from '@/lib/flags';
+import { GlassButton, GlassDisclosure } from '@/components/glass';
 import {
   ARTBOARD_PRESET_LIST,
   type CalqoProject,
@@ -27,8 +27,6 @@ import {
 
 const field =
   'w-full min-w-0 rounded-lg bg-[var(--calqo-glass-thin)] border border-[var(--calqo-divider)] px-2 py-1.5';
-const section =
-  'mb-3 rounded-xl border border-[var(--calqo-divider)] p-2 text-xs text-[var(--calqo-text)]';
 
 export function ResizeConstraints({
   projectId,
@@ -40,15 +38,11 @@ export function ResizeConstraints({
   layer: CalqoLayer;
 }) {
   const { t } = useTranslation('editor');
-  if (!useFeatureFlag('magicResize')) return null;
   const hints = layer.resizeHints ?? inferHints(layer, board);
   const change = (resizeHints?: ResizeHints) =>
     updateLayerInActiveArtboard(projectId, layer.id, { resizeHints });
   return (
-    <details className={section}>
-      <summary className="cursor-pointer font-semibold">
-        {t('resize.constraints')}
-      </summary>
+    <GlassDisclosure icon={Scaling} title={t('resize.constraints')}>
       {(['horizontal', 'vertical'] as const).map((axis) => (
         <label key={axis} className="mt-2 block">
           {t('resize.' + axis)}
@@ -79,7 +73,7 @@ export function ResizeConstraints({
       <GlassButton disabled={!layer.resizeHints} onClick={() => change()}>
         {t('resize.auto')}
       </GlassButton>
-    </details>
+    </GlassDisclosure>
   );
 }
 
@@ -91,7 +85,6 @@ export function MagicResize({
   source: CalqoArtboard;
 }) {
   const { t } = useTranslation('editor');
-  const enabled = useFeatureFlag('magicResize');
   const [targets, setTargets] = useState<ArtboardPreset[]>([]);
   const [width, setWidth] = useState(''),
     [height, setHeight] = useState('');
@@ -100,7 +93,6 @@ export function MagicResize({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [ids, setIds] = useState<string[]>([]);
-  if (!enabled) return null;
   const w = Number(width),
     h = Number(height),
     customId = 'custom-' + w + 'x' + h;
@@ -139,10 +131,7 @@ export function MagicResize({
   };
   const boards = project.artboards.filter((b) => ids.includes(b.id));
   return (
-    <details className={section}>
-      <summary className="cursor-pointer py-2 font-semibold text-[var(--calqo-accent)]">
-        {t('resize.title')}
-      </summary>
+    <GlassDisclosure icon={Maximize} title={t('resize.title')} className="mb-3">
       {boards.length > 0 && (
         <div className="mb-3">
           <p className="mb-1 font-semibold">{t('resize.review')}</p>
@@ -185,10 +174,10 @@ export function MagicResize({
         </div>
       )}
       <fieldset disabled={busy} className="grid min-w-0 gap-2">
-        <legend className="mb-2 w-full truncate">
+        <legend className="mb-1 w-full truncate text-[var(--calqo-text-2)]">
           {source.name} · {source.width} × {source.height}
         </legend>
-        <div className="max-h-60 overflow-y-auto">
+        <div className="tool-options calqo-scroll max-h-60 overflow-y-auto">
           {[...ARTBOARD_PRESET_LIST, ...custom].map((p) => {
             const name = p.id.startsWith('custom-')
               ? t('resize.custom')
@@ -204,7 +193,7 @@ export function MagicResize({
                   onChange={() => toggle({ ...p, name })}
                 />
                 <span className="min-w-0 flex-1">{name}</span>
-                <span className="text-[10px] text-[var(--calqo-text-2)]">
+                <span className="text-[11px] tabular-nums text-[var(--calqo-text-2)]">
                   {p.width} × {p.height}
                 </span>
               </label>
@@ -232,6 +221,7 @@ export function MagicResize({
             onChange={(e) => setHeight(e.target.value)}
           />
           <GlassButton
+            className="shrink-0"
             aria-label={t('resize.add')}
             disabled={
               !Number.isInteger(w) ||
@@ -250,7 +240,7 @@ export function MagicResize({
               setHeight('');
             }}
           >
-            +
+            <Plus size={15} aria-hidden="true" />
           </GlassButton>
         </div>
         <label className="flex items-center gap-2">
@@ -283,6 +273,6 @@ export function MagicResize({
           {t('resize.create', { count: targets.length })}
         </GlassButton>
       </fieldset>
-    </details>
+    </GlassDisclosure>
   );
 }

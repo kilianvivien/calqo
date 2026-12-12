@@ -1980,7 +1980,6 @@ function ImageControls({
 }) {
   const { t } = useTranslation('editor');
   const retouch = useFeatureFlag('retouch');
-  const aiImaging = useFeatureFlag('aiImaging');
   const [retouching, setRetouching] = useState(false);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
@@ -2044,9 +2043,10 @@ function ImageControls({
           />
         )}
         <ReplaceAssetButton projectId={projectId} layer={layer} />
-        {(retouch || aiImaging) && !layer.locked && (
+        {!layer.locked && (
           <>
             <InlineButton
+              icon={Brush}
               label={t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
               onClick={() => setRetouching(true)}
             />
@@ -2699,7 +2699,7 @@ function EffectStackControls({
         return (
           <div
             key={index}
-            className="my-1 rounded-lg border border-[var(--calqo-divider)] px-1 py-1"
+            className="tool-controls my-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-1.5"
           >
             <div className="flex items-center gap-1 pl-1 text-xs">
               <span className="min-w-0 flex-1 truncate font-medium">
@@ -2938,11 +2938,10 @@ function TextEffectsControls({
       ),
     };
   };
-  const presetButton =
-    'rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-2.5 py-1 text-[11.5px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]';
+  const presetButton = 'tool-action';
   return (
     <Section title={t('textFx.title')}>
-      <div className="flex flex-wrap gap-1.5 px-2 py-1.5">
+      <div className="tool-controls grid grid-cols-2 gap-1.5 px-2 py-2">
         {TEXT_EFFECT_PRESET_IDS.map((id) => (
           <button
             key={id}

@@ -126,6 +126,11 @@ export function PathOverlay({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        e.defaultPrevented ||
+        (e.target instanceof Element &&
+          e.target.closest(
+            'select, [contenteditable="true"], [aria-modal="true"]',
+          )) ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       )
@@ -190,6 +195,9 @@ export function PathOverlay({
   }
   function start(e: PointerEvent<SVGSVGElement>) {
     if (!e.isPrimary || e.button !== 0) return;
+    // Suppress the compatibility mouse event on the stage after a closing
+    // touch removes the overlay, or it clears the newly selected path.
+    if (e.pointerType === 'touch') e.preventDefault();
     e.currentTarget.focus({ preventScroll: true });
     const target = e.target as SVGElement;
     let index = Number(target.dataset.index);
@@ -367,8 +375,11 @@ export function PathOverlay({
           ))}
         </g>
       </svg>
-      <div className="glass glass-strong absolute inset-x-3 bottom-14 z-20 mx-auto flex w-fit max-w-[95%] flex-wrap items-center justify-center gap-1 rounded-2xl p-2 text-xs">
-        <span className="px-2">
+      <div className="tool-controls glass glass-strong absolute inset-x-3 bottom-14 z-20 mx-auto flex w-fit max-w-[95%] flex-wrap items-center justify-center gap-1 rounded-2xl p-2 text-xs">
+        <span
+          className="px-2 text-center text-[var(--calqo-text-2)]"
+          role={error ? 'alert' : 'status'}
+        >
           {error
             ? t('paths.error')
             : t(drawing ? 'paths.drawHint' : 'paths.editHint')}

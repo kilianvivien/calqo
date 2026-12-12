@@ -1,3 +1,4 @@
+import { exportBudget } from './exportBudget';
 import type { CalqoProject, CalqoArtboard } from '@/lib/schema';
 import { carouselView } from '@/editor/carousel';
 import {
@@ -15,6 +16,7 @@ export async function exportPages(
   format: 'pdf' | 'slices',
 ) {
   if (!targets.length || !locales.length) throw Error('Empty selection');
+  const budget = exportBudget();
   const boards = targets.map((b) => carouselView(project, b));
   await loadCanvasFontFaces(boards.flatMap(collectCanvasFontFaces));
   const stem = slugifyFileName(project.name);
@@ -29,6 +31,7 @@ export async function exportPages(
       const { exportPdf } = await import('./pdfExport');
       const blob = await exportPdf(boards, locale);
       if (locales.length === 1) return { blob, name: stem + '.pdf' };
+      budget.archive(blob.size);
       entries.push({
         name: dir + stem + '.pdf',
         data: await blobToBytes(blob),
@@ -42,6 +45,7 @@ export async function exportPages(
           pixelRatio: 1,
           transparent: false,
         });
+        budget.archive(blob.size);
         const number = String(i + 1).padStart(
           Math.max(2, String(boards.length).length),
           '0',

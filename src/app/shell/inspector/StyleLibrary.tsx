@@ -47,7 +47,7 @@ export function StyleLibrary({
     }
   };
   return (
-    <details className="px-2 py-1 text-xs">
+    <details className="tool-controls tool-subsection mx-2 py-1">
       <summary className="cursor-pointer py-1 font-medium">
         {t('fx.styles')}
       </summary>

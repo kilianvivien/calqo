@@ -1,47 +1,13 @@
 # Calqo Beta And 1.0 Roadmap
 
-> **2026-12-11 — 1.0 scope moved.** The 1.0.0 feature scope, batches and
-> relaxed gates now live in [`roadmap-1.0.md`](roadmap-1.0.md), which
-> deliberately broadens 1.0 (advanced image and graphics tools). The open gates
-> below are folded into its §7 as a proposed split, pending confirmation.
-> Where the two disagree, `roadmap-1.0.md` wins.
-> Batch 1 photo adjustments are implemented behind the Pro adjustments Labs
-> switch. Target-device performance and wider pixel comparisons remain open
-> in §5 of the 1.0 roadmap.
-> Batch 2 is available through Labs → Blend modes & effects. Chrome pixel
-> checks passed. Safari and native verification remain open.
-> Batch 3 is available through Labs → Layer masks & clipping. Chrome checks
-> cover translated text clips, round-trips, export and phone rendering.
-> Safari, touch tablet and Tauri checks remain open in the 1.0 roadmap.
-> Batch 4 is available in Labs → Smart cutout. The real U²-Netp model
-> passed Chrome checks, including the phone layout with WebGPU disabled.
-> Gemini used simulated replies. Live API, Safari and packaged desktop checks
-> remain open in the 1.0 roadmap.
-> Batch 5 is in Labs → Retouch & erase. Chrome passed with MI-GAN and
-> simulated OpenAI edits. Live API, quality and target-device checks remain.
-> Reserve local packs for small, fast tasks. Generative fill and B10 image
-> generation are API-only for 1.0.
-> Batch 6 is available in Labs → Pen & paths. Chrome covered cubic editing,
-> booleans and SVG round-trips. Physical tablet, Safari, packaged desktop
-> and performance checks remain open.
-> Batch 7 is available in Labs → Text effects. Chrome covered curved FR text
-> against native SVG, overflow per locale, every effect in raster, SVG and
-> HTML, text on a path, and phone render and edit. Arc presets were applied
-> to the bundled starters in EN, FR and TR. On 13 of 77 one-line labels the
-> fitted arc overlaps a neighbour, and 1 leaves the artboard. Safari, tablet, packaged desktop
-> and a visual review of the remaining starters remain open.
-
-> Batch 8 is available in Labs → Magic resize. Chrome passed desktop and
-> phone generation, undo and EN/FR fit checks across all bundled starters.
-> Live AI, Safari and packaged desktop remain open.
-
-> Batch 10 is available in Labs → AI imaging. Images can be generated, expanded
-> and upscaled with the user's own API key, and Edit Design and MCP cover the
-> new layer features. Live provider checks remain open.
->
-> Batch 9 is available in Labs → Carousel and PDF export. Ten-page EN/FR
-> exports passed local Chrome and PDF checks. LinkedIn acceptance, native
-> sharing, Safari and packaged desktop remain open.
+> **2026-12-12 — Local 1.0.0 candidate, unreleased.** The active plan is
+> [the 1.0 roadmap](roadmap-1.0.md). Batch 11 records the flag decisions,
+> compatibility and memory checks, and shared UI pass for Batches 1–10.
+> Masks, paths, Magic resize and API imaging are available by default.
+> Other experimental tools remain in Settings → Labs. The remaining release
+> checks include Safari, physical devices, a live provider, a cross-machine
+> project transfer and the quarantined macOS install and update. See §§5–8
+> of the active plan for evidence and outstanding acceptance checks.
 
 ### Tooling verification — 2026-11-03
 

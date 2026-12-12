@@ -1,3 +1,4 @@
+import { exportBudget } from './exportBudget';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import regular from '@fontsource/inter/files/inter-latin-400-normal.woff?url';
@@ -28,6 +29,7 @@ function plain(layer: CalqoLayer) {
 // two subsets, shared across every page. Coordinates start at the bottom left.
 export async function exportPdf(boards: CalqoArtboard[], locale: string) {
   if (!boards.length) throw Error('Empty PDF');
+  const budget = exportBudget();
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const faces = new Map<string, PDFFont>();
@@ -58,6 +60,7 @@ export async function exportPdf(boards: CalqoArtboard[], locale: string) {
     // stacking order around vector content. Blends and clips need their backdrop.
     const flush = async () => {
       if (!pending.length && !needsBackground) return;
+      budget.pdf(width * height);
       const blob = await exportArtboardRaster({
         artboard: { ...board, layers: pending },
         locale,

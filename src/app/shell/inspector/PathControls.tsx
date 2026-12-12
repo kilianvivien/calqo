@@ -1,7 +1,7 @@
+import { PenTool, Spline, Type } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
-import { useFeatureFlag } from '@/lib/flags';
 import { useUiStore } from '@/lib/state/uiStore';
 import type { CalqoLayer } from '@/lib/schema';
 import {
@@ -19,14 +19,12 @@ export function PathControls({
   layers: CalqoLayer[];
   locale?: string;
 }) {
-  const enabled = useFeatureFlag('paths');
   const { t } = useTranslation('editor');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(false),
     [warning, setWarning] = useState(false);
   const edit = useUiStore((s) => s.editPath);
   if (
-    !enabled ||
     !layers.length ||
     layers.some(
       (l) =>
@@ -84,11 +82,13 @@ export function PathControls({
   return (
     <fieldset
       disabled={busy}
-      className="flex flex-wrap items-center gap-1.5 px-2 text-xs"
+      className="tool-controls flex flex-wrap items-center gap-1.5 [&>button]:grow [&>button]:basis-[45%]"
     >
+      <legend className="eyebrow mb-2">{t('paths.name')}</legend>
       {path && (
         <>
           <GlassButton onClick={() => edit(path.id)}>
+            <PenTool size={14} aria-hidden="true" />
             {t('paths.edit')}
           </GlassButton>
           <GlassSegmentedControl
@@ -107,11 +107,14 @@ export function PathControls({
       {layer.type === 'text' &&
         (!warning ? (
           <GlassButton onClick={() => setWarning(true)}>
+            <Type size={14} aria-hidden="true" />
             {t('paths.outline')}
           </GlassButton>
         ) : (
           <>
-            <p>{t('paths.warning', { locale })}</p>
+            <p className="w-full text-[var(--calqo-text-2)]">
+              {t('paths.warning', { locale })}
+            </p>
             <GlassButton onClick={() => setWarning(false)}>
               {t('paths.cancel')}
             </GlassButton>
@@ -122,6 +125,7 @@ export function PathControls({
         ))}
       {actions.map((a) => (
         <GlassButton key={a} onClick={() => void run(a)}>
+          {single && <Spline size={14} aria-hidden="true" />}
           {t('paths.' + a)}
         </GlassButton>
       ))}

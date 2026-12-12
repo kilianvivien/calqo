@@ -56,25 +56,26 @@ describe('feature flags', () => {
   it('normalizes stored values, dropping unknown keys and non-booleans', () => {
     const flags = normalizeFeatureFlags({
       adjustments: true,
-      paths: 'yes',
+      effects: 'yes', paths: true,
       notARealFlag: true,
     });
     expect(flags.adjustments).toBe(true);
-    expect(flags.paths).toBe(false);
+    expect(flags.effects).toBe(false);
+    expect(flags).not.toHaveProperty('paths');
     expect('notARealFlag' in flags).toBe(false);
     expect(normalizeFeatureFlags(null)).toEqual(DEFAULT_FEATURE_FLAGS);
   });
 
   it('loads persisted flags and persists changes', async () => {
-    settingsMock.get.mockResolvedValue({ masks: true });
+    settingsMock.get.mockResolvedValue({ carousel: true });
     await useFlagsStore.getState().load();
-    expect(isFeatureEnabled('masks')).toBe(true);
+    expect(isFeatureEnabled('carousel')).toBe(true);
 
     useFlagsStore.getState().setFlag('effects', true);
     await waitFor(() =>
       expect(settingsMock.set).toHaveBeenCalledWith(
         FLAGS_SETTINGS_KEY,
-        expect.objectContaining({ masks: true, effects: true }),
+        expect.objectContaining({ carousel: true, effects: true }),
       ),
     );
   });
@@ -83,9 +84,9 @@ describe('feature flags', () => {
     useFlagsStore.setState({ loaded: true });
     render(<LabsPane />);
 
-    const paths = screen.getByRole('switch', { name: /Pen & paths/ });
-    fireEvent.click(paths);
-    expect(useFlagsStore.getState().flags.paths).toBe(true);
+    const adjustments = screen.getByRole('switch', { name: /Pro adjustments/ });
+    fireEvent.click(adjustments);
+    expect(useFlagsStore.getState().flags.adjustments).toBe(true);
 
     const agent = screen.getByRole('switch', { name: /Enable agent drawing/ });
     fireEvent.click(agent);

@@ -14,16 +14,14 @@ import type {
   CalqoFile,
   StarterRecord,
 } from '@/lib/adapters';
-import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import { createId } from '@/lib/utils/ids';
 import { APP_VERSION } from '@/lib/appInfo';
+import { normalizeAiSettings, type AiSettings } from '@/editor/ai/aiSettings';
 import {
-  normalizeAiSettings,
-  toPersistedAiSettings,
-  type AiSettings,
-} from '@/editor/ai/aiSettings';
-import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
-import { buildCalqoFile, dataUrlToBlob } from '@/editor/export/calqoFile';
+  buildCalqoFile,
+  dataUrlToBlob,
+  restoreEnvelope,
+} from '@/editor/export/calqoFile';
 
 /**
  * A single portable snapshot of the whole app: every stored project (with its
@@ -56,7 +54,12 @@ export interface BackupBrandProfile {
 }
 
 /** App-level settings persisted via the settings adapter (Dexie / Tauri). */
-const SETTING_KEYS = ['ai.settings', 'svg.saved', 'photo.presets', STYLE_SETTINGS_KEY] as const;
+const SETTING_KEYS = [
+  'ai.settings',
+  'svg.saved',
+  'photo.presets',
+  STYLE_SETTINGS_KEY,
+] as const;
 
 /** UI preferences kept in localStorage. The open-tabs list is intentionally
  * excluded: it references project ids that change on a merge restore. */
@@ -87,10 +90,28 @@ function safeLocalSet(key: string, value: string): void {
 /** Remove API keys from a stored AI-settings value before it leaves the app. */
 function scrubAiSettings(value: unknown): AiSettings {
   const normalized = normalizeAiSettings(value as Partial<AiSettings>);
-  const stripped = toPersistedAiSettings({ ...normalized, storeKey: false }, false);
-  // Preserve the user's "remember keys" preference even though the key itself
-  // is gone, so the checkbox state is restored.
-  return { ...stripped, storeKey: normalized.storeKey };
+  // Allow-list provider preferences. A custom endpoint can itself include
+  // credentials in userinfo, query parameters or a fragment.
+  for (const id of Object.keys(
+    normalized.providers,
+  ) as (keyof AiSettings['providers'])[]) {
+    const { model, enabled, baseUrl } = normalized.providers[id];
+    let endpoint = '';
+    try {
+      const url = new URL(baseUrl);
+      if (url.protocol === 'https:' || url.protocol === 'http:')
+        endpoint = url.origin + url.pathname;
+    } catch {
+      /* An empty or invalid endpoint is configured again on restore. */
+    }
+    normalized.providers[id] = {
+      apiKey: '',
+      baseUrl: endpoint,
+      model: typeof model === 'string' ? model : '',
+      ...(typeof enabled === 'boolean' ? { enabled } : {}),
+    };
+  }
+  return normalized;
 }
 
 /** Build a full backup of projects, settings, and UI preferences. */
@@ -203,30 +224,7 @@ export function parseBackup(text: string): CalqoBackup {
 /** Persist one project envelope to storage under a fresh id, cloning its assets
  * under fresh ids too. Does not open the project. */
 async function restoreProject(file: CalqoFile): Promise<void> {
-  const result = safeImportProject(file.project);
-  if (!result.ok) {
-    throw new Error(result.issues?.join('; ') ?? result.error);
-  }
-  const newProjectId = createId('proj');
-
-  const idMap = new Map<string, string>();
-  for (const asset of file.assets ?? []) {
-    const blob = await dataUrlToBlob(asset.dataUrl);
-    const newRef = await assetStorage.saveAsset(newProjectId, blob, {
-      name: asset.name,
-      mimeType: asset.mimeType,
-      kind: asset.mimeType.includes('svg') ? 'svg' : 'raster',
-    });
-    idMap.set(asset.id, newRef.id);
-  }
-
-  const now = new Date().toISOString();
-  const project: CalqoProject = {
-    ...remapProjectAssetIds(result.project, idMap),
-    id: newProjectId,
-    createdAt: now,
-    updatedAt: now,
-  };
+  const project = await restoreEnvelope(file.project, file);
   await storage.saveProject(project);
 }
 
@@ -263,7 +261,9 @@ async function restoreBrandProfile(entry: BackupBrandProfile): Promise<void> {
   });
 }
 
-export async function restoreAppBackup(backup: CalqoBackup): Promise<RestoreResult> {
+export async function restoreAppBackup(
+  backup: CalqoBackup,
+): Promise<RestoreResult> {
   for (const file of backup.projects) {
     await restoreProject(file);
   }
@@ -271,10 +271,17 @@ export async function restoreAppBackup(backup: CalqoBackup): Promise<RestoreResu
   const styleIds = await restoreStyles(backup.settings?.[STYLE_SETTINGS_KEY]);
   for (const entry of backup.brandProfiles ?? []) {
     const refs = entry.profile.styleIds;
-    await restoreBrandProfile(Array.isArray(refs) ? {
-      ...entry,
-      profile: { ...entry.profile, styleIds: refs.flatMap(id => styleIds.get(id) ?? []) },
-    } : entry);
+    await restoreBrandProfile(
+      Array.isArray(refs)
+        ? {
+            ...entry,
+            profile: {
+              ...entry.profile,
+              styleIds: refs.flatMap((id) => styleIds.get(id) ?? []),
+            },
+          }
+        : entry,
+    );
   }
 
   // Additive like everything else: fresh ids so a restore never overwrites a
@@ -290,12 +297,22 @@ export async function restoreAppBackup(backup: CalqoBackup): Promise<RestoreResu
     });
   }
 
-  for (const [key, value] of Object.entries(backup.settings ?? {})) {
-    if (key !== STYLE_SETTINGS_KEY) await appSettings.set(key, value);
+  for (const key of SETTING_KEYS) {
+    if (
+      key === STYLE_SETTINGS_KEY ||
+      !Object.hasOwn(backup.settings ?? {}, key)
+    )
+      continue;
+    const value = backup.settings[key];
+    await appSettings.set(
+      key,
+      key === 'ai.settings' ? scrubAiSettings(value) : value,
+    );
   }
 
-  for (const [key, value] of Object.entries(backup.localStorage ?? {})) {
-    safeLocalSet(key, value);
+  for (const key of LOCAL_STORAGE_KEYS) {
+    const value = backup.localStorage?.[key];
+    if (typeof value === 'string') safeLocalSet(key, value);
   }
 
   return { projects: backup.projects.length, starters: starters.length };

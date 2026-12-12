@@ -1,0 +1,261 @@
+/* Compact controls nested in the glass inspector, sheets and image dialogs. */
+.tool-controls {
+  min-width: 0;
+  color: var(--calqo-text);
+  font-size: 12px;
+  line-height: 1.45;
+  accent-color: var(--calqo-accent);
+  overflow-wrap: anywhere;
+}
+html[data-theme='dark'] .tool-controls {
+  color-scheme: dark;
+}
+.tool-controls button.glass,
+.tool-action {
+  min-width: 0;
+  min-height: 32px;
+  height: auto;
+  padding: 6px 9px;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-sm);
+  background: var(--calqo-glass);
+  color: var(--calqo-text);
+  box-shadow: 0 1px 2px var(--calqo-divider);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: normal;
+}
+.tool-controls button.glass:hover,
+.tool-action:hover {
+  background: var(--calqo-glass-strong);
+  border-color: var(--calqo-accent-ring);
+}
+.tool-controls button.glass[aria-pressed='true'],
+.tool-action[aria-pressed='true'] {
+  background: var(--calqo-accent-soft);
+  border-color: var(--calqo-accent-ring);
+  color: var(--calqo-text);
+}
+.tool-controls
+  :is(
+    select,
+    textarea,
+    input:not([type]),
+    input[type='number'],
+    input[type='text']
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-sm);
+  background-color: var(--calqo-glass);
+  padding: 6px 9px;
+  color: var(--calqo-text);
+  font: inherit;
+}
+.tool-controls :is(select, input, textarea, button, summary):focus-visible {
+  outline: 2px solid var(--calqo-accent-ring);
+  outline-offset: 1px;
+}
+.tool-controls input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+.tool-controls input[type='range'] {
+  min-width: 0;
+  cursor: pointer;
+}
+.tool-controls label:has(> input[type='checkbox']) {
+  cursor: pointer;
+}
+.tool-controls progress {
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tool-controls [role='alert'] {
+  color: #b83232;
+}
+html[data-theme='dark'] .tool-controls [role='alert'] {
+  color: #ff9991;
+}
+.tool-controls [role='radio'] {
+  min-height: 30px;
+  height: auto;
+  line-height: 1.25;
+  padding: 5px 7px;
+  white-space: normal;
+}
+.tool-disclosure {
+  border-radius: var(--calqo-radius-sm);
+  border: 1px solid var(--calqo-divider);
+}
+.tool-disclosure > summary,
+.tool-subsection > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 550;
+  border-radius: var(--calqo-radius-sm);
+}
+.tool-disclosure > summary {
+  min-height: 37px;
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
+.tool-disclosure > summary:hover,
+.tool-subsection > summary:hover {
+  background: var(--calqo-hover);
+}
+.tool-disclosure[open] > summary {
+  margin-bottom: 5px;
+}
+.tool-disclosure > summary::-webkit-details-marker,
+.tool-subsection > summary::-webkit-details-marker {
+  display: none;
+}
+.tool-chevron {
+  flex-shrink: 0;
+  color: var(--calqo-text-2);
+}
+.tool-disclosure[open] > summary .tool-chevron {
+  transform: rotate(90deg);
+}
+.tool-subsection {
+  border-top: 1px solid var(--calqo-divider);
+  padding-top: 4px;
+}
+.tool-subsection > summary {
+  min-height: 30px;
+  padding: 4px;
+}
+.tool-subsection > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--calqo-text-2);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.tool-subsection[open] > summary::before {
+  transform: rotate(135deg);
+}
+.tool-options {
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  overscroll-behavior: contain;
+}
+.tool-options label {
+  padding: 6px 8px;
+  border-radius: var(--calqo-radius-xs);
+}
+.tool-options label:hover {
+  background: var(--calqo-hover);
+}
+.tool-options label:has(input:checked) {
+  background: var(--calqo-accent-soft);
+}
+.tool-controls input.tool-switch {
+  appearance: none;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  background: var(--calqo-active);
+  box-shadow: inset 0 0 0 1px var(--calqo-divider);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.tool-switch::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+}
+.tool-controls input.tool-switch:checked {
+  background: var(--calqo-accent);
+}
+.tool-switch:checked::before {
+  transform: translateX(14px);
+}
+.tool-dialog {
+  background: color-mix(
+    in srgb,
+    var(--calqo-glass-strong) 45%,
+    var(--calqo-solid-surface-strong)
+  );
+  border-radius: var(--calqo-radius-lg);
+}
+.tool-dialog p {
+  line-height: 1.5;
+  color: var(--calqo-text-2);
+}
+.tool-dialog button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+}
+.tool-dialog [role='radiogroup'] {
+  padding: 3px;
+  background: var(--calqo-hover);
+}
+.tool-dialog [role='radio'] {
+  font-size: 12px;
+}
+.tool-preview {
+  background-color: var(--calqo-checker-light);
+  background-image: repeating-conic-gradient(
+    var(--calqo-checker-dark) 0 25%,
+    transparent 0 50%
+  );
+  background-size: 20px 20px;
+  border: 1px solid var(--calqo-divider);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool-switch::before,
+  .tool-chevron {
+    transition: transform var(--calqo-t-fast) var(--calqo-ease-out);
+  }
+}
+@media (any-pointer: coarse), (max-width: 640px), (max-height: 480px) {
+  .tool-controls {
+    font-size: 13px;
+  }
+  .tool-controls
+    :is(
+      button.glass,
+      button[role='radio'],
+      .tool-action,
+      summary,
+      select,
+      label:has(input[type='checkbox'])
+    ) {
+    min-height: 42px;
+  }
+  .tool-controls input[type='range'] {
+    min-height: 32px;
+  }
+  .tool-controls
+    :is(select, textarea, input[type='number'], input:not([type])) {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .tool-controls input.tool-switch {
+    appearance: auto;
+  }
+  .tool-switch::before {
+    display: none;
+  }
+}

@@ -102,7 +102,7 @@ SVG and editable HTML use the existing mask paths below. The stored alpha
 remains portable when Labs is off. A portable project contains the original
 photo, including hidden areas. Share a flattened export to omit those pixels.
 
-## Layer masks and clipping (1.0 Labs)
+## Layer masks and clipping (1.0)
 
 The optional schema v3 `layerMask` works independently of the older image
 frame mask. Existing projects need no conversion. A clip uses the alpha of
@@ -214,7 +214,7 @@ and exporting require neither an API key nor installed weights. Reset image
 restores the original raster, including removal of earlier cutouts and
 colour-key passes. Layer crop, filters and separate masks stay in place.
 
-## Bézier paths (1.0 Labs)
+## Bézier paths (1.0)
 
 The editor, phone renderer and raster exports use the same normalized
 anchors and cubic handles. Plain paths export as native SVG path elements
@@ -252,3 +252,27 @@ breaks. Either shrinks to fit its curve.
 - Converting text with a curve to outlines traces the curved glyphs.
 - SVG export readiness warns when an image or pattern fill will be embedded
   as a PNG.
+
+## Portable files and recovery in 1.0
+
+The envelope stays at format version 1. The document inside uses schema v3.
+Valid v1 and v2 projects migrate on open. The optional v1 export is available
+only when the project can be represented without dropping edits.
+
+Opening a file, restoring a backup or using a saved starter assigns fresh
+asset IDs. If a derived PNG is missing, unreadable or has the wrong dimensions,
+Calqo tries to rebuild it from the original and the recorded edits in order.
+Saved subject masks and provider patches are inputs. Replay runs offline and
+never submits a new request. Keep the original and those inputs. Missing
+inputs can prevent recovery or reset even when a cached result still displays.
+An image that decodes at the expected size can still contain incorrect pixels.
+
+## Export memory limits
+
+Phone raster exports allow 8.5 million pixels per surface and 10 million
+pixels of cumulative effect caches per scene. PDF allows 24 million raster
+pixels per document and page archives allow 48 MiB of encoded entries.
+Desktop limits are 32 million, 48 million, 96 million and 192 MiB respectively.
+These are allocation guards, not guarantees of available memory. Select fewer
+pages or languages, reduce dimensions, or use a smaller scale. A page with
+blends or clipping may need a full-page raster even when most text is simple.

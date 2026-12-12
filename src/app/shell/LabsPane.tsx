@@ -22,7 +22,7 @@ export function LabsPane() {
   }, []);
 
   return (
-    <section className="space-y-4">
+    <section className="tool-controls space-y-4">
       <div className="flex items-start gap-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]">
           <FlaskConical size={18} />
@@ -31,7 +31,7 @@ export function LabsPane() {
           <p className="text-[13.5px] font-semibold text-[var(--calqo-text)]">
             {t('settings.labs.title')}
           </p>
-          <p className="max-w-md text-[12px] leading-relaxed text-[var(--calqo-text-3)]">
+          <p className="max-w-md text-[12px] leading-relaxed text-[var(--calqo-text-2)]">
             {t('settings.labs.hint')}
           </p>
         </div>
@@ -63,6 +63,9 @@ export function LabsPane() {
           />
         ))}
       </ul>
+      <p className="text-[12px] leading-relaxed text-[var(--calqo-text-2)]">
+        {t('settings.labs.limitations')}
+      </p>
     </section>
   );
 }
@@ -96,7 +99,7 @@ function LabsRow({
             </span>
           )}
         </span>
-        <span className="block text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
+        <span className="block text-[11.5px] leading-relaxed text-[var(--calqo-text-2)]">
           {hint}
         </span>
       </label>
@@ -106,7 +109,7 @@ function LabsRow({
         role="switch"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-1 h-4 w-4 shrink-0 accent-[var(--calqo-accent)]"
+        className="tool-switch mt-0.5"
       />
     </li>
   );

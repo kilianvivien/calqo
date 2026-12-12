@@ -178,6 +178,7 @@ test('phone settings enable the quick adjustments sheet', async ({ page }) => {
     .setInputFiles(await samplePhoto(page));
   await page.getByRole('button', { name: 'Adjustments', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Adjustments' });
+  await sheet.getByRole('button', { name: 'More', exact: true }).click();
   await sheet.getByRole('button', { name: 'Night', exact: true }).click();
   await expect(
     sheet.getByRole('slider', { name: 'Exposure', exact: true }),

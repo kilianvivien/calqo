@@ -2,7 +2,7 @@ import { assertRasterBudget } from '@/lib/schema/budgets';
 /** Browser decode/encode helpers for the raster pipeline. They need a DOM
  * canvas; the compute adapter (§4.2) will add an OffscreenCanvas worker path. */
 
-async function blobToImage(blob: Blob): Promise<HTMLImageElement> {
+export async function blobToImage(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   return new Promise((resolve, reject) => {
     const image = new Image();

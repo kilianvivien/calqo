@@ -12,12 +12,6 @@ for (const phone of [false, true]) {
         await page.getByRole('radio', { name: 'Blank' }).click();
       }
       await page.getByRole('button', { name: /Instagram square/i }).click();
-      await page.evaluate(async () => {
-        const load = (path: string) => import('/src/' + path + '.ts');
-        (await load('lib/flags')).useFlagsStore
-          .getState()
-          .setFlag('magicResize', true);
-      });
       if (phone)
         await page
           .getByRole('button', { name: 'Workspace', exact: true })

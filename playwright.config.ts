@@ -9,6 +9,9 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
+    ...(process.env.CALQO_WEBKIT
+      ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }]
+      : []),
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },

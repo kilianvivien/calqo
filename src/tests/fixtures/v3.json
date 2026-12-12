@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 3,
+  "id": "v3",
+  "name": "Bilingual logo",
+  "createdAt": "2026-12-12T00:00:00.000Z",
+  "updatedAt": "2026-12-12T00:00:00.000Z",
+  "contentLocales": ["en", "fr"],
+  "activeContentLocale": "fr",
+  "palette": [],
+  "assets": [],
+  "glossary": [],
+  "artboards": [
+    {
+      "id": "board",
+      "name": "Square",
+      "preset": "ig-square",
+      "width": 1080,
+      "height": 1080,
+      "background": { "type": "solid", "color": "#ffffff" },
+      "layers": [
+        {
+          "type": "shape",
+          "shape": "path",
+          "id": "logo",
+          "name": "Logo",
+          "x": 10,
+          "y": 12,
+          "w": 100,
+          "h": 100,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "pathSegments": [
+            { "x": 0, "y": 0, "outX": 8 },
+            { "x": 100, "y": 100 },
+            { "x": 0, "y": 100, "close": true }
+          ],
+          "fillRule": "evenodd",
+          "fill": { "type": "solid", "color": "#ff0000" },
+          "blendMode": "multiply",
+          "resizeLink": "linked",
+          "effects": {
+            "stack": [
+              {
+                "type": "outerGlow",
+                "color": "#112233",
+                "blur": 6,
+                "opacity": 0.5
+              }
+            ]
+          },
+          "layerMask": { "kind": "brush", "maskStrokes": [] }
+        }
+      ]
+    }
+  ]
+}

@@ -241,7 +241,8 @@
     },
     "labs": {
       "title": "Labs",
-      "hint": "Try 1.0 features while they are still being built. These switches only show or hide editing tools: designs that already use a feature always open, render and export normally.",
+      "hint": "Try experimental tools on this device. Turning them off keeps existing designs intact and ready to export.",
+      "limitations": "Known limitations. Curved labels can overlap nearby layers. Review each language after resizing. PDF uses RGB and may flatten effects. AI enlargement can change details. Installed web apps are experimental.",
       "agentDrawingHint": "Local MCP server for coding agents. Configure it in Settings ▸ Agent drawing.",
       "flags": {
         "adjustments": {
@@ -252,10 +253,6 @@
           "title": "Blend modes & effects",
           "hint": "All 16 blend modes, multiple shadows, glows, overlays and style presets."
         },
-        "masks": {
-          "title": "Layer masks & clipping",
-          "hint": "Gradient, brush and shape masks on any layer; clip a photo inside text."
-        },
         "smartCutout": {
           "title": "Smart cutout",
           "hint": "On-device subject detection with an optional model, or your own API key."
@@ -264,17 +261,9 @@
           "title": "Retouch & erase",
           "hint": "Spot heal, clone stamp, object erase and generative fill."
         },
-        "paths": {
-          "title": "Pen & paths",
-          "hint": "Bézier pen, node editing, boolean operations and convert to path."
-        },
         "textEffects": {
           "title": "Text effects",
           "hint": "Curved text, text on a path, gradient fills, warps and highlight boxes."
-        },
-        "magicResize": {
-          "title": "Magic resize",
-          "hint": "Resize one design into several formats at once, per language."
         },
         "carousel": {
           "title": "Carousels",
@@ -283,10 +272,6 @@
         "pdfExport": {
           "title": "PDF export",
           "hint": "Multi-page PDF with embedded fonts, one per language."
-        },
-        "aiImaging": {
-          "title": "AI imaging",
-          "hint": "Generate, expand and upscale images with your own API key."
         }
       }
     },

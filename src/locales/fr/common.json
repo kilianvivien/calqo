@@ -241,7 +241,8 @@
     },
     "labs": {
       "title": "Labs",
-      "hint": "Essayez les fonctionnalités de la 1.0 pendant leur développement. Ces interrupteurs ne font qu’afficher ou masquer des outils d’édition : un design qui utilise déjà une fonctionnalité s’ouvre, s’affiche et s’exporte toujours normalement.",
+      "hint": "Essayez les outils expérimentaux sur cet appareil. Si vous les désactivez, vos créations restent intactes et vous pouvez toujours les exporter.",
+      "limitations": "Limites connues. Les textes courbes peuvent chevaucher les calques voisins. Vérifiez chaque langue après redimensionnement. Le PDF utilise le RVB et peut aplatir les effets. L’agrandissement par IA peut modifier les détails. L’application web installée reste expérimentale.",
       "agentDrawingHint": "Serveur MCP local pour les agents de code. Réglages dans Réglages ▸ Dessin par agent.",
       "flags": {
         "adjustments": {
@@ -252,10 +253,6 @@
           "title": "Modes de fusion et effets",
           "hint": "Les 16 modes de fusion, ombres multiples, lueurs, superpositions et styles enregistrés."
         },
-        "masks": {
-          "title": "Masques et écrêtage",
-          "hint": "Masques en dégradé, au pinceau ou en forme sur tout calque ; photo dans un texte."
-        },
         "smartCutout": {
           "title": "Détourage intelligent",
           "hint": "Détection du sujet sur l’appareil avec un modèle optionnel, ou votre propre clé d’API."
@@ -264,17 +261,9 @@
           "title": "Retouche et gomme",
           "hint": "Correcteur, tampon de duplication, suppression d’objet et remplissage génératif."
         },
-        "paths": {
-          "title": "Plume et tracés",
-          "hint": "Plume de Bézier, édition des points, opérations booléennes et conversion en tracé."
-        },
         "textEffects": {
           "title": "Effets de texte",
           "hint": "Texte courbé, texte sur un tracé, dégradés, déformations et surlignage."
-        },
-        "magicResize": {
-          "title": "Redimensionnement magique",
-          "hint": "Déclinez un design en plusieurs formats d’un coup, pour chaque langue."
         },
         "carousel": {
           "title": "Carrousels",
@@ -283,10 +272,6 @@
         "pdfExport": {
           "title": "Export PDF",
           "hint": "PDF multipage avec polices intégrées, un par langue."
-        },
-        "aiImaging": {
-          "title": "Imagerie IA",
-          "hint": "Générez, étendez et agrandissez vos images avec votre propre clé API."
         }
       }
     },

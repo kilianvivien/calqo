@@ -1,5 +1,6 @@
 {
   "carousel": {
+    "budget": "Cet export nécessite trop de mémoire. Sélectionnez moins de pages ou de langues, ou réduisez les dimensions des pages.",
     "download": "Télécharger le fichier",
     "title": "Carrousel",
     "help": "Choisissez des formats identiques. Faites glisser les plans de travail pour réordonner les pages.",
@@ -231,6 +232,8 @@
     "error": "Impossible de mettre à jour les styles."
   },
   "photo": {
+    "more": "Plus",
+    "fewer": "Moins",
     "title": "Réglages",
     "light": "Lumière",
     "color": "Couleur",

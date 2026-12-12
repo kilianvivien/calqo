@@ -1,3 +1,8 @@
+import { blobToImage } from '@/editor/images/raster/rasterCodec';
+import {
+  derivativeRecipes,
+  recoverDerivatives,
+} from '@/editor/images/raster/recoverDerivatives';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
@@ -71,7 +76,9 @@ async function collectEnvelopeAssets(project: CalqoProject) {
 }
 
 /** Serialize a project and its assets into a portable `.calqo` envelope. */
-export async function buildCalqoFile(project: CalqoProject): Promise<CalqoFile> {
+export async function buildCalqoFile(
+  project: CalqoProject,
+): Promise<CalqoFile> {
   return {
     kind: 'calqo.project',
     formatVersion: 1,
@@ -80,7 +87,9 @@ export async function buildCalqoFile(project: CalqoProject): Promise<CalqoFile> 
   };
 }
 
-export async function buildCalqoFileText(project: CalqoProject): Promise<string> {
+export async function buildCalqoFileText(
+  project: CalqoProject,
+): Promise<string> {
   return JSON.stringify(await buildCalqoFile(project), null, 2);
 }
 
@@ -130,9 +139,30 @@ export async function importProjectText(
   }
 
   const envelope =
-    parsed && typeof parsed === 'object' && (parsed as CalqoFile).kind === 'calqo.project'
+    parsed &&
+    typeof parsed === 'object' &&
+    (parsed as CalqoFile).kind === 'calqo.project'
       ? (parsed as CalqoFile)
       : null;
+  const project = await restoreEnvelope(
+    envelope ? envelope.project : parsed,
+    envelope,
+    options.preserveId,
+  );
+  const id = await adoptProject(project);
+  if (options.sourcePath) {
+    desktopFileStore.getState().linkFile(id, options.sourcePath, 'saved');
+  }
+  return id;
+}
+
+// Shared by files, backups and starters. Every reference gets a fresh ID,
+// including absent blobs, before replay can consult local storage.
+export async function restoreEnvelope(
+  rawProject: unknown,
+  envelope: CalqoFile | null,
+  preserveId = false,
+): Promise<CalqoProject> {
   if (
     envelope &&
     (envelope.formatVersion !== 1 ||
@@ -141,7 +171,6 @@ export async function importProjectText(
   ) {
     throw new Error('Unsupported or malformed project envelope.');
   }
-  const rawProject = envelope ? envelope.project : parsed;
 
   const result = safeImportProject(rawProject);
   if (!result.ok) {
@@ -151,13 +180,27 @@ export async function importProjectText(
   const now = new Date().toISOString();
   let project: CalqoProject = {
     ...result.project,
-    id: options.preserveId ? result.project.id : createId('proj'),
-    createdAt: options.preserveId ? result.project.createdAt : now,
-    updatedAt: options.preserveId ? result.project.updatedAt : now,
+    id: preserveId ? result.project.id : createId('proj'),
+    createdAt: preserveId ? result.project.createdAt : now,
+    updatedAt: preserveId ? result.project.updatedAt : now,
   };
 
   // Validate/decode every inline asset before writes, then assign independent
   // ownership. Importing the same file twice must not overwrite another project.
+  const recipes = derivativeRecipes(project);
+  for (const id of recipes.keys()) {
+    if (project.assets.some((ref) => ref.id === id)) continue;
+    if (project.assets.length >= DOCUMENT_LIMITS.assets)
+      throw Error('Too many project assets.');
+    project.assets.push({
+      id,
+      storageKey: id,
+      name: id + '.png',
+      kind: 'raster',
+      mimeType: 'image/png',
+      createdAt: now,
+    });
+  }
   const prepared: { oldId: string; blob: Blob }[] = [];
   const seen = new Set<string>();
   let totalBytes = 0;
@@ -165,11 +208,39 @@ export async function importProjectText(
     if (!asset || typeof asset.id !== 'string' || seen.has(asset.id))
       throw new Error('Malformed or duplicate asset entry.');
     seen.add(asset.id);
-    const blob = await dataUrlToBlob(asset.dataUrl);
+    const ref = project.assets.find((candidate) => candidate.id === asset.id);
+    const isCache =
+      recipes.has(asset.id) &&
+      ref?.kind === 'raster' &&
+      !ref.role &&
+      ref.mimeType === 'image/png';
+    let blob: Blob;
+    try {
+      blob = await dataUrlToBlob(asset.dataUrl);
+    } catch (error) {
+      // Only a damaged embedded PNG cache may be discarded.
+      if (
+        isCache &&
+        typeof asset.dataUrl === 'string' &&
+        asset.dataUrl.startsWith('data:image/png;base64,') &&
+        asset.dataUrl.length <=
+          Math.ceil((DOCUMENT_LIMITS.assetBytes * 4) / 3) + 32
+      )
+        continue;
+      throw error;
+    }
+    if (isCache && blob.type === 'image/png') {
+      const image = await blobToImage(blob).catch(() => null);
+      if (
+        !image ||
+        (ref.width && ref.width !== image.naturalWidth) ||
+        (ref.height && ref.height !== image.naturalHeight)
+      )
+        continue;
+    }
     totalBytes += blob.size;
     if (totalBytes > DOCUMENT_LIMITS.fileBytes)
       throw new Error('Project assets exceed the import budget.');
-        const ref = project.assets.find((candidate) => candidate.id === asset.id);
     if (
       ref &&
       (blob.type !== ref.mimeType ||
@@ -194,10 +265,11 @@ export async function importProjectText(
         (candidate) => candidate.id === idMap.get(oldId),
       );
       if (!ref) continue;
-        noticeIfOversized(ref.name, ref.kind, ref.width, ref.height);
-        await assetStorage.restoreAsset(project.id, ref, blob);
+      noticeIfOversized(ref.name, ref.kind, ref.width, ref.height);
+      await assetStorage.restoreAsset(project.id, ref, blob);
       restored.push(ref.id);
     }
+    if (recipes.size) await recoverDerivatives(project, restored, totalBytes);
   } catch (error) {
     await Promise.allSettled(
       restored.map((id) => assetStorage.deleteAsset(id)),
@@ -205,11 +277,7 @@ export async function importProjectText(
     throw error;
   }
 
-  const id = await adoptProject(project);
-  if (options.sourcePath) {
-    desktopFileStore.getState().linkFile(id, options.sourcePath, 'saved');
-  }
-  return id;
+  return project;
 }
 
 /** Parse, validate, and adopt a `.calqo` (or bare project) file. Assets are

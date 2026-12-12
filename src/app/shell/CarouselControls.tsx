@@ -1,6 +1,7 @@
+import { GalleryHorizontalEnd } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlassButton } from '@/components/glass';
+import { GlassButton, GlassDisclosure } from '@/components/glass';
 import { carouselPages } from '@/editor/carousel';
 import { configureCarousel } from '@/editor/commands/projectCommands';
 import { useFeatureFlag } from '@/lib/flags';
@@ -10,8 +11,6 @@ export interface PageProps {
   project: CalqoProject;
   artboard: CalqoArtboard;
 }
-export const panel =
-  'mb-3 rounded-xl border border-[var(--calqo-divider)] p-3 text-xs text-[var(--calqo-text)]';
 
 export function CarouselControls({ project, artboard }: PageProps) {
   const { t } = useTranslation('editor');
@@ -32,18 +31,23 @@ export function CarouselControls({ project, artboard }: PageProps) {
   const ids = selected ?? (group.length ? group : choices).map((b) => b.id);
   const pages = choices.filter((b) => ids.includes(b.id));
   return (
-    <details className={panel}>
-      <summary className="cursor-pointer font-semibold">
-        {t('carousel.title')}{' '}
-        {group.length
-          ? group.findIndex((b) => b.id === artboard.id) +
-            1 +
-            ' / ' +
-            group.length
-          : ''}
-      </summary>
+    <GlassDisclosure
+      icon={GalleryHorizontalEnd}
+      className="mb-2"
+      title={
+        <>
+          {t('carousel.title')}{' '}
+          {group.length
+            ? group.findIndex((b) => b.id === artboard.id) +
+              1 +
+              ' / ' +
+              group.length
+            : ''}
+        </>
+      }
+    >
       <p className="my-2 text-[var(--calqo-text-2)]">{t('carousel.help')}</p>
-      <div className="max-h-44 overflow-y-auto">
+      <div className="tool-options calqo-scroll max-h-44 overflow-y-auto">
         {choices.map((b) => (
           <label className="flex items-center gap-2 py-1.5" key={b.id}>
             <input
@@ -108,9 +112,9 @@ export function CarouselControls({ project, artboard }: PageProps) {
           </GlassButton>
         )}
       </div>
-      <p className="mt-2">
+      <p className="mt-3 text-[var(--calqo-text-2)]">
         {t('carousel.token')} <code>{'{{page}} / {{pages}}'}</code>
       </p>
-    </details>
+    </GlassDisclosure>
   );
 }

@@ -25,7 +25,6 @@ import { isTauri } from '@/lib/platform/runtime';
 import { invokeAppCommandSync } from '@/app/commands/appCommands';
 import { useHistoryStore } from '@/lib/state/historyStore';
 import { useProjectStore } from '@/lib/state/projectStore';
-import { useFeatureFlag } from '@/lib/flags';
 import { useUiStore } from '@/lib/state/uiStore';
 import {
   useWorkspaceStore,
@@ -55,7 +54,6 @@ export function TitleBar() {
     activeProjectId ? (s.modeByProject[activeProjectId] ?? 'design') : 'design',
   );
   const setMode = useWorkspaceStore((s) => s.setMode);
-  const imagingEnabled = useFeatureFlag('aiImaging');
   const setAiDialog = useUiStore((s) => s.setAiDialog);
   const aiEnabled = useAiSettingsStore((s) => isAiEnabled(s.settings));
   const activeProjectName = useProjectStore((s) =>
@@ -249,15 +247,13 @@ export function TitleBar() {
             <Wand2 size={16} />
           </GlassIconButton>
         )}
-        {imagingEnabled && (
-          <GlassIconButton
-            label={t('editor:generate.title')}
-            disabled={!activeProjectId}
-            onClick={() => setAiDialog('generate')}
-          >
-            <ImagePlus size={16} />
-          </GlassIconButton>
-        )}
+        <GlassIconButton
+          label={t('editor:generate.title')}
+          disabled={!activeProjectId}
+          onClick={() => setAiDialog('generate')}
+        >
+          <ImagePlus size={16} />
+        </GlassIconButton>
         <GlassIconButton
           label={
             aiEnabled ? t('editor:ai.translate') : t('editor:ai.setupTranslate')

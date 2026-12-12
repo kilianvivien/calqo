@@ -21,9 +21,8 @@ export interface MissingAsset {
 }
 
 /** Collect every *rendered* asset reference in the project (image/svg layers,
- * image fills, list markers, image backgrounds), keyed by asset id. Background
- * -removal source refs are intentionally excluded — a missing source only
- * matters on reset, not for rendering. */
+ * image fills, list markers, image backgrounds), keyed by asset id.
+ * Include edit inputs so missing originals can be relinked. */
 export function collectAssetUsage(
   project: CalqoProject,
 ): Map<string, AssetLayerRef[]> {
@@ -55,6 +54,8 @@ export function collectAssetUsage(
         }
         if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
           add(layer.layerMask.subject.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'image' && layer.backgroundRemoval)
+          add(layer.backgroundRemoval.source.assetId, { ...base, role: 'layer' });
         if (layer.type === 'image')
           for (const edit of layer.rasterEdits ?? []) {
             add(edit.source.assetId, { ...base, role: 'layer' });

@@ -1,3 +1,4 @@
+import { Brush, Undo2, Redo2, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -69,11 +70,7 @@ export default function RetouchDialog({
     });
   }
   const retouch = useFeatureFlag('retouch');
-  const aiImaging = useFeatureFlag('aiImaging');
-  const tools = [
-    ...(retouch ? brushTools : []),
-    ...(aiImaging ? sizeTools : []),
-  ];
+  const tools = [...(retouch ? brushTools : []), ...sizeTools];
   const [tool, setTool] = useState<Tool>(retouch ? 'heal' : 'expand');
   const [margins, setMargins] = useState(noMargins);
   const [expandText, setExpandText] = useState('');
@@ -308,19 +305,27 @@ export default function RetouchDialog({
       open
       onClose={close}
       labelledBy="retouch-title"
-      className="glass glass-strong w-[min(940px,100%)] max-h-[92dvh] overflow-auto rounded-[22px] p-5 text-xs"
+      className="tool-dialog tool-controls glass glass-strong calqo-scroll w-[min(960px,100%)] max-h-[92dvh] overflow-auto rounded-[22px] p-5 text-xs"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold" id="retouch-title">
+          <h2
+            className="mb-1 flex items-center gap-2 text-base font-semibold"
+            id="retouch-title"
+          >
+            <Brush
+              size={17}
+              className="text-[var(--calqo-accent)]"
+              aria-hidden="true"
+            />
             {t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
           </h2>
           <p className="text-[var(--calqo-text-2)]">{t('retouch.scope')}</p>
         </div>
         <GlassButton onClick={close}>{t('retouch.done')}</GlassButton>
       </div>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_250px]">
-        <div className="grid min-h-40 place-items-center overflow-hidden rounded-xl bg-[var(--calqo-glass-thin)]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(272px,32%)]">
+        <div className="grid min-h-40 min-w-0 place-items-center overflow-hidden rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2">
           <canvas
             ref={canvas}
             width={view.width}
@@ -342,7 +347,7 @@ export default function RetouchDialog({
             }}
           />
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="glass-thin flex min-w-0 flex-col gap-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3">
           <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
             <GlassSegmentedControl
               className="grid grid-cols-2"
@@ -514,7 +519,7 @@ export default function RetouchDialog({
                 </GlassButton>
               </>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 border-t border-[var(--calqo-divider)] pt-3">
               <GlassButton
                 disabled={!strokes.length && !changesPhoto('past')}
                 onClick={() =>
@@ -523,15 +528,19 @@ export default function RetouchDialog({
                     : undoProject(projectId)
                 }
               >
+                <Undo2 size={14} aria-hidden="true" />
                 {t('cutout.undo')}
               </GlassButton>
               <GlassButton
                 disabled={!!strokes.length || !changesPhoto('future')}
                 onClick={() => redoProject(projectId)}
               >
+                <Redo2 size={14} aria-hidden="true" />
                 {t('retouch.redo')}
               </GlassButton>
               <GlassButton
+                variant="ghost"
+                className="col-span-2"
                 disabled={
                   !layer.rasterEdits &&
                   !layer.backgroundRemoval &&
@@ -545,6 +554,7 @@ export default function RetouchDialog({
                     resetImageEdits(projectId, layer.id);
                 }}
               >
+                <RotateCcw size={14} aria-hidden="true" />
                 {t('retouch.reset')}
               </GlassButton>
             </div>

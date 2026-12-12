@@ -85,10 +85,10 @@ describe('Settings ▸ Image models', () => {
     enableImaging();
   });
 
-  it('stays hidden while no imaging tool is enabled in Labs', () => {
+  it('offers image settings without Labs', () => {
     enableImaging(false);
     const { container } = render(<ImageModelsPane />);
-    expect(container).toBeEmptyDOMElement();
+    expect(container).toHaveTextContent("Image models");
   });
 
   it('shows size and licence, and installs only after the licence is accepted', async () => {

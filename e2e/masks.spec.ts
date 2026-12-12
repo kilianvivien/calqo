@@ -51,7 +51,6 @@ test('clip a photo to translated type, round trip it, apply and paint', async ({
       },
     ];
     await adoptProject(p);
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('masks', true);
     (await load('lib/state/selectionStore')).selectionStore
       .getState()
       .selectOne('photo');
@@ -84,7 +83,6 @@ test('clip a photo to translated type, round trip it, apply and paint', async ({
     const { exportArtboardHtmlLayout } = await load(
       'editor/export/htmlLayoutExport',
     );
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('masks', false);
     const copy = await importProjectText(
       await buildCalqoFileText(projectStore.getState().projects[pid]),
     );
@@ -131,7 +129,6 @@ test('clip a photo to translated type, round trip it, apply and paint', async ({
   expect(result.svg / result.fr).toBeLessThan(1.3);
   await page.evaluate(async () => {
     const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('masks', true);
     (await load('lib/state/selectionStore')).selectionStore
       .getState()
       .selectOne('photo');

@@ -73,17 +73,32 @@ quote cards, campaign variants, and multilingual public information.
 | **Touch & stylus**   | Responsive phone quick-edit UI, tablet gestures, coarse-pointer controls, long-press menus, and pressure-aware brush strokes                     |
 | **Desktop**          | Native macOS menus, `.calqo` open/save, image drop and clipboard support, local font discovery, secure AI-key storage, and signed in-app updates |
 
-## Current development status
+## Trying the 1.0.0 candidate
 
-The **0.7.0** release includes reliability refinements documented in
-[refinement verification](docs/refinement-verification.md): safer save recovery,
-portable imports, clearer export/AI checks and focused starter discovery. The
-GitHub release page identifies the version currently available to install.
+Start from a template or blank artboard and drop in a photo. To fill a
+headline with the photo, put the photo immediately above the text, select
+the photo and choose **Clip to layer below**. Switch content languages to
+check the fit. Use **P** to draw a path, drag for curves and press Enter to
+finish. **Layers → Resize to…** creates several sizes in one undo step.
+On a phone, find Resize in Workspace.
 
-Run `pnpm verify` for the browser gate. Native packaging, Keychain prompts,
-Safari and installed-PWA checks remain separate release requirements.
-The active roadmap is [docs/plan.md](docs/plan.md); older phase plans live in
-`docs/Old/`.
+**Settings → Labs** still offers pro adjustments, blend modes and effects,
+smart cutout, retouch, text effects, carousels and PDF. Saved edits render
+with their switches off. For offline cutout and erase, install U²-Netp and
+MI-GAN under **Settings → AI → Image models** before disconnecting.
+Generation, generative fill, expansion and upscale require your own provider
+key and send the indicated content when you submit. Review the
+[AI and privacy guide](docs/ai-providers.md) and
+[third-party notices](public/THIRD-PARTY-NOTICES.txt).
+
+Use **Save .calqo file** to move an editable project. Allow space for the
+original photos, masks and saved patches. The [export guide](docs/export-fidelity.md)
+covers schema v3 recovery, screen PDFs and phone limits.
+
+Run `pnpm verify` for the Chrome gate. The [1.0 roadmap](docs/roadmap-1.0.md)
+tracks Safari, physical devices and the downloaded macOS build. The installed
+PWA is experimental. See [GitHub Releases](https://github.com/kilianvivien/calqo/releases/latest)
+for the current public version.
 
 ## Calqo 0.9.4 — Editable SVG lettering
 
@@ -319,10 +334,10 @@ background and offers it under **Calqo ▸ Check for Updates…** and
 
 The current desktop build is ad-hoc signed, not Developer ID signed or
 notarized. On first launch, macOS Gatekeeper may require you to approve Calqo
-manually in System Settings.
+in **System Settings → Privacy & Security → Open Anyway**.
 
-Calqo is a public alpha. The editor is useful today, but project compatibility,
-packaging, and experimental features may still change before 1.0.
+This source tree contains the 1.0.0 release candidate. The download link
+points to the latest published build. Keep a backup before trying the candidate.
 
 ## Animate mode
 

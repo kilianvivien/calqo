@@ -62,14 +62,16 @@ export function textEffectsSvg(
   } else if (fill?.type === 'solid') paint = esc(fill.color);
 
   const warp = shapedLayout(layer, locale, measure);
-  const fontAttrs = (size: number, spacing: number) =>
+  // WebKit ignores the central baseline on textPath. An alphabetic
+  // baseline with an explicit offset matches the canvas middle baseline.
+  const fontAttrs = (size: number, spacing: number, alongPath = false) =>
     `font-family="${esc(style.fontFamily)}" font-size="${round(size)}" font-weight="${style.fontWeight}"` +
     (style.fontStyle === 'italic' ? ' font-style="italic"' : '') +
     (style.textDecoration === 'underline'
       ? ' text-decoration="underline"'
       : '') +
     (spacing ? ` letter-spacing="${round(spacing)}"` : '') +
-    ' dominant-baseline="central"';
+    (alongPath ? ' dominant-baseline="alphabetic" dy="0.3em"' : ' dominant-baseline="central"');
 
   let glyphs: (attrs: string) => string;
   if (warp && fx.shape?.kind === 'warp') {
@@ -89,7 +91,7 @@ export function textEffectsSvg(
     defs.push(`<path id="${id}Path" d="${warp.d}" fill="none" />`);
     const text = esc(value.replace(/\s*\n\s*/g, ' ').trim());
     glyphs = (attrs) =>
-      `<text ${fontAttrs(warp.fontSize, style.letterSpacing * warp.scale)}${attrs}><textPath href="#${id}Path" startOffset="${round(warp.startOffset)}">${text}</textPath></text>`;
+      `<text ${fontAttrs(warp.fontSize, style.letterSpacing * warp.scale, true)}${attrs}><textPath href="#${id}Path" startOffset="${round(warp.startOffset)}">${text}</textPath></text>`;
   } else {
     const { lines, lineHeightPx } = placeTextLines(layer, value);
     const anchor =

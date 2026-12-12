@@ -142,7 +142,7 @@ That is the entire manual setup. Steps 1–3 happen once, ever.
    create a **draft** release with the DMG, `.app.tar.gz`, `.sig`, and
    `latest.json`.
 
-6. The workflow hard-gates on five things and fails the run if any is wrong:
+6. The workflow hard-gates on six things and fails the run if any is wrong:
    - the tag matches all three version files;
    - `plugins.updater.pubkey` is not empty;
    - the binary links the selected macOS SDK (27 or newer) and retains the
@@ -151,6 +151,15 @@ That is the entire manual setup. Steps 1–3 happen once, ever.
      symbols (a build without the native encoder is otherwise
      indistinguishable from a good one);
    - `Calqo.app.tar.gz` **and** its `.sig` exist.
+   - The draft includes LICENSE, THIRD-PARTY-NOTICES.txt and SHA256SUMS.
+     Download all listed files into one directory and run
+     `shasum -a 256 -c SHA256SUMS` before testing the downloaded DMG.
+
+   For 1.0, complete the [candidate matrix](roadmap-1.0.md#batch-11--hardening-flag-removal--release-candidate-l)
+   before publication. Keep browser quarantine on the DMG. Check first launch
+   through Open Anyway, local pack installation and offline inference, native
+   video export and a signed update from the preceding version. Draft assets
+   require a test update feed. Never point production clients at that feed.
 
 7. Open the draft release, check the notes, and **Publish**. Existing installs
    pick the update up on their next check.

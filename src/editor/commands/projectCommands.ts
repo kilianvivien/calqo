@@ -1,6 +1,5 @@
 import { resizeCopy } from '@/editor/resize/magicResize';
 import { pathBox } from '../paths/geometry';
-import { isFeatureEnabled } from '@/lib/flags';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
 import type { AssetMeta } from '@/lib/adapters';
@@ -1113,7 +1112,6 @@ export async function importSvgFile(
     const layers: CalqoLayer[] = [];
     const promote =
       options.editablePaths !== false &&
-      isFeatureEnabled('paths') &&
       parts.some((p) => !p.imageSize)
         ? (await import('../paths/svgPaths')).editableSvg
         : null;

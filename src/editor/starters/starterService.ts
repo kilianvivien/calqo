@@ -1,12 +1,11 @@
-import { assetStorage, files, starterLibrary, storage } from '@/lib/adapters';
+import { files, starterLibrary, storage } from '@/lib/adapters';
 import type { CalqoFile, StarterRecord } from '@/lib/adapters';
-import { safeImportProject, type CalqoProject } from '@/lib/schema';
+import { type CalqoProject } from '@/lib/schema';
 import { createId } from '@/lib/utils/ids';
 import { projectStore } from '@/lib/state/projectStore';
-import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import {
   buildCalqoFile,
-  dataUrlToBlob,
+  restoreEnvelope,
   slugifyFileName,
 } from '@/editor/export/calqoFile';
 import { adoptProject } from '@/editor/commands/projectCommands';
@@ -77,41 +76,8 @@ export async function createProjectFromStarter(
   envelope: CalqoFile | { project: unknown },
   options: { name?: string } = {},
 ): Promise<string> {
-  const result = safeImportProject(envelope.project);
-  if (!result.ok) {
-    throw new Error(result.issues?.join('; ') ?? result.error);
-  }
-
-  const newProjectId = createId('proj');
-  const idMap = new Map<string, string>();
-  const inlineAssets =
-    'assets' in envelope && Array.isArray(envelope.assets)
-      ? envelope.assets
-      : [];
-  for (const asset of inlineAssets) {
-    const ref = result.project.assets.find(
-      (candidate) => candidate.id === asset.id,
-    );
-    if (!ref) continue;
-    const blob = await dataUrlToBlob(asset.dataUrl);
-    const newRef = await assetStorage.saveAsset(newProjectId, blob, {
-      name: ref.name,
-      mimeType: ref.mimeType,
-      kind: ref.kind,
-      width: ref.width,
-      height: ref.height,
-    });
-    idMap.set(ref.id, newRef.id);
-  }
-
-  const now = new Date().toISOString();
-  const project: CalqoProject = {
-    ...remapProjectAssetIds(result.project, idMap),
-    id: newProjectId,
-    name: options.name ?? result.project.name,
-    createdAt: now,
-    updatedAt: now,
-  };
+  const project = await restoreEnvelope(envelope.project, 'assets' in envelope ? envelope : null);
+  project.name = options.name ?? project.name;
   return adoptProject(project);
 }
 

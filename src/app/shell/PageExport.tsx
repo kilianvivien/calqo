@@ -1,12 +1,14 @@
+import { Files } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlassButton } from '@/components/glass';
+import { GlassButton, GlassDisclosure } from '@/components/glass';
 import { carouselPages } from '@/editor/carousel';
+import { ExportBudgetError } from '@/editor/export/exportBudget';
 import { exportPages } from '@/editor/export/pageExport';
 import { canShareFiles } from '@/editor/export/share';
 import { files } from '@/lib/adapters';
 import { useFeatureFlag } from '@/lib/flags';
-import { panel, type PageProps } from './CarouselControls';
+import type { PageProps } from './CarouselControls';
 
 export function PageExport({
   project,
@@ -46,8 +48,12 @@ export function PageExport({
       }
       await files.downloadBlob(blob, name);
       setStatus('mobile.export.downloaded');
-    } catch {
-      setStatus('mobile.export.failed');
+    } catch (error) {
+      setStatus(
+        error instanceof ExportBudgetError
+          ? 'carousel.budget'
+          : 'mobile.export.failed',
+      );
     } finally {
       setBusy(false);
     }
@@ -62,16 +68,17 @@ export function PageExport({
     }
   };
   return (
-    <details className={panel}>
-      <summary className="cursor-pointer py-1 font-semibold text-[var(--calqo-accent)]">
-        {t(
-          pdf && carousel
-            ? 'carousel.outputs'
-            : pdf
-              ? 'carousel.pdf'
-              : 'carousel.slices',
-        )}
-      </summary>
+    <GlassDisclosure
+      icon={Files}
+      className="mb-3"
+      title={t(
+        pdf && carousel
+          ? 'carousel.outputs'
+          : pdf
+            ? 'carousel.pdf'
+            : 'carousel.slices',
+      )}
+    >
       <fieldset
         disabled={busy}
         className="mt-2 grid min-w-0 gap-2"
@@ -100,7 +107,7 @@ export function PageExport({
             </GlassButton>
           )}
         </div>
-        <div className="max-h-48 overflow-y-auto">
+        <div className="tool-options calqo-scroll max-h-48 overflow-y-auto">
           {project.artboards.map((b, i) => (
             <label className="flex min-h-9 items-center gap-2" key={b.id}>
               <input
@@ -137,7 +144,7 @@ export function PageExport({
           {pdf && (
             <GlassButton
               variant="primary"
-              className="min-h-10"
+              className="h-auto min-h-10 flex-1 whitespace-normal"
               disabled={!targets.length}
               onClick={() => run('pdf')}
             >
@@ -146,7 +153,7 @@ export function PageExport({
           )}
           {carousel && (
             <GlassButton
-              className="min-h-10"
+              className="h-auto min-h-10 flex-1 whitespace-normal"
               disabled={!targets.length}
               onClick={() => run('slices')}
             >
@@ -171,6 +178,6 @@ export function PageExport({
           {busy ? t('carousel.busy') : status ? t(status) : ''}
         </span>
       </fieldset>
-    </details>
+    </GlassDisclosure>
   );
 }

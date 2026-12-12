@@ -196,7 +196,13 @@ test('API erase and fill require explicit submission, persist patches and export
       'editor/export/calqoFile',
     );
     const file = await buildCalqoFileText(p);
-    const id = await importProjectText(file);
+    // Replay both saved patches without a provider or the cached PNG.
+    const damaged = JSON.parse(file);
+    const resultId = damaged.project.artboards[0].layers[0].assetId;
+    damaged.assets = damaged.assets.filter(
+      (asset: { id: string }) => asset.id !== resultId,
+    );
+    const id = await importProjectText(JSON.stringify(damaged));
     (await load('lib/flags')).useFlagsStore
       .getState()
       .setFlag('retouch', false);

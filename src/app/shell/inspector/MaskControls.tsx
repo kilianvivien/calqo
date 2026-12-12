@@ -1,7 +1,7 @@
+import { Brush, Circle, Blend, Scan, Layers } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton } from '@/components/glass';
-import { useFeatureFlag } from '@/lib/flags';
 import { useActiveArtboard } from '@/lib/state/selectors';
 import type { CalqoLayer, LayerMask } from '@/lib/schema';
 import { COLLECTION_LIMITS } from '@/lib/schema/budgets';
@@ -21,14 +21,6 @@ export function MaskControls({
   projectId: string;
   layers: CalqoLayer[];
 }) {
-  const masks = useFeatureFlag('masks');
-  const cutout = useFeatureFlag('smartCutout');
-  const enabled =
-    masks ||
-    (cutout &&
-      layers.length === 1 &&
-      layers[0].layerMask?.kind === 'brush' &&
-      !!layers[0].layerMask.subject);
   const board = useActiveArtboard();
   const { t } = useTranslation('editor');
   const [busy, setBusy] = useState(false),
@@ -42,10 +34,9 @@ export function MaskControls({
     () => () => {
       set({ id: undefined, full: false, view: false, painting: false });
     },
-    [target?.id, enabled, mask?.kind, mask?.disabled, set],
+    [target?.id, mask?.kind, mask?.disabled, set],
   );
   if (
-    !enabled ||
     !board ||
     !target ||
     target.locked ||
@@ -66,7 +57,11 @@ export function MaskControls({
       (l) => l.layerMask?.kind === 'clip' && l.layerMask.sourceId === target.id,
     );
   const clip = canClip && !mask && (
-    <GlassButton onClick={() => update({ kind: 'clip', sourceId: source.id })}>
+    <GlassButton
+      className="h-auto min-h-8 whitespace-normal [overflow-wrap:anywhere]"
+      onClick={() => update({ kind: 'clip', sourceId: source.id })}
+    >
+      <Layers size={14} className="shrink-0" aria-hidden="true" />
       {pair ? t('lm.selection', { name: source.name }) : t('lm.clip')}
     </GlassButton>
   );
@@ -99,13 +94,24 @@ export function MaskControls({
   const viewing = id === target.id && view;
   const editing = id === target.id && painting;
   return (
-    <fieldset disabled={busy} className="flex min-w-0 flex-col gap-2 text-xs">
-      <legend className="mb-2 font-semibold">{t('lm.title')}</legend>
+    <fieldset
+      disabled={busy}
+      className="tool-controls glass-thin flex min-w-0 flex-col gap-2 rounded-[var(--calqo-radius-sm)] p-2"
+    >
+      <legend className="eyebrow -ml-2 mb-1">{t('lm.title')}</legend>
       {clip}
       {!mask ? (
-        <div className="flex flex-wrap gap-1">
-          {(['shape', 'linear', 'radial', 'brush'] as const).map((kind) => (
+        <div className="grid grid-cols-4 gap-1">
+          {(
+            [
+              ['shape', Scan],
+              ['linear', Blend],
+              ['radial', Circle],
+              ['brush', Brush],
+            ] as const
+          ).map(([kind, Icon]) => (
             <GlassButton
+              className="flex-col gap-1 !px-0.5 !text-[11px]"
               key={kind}
               onClick={() =>
                 update(
@@ -119,6 +125,11 @@ export function MaskControls({
                 )
               }
             >
+              <Icon
+                size={15}
+                aria-hidden="true"
+                className="text-[var(--calqo-text-2)]"
+              />
               {t('lm.' + kind)}
             </GlassButton>
           ))}
@@ -255,7 +266,7 @@ export function MaskControls({
               {t('lm.disable')}
             </label>
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="grid grid-cols-2 gap-1">
             <GlassButton
               disabled={mask.disabled}
               onClick={async () => {
@@ -276,7 +287,7 @@ export function MaskControls({
               {t('lm.delete')}
             </GlassButton>
           </div>
-          <span className="text-[var(--calqo-text-3)]">{t('lm.hint')}</span>
+          <span className="text-[var(--calqo-text-2)]">{t('lm.hint')}</span>
           {error && <span role="alert">{t('lm.error')}</span>}
         </>
       )}

@@ -1,3 +1,4 @@
+import { exportBudget } from './exportBudget';
 import { layerPath } from '@/editor/paths/geometry';
 import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
 // Import from Konva's browser-safe modules rather than the package root, which
@@ -167,14 +168,17 @@ function applyImageFilters(
  * inner cache (an image's adjustments) is baked before an outer one (a group's
  * blur) samples it.
  */
-export function cacheFilteredNodes(root: Container | KonvaNode): void {
+export function cacheFilteredNodes(root: Container | KonvaNode, budget = exportBudget()): void {
   const container = root as Container;
   if (typeof container.getChildren === 'function') {
-    container.getChildren().forEach((child) => cacheFilteredNodes(child));
+    container.getChildren().forEach((child) => cacheFilteredNodes(child, budget));
   }
   const node = root as Shape;
   if (typeof node.filters !== 'function') return;
   if ((node.filters()?.length ?? 0) === 0 && !node.getAttr('calqoIsolated')) return;
+  const bounds = node.getClientRect({ skipTransform: true });
+  const extra = 2 * (node.getAttr('calqoBlurPad') ?? 0);
+  budget.cache((Math.ceil(bounds.width) + extra) * (Math.ceil(bounds.height) + extra));
   if (!cacheBlurredNode(node) && (node.getAttr('calqoStack') || node.getAttr('calqoIsolated'))) {
     throw Error('Layer effects exceed the supported cache size.');
   }
@@ -820,6 +824,7 @@ export async function exportArtboardRaster(
   const { artboard, locale, format, pixelRatio, transparent, quality } =
     options;
   assertRasterBudget(artboard.width, artboard.height, pixelRatio);
+  exportBudget().surface(artboard.width * artboard.height * Math.max(1, pixelRatio ** 2));
   const budgetError = documentBudgetError(artboard);
   if (budgetError) throw new Error(budgetError);
   const { images, revoke } = await loadImages(artboard);

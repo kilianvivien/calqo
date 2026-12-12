@@ -66,7 +66,8 @@ export function migrateToCurrent(raw: unknown): unknown {
   // A version above the current one comes from a newer build — there is no
   // forward migration, so fail clearly instead of hitting an opaque validation
   // error on the version literal.
-  if (version > CURRENT_SCHEMA_VERSION) throw new MissingMigrationError(version);
+  if (version > CURRENT_SCHEMA_VERSION)
+    throw new MissingMigrationError(version);
   while (version < CURRENT_SCHEMA_VERSION) {
     const migrate = migrations[version];
     if (!migrate) throw new MissingMigrationError(version);
@@ -116,8 +117,7 @@ export function safeImportProject(raw: unknown): ImportResult {
 //
 // A project can only be written as a v1-compatible document when it carries
 // no v2-only data (layer animation, scene timing, clip settings) and no v3-only
-// data. Schema v3 adds no fields yet; each 1.0 batch that adds one must extend
-// `canDowngradeToV1` so it refuses documents that use it.
+// data. Reject lossy downgrades even inside nested groups.
 // The downgrade never mutates the live project and never strips animation to
 // force a fit — the caller must decide to export an unanimated document.
 // ---------------------------------------------------------------------------
@@ -130,20 +130,30 @@ function anyLayerAnimated(layers: CalqoLayer[]): boolean {
   });
 }
 
-/** True when the project has no v2- or v3-only fields and can safely serialize
- * to a v1 envelope. */
 function anyLayerV3Features(layers: CalqoLayer[]): boolean {
   return layers.some(
     (layer) =>
-      !!layer.resizeHints || !!layer.resizeLink ||
+      !!layer.resizeHints ||
+      !!layer.resizeLink ||
+      !!layer.layerMask ||
+      !!layer.blendMode ||
+      !!layer.effects?.stack ||
+      (layer.type === 'shape' && (!!layer.pathSegments || !!layer.fillRule)) ||
+      (layer.type === 'image' &&
+        Object.keys(layer.filters ?? {}).some(
+          (key) =>
+            !['brightness', 'contrast', 'saturation', 'blur'].includes(key),
+        )) ||
       (layer.type === 'text' && !!layer.textEffects) ||
       (layer.type === 'image' && !!layer.rasterEdits) ||
-      (layer.type === 'group' && anyLayerV3Features(layer.children)),
+      (layer.type === 'group' &&
+        (layer.isolated !== undefined || anyLayerV3Features(layer.children))),
   );
 }
 
 export function canDowngradeToV1(project: CalqoProject): boolean {
-  if (project.clipSettings) return false;
+  if (project.clipSettings || project.assets.some((asset) => asset.role))
+    return false;
   return project.artboards.every(
     (ab) =>
       !ab.timing &&
@@ -154,7 +164,7 @@ export function canDowngradeToV1(project: CalqoProject): boolean {
 }
 
 /** Produce a v1-compatible plain document from a current project, without mutating
- * the input. Returns `null` when the project carries animation/timing that a v1
+ * the input. Returns `null` when the project carries edits that a v1
  * client could not represent (callers should surface a warning instead of
  * silently dropping data). The returned value is a raw document (not re-parsed
  * against the current schema, whose version literal is now 3). */

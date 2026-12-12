@@ -4,20 +4,16 @@ import { appSettings } from '@/lib/adapters';
 /** Typed feature flags for the 1.0.0 roadmap batches (roadmap-1.0 §4.4).
  *
  * Flags gate **editing UI only**. A project that uses a flagged feature must
- * still open, render and export with the flag off. Flags are removed at the
- * release candidate (Batch 11); they are not permanent toggles. */
+ * still open, render and export with the flag off. Only batches awaiting
+ * qualification remain here. */
 export const FEATURE_FLAGS = [
   'adjustments',
   'effects',
-  'masks',
   'smartCutout',
   'retouch',
-  'paths',
   'textEffects',
-  'magicResize',
   'carousel',
   'pdfExport',
-  'aiImaging',
 ] as const;
 
 export type FeatureFlag = (typeof FEATURE_FLAGS)[number];
@@ -27,15 +23,11 @@ export type FeatureFlags = Record<FeatureFlag, boolean>;
 export const FEATURE_FLAG_BATCH: Record<FeatureFlag, string> = {
   adjustments: 'B1',
   effects: 'B2',
-  masks: 'B3',
   smartCutout: 'B4',
   retouch: 'B5',
-  paths: 'B6',
   textEffects: 'B7',
-  magicResize: 'B8',
   carousel: 'B9',
   pdfExport: 'B9',
-  aiImaging: 'B10',
 };
 
 export const FLAGS_SETTINGS_KEY = 'labs.flags';

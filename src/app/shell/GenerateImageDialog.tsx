@@ -7,7 +7,6 @@ import { PROVIDER_PRESETS, useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { GENERATION_ENGINES } from '@/editor/ai/imaging/generationEngines';
 import { aspectRatio, OPENAI_SIZE } from '@/editor/ai/imaging/imageSize';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
-import { useFeatureFlag } from '@/lib/flags';
 import { RETOUCH_LIMITS } from '@/lib/schema/budgets';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
@@ -28,9 +27,8 @@ const field =
 /** Text to image, placed as one ordinary image layer (roadmap-1.0 B10). The
  * prompt lives only in this dialog: it never reaches the project. */
 export function GenerateImageDialog() {
-  const enabled = useFeatureFlag('aiImaging');
   const open = useUiStore((s) => s.aiDialog === 'generate');
-  return enabled && open ? <GenerateImageDialogInner /> : null;
+  return open ? <GenerateImageDialogInner /> : null;
 }
 
 function GenerateImageDialogInner() {
@@ -123,7 +121,7 @@ function GenerateImageDialogInner() {
       open
       onClose={close}
       labelledBy="generate-image-title"
-      className="glass glass-strong calqo-scroll max-h-[88vh] w-[min(520px,100%)] overflow-y-auto rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="tool-dialog tool-controls glass glass-strong calqo-scroll max-h-[88vh] w-[min(520px,100%)] overflow-y-auto rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div>
@@ -148,7 +146,7 @@ function GenerateImageDialogInner() {
         className="min-w-0 space-y-3 text-[12px] text-[var(--calqo-text-2)]"
       >
         <textarea
-          autoFocus
+          data-autofocus
           value={prompt}
           maxLength={RETOUCH_LIMITS.prompt}
           aria-label={t('generate.prompt')}

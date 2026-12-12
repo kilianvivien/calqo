@@ -5,7 +5,7 @@ import type {
 
 /** Installs, checks and removes optional model packs (roadmap-1.0 §4.3).
  * Desktop downloads into the app data directory through Rust; the browser
- * downloads into OPFS. Both verify every size and sha256 before a pack counts
+ * downloads into OPFS or IndexedDB. Both verify every size and sha256 before a pack counts
  * as installed, and neither ever runs downloaded code. */
 export interface ModelPackInstallOptions {
   /** Must be true: the user saw size, licence and source and accepted. */

@@ -2,10 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 async function setup(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /Instagram square/i }).click();
-  await page.evaluate(async () => {
-    const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('paths', true);
-  });
 }
 test('draw a curved logo, close, edit handles, insert and continue', async ({
   page,
@@ -50,7 +46,6 @@ test('draw a curved logo, close, edit handles, insert and continue', async ({
     const { exportArtboardHtmlLayout } = await load(
       'editor/export/htmlLayoutExport',
     );
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('paths', false);
     return {
       svg: (await exportArtboardSvg(p.artboards[0], 'en')).svg,
       html: (await exportArtboardHtmlLayout(p.artboards[0], 'en')).html,
