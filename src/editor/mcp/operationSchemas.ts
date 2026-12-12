@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   pathSegmentsSchema,
   textEffectsSchema,
+  resizeHintsSchema,
   imageFiltersSchema,
   layerMaskSchema,
   blendModeSchema,
@@ -97,6 +98,7 @@ export const layerPatchSchema = z
     text: z.record(localeCodeSchema, z.string()),
     style: patchOf(textStyleSchema),
     textEffects: textEffectsSchema.nullable(),
+    resizeHints: resizeHintsSchema,
     // Shape fields.
     fill: fillSchema,
     stroke: strokeSchema,

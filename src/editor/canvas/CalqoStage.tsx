@@ -1,3 +1,5 @@
+import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
+import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { useFeatureFlag } from '@/lib/flags';
 import { MaskOverlay } from './MaskOverlay';
@@ -435,7 +437,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   const artboardX = (stageWidth - artboard.width * zoom) / 2 + pan.x;
   const artboardY = (stageHeight - artboard.height * zoom) / 2 + pan.y;
-  const renderedLayers = useMemo(() => resolveMasks(artboard.layers), [artboard.layers]);
+  const view = useMemo(() => carouselView(project, artboard), [project, artboard]);
+  const renderedLayers = useMemo(() => resolveMasks(view.layers), [view.layers]);
   const selectedLayers = useMemo(
     () =>
       selectedLayerIds
@@ -1414,7 +1417,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             drafts can start on top of existing layers. */}
         <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
           {/* Blend modes sample only pixels in the same canvas. */}
-          <ArtboardBackground background={artboard.background} width={artboard.width} height={artboard.height} />
+          <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
           {renderedLayers.filter((l) => !pathMode || l.id !== editingPath?.id).map((layer) => (
             // Transient animation wrapper (§4.2): identity in Design mode, driven
             // by the evaluator during Animate playback. The base node still
@@ -1429,6 +1432,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             >
               <LayerRenderer
                 layer={layer}
+                interactive={layer.id !== 'carousel-bg-' + artboard.id}
                 activeLocale={project.activeContentLocale}
                 selected={selectedLayerIds.includes(layer.id)}
                 nodeRefs={nodeRefs}
@@ -1481,6 +1485,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
               />
             </Group>
           ))}
+          <CarouselGuides artboard={artboard} />
           {draftShape && (
             draftShape.shape === 'ellipse' ? (
               <Rect

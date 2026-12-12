@@ -132,11 +132,12 @@ function anyLayerAnimated(layers: CalqoLayer[]): boolean {
 
 /** True when the project has no v2- or v3-only fields and can safely serialize
  * to a v1 envelope. */
-function anyLayerTextEffects(layers: CalqoLayer[]): boolean {
+function anyLayerV3Features(layers: CalqoLayer[]): boolean {
   return layers.some(
     (layer) =>
+      !!layer.resizeHints || !!layer.resizeLink ||
       (layer.type === 'text' && !!layer.textEffects) ||
-      (layer.type === 'group' && anyLayerTextEffects(layer.children)),
+      (layer.type === 'group' && anyLayerV3Features(layer.children)),
   );
 }
 
@@ -145,8 +146,9 @@ export function canDowngradeToV1(project: CalqoProject): boolean {
   return project.artboards.every(
     (ab) =>
       !ab.timing &&
+      !ab.carousel &&
       !anyLayerAnimated(ab.layers) &&
-      !anyLayerTextEffects(ab.layers),
+      !anyLayerV3Features(ab.layers),
   );
 }
 

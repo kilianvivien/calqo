@@ -31,6 +31,14 @@
 > fitted arc overlaps a neighbour, and 1 leaves the artboard. Safari, tablet, packaged desktop
 > and a visual review of the remaining starters remain open.
 
+> Batch 8 is available in Labs → Magic resize. Chrome passed desktop and
+> phone generation, undo and EN/FR fit checks across all bundled starters.
+> Live AI, Safari and packaged desktop remain open.
+
+> Batch 9 is available in Labs → Carousel and PDF export. Ten-page EN/FR
+> exports passed local Chrome and PDF checks. LinkedIn acceptance, native
+> sharing, Safari and packaged desktop remain open.
+
 ### Tooling verification — 2026-11-03
 
 Playwright is updated to 1.64.1 (1.65.2 since 0.9.1). Browser tests use the installed stable Chrome

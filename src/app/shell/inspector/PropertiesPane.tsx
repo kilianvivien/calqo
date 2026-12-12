@@ -1,3 +1,5 @@
+import { carouselBackground } from '@/editor/carousel';
+import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
 import { CutoutPanel } from './CutoutPanel';
 import { MaskControls } from './MaskControls';
@@ -1153,6 +1155,7 @@ export function PropertiesPane({
           title={layer.name}
           subtitle={layerSubtitle(t, layer)}
         />
+        <ResizeConstraints projectId={project.id} board={artboard} layer={layer} />
         <MaskControls key={layer.id} projectId={project.id} layers={selected} />
         <LayerControls
           projectId={project.id}
@@ -1594,7 +1597,7 @@ export function DocumentControls() {
       <ArtboardControls
         projectId={project.id}
         artboardId={artboard.id}
-        artboard={artboard}
+        artboard={{ ...artboard, background: carouselBackground(project, artboard) }}
       />
     </div>
   );

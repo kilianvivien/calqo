@@ -28,7 +28,7 @@ if (!process.env.VITEST) {
         navigateFallback: '/index.html',
         // The offline inference runtime is a separate, hashed WASM asset.
         maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
-        globPatterns: ['**/*.{js,mjs,wasm,css,html,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,wasm,woff,css,html,png,svg,webmanifest}'],
       },
     }),
   );

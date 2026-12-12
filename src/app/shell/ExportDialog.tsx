@@ -1,3 +1,5 @@
+import { PageExport } from '@/app/shell/PageExport';
+import { carouselView } from '@/editor/carousel';
 import { rasterBudgetError } from '@/lib/schema/budgets';
 import {
   collectCanvasFontFaces,
@@ -343,7 +345,7 @@ export function ExportDialog({
 
   const renderRaster = (target: CalqoArtboard, fmt: RasterFormat, locale: LocaleCode) =>
     exportArtboardRaster({
-      artboard: target,
+      artboard: carouselView(project, target),
       locale,
       format: fmt,
       pixelRatio,
@@ -371,7 +373,7 @@ export function ExportDialog({
       return { name: `${dir}${projectSlug}-${stem}${scaleSuffix}.${ext}`, blob };
     }
     if (format === 'svg') {
-      const { svg } = await exportArtboardSvg(target, locale);
+      const { svg } = await exportArtboardSvg(carouselView(project, target), locale);
       return {
         name: `${dir}${projectSlug}-${stem}.svg`,
         blob: new Blob([svg], { type: 'image/svg+xml' }),
@@ -380,7 +382,7 @@ export function ExportDialog({
     if (htmlKind === 'editable') {
       // Editable HTML: real text/CSS nodes from the document, with per-layer
       // raster fallbacks and grouped fidelity notes.
-      const result = await exportArtboardHtmlLayout(target, locale, {
+      const result = await exportArtboardHtmlLayout(carouselView(project, target), locale, {
         title: `${project.name} — ${target.name}`,
         project,
         mode: htmlMode,
@@ -428,6 +430,11 @@ export function ExportDialog({
     const projectSlug = slug(project.name);
     const artboardSlug = slug(artboard.name);
     try {
+      const sceneProject = {
+        ...project,
+        artboards: project.artboards.map(board => carouselView(project, board)),
+      };
+      const sceneBoard = carouselView(project, artboard);
       const stem = hasClip ? 'clip' : artboardSlug;
       const outputs: { name: string; blob: Blob }[] = [];
       for (const locale of animLocaleTargets) {
@@ -440,15 +447,15 @@ export function ExportDialog({
         if (format === 'mp4') {
           const result = hasClip
             ? await exportAnimatedSceneVideo({
-                project,
+                project: sceneProject,
                 locale,
                 codec: 'h264',
                 signal: controller.signal,
                 onProgress,
               })
             : await exportAnimatedVideo({
-                project,
-                artboard,
+                project: sceneProject,
+                artboard: sceneBoard,
                 locale,
                 codec: 'h264',
                 signal: controller.signal,
@@ -461,14 +468,14 @@ export function ExportDialog({
         } else {
           const result = hasClip
             ? await exportAnimatedSceneGif({
-                project,
+                project: sceneProject,
                 locale,
                 signal: controller.signal,
                 onProgress,
               })
             : await exportAnimatedGif({
-                project,
-                artboard,
+                project: sceneProject,
+                artboard: sceneBoard,
                 locale,
                 signal: controller.signal,
                 onProgress,
@@ -524,7 +531,7 @@ export function ExportDialog({
       const outputs: { name: string; blob: Blob }[] = [];
       for (const locale of localeTargets) {
         const dir = localeTargets.length > 1 ? `${locale}-` : '';
-        const pkg = await buildAnimationPackage(project, artboard, locale);
+        const pkg = await buildAnimationPackage(project, carouselView(project, artboard), locale);
         notes.push(...pkg.warnings);
         outputs.push({
           name: `${dir}${projectSlug}-${artboardSlug}-animation.zip`,
@@ -673,6 +680,7 @@ export function ExportDialog({
         </header>
 
         <div className="space-y-4">
+          {!animationMode && <PageExport key={artboard.id} project={project} artboard={artboard} />}
           <Field label={t('export.format')}>
             <GlassSegmentedControl<Format>
               ariaLabel={t('export.format')}

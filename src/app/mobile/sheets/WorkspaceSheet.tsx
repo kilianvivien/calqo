@@ -1,3 +1,4 @@
+import { MagicResize } from '@/app/shell/inspector/MagicResize';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Copy, Plus, Trash2 } from 'lucide-react';
@@ -26,6 +27,7 @@ function PresetGrid({
 }: {
   onSelect: (preset: ArtboardPresetId) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="grid grid-cols-2 gap-2">
       {ARTBOARD_PRESET_LIST.map((preset) => (
@@ -36,7 +38,7 @@ function PresetGrid({
           onClick={() => onSelect(preset.id as ArtboardPresetId)}
         >
           <span className="block truncate text-[13.5px] font-semibold text-[var(--calqo-text)]">
-            {preset.name}
+            {t('presets.' + preset.id, { defaultValue: preset.name })}
           </span>
           <span className="mono mt-1 block text-[11px] text-[var(--calqo-text-3)]">
             {preset.width} x {preset.height}
@@ -134,6 +136,7 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
       subtitle={t('mobile.workspace.subtitle')}
       bodyClassName="pb-4"
     >
+      {activeArtboard && <MagicResize project={project} source={activeArtboard} />}
       <section className="mb-5">
         <div className="mb-3 grid grid-cols-2 gap-1 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-glass-thin)] p-1.5">
           <button

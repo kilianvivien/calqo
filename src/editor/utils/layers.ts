@@ -128,6 +128,7 @@ export function removeLayer(
 }
 
 export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
+  if ('resizeHints' in patch) layer.resizeHints = patch.resizeHints;
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
   if (patch.y !== undefined) layer.y = patch.y;
@@ -259,6 +260,7 @@ export function cloneLayersWithNewIds(layers: CalqoLayer[]): CalqoLayer[] {
     const ids = new Map(siblings.map(layer => [layer.id, createId('layer')]));
     for (const layer of siblings) {
       layer.id = ids.get(layer.id)!;
+      delete layer.resizeLink;
       const mask = layer.layerMask;
       if (mask?.kind === 'clip') mask.sourceId = ids.get(mask.sourceId) ?? mask.sourceId;
       if (isGroupLayer(layer)) reassign(layer.children);

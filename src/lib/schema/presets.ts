@@ -17,6 +17,11 @@ export const ARTBOARD_PRESETS = {
   'facebook-link': { id: 'facebook-link', name: 'Facebook link', width: 1200, height: 630 },
   'youtube-thumbnail': { id: 'youtube-thumbnail', name: 'YouTube thumbnail', width: 1280, height: 720 },
   'pinterest-pin': { id: 'pinterest-pin', name: 'Pinterest pin', width: 1000, height: 1500 },
+  'linkedin-carousel': { id: 'linkedin-carousel', name: 'LinkedIn carousel', width: 1080, height: 1080 },
+  'linkedin-portrait': { id: 'linkedin-portrait', name: 'LinkedIn portrait', width: 1080, height: 1350 },
+  'threads': { id: 'threads', name: 'Threads', width: 1080, height: 1350 },
+  'tiktok-cover': { id: 'tiktok-cover', name: 'TikTok cover', width: 1080, height: 1920 },
+  'bluesky': { id: 'bluesky', name: 'Bluesky', width: 1200, height: 675 },
 } as const satisfies Record<string, ArtboardPreset>;
 
 export type ArtboardPresetId = keyof typeof ARTBOARD_PRESETS;

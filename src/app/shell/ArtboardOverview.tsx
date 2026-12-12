@@ -496,7 +496,7 @@ function ArtboardContextMenu({
                     onClose();
                   }}
                 >
-                  <span className="truncate text-[var(--calqo-text)]">{preset.name}</span>
+                  <span className="truncate text-[var(--calqo-text)]">{t('presets.' + preset.id, { defaultValue: preset.name })}</span>
                   <span className="mono shrink-0 text-[9.5px] text-[var(--calqo-text-3)]">
                     {preset.width}x{preset.height}
                   </span>

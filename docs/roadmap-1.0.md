@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–6 implemented behind Labs with verification in progress (2026-12-11).
+and Batches 1–9 implemented behind Labs with verification in progress (2026-12-12).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -670,22 +670,32 @@ EN and FR without manual repositioning in common starters.
 
 ### Batch 8 — Magic resize (M) · mobile ✓
 
-Builds on existing **duplicate-to-preset** and its post-resize review banner.
+> **2026-12-12** — Available in Labs → Magic resize, under Layers on desktop
+> and Workspace on phones. Manual anchors override AI suggestions. The optional
+> provider receives geometry and layer types only. Each target uses the largest
+> tested font size that fits all project locales. Links sync text content and
+> image replacements, keeping layout and styling local.
+>
+> Chrome passed desktop and phone multi-select, custom size and single undo.
+> All 42 starters passed square → story, landscape and portrait layer bounds
+> and EN/FR text measurement. Missing FR variants used longer synthetic copy.
+> These tests cover containment, not visual balance or collisions. Provider
+> replies were simulated. Live AI, Safari and packaged desktop remain open.
 
-- [ ] Multi-target resize: pick N presets (the `ARTBOARD_PRESETS` list plus
+- [x] Multi-target resize: pick N presets (the `ARTBOARD_PRESETS` list plus
   custom sizes) and generate all of them in one undo step.
-- [ ] Reflow engine: constraint hints per layer (pin edges, center, scale
+- [x] Reflow engine: constraint hints per layer (pin edges, center, scale
   with artboard, keep aspect), inferred automatically and editable in the
   inspector.
-- [ ] Text auto-fit per target and per locale. Images re-crop around the focal
+- [x] Text auto-fit per target and per locale. Images re-crop around the focal
   point.
-- [ ] Optional AI assist: re-layout suggestion validated through the schema
+- [x] Optional AI assist: re-layout suggestion validated through the schema
   (same pattern as prompt-to-template).
-- [ ] Review grid: all generated sizes side by side with fit warnings.
-- [ ] Linked copies (stretch goal): edits to text/images sync across the
+- [x] Review grid: all generated sizes side by side with fit warnings.
+- [x] Linked copies (stretch goal): edits to text/images sync across the
   resized set. Layout stays independent.
-- [ ] New presets: LinkedIn carousel/portrait, Threads, TikTok cover, Bluesky.
-- [ ] Mobile: "Resize to…" sheet with preset multi-select.
+- [x] New presets: LinkedIn carousel/portrait, Threads, TikTok cover, Bluesky.
+- [x] Mobile: "Resize to…" sheet with preset multi-select.
 
 **Done when:** every bundled starter resizes from square to story, landscape
 and portrait with no overflowing text in EN/FR and no off-canvas layers.
@@ -694,16 +704,30 @@ and portrait with no overflowing text in EN/FR and no off-canvas layers.
 
 ### Batch 9 — Carousels & PDF export (M)
 
-- [ ] Carousel mode: an artboard group with ordered pages (reuses artboard
+> **2026-12-12** — Implemented behind Carousel and PDF export in Labs.
+> Group equal-sized artboards in Layers. Reorder them as usual and put
+> `{{page}}` and `{{pages}}` in text layers. Guides mark a 5% inset and stay
+> out of exports. Export offers a page picker and locale ZIPs on desktop and
+> phone. The PDF path embeds Latin Inter regular/bold and draws simple solid
+> rectangles and ellipses as vectors. Other fonts, groups and effects rasterize.
+> Blends or clipping can flatten a page.
+>
+> Chrome passed ten-page EN/FR PDF and numbered PNG ZIP checks. PyMuPDF
+> extracted the expected text and embedded fonts on every page. Mobile
+> sharing used a simulated Web Share API. LinkedIn upload acceptance, real
+> device sharing, Safari and packaged desktop remain open.
+> See [PDF measurements](spikes/pdf-library.md).
+
+- [x] Carousel mode: an artboard group with ordered pages (reuses artboard
   reorder in `ArtboardOverview` / `ArtboardsPane`), continuous background
   spanning pages, safe-zone guides, page number token.
-- [ ] Carousel export: ZIP of numbered slices (per locale folders, matching
+- [x] Carousel export: ZIP of numbered slices (per locale folders, matching
   the existing multi-locale export convention).
-- [ ] PDF export: multi-page from selected artboards or a carousel, embedded
+- [x] PDF export: multi-page from selected artboards or a carousel, embedded
   fonts, vector shapes/text where possible, rasterized effects. Screen grade
   (RGB) in 1.0.
-- [ ] Multi-locale PDF: one PDF per locale.
-- [ ] Mobile: export/share PDF and slices.
+- [x] Multi-locale PDF: one PDF per locale.
+- [x] Mobile: export/share PDF and slices.
 
 **Done when:** a 10-page LinkedIn carousel exports as one PDF that LinkedIn
 accepts, with selectable text, in EN and FR.

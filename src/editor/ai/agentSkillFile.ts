@@ -50,6 +50,11 @@ Use one of these preset ids and matching dimensions:
 - facebook-link: 1200 x 630
 - youtube-thumbnail: 1280 x 720
 - pinterest-pin: 1000 x 1500
+- linkedin-carousel: 1080 x 1080
+- linkedin-portrait: 1080 x 1350
+- threads: 1080 x 1350
+- tiktok-cover: 1080 x 1920
+- bluesky: 1200 x 675
 
 ## Project Schema Essentials
 
@@ -70,11 +75,16 @@ Artboard fields:
 - background: { "type": "solid", "color": "#RRGGBB" }
 - layers: editable layer objects
 
+Carousel pages share an optional artboard carousel object with the same id,
+continuous and safe booleans. Use equal dimensions and project order.
+Text layers can use {{page}} and {{pages}} for page number and total.
+
 Base layer fields:
 
 - id, name, x, y, w, h
 - rotation: number, usually 0
 - opacity: 0..1
+- Optional resizeHints: {horizontal, vertical, keepAspect}. Each axis accepts start, center, end or scale. keepAspect is boolean.
 - visible: true
 - locked: false
 

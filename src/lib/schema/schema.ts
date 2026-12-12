@@ -659,7 +659,17 @@ export const layerMaskSchema = z.discriminatedUnion('kind', [
 ]);
 export type LayerMask = z.infer<typeof layerMaskSchema>;
 
+const resizeAnchor = z.enum(['start', 'center', 'end', 'scale']);
+export const resizeHintsSchema = z.object({
+  horizontal: resizeAnchor,
+  vertical: resizeAnchor,
+  keepAspect: z.boolean(),
+});
+export type ResizeHints = z.infer<typeof resizeHintsSchema>;
+
 const baseLayerShape = {
+  resizeHints: resizeHintsSchema.optional(),
+  resizeLink: z.string().min(1).max(128).optional(),
   id: z.string(),
   name: z.string(),
   x: z.number(),
@@ -1022,6 +1032,8 @@ export const listLayerSchema = z.object({
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
+  resizeHints?: ResizeHints;
+  resizeLink?: string;
   id: string;
   name: string;
   type: 'group';
@@ -1144,6 +1156,12 @@ export const artboardSchema = z
     id: z.string(),
     name: z.string(),
     preset: z.string(),
+    carousel: z.object({
+      id: z.string().min(1).max(128),
+      backgroundId: z.string().optional(),
+      continuous: z.boolean(),
+      safe: z.boolean(),
+    }).optional(),
     width: z.number().positive(),
     height: z.number().positive(),
     background: backgroundFillSchema,

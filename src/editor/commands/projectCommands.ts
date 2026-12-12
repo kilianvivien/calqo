@@ -1,3 +1,4 @@
+import { resizeCopy } from '@/editor/resize/magicResize';
 import { pathBox } from '../paths/geometry';
 import { isFeatureEnabled } from '@/lib/flags';
 import { produce, type Draft } from 'immer';
@@ -12,6 +13,9 @@ import { collectAssetUsage } from '@/editor/assets/missingAssets';
 import { replaceSvgText } from '@/editor/assets/svgText';
 import {
   ANIM_CAPS,
+  safeImportProject,
+  type ArtboardPreset,
+  type ResizeHints,
   createArtboard,
   createDefaultProject,
   DEFAULT_SCENE_DURATION_MS,
@@ -48,7 +52,7 @@ import {
   type StrokeStyle,
   type TextLayer,
 } from '@/lib/schema';
-import { COLLECTION_LIMITS, documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { rasterBudgetError, COLLECTION_LIMITS, documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import {
   validatePresetAnimation,
   type AnimationValidationCode,
@@ -96,6 +100,7 @@ import {
   boundingBox,
   cloneLayerWithNewIds,
   cloneLayersWithNewIds,
+  flattenLayers,
   findLayer,
   findLayerInArtboard,
   isGroupLayer,
@@ -236,6 +241,54 @@ function replaceFromHistory(project: CalqoProject): void {
   selectionStore.getState().setSelection(valid);
 }
 
+// Boards are immutable between transactions. Cache link membership so ordinary
+// edits do not walk every layer in every inactive artboard.
+const linkedLayers = new WeakMap<CalqoArtboard, CalqoLayer[]>();
+
+// Propagate only content changes within the originating undo transaction.
+// Layout, typography, filters and focal points belong to each individual size.
+function syncLinkedContent(before: CalqoProject, after: Draft<CalqoProject>) {
+  const previous = new Map<string, CalqoLayer>();
+  for (const board of before.artboards) {
+    let links = linkedLayers.get(board);
+    if (!links) {
+      links = flattenLayers(board.layers).filter((layer) => layer.resizeLink);
+      linkedLayers.set(board, links);
+    }
+    for (const layer of links) previous.set(layer.id, layer);
+  }
+  if (!previous.size) return;
+  const linked = after.artboards
+    .flatMap((board) => flattenLayers(board.layers as CalqoLayer[]))
+    .filter((l) => l.resizeLink);
+  const changes = new Map<string, CalqoLayer>();
+  for (const layer of linked) {
+    const original = previous.get(layer.id);
+    if (!original || original.resizeLink !== layer.resizeLink) continue;
+    if (
+      (layer.type === 'text' &&
+        original.type === 'text' &&
+        JSON.stringify(layer.text) !== JSON.stringify(original.text)) ||
+      (layer.type === 'image' &&
+        original.type === 'image' &&
+        layer.assetId !== original.assetId)
+    )
+      changes.set(layer.resizeLink!, layer);
+  }
+  for (const layer of linked) {
+    const changed = changes.get(layer.resizeLink!);
+    if (!changed || layer === changed) continue;
+    if (layer.type === 'text' && changed.type === 'text') {
+      layer.text = { ...changed.text };
+      delete layer.overflow;
+    } else if (layer.type === 'image' && changed.type === 'image') {
+      clearImageEditState(layer);
+      layer.assetId = changed.assetId;
+      delete layer.crop;
+    }
+  }
+}
+
 /** The single mutation entry point: apply an immer change, then autosave. */
 export function editProject(
   id: string,
@@ -243,7 +296,11 @@ export function editProject(
   options: EditOptions = {},
 ): void {
   if (options.undoable) snapshotForHistory(id);
-  projectStore.getState().patchProject(id, recipe);
+  const before = projectStore.getState().projects[id];
+  projectStore.getState().patchProject(id, draft => {
+    recipe(draft);
+    syncLinkedContent(before, draft);
+  });
   desktopFileStore.getState().markUnsaved(id);
   scheduleAutosave(id);
 }
@@ -2323,7 +2380,12 @@ export function setArtboardBackground(
         draft.assets.push(asset);
       }
       const target = draft.artboards.find((candidate) => candidate.id === artboardId);
-      if (target) target.background = background;
+      if (!target) return;
+      if (target.carousel?.continuous) {
+        const pages = draft.artboards.filter(b => b.carousel?.id === target.carousel?.id);
+        const owner = pages.find(b => b.id === target.carousel?.backgroundId) ?? pages[0];
+        owner.background = background;
+      } else target.background = background;
     },
     { undoable: true },
   );
@@ -2368,7 +2430,21 @@ export function deleteArtboard(projectId: string, artboardId: string): void {
   editProject(
     projectId,
     (draft) => {
+      const removed = draft.artboards.find((ab) => ab.id === artboardId);
       draft.artboards = draft.artboards.filter((ab) => ab.id !== artboardId);
+      if (
+        removed?.carousel?.backgroundId === artboardId &&
+        removed.carousel.continuous
+      ) {
+        const pages = draft.artboards.filter(
+          (ab) => ab.carousel?.id === removed.carousel?.id,
+        );
+        if (pages.length) {
+          pages[0].background = removed.background;
+          for (const page of pages)
+            if (page.carousel) page.carousel.backgroundId = pages[0].id;
+        }
+      }
     },
     { undoable: true },
   );
@@ -2391,6 +2467,113 @@ export function reorderArtboard(
   );
 }
 
+export function configureCarousel(
+  projectId: string,
+  ids: string[],
+  settings: { continuous: boolean; safe: boolean } | null,
+) {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return false;
+  const pages = project.artboards.filter((b) => ids.includes(b.id));
+  const first = pages[0];
+  if (
+    !first ||
+    (settings &&
+      (pages.length < 2 ||
+        pages.some(
+          (b) => b.width !== first.width || b.height !== first.height,
+        )))
+  )
+    return false;
+  const current = pages.find((b) => b.carousel)?.carousel;
+  const id = current?.id ?? createId('carousel');
+  const backgroundId =
+    current?.continuous && pages.some((b) => b.id === current.backgroundId)
+      ? current.backgroundId
+      : first.id;
+  if (pages.some((b) => b.carousel && b.carousel.id !== id)) return false;
+  editProject(
+    projectId,
+    (draft) => {
+      for (const board of draft.artboards) {
+        if (settings && ids.includes(board.id))
+          board.carousel = { id, backgroundId, ...settings };
+        else if (board.carousel?.id === id) delete board.carousel;
+      }
+    },
+    { undoable: true },
+  );
+  return true;
+}
+
+/** Insert all variants together. Refuse stale AI responses and over-budget
+ * projects before taking an undo snapshot. */
+export function magicResize(
+  projectId: string,
+  source: CalqoArtboard,
+  targets: ArtboardPreset[],
+  linked = false,
+  suggestions?: ResizeHints[],
+): string[] {
+  const project = projectStore.getState().projects[projectId];
+  const index = project?.artboards.indexOf(source) ?? -1;
+  if (
+    !project ||
+    index < 0 ||
+    !targets.length ||
+    project.artboards.length + targets.length > DOCUMENT_LIMITS.artboards ||
+    targets.some(
+      (t) =>
+        !Number.isInteger(t.width) ||
+        !Number.isInteger(t.height) ||
+        rasterBudgetError(t.width, t.height, 1),
+    )
+  )
+    return [];
+  if (
+    documentBudgetError({
+      ...project,
+      artboards: [...project.artboards, ...targets.map(() => source)],
+    })
+  )
+    return [];
+  const variants = targets.map((target) =>
+    resizeCopy(source, target, project.contentLocales, suggestions),
+  );
+  const links = linked
+    ? flattenLayers(source.layers).map((layer) =>
+        layer.type === 'text' || layer.type === 'image'
+          ? (layer.resizeLink ?? createId('link'))
+          : undefined,
+      )
+    : [];
+  if (linked)
+    for (const copy of variants)
+      flattenLayers(copy.layers).forEach((layer, i) => {
+        if (links[i]) layer.resizeLink = links[i];
+      });
+  const result = safeImportProject({
+    ...project,
+    artboards: [...project.artboards, ...variants],
+  });
+  if (!result.ok) return [];
+  editProject(
+    projectId,
+    (draft) => {
+      if (linked)
+        flattenLayers(draft.artboards[index].layers as CalqoLayer[]).forEach(
+          (layer, i) => {
+            if (links[i]) layer.resizeLink = links[i];
+          },
+        );
+      draft.artboards.splice(index + 1, 0, ...variants);
+    },
+    { undoable: true },
+  );
+  setActiveArtboard(variants[0].id);
+  return variants.map((board) => board.id);
+}
+
 /** Duplicate an artboard, optionally retargeting it to a different preset size.
  * Layers are scaled to fit the new bounds and recentred (plan §11.3). Layers
  * that still fall outside the new artboard are flagged with a fit warning. */
@@ -2408,6 +2591,8 @@ export function duplicateArtboard(
 
   const copy = structuredClone(source) as CalqoArtboard;
   copy.id = createId('ab');
+  if (preset) delete copy.carousel;
+  for (const layer of flattenLayers(copy.layers)) delete layer.resizeLink;
   copy.name = preset ? `${source.name} → ${preset.name}` : `${source.name} copy`;
   copy.preset = preset ? preset.id : source.preset;
   copy.width = newWidth;
@@ -2460,6 +2645,7 @@ export function resizeArtboard(
     (draft) => {
       const target = draft.artboards.find((ab) => ab.id === artboardId);
       if (!target) return;
+      delete target.carousel;
       target.preset = preset.id;
       target.width = preset.width;
       target.height = preset.height;
