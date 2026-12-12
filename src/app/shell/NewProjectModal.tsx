@@ -36,50 +36,7 @@ import {
 } from '@/editor/commands/projectCommands';
 import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import { useUiStore } from '@/lib/state/uiStore';
-
-/** Proportional preset cards for choosing a social-media format. Shared by the
- * New-project modal and the empty-canvas state. */
-export function FormatGrid({
-  onSelect,
-}: {
-  onSelect: (preset: ArtboardPresetId) => void;
-}) {
-  const { t } = useTranslation('editor');
-  return (
-    <div className="grid grid-cols-2 gap-2 py-1 sm:grid-cols-4">
-      {ARTBOARD_PRESET_LIST.map((preset) => {
-        const ratio = preset.width / preset.height;
-        const label = t(`presets.${preset.id}`, { defaultValue: preset.name });
-        return (
-          <button
-            key={preset.id}
-            type="button"
-            aria-label={`${label} ${preset.width} x ${preset.height}`}
-            onClick={() => onSelect(preset.id as ArtboardPresetId)}
-            className="min-w-0 rounded-[12px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-3 text-left transition-[border-color,background,box-shadow,transform] duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-out)] hover:-translate-y-0.5 hover:border-[var(--calqo-accent)] hover:bg-[var(--calqo-accent-soft)] hover:shadow-[0_0_0_2px_var(--calqo-accent-ring)]"
-          >
-            <span className="mb-3 flex h-16 items-center justify-center">
-              <span
-                className="block rounded-[5px] border border-[var(--calqo-accent)] bg-white/85 shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
-                style={
-                  ratio >= 1
-                    ? { width: '46px', height: `${Math.max(18, 46 / ratio)}px` }
-                    : { height: '52px', width: `${Math.max(18, 52 * ratio)}px` }
-                }
-              />
-            </span>
-            <span className="block truncate text-[12px] font-semibold text-[var(--calqo-text)]">
-              {label}
-            </span>
-            <span className="mono mt-0.5 block truncate text-[10px] text-[var(--calqo-text-3)]">
-              {preset.width} x {preset.height}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+import { FormatGrid } from './FormatGrid';
 
 export type NewProjectTab = 'blank' | 'starters';
 

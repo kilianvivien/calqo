@@ -62,6 +62,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "ai.editDesign",
     "ai.toggleAgentDrawing",
     "window.shortcuts",
+    "help.welcome",
     "help.github",
     "help.diagnostics",
 ];
@@ -398,6 +399,12 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .build()?;
 
     let help_menu = SubmenuBuilder::new(app, tr(lang, "Help", "Aide"))
+        .item(&item(
+            app,
+            "help.welcome",
+            tr(lang, "Welcome Tour", "Visite guidée"),
+            None,
+        )?)
         .item(&item(
             app,
             "help.github",

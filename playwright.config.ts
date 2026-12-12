@@ -7,6 +7,17 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
+    // Returning user: the first-run tour would cover the editor in every spec.
+    // `onboarding.spec.ts` clears this to test the tour itself.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:5173',
+          localStorage: [{ name: 'calqo-welcome-seen', value: '1' }],
+        },
+      ],
+    },
   },
   projects: [
     ...(process.env.CALQO_WEBKIT

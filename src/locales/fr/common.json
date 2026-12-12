@@ -239,42 +239,6 @@
       "preferredValue": "Traduction préférée",
       "removeTerm": "Retirer le terme"
     },
-    "labs": {
-      "title": "Labs",
-      "hint": "Essayez les outils expérimentaux sur cet appareil. Si vous les désactivez, vos créations restent intactes et vous pouvez toujours les exporter.",
-      "limitations": "Limites connues. Les textes courbes peuvent chevaucher les calques voisins. Vérifiez chaque langue après redimensionnement. Le PDF utilise le RVB et peut aplatir les effets. L’agrandissement par IA peut modifier les détails. L’application web installée reste expérimentale.",
-      "agentDrawingHint": "Serveur MCP local pour les agents de code. Réglages dans Réglages ▸ Dessin par agent.",
-      "flags": {
-        "adjustments": {
-          "title": "Réglages avancés",
-          "hint": "Exposition, balance des blancs, courbes, TSL, préréglages et LUT pour les images."
-        },
-        "effects": {
-          "title": "Modes de fusion et effets",
-          "hint": "Les 16 modes de fusion, ombres multiples, lueurs, superpositions et styles enregistrés."
-        },
-        "smartCutout": {
-          "title": "Détourage intelligent",
-          "hint": "Détection du sujet sur l’appareil avec un modèle optionnel, ou votre propre clé d’API."
-        },
-        "retouch": {
-          "title": "Retouche et gomme",
-          "hint": "Correcteur, tampon de duplication, suppression d’objet et remplissage génératif."
-        },
-        "textEffects": {
-          "title": "Effets de texte",
-          "hint": "Texte courbé, texte sur un tracé, dégradés, déformations et surlignage."
-        },
-        "carousel": {
-          "title": "Carrousels",
-          "hint": "Pages ordonnées avec fond continu et numéros de page."
-        },
-        "pdfExport": {
-          "title": "Export PDF",
-          "hint": "PDF multipage avec polices intégrées, un par langue."
-        }
-      }
-    },
     "imageModels": {
       "title": "Modèles d’image",
       "hint": "Modèles open source facultatifs pour les outils d’image sur l’appareil. Rien n’est téléchargé avant que vous acceptiez la licence du modèle ; les modèles ne sont jamais inclus dans les sauvegardes ni dans les fichiers .calqo. Chaque outil peut aussi utiliser votre propre clé d’API.",
@@ -307,7 +271,8 @@
       "source": "Source",
       "licenseNote": "Le modèle est téléchargé depuis sa source, vérifié par sommes de contrôle épinglées et stocké sur cet appareil. Une fois installé, il fonctionne hors ligne.",
       "acceptAndDownload": "Accepter la licence et télécharger"
-    }
+    },
+    "limitations": "Limites connues. Les textes courbes peuvent chevaucher les calques voisins. Vérifiez chaque langue après redimensionnement. Le PDF utilise le RVB et peut aplatir les effets. L’agrandissement par IA peut modifier les détails. L’application web installée reste expérimentale."
   },
   "updates": {
     "title": "Mises à jour",
@@ -361,5 +326,82 @@
       "action": "Installer",
       "dismiss": "Plus tard"
     }
+  },
+  "welcome": {
+    "open": "Faire la visite",
+    "settings": "Visite guidée",
+    "steps": "Étapes de la visite",
+    "skip": "Passer la visite",
+    "begin": "Composer l’affiche",
+    "next": "Suivant",
+    "back": "Retour",
+    "poster": "Exemple d’affiche pour un bain de nuit, avec une nageuse au bonnet jaune qui sort de l’eau",
+    "intro": {
+      "name": "Bienvenue",
+      "title": "Créez un visuel. Utilisez-le partout.",
+      "body": "Calqo est un studio de création pour vos publications. Il fonctionne sur votre appareil, sans compte. Survolez l’affiche pour voir ses calques, puis composez-la en cinq étapes rapides.",
+      "phone": "Calqo est un studio de création pour vos publications. Il fonctionne sur votre appareil, sans compte. Composez cette affiche en quatre étapes rapides pour le découvrir."
+    },
+    "photo": {
+      "name": "Photo",
+      "title": "Détourez la photo",
+      "body": "Voici la photo telle qu’elle a été prise. Supprimez l’arrière-plan, puis faites glisser le curseur pour comparer. L’original reste toujours intact.",
+      "task": "Image",
+      "cut": "Supprimer l’arrière-plan",
+      "undo": "Revenir à l’original",
+      "where": "Dans l’éditeur, sélectionnez une photo et ouvrez Propriétés. Le détourage automatique demande un téléchargement facultatif ou votre clé API. Le mode manuel est prêt à l’emploi.",
+      "wherePhone": "Dans l’éditeur, touchez une photo pour trouver le détourage et les réglages. Le détourage automatique demande un téléchargement facultatif ou votre clé API.",
+      "compare": "Comparer la photo d’origine et le détourage"
+    },
+    "type": {
+      "name": "Texte et formes",
+      "title": "Donnez-lui du caractère",
+      "body": "La mise en page est encore nue. Activez chaque touche et regardez le calque sélectionné changer.",
+      "task": "Effets",
+      "photoText": "Remplir le titre avec de l’eau",
+      "curved": "Courber le texte du badge",
+      "shape": "Tracer une vague à la plume",
+      "shadow": "Ajouter une ombre colorée",
+      "where": "Dans l’éditeur, appuyez sur P pour la plume. Les effets de texte et de calque sont dans Propriétés."
+    },
+    "languages": {
+      "name": "Langues",
+      "title": "Parlez chaque langue",
+      "body": "Un calque de texte contient toutes ses traductions. Choisissez une autre langue : le titre s’ajuste à la place disponible.",
+      "task": "Titre",
+      "where": "Dans l’éditeur, ajoutez des langues dans Style, puis modifiez chaque version dans Propriétés. Votre fournisseur IA peut traduire pour vous.",
+      "wherePhone": "Dans l’éditeur, utilisez Traduire pour ajouter une langue ou en changer."
+    },
+    "sizes": {
+      "name": "Formats",
+      "title": "Adaptez-le à chaque format",
+      "body": "Ajoutez une version story et une version paysage. Calqo replace chaque calque, puis vous vérifiez le résultat.",
+      "task": "Redimensionner vers…",
+      "square": "Carré",
+      "story": "Story",
+      "landscape": "Paysage",
+      "where": "Dans l’éditeur, ouvrez Calques, puis Redimensionner vers… Une seule annulation suffit pour tout défaire.",
+      "wherePhone": "Dans l’éditeur, ouvrez Espace, puis Redimensionner vers… Une seule annulation suffit pour tout défaire."
+    },
+    "share": {
+      "name": "Export",
+      "title": "Animez-le, puis partagez-le",
+      "body": "Chaque calque peut avoir sa propre entrée. Appuyez sur lecture pour la revoir, puis exportez le fichier voulu.",
+      "task": "Animation",
+      "track": {
+        "title": "Titre",
+        "photo": "Photo",
+        "shape": "Vague",
+        "badge": "Badge"
+      },
+      "phoneTitle": "Exportez et partagez",
+      "phone": "Enregistrez une image ou un PDF de plusieurs pages, ou partagez directement depuis votre téléphone.",
+      "where": "Dans l’éditeur, passez en mode Animation dans la barre de titre, puis utilisez Exporter. Le projet tient dans un seul fichier .calqo.",
+      "wherePhone": "Dans l’éditeur, utilisez Exporter. Le projet tient dans un seul fichier .calqo, que vous pouvez ouvrir sur un autre appareil.",
+      "replay": "Rejouer l’affiche",
+      "starters": "Parcourir les modèles",
+      "blank": "Partir de zéro"
+    },
+    "done": "C’est fait"
   }
 }

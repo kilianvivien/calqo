@@ -1,14 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('adjust a photo, save a look and bake it into exports with Labs off', async ({
+test('adjust a photo, save a look and bake it into exports', async ({
   page,
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Instagram square/i }).click();
-  await page.evaluate(async () => {
-    const flags = '/src/lib/flags.ts';
-    (await import(flags)).useFlagsStore.getState().setFlag('adjustments', true);
-  });
   const canvas = page.locator('.konvajs-content canvas').first();
   await page.locator('[data-tool="image"]').click();
   const chooser = page.waitForEvent('filechooser');
@@ -57,8 +53,6 @@ test('adjust a photo, save a look and bake it into exports with Labs off', async
   ).toBeVisible();
   const result = await page.evaluate(async () => {
     const load = (path: string) => import('/src/' + path + '.ts');
-    const { useFlagsStore } = await load('lib/flags');
-    useFlagsStore.getState().setFlag('adjustments', false);
     const { projectStore } = await load('lib/state/projectStore');
     const project = Object.values(
       projectStore.getState().projects,
@@ -163,12 +157,9 @@ async function samplePhoto(page: import('@playwright/test').Page) {
   };
 }
 
-test('phone settings enable the quick adjustments sheet', async ({ page }) => {
+test('phone offers the quick adjustments sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Open settings' }).click();
-  await page.getByRole('checkbox', { name: /Pro adjustments/ }).check();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'New project' }).click();
   await page.getByRole('radio', { name: 'Blank' }).click();
   await page.getByRole('button', { name: /Instagram square/i }).click();

@@ -175,13 +175,11 @@ test('all blend modes, group isolation and effects match across canvas, PNG, SVG
   compare(await samples('data:image/png;base64,' + html.toString('base64')));
 });
 
-test('Labs stack edits and Brand Lite style references', async ({ page }) => {
+test('stack edits and Brand Lite style references', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Instagram square/i }).click();
   await page.evaluate(async () => {
     const load = (path: string) => import('/src/' + path + '.ts');
-    const { useFlagsStore } = await load('lib/flags');
-    useFlagsStore.getState().setFlag('effects', true);
     const { projectStore } = await load('lib/state/projectStore');
     const { createShapeLayer, addLayerToActiveArtboard } = await load(
       'editor/commands/projectCommands',

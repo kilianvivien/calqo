@@ -134,6 +134,10 @@ export function AppShell() {
       setNewProjectTab('starters');
       setNewProjectOpen(true);
     };
+    const openBlank = () => {
+      setNewProjectTab('blank');
+      setNewProjectOpen(true);
+    };
     const openAiSettings = () => {
       setSettingsTab('ai');
       setSettingsOpen(true);
@@ -141,10 +145,12 @@ export function AppShell() {
     window.addEventListener('calqo:open-ai-settings', openAiSettings);
     window.addEventListener('calqo:open-shortcuts', openShortcuts);
     window.addEventListener('calqo:open-starters', openStarters);
+    window.addEventListener('calqo:open-blank', openBlank);
     return () => {
       window.removeEventListener('calqo:open-ai-settings', openAiSettings);
       window.removeEventListener('calqo:open-shortcuts', openShortcuts);
       window.removeEventListener('calqo:open-starters', openStarters);
+      window.removeEventListener('calqo:open-blank', openBlank);
     };
   }, []);
 

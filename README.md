@@ -36,9 +36,12 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 | | What you can do |
 | --- | --- |
 | **Design** | Start with one of 42 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
+| **Edit photos** | Remove a background, heal a blemish, adjust curves and color, or apply one of 20 looks. The original stays intact. |
+| **Draw and style type** | Use a Bézier pen, combine shapes, curve text, and fill a headline with a photo or gradient. |
+| **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
 | **Localize** | Write several versions of each text layer. Change the content language independently of the editor interface. |
 | **Animate** | Reveal a headline word by word, add a transition between artboards and preview the result on the canvas. |
-| **Export** | Save PNG, JPEG, WebP, SVG, editable HTML, MP4 or GIF. [Compare export formats →](docs/export-fidelity.md) |
+| **Export** | Save PNG, JPEG, WebP, SVG, PDF, editable HTML, MP4 or GIF. Group artboards into a carousel and export one PDF per language. [Compare export formats →](docs/export-fidelity.md) |
 | **Keep your work** | Store projects on your device, move them as open JSON files with embedded assets, or back up your whole library. |
 
 ## Starter gallery
@@ -60,26 +63,38 @@ The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
 Check for signed updates under **Settings → Updates**.
 
-> [!NOTE]
-> This source tree contains the **1.0.0 release candidate**. The download above
-> points to the latest published build. To try the candidate, [run from source](#run-from-source)
-> and keep a backup of your projects.
+Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
+To use the code on this branch before it is released, [run from source](#run-from-source).
 
-## Try the 1.0 candidate
+## First steps
+
+The welcome tour opens the first time you start Calqo. You build a small poster:
+cut out the photo, style the headline, switch language, fit other formats and
+export. Open it again from **Settings → General → Welcome tour**.
+
+Then try these on your own design:
 
 1. **Fill a headline with a photo.** Place the photo immediately above a text layer, select the photo and choose **Clip to layer below**. Switch languages to see the mask follow the words.
 2. **Draw a custom shape.** Press <kbd>P</kbd> for the pen. Click for corners, drag for curves and press <kbd>Enter</kbd> to finish.
 3. **Resize the design.** Open **Layers → Resize to…** and choose several formats. One undo reverses the whole batch. On a phone, find Resize in **Workspace**.
 4. **Take it with you.** Choose **Save .calqo file** to keep the original photos, masks and saved edits together.
 
-**Settings → Labs** unlocks pro adjustments, blend modes and effects, smart
-cutout, retouching, text effects, carousels and PDF export. Existing edits
-still render when you turn the tools off. For offline cutout and object
-removal, install U²-Netp and MI-GAN under **Settings → AI → Image models**
-before disconnecting.
+## Photo tools
 
-See the [1.0 roadmap](docs/roadmap-1.0.md) for remaining device and release
-checks. The installed web app is experimental.
+Select a photo to adjust exposure, curves, color bands and LUTs, change its blend
+mode, or add shadows and glows. **Retouch image** opens the healing and clone brushes.
+These tools run on your device and work offline.
+
+Automatic background removal and object erasing need a model. Install the
+open-source U²-Netp and MI-GAN packs once under **Settings → AI → Image models**
+to use them offline, or choose an API provider with your own key. Manual
+background removal needs neither.
+
+> [!NOTE]
+> Calqo is tested mainly in desktop Chrome and on Apple Silicon. Installing the
+> web app to your home screen is experimental. Phones show every design, but
+> some tools, such as the pen and Animate mode, need a larger screen. The
+> [roadmap](docs/roadmap-1.0.md) lists open checks.
 
 ## Animate mode
 
@@ -194,7 +209,25 @@ Check the [roadmap](docs/roadmap-1.0.md) for current priorities and run
 `pnpm typecheck` and `pnpm test` before committing.
 
 <details>
-<summary><strong>Release history · 0.5.0 through 0.9.4</strong></summary>
+<summary><strong>Release history · 0.5.0 through 1.0.0</strong></summary>
+
+### Calqo 1.0.0 — Photo, vector and type tools
+
+- **Photos:** curves, color bands, LUTs and 20 looks. Heal, clone, erase
+  objects and remove backgrounds, on your device or through your own API key.
+- **Masks and effects:** clip a photo to text or a shape, paint layer masks,
+  and combine 16 blend modes with shadows, glows and blurs.
+- **Vector:** draw with a Bézier pen, edit nodes and combine shapes.
+- **Text:** curved and warped text, photo, gradient and pattern fills,
+  outlines and highlights.
+- **Formats:** resize a design to several formats at once, group artboards into
+  a carousel and export multi-page PDFs.
+- **AI imaging:** generate, extend, fill and upscale images with OpenAI or
+  Gemini, using your own key.
+- **Getting started:** a hands-on welcome tour and a clearer format picker.
+
+Projects move to schema v3 when opened. Older versions of Calqo cannot open
+them afterwards, so back up your library before updating.
 
 ### Calqo 0.9.4 — Editable SVG lettering
 

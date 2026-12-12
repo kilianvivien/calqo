@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassDisclosure } from '@/components/glass';
 import { carouselPages } from '@/editor/carousel';
 import { configureCarousel } from '@/editor/commands/projectCommands';
-import { useFeatureFlag } from '@/lib/flags';
 import type { CalqoProject, CalqoArtboard } from '@/lib/schema';
 
 export interface PageProps {
@@ -14,14 +13,12 @@ export interface PageProps {
 
 export function CarouselControls({ project, artboard }: PageProps) {
   const { t } = useTranslation('editor');
-  const enabled = useFeatureFlag('carousel');
   const group = carouselPages(project, artboard);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [continuous, setContinuous] = useState(
     artboard.carousel?.continuous ?? false,
   );
   const [safe, setSafe] = useState(artboard.carousel?.safe ?? true);
-  if (!enabled) return null;
   const choices = project.artboards.filter(
     (b) =>
       b.width === artboard.width &&

@@ -156,6 +156,8 @@ interface UiState {
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
+  /** Whether the welcome tour is open (first run, Help or Settings). */
+  welcomeOpen: boolean;
   /** Whether the "see all" artboard overview grid is open. Transient (not
    * persisted): a Figma-like contact sheet of every artboard in the project. */
   overviewMode: boolean;
@@ -194,6 +196,7 @@ interface UiState {
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
+  setWelcomeOpen: (open: boolean) => void;
   setOverviewMode: (open: boolean) => void;
   toggleOverviewMode: () => void;
   setSvgDialog: (open: boolean) => void;
@@ -228,6 +231,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   fitRequest: 0,
   aiDialog: 'none',
+  welcomeOpen: false,
   overviewMode: false,
   svgDialog: false,
   emojiDialog: false,
@@ -263,6 +267,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
   setAiDialog: (aiDialog) => set({ aiDialog }),
+  setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
   setOverviewMode: (overviewMode) => set({ overviewMode }),
   toggleOverviewMode: () => set({ overviewMode: !get().overviewMode }),
   setSvgDialog: (svgDialog) => set({ svgDialog }),

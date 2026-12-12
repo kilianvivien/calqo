@@ -104,7 +104,6 @@
     "redo": "Redo",
     "reset": "Reset image",
     "error": "Could not apply the edit. Check the image size, selection and engine, then try again.",
-    "sizeTitle": "Expand or upscale image",
     "expand": "Expand",
     "upscale": "Upscale",
     "blocked": {
@@ -345,13 +344,15 @@
   },
   "newProject": {
     "title": "Choose a format",
-    "subtitle": "Pick a social-media size to start your new project.",
+    "subtitle": "Start blank at the right size. You can resize the design to other formats later.",
     "tabs": "Project source",
     "tabBlank": "Blank",
     "tabStarters": "Starters",
     "brandProfile": "Brand",
     "noBrandProfile": "No brand profile",
-    "browseStarters": "Browse the models"
+    "browseStarters": "Browse the models",
+    "startersTitle": "Start from a template",
+    "startersHint": "Ready-made designs to adapt with your own text, colours and photos."
   },
   "title": {
     "rename": "Rename project",

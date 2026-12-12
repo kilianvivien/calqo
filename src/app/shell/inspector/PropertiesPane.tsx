@@ -9,7 +9,6 @@ import { defaultEffects } from '@/editor/brand/layerStyles';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { StyleLibrary } from './StyleLibrary';
 import { PhotoControls } from './PhotoControls';
-import { useFeatureFlag } from '@/lib/flags';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -130,7 +129,7 @@ import {
   isStageSamplerAvailable,
   sampleColorFromStage,
 } from '@/editor/canvas/stageSampler';
-import { FILTER_RANGES, hasActiveFilters } from '@/editor/canvas/imageFilters';
+import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { MASK_SHAPES } from '@/editor/canvas/maskClip';
 import {
   TEXT_PRESET_IDS,
@@ -1356,7 +1355,6 @@ function MultiControls({
   layers: CalqoLayer[];
 }) {
   const { t } = useTranslation('editor');
-  const adjustments = useFeatureFlag('adjustments');
   const photos = layers.filter(
     (l): l is ImageLayer => l.type === 'image' && !l.locked,
   );
@@ -1396,7 +1394,7 @@ function MultiControls({
       <TextOnPathButton projectId={projectId} layers={layers} />
       <MaskControls projectId={projectId} layers={layers} />
       <CutoutPanel projectId={projectId} layers={photos} />
-      {adjustments && photos.length > 0 && (
+      {photos.length > 0 && (
         <Section title={t('photo.title')}>
           <PhotoControls projectId={projectId} layers={photos} />
         </Section>
@@ -1979,14 +1977,9 @@ function ImageControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
-  const retouch = useFeatureFlag('retouch');
   const [retouching, setRetouching] = useState(false);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
-  const adjustments = useFeatureFlag('adjustments');
-  const filters = layer.filters ?? {};
-  const setFilter = (key: keyof typeof FILTER_RANGES, value: number) =>
-    update({ filters: { ...filters, [key]: value } });
   const maskShape = layer.mask?.shape ?? 'none';
 
   return (
@@ -2047,7 +2040,7 @@ function ImageControls({
           <>
             <InlineButton
               icon={Brush}
-              label={t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
+              label={t('retouch.title')}
               onClick={() => setRetouching(true)}
             />
             {retouching && (
@@ -2114,52 +2107,13 @@ function ImageControls({
         )}
       </Section>
 
-      {adjustments ? (
-        <Section title={t('photo.title')}>
-          <PhotoControls
-            key={layer.id}
-            projectId={projectId}
-            layers={[layer]}
-          />
-        </Section>
-      ) : (
-        <Section title={t('properties.filters')}>
-          <SliderField
-            label={t('properties.brightness')}
-            value={Math.round((filters.brightness ?? 0) * 100)}
-            min={FILTER_RANGES.brightness.min * 100}
-            max={FILTER_RANGES.brightness.max * 100}
-            onChange={(v) => setFilter('brightness', v / 100)}
-          />
-          <SliderField
-            label={t('properties.contrast')}
-            value={Math.round(filters.contrast ?? 0)}
-            min={FILTER_RANGES.contrast.min}
-            max={FILTER_RANGES.contrast.max}
-            onChange={(v) => setFilter('contrast', v)}
-          />
-          <SliderField
-            label={t('properties.saturation')}
-            value={Math.round((filters.saturation ?? 0) * 100)}
-            min={FILTER_RANGES.saturation.min * 100}
-            max={FILTER_RANGES.saturation.max * 100}
-            onChange={(v) => setFilter('saturation', v / 100)}
-          />
-          <SliderField
-            label={t('properties.blur')}
-            value={Math.round(filters.blur ?? 0)}
-            min={FILTER_RANGES.blur.min}
-            max={FILTER_RANGES.blur.max}
-            onChange={(v) => setFilter('blur', v)}
-          />
-          {hasActiveFilters(layer.filters) && (
-            <InlineButton
-              label={t('properties.resetFilters')}
-              onClick={() => update({ filters: null })}
-            />
-          )}
-        </Section>
-      )}
+      <Section title={t('photo.title')}>
+        <PhotoControls
+          key={layer.id}
+          projectId={projectId}
+          layers={[layer]}
+        />
+      </Section>
 
       <FrameControls layer={layer} locale={locale} update={update} />
     </>
@@ -2489,13 +2443,6 @@ function CompactColorField({
   );
 }
 
-const BLEND_OPTIONS: NonNullable<CalqoLayer['blendMode']>[] = [
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-];
-
 const DEFAULT_EFFECT_SHADOW: ShadowStyle = {
   color: '#000000',
   blur: 16,
@@ -2526,16 +2473,10 @@ function EffectsControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
-  const advanced = useFeatureFlag('effects');
-  const modes = advanced
-    ? BLEND_MODES
-    : layer.blendMode && !BLEND_OPTIONS.includes(layer.blendMode)
-      ? [...BLEND_OPTIONS, layer.blendMode]
-      : BLEND_OPTIONS;
   const effects = layer.effects;
   const shadow = effects?.shadow;
   const showShadow =
-    layer.type !== 'text' && layer.type !== 'list' && (!advanced || !!shadow);
+    layer.type !== 'text' && layer.type !== 'list' && !!shadow;
 
   return (
     <Section title={t('properties.effects')}>
@@ -2553,7 +2494,7 @@ function EffectsControls({
       <SelectField
         label={t('properties.blendMode')}
         value={layer.blendMode ?? 'normal'}
-        options={modes.map((mode) => ({
+        options={BLEND_MODES.map((mode) => ({
           value: mode,
           label: t(`properties.blend_${mode}`),
         }))}
@@ -2561,7 +2502,7 @@ function EffectsControls({
           update({ blendMode: mode as CalqoLayer['blendMode'] })
         }
       />
-      {advanced && <EffectStackControls layer={layer} update={update} />}
+      <EffectStackControls layer={layer} update={update} />
       {showShadow && (
         <>
           <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
@@ -2876,7 +2817,7 @@ function TextControls({
 }
 
 /** Text effects (1.0 B7): presets, fill, outlines, caption highlight and
- * curved or warped baselines. Editing is Labs-gated; rendering never is. */
+ * curved or warped baselines. Phones render them; editing needs the inspector. */
 function TextEffectsControls({
   projectId,
   layer,
@@ -2887,12 +2828,9 @@ function TextEffectsControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
-  const enabled = useFeatureFlag('textEffects');
-  const effectsLab = useFeatureFlag('effects');
   const project = useActiveProject();
   const [brands, setBrands] = useState<BrandProfileRecord[]>([]);
   useEffect(() => {
-    if (!enabled) return;
     let alive = true;
     void listBrandProfiles()
       .then((list) => alive && setBrands(list))
@@ -2900,8 +2838,7 @@ function TextEffectsControls({
     return () => {
       alive = false;
     };
-  }, [enabled]);
-  if (!enabled) return null;
+  }, []);
   const fx: TextEffects = layer.textEffects ?? {};
   const set = (patch: Partial<TextEffects>) =>
     update({ textEffects: { ...fx, ...patch } });
@@ -2965,7 +2902,6 @@ function TextEffectsControls({
           )),
         )}
       </div>
-      {!effectsLab && <StyleLibrary layer={layer} update={update} />}
 
       <FillField
         fill={fx.fill ?? { type: 'solid', color: layer.style.color }}
@@ -3197,9 +3133,8 @@ function TextOnPathButton({
   layers: CalqoLayer[];
 }) {
   const { t } = useTranslation('editor');
-  const enabled = useFeatureFlag('textEffects');
   const [failed, setFailed] = useState(false);
-  if (!enabled || layers.length !== 2) return null;
+  if (layers.length !== 2) return null;
   const text = layers.find((l) => l.type === 'text');
   const path = layers.find((l) => l.type === 'shape' && l.shape === 'path');
   if (!text || !path || text.locked || path.locked) return null;

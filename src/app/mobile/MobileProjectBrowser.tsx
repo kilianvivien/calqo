@@ -8,7 +8,7 @@ import {
   deleteProject,
   renameStoredProject,
 } from '@/editor/commands/projectCommands';
-import { FormatGrid } from '@/app/shell/NewProjectModal';
+import { FormatGrid } from '@/app/shell/FormatGrid';
 import type { ArtboardPresetId } from '@/lib/schema/presets';
 import { BottomSheet } from '@/components/mobile';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
@@ -130,6 +130,24 @@ export function MobileProjectBrowser({
   const [userStarters, setUserStarters] = useState<StarterRecord[]>([]);
   const [category, setCategory] = useState('all');
   const [openingStarterId, setOpeningStarterId] = useState<string | null>(null);
+
+  // The welcome tour ends by opening this sheet on the chosen tab.
+  useEffect(() => {
+    const openStarters = () => {
+      setNewTab('starters');
+      setNewOpen(true);
+    };
+    const openBlank = () => {
+      setNewTab('blank');
+      setNewOpen(true);
+    };
+    window.addEventListener('calqo:open-starters', openStarters);
+    window.addEventListener('calqo:open-blank', openBlank);
+    return () => {
+      window.removeEventListener('calqo:open-starters', openStarters);
+      window.removeEventListener('calqo:open-blank', openBlank);
+    };
+  }, []);
 
   useEffect(() => {
     if (!newOpen || newTab !== 'starters' || starters !== null) return;

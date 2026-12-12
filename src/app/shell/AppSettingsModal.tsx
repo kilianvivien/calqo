@@ -7,7 +7,6 @@ import {
   Bot,
   DatabaseBackup,
   Download,
-  FlaskConical,
   Gem,
   Palette,
   RefreshCw,
@@ -49,7 +48,6 @@ import { dialog } from '@/lib/adapters';
 import { platformRuntime } from '@/lib/platform/runtime';
 import { DiagnosticsPane } from './inspector/DiagnosticsPane';
 import { AgentDrawingPane } from './AgentDrawingPane';
-import { LabsPane } from './LabsPane';
 
 // Loaded when AI settings open (keeps the model-pack
 // UI, manifest schema and store out of the startup bundle).
@@ -70,7 +68,6 @@ export type SettingsTab =
   | 'brand'
   | 'ai'
   | 'agent'
-  | 'labs'
   | 'data'
   | 'updates'
   | 'diagnostics';
@@ -226,7 +223,6 @@ export function AppSettingsModal({
       { id: 'brand' as const, label: t('settings.brand.title'), icon: Gem },
       { id: 'ai' as const, label: t('settings.ai.title'), icon: Sparkles },
       { id: 'agent' as const, label: t('settings.agentDrawing.title'), icon: Bot },
-      { id: 'labs' as const, label: t('settings.labs.title'), icon: FlaskConical },
       { id: 'data' as const, label: t('settings.data.title'), icon: DatabaseBackup },
       // In-app updates are a desktop concern: the browser build refreshes
       // through the service worker instead.
@@ -327,6 +323,17 @@ export function AppSettingsModal({
                     ))}
                   </select>
                 </SettingsRow>
+                <SettingsRow label={t('welcome.settings')}>
+                  <GlassButton
+                    className="justify-self-start"
+                    onClick={() => {
+                      onClose();
+                      useUiStore.getState().setWelcomeOpen(true);
+                    }}
+                  >
+                    {t('welcome.open')}
+                  </GlassButton>
+                </SettingsRow>
                 <div className="border-t border-[var(--calqo-divider)] pt-5">
                   <h4 className="mb-1 text-[13px] font-semibold text-[var(--calqo-text)]">
                     {t('settings.assetHealth.title')}
@@ -379,6 +386,9 @@ export function AppSettingsModal({
                     />
                   </div>
                 )}
+                <p className="border-t border-[var(--calqo-divider)] pt-5 text-[12px] leading-relaxed text-[var(--calqo-text-2)]">
+                  {t('settings.limitations')}
+                </p>
               </section>
             )}
 
@@ -584,7 +594,6 @@ export function AppSettingsModal({
 
             {activeTab === 'agent' && <AgentDrawingPane />}
 
-            {activeTab === 'labs' && <LabsPane />}
 
             {activeTab === 'data' && (
               <section className="flex flex-col items-start gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-5">

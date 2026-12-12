@@ -1,5 +1,4 @@
-import { FlaskConical, Sparkles } from 'lucide-react';
-import { useFlagsStore } from '@/lib/flags';
+import { Sparkles } from 'lucide-react';
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +9,8 @@ import {
   useAiSettingsStore,
 } from '@/editor/ai/aiSettings';
 import { BottomSheet } from '@/components/mobile';
+import { GlassButton } from '@/components/glass';
+import { useUiStore } from '@/lib/state/uiStore';
 
 interface MobileSettingsSheetProps {
   open: boolean;
@@ -48,14 +49,13 @@ function Field({
   );
 }
 
-/** Phone settings — mobile Labs and AI provider essentials, without the
+/** Phone settings — AI provider essentials, without the
  * full desktop tabbed settings modal, which is too dense for a phone. */
 export function MobileSettingsSheet({
   open,
   onClose,
 }: MobileSettingsSheetProps) {
   const { t } = useTranslation('common');
-  const flags = useFlagsStore((s) => s.flags);
   const settings = useAiSettingsStore((s) => s.settings);
   const setProvider = useAiSettingsStore((s) => s.setProvider);
   const updateProviderConfig = useAiSettingsStore(
@@ -81,35 +81,7 @@ export function MobileSettingsSheet({
       subtitle={t('settings.subtitle')}
       bodyClassName="pb-4"
     >
-      <h3 className="mb-2 flex items-center gap-2 font-medium">
-        <FlaskConical
-          size={16}
-          aria-hidden="true"
-          className="text-[var(--calqo-accent)]"
-        />
-        {t('settings.labs.title')}
-      </h3>
-      <div className="tool-controls glass-thin divide-y divide-[var(--calqo-divider)] rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] px-3">
-        {(['adjustments', 'smartCutout', 'carousel', 'pdfExport'] as const).map(
-          (flag) => (
-            <label
-              key={flag}
-              className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
-            >
-              {t(`settings.labs.flags.${flag}.title`)}
-              <input
-                className="tool-switch"
-                type="checkbox"
-                checked={flags[flag]}
-                onChange={(event) =>
-                  useFlagsStore.getState().setFlag(flag, event.target.checked)
-                }
-              />
-            </label>
-          ),
-        )}
-      </div>
-      <h3 className="mt-5 flex items-center gap-2 font-medium">
+      <h3 className="flex items-center gap-2 font-medium">
         <Sparkles
           size={16}
           aria-hidden="true"
@@ -182,6 +154,15 @@ export function MobileSettingsSheet({
           )}
         </>
       )}
+      <GlassButton
+        className="mt-5 h-11 w-full"
+        onClick={() => {
+          onClose();
+          useUiStore.getState().setWelcomeOpen(true);
+        }}
+      >
+        {t('welcome.open')}
+      </GlassButton>
     </BottomSheet>
   );
 }

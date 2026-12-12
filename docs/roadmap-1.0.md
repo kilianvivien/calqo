@@ -5,7 +5,8 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** Local 1.0.0 candidate (2026-12-12). Batches 1–10 are implemented.
-Batch 11 records which tools ship by default and the remaining release checks.
+All of their tools are available by default, and a hands-on welcome tour
+introduces them. Batch 11 lists the remaining release checks.
 The release workflow and the full §8 acceptance run are pending.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -199,13 +200,12 @@ Never offer a model download for those capabilities.
 
 ### 4.4 Feature flags
 
-- `src/lib/flags.ts`: typed flags persisted as app settings, with a
-  Settings ▸ Labs pane (EN/FR). Agent drawing shares the persisted MCP
-  setting with its dedicated pane.
-- Every batch lands behind its flag. A project that uses a flagged feature
-  still **opens and renders** with the flag off; only the editing UI is hidden.
-- Batch 11 removes flags for qualified tools. The rest remain opt-in pending
-  the checks listed below.
+- Batches 1–10 landed behind flags shown in a Settings ▸ Labs pane.
+- **Removed 2026-12-12.** Every editing tool is now available by default, by
+  owner decision, with the open checks in Batch 11 still to run. The flag
+  module and the Labs pane are gone, and a stored `labs.flags` value is ignored.
+- Agent drawing is a security setting rather than a flag. It stays off by
+  default in its own Settings pane.
 
 ### 4.5 Distribution constraint: non-notarized macOS app
 
@@ -261,20 +261,20 @@ update on some systems. Every feature must stay feasible under this constraint:
 Each batch is a coherent unit that lands on `main` behind its flag, with tests,
 EN/FR strings and docs. Batches are **ordered by dependency**.
 
-| Batch | Depends on | Flag | Size | Mobile |
-| --- | --- | --- | --- | --- |
-| B0 Foundations | — | (Labs pane itself) | L | — |
-| B1 Pro adjustments & presets | B0 | `adjustments` | M | Edit |
-| B2 Blend modes & effects | B0 | `effects` | M | Render |
-| B3 Layer masks & clipping | B0 | Default | L | Render |
-| B4 Smart cutout | B0 (model manager, compute) | `smartCutout` | L | Edit |
-| B5 Retouch & erase | B0, B3 (mask strokes as ops) | `retouch` | XL | Render |
-| B6 Bézier pen & paths | B0 | Default | L | Render |
-| B7 Text effects | B2 (effects stack), B6 (text on path) | `textEffects` | M | Render (text still editable) |
-| B8 Magic resize | B0 | Default | M | Edit |
-| B9 Carousels & PDF | B0 | `carousel`, `pdfExport` | M | Export/share |
-| B10 AI imaging (generation, upscale, AI/MCP) | B5 (fill UI), B1–B9 (schema features for AI/MCP) | Default | M | Render |
-| B11 Hardening & RC | B1–B10 | removes flags | L | — |
+| Batch | Depends on | Size | Mobile |
+| --- | --- | --- | --- |
+| B0 Foundations | — | L | — |
+| B1 Pro adjustments & presets | B0 | M | Edit |
+| B2 Blend modes & effects | B0 | M | Render |
+| B3 Layer masks & clipping | B0 | L | Render |
+| B4 Smart cutout | B0 (model manager, compute) | L | Edit |
+| B5 Retouch & erase | B0, B3 (mask strokes as ops) | XL | Render |
+| B6 Bézier pen & paths | B0 | L | Render |
+| B7 Text effects | B2 (effects stack), B6 (text on path) | M | Render (text still editable) |
+| B8 Magic resize | B0 | M | Edit |
+| B9 Carousels & PDF | B0 | M | Export/share |
+| B10 AI imaging (generation, upscale, AI/MCP) | B5 (fill UI), B1–B9 (schema features for AI/MCP) | M | Render |
+| B11 Hardening & RC | B1–B10 | L | — |
 
 B1, B2, B3, B4, B6, B8 and B9 can run in parallel once B0 lands.
 
@@ -285,7 +285,7 @@ Relative size: S / M / L / XL (effort relative to one another, not dates).
 ### Batch 0 — Foundations (L)
 
 **Goal:** the plumbing every later batch needs, with no user-visible feature
-except the Labs pane.
+except the Labs pane (since removed, §4.4).
 
 > **Status 2026-12-11** (branch `roadmap-1.0.0`): flags + Labs, schema v3,
 > raster pipeline, compute adapter and the model-pack/engine plumbing are in,
@@ -294,10 +294,8 @@ except the Labs pane.
 > loads its JS on demand. See the B4 spike notes for the model decision.
 > The packaged macOS smoke and reliability gates remain open.
 
-- [x] Feature-flag module + Settings ▸ Labs pane (§4.4). Code:
-  `src/lib/flags.ts` and `src/app/shell/LabsPane.tsx`. The Labs Agent drawing
-  switch drives the existing `mcp.settings` value, so it is not duplicated.
-  Flags are device-local and stay out of app backups.
+- [x] Feature-flag module + Settings ▸ Labs pane, used while the batches were
+  in progress and removed in Batch 11 (§4.4).
 - [x] Schema v3 scaffold:
   - `CURRENT_SCHEMA_VERSION = 3` and `migrateV2ToV3` (a re-stamp only);
   - v2 animation fixtures kept at v2 and asserted to round-trip;
@@ -380,8 +378,7 @@ open technology choice.
   HTML embed the adjusted raster (documented in `export-fidelity.md`).
 - [x] Mobile: adjustments sheet with sliders + preset carousel.
 
-**Implementation notes (2026-12-11).** Enable Pro adjustments in Settings →
-Labs. The optional v3 fields extend the existing filters object, so older
+**Implementation notes (2026-12-11).** The optional v3 fields extend the existing filters object, so older
 projects need no value conversion. Curves have five fixed inputs. Eight HSL
 bands blend across hue boundaries. The 20 looks and user presets replace a
 whole look, while a slider changes one setting across unlocked images.
@@ -418,8 +415,7 @@ backup and restore.
   without a faithful SVG/CSS equivalent fall back to rasterized layers, with
   specific export warnings.
 
-**Implementation notes (2026-12-11).** Enable Settings → Labs → Blend
-modes & effects. The desktop and tablet inspector edits up to 16 ordered
+**Implementation notes (2026-12-11).** The desktop and tablet inspector edits up to 16 ordered
 entries in `effects.stack`. Phones render them. The original shadow and blur
 fields remain readable. A normal group passes through unless isolated.
 Group effects and non-normal group blending require a single composited
@@ -465,7 +461,7 @@ nor translating the text changes the link. Clip chains are unsupported.
 Keep the mask live for multilingual output.
 
 - [x] Chrome tested one-click clipping, English and French output after
-  `.calqo` import with Labs off, SVG and PNG pixel samples, CSS mask output,
+  `.calqo` import, SVG and PNG pixel samples, CSS mask output,
   brush editing, undo and phone rendering at a mobile viewport.
 - [ ] Verify on Safari, a touch tablet and macOS Tauri. Profile large painted
   masks and check animated text and nested groups on target devices.
@@ -490,7 +486,7 @@ SVG export.
 - Deferred optional native acceleration pending evidence of a speedup.
 - [x] Mobile: one-tap remove background with progress and cancel.
 
-**Implemented 2026-12-11** behind Labs → Smart cutout. Install U²-Netp
+**Implemented 2026-12-11.** Install U²-Netp
 from the inspector or Settings → AI → Image models. The runtime is bundled.
 Only the pinned weights require a separate installation. The Gemini option
 uses the configured model and key. It sends a resized full photo, including
@@ -514,7 +510,7 @@ result is a non-destructive op that can be reset.
 
 ### Batch 5 — Retouch & erase (XL)
 
-> Implemented behind Labs → Retouch & erase. Select a photo and open
+> Implemented. Select a photo and open
 > Retouch image. Heal and clone use local pixels. Object erase offers
 > MI-GAN (28,079,181 bytes, MIT) or OpenAI. Fill offers GPT Image 2.6
 > Sunburst and Gemini Nano Banana 3 with provider-specific mask encoding.
@@ -526,7 +522,7 @@ result is a non-destructive op that can be reset.
 >
 > Chrome checks cover the real pack with and without WebGPU available,
 > manual edits, tile boundaries, simulated API responses, portable replay
-> and PNG/JPEG/WebP output with Labs off. Live API, real-photo quality,
+> and PNG/JPEG/WebP output. Live API, real-photo quality,
 > minimum-device performance, Safari, tablet and packaged macOS remain open.
 
 - [x] Spot heal brush (click/brush, content-aware from surroundings).
@@ -592,7 +588,7 @@ to clean SVG and re-imported without loss.
 
 ### Batch 7 — Text effects (M)
 
-> Implemented behind Labs → Text effects. Text layers gain an optional
+> Implemented. Text layers gain an optional
 > `textEffects` with these parts:
 >
 > - a gradient, image or pattern fill;
@@ -705,7 +701,7 @@ and portrait with no overflowing text in EN/FR and no off-canvas layers.
 
 ### Batch 9 — Carousels & PDF export (M)
 
-> **2026-12-12** — Implemented behind Carousel and PDF export in Labs.
+> **2026-12-12** — Implemented.
 > Group equal-sized artboards in Layers. Reorder them as usual and put
 > `{{page}}` and `{{pages}}` in text layers. Guides mark a 5% inset and stay
 > out of exports. Export offers a page picker and locale ZIPs on desktop and
@@ -794,19 +790,29 @@ each of Chrome and Playwright WebKit. The Apple Silicon build passed
 ad-hoc signature, SDK 27.2, macOS 11 deployment target, AVFoundation,
 DMG integrity and SHA-256 checks.
 
+After the flags were removed and the tour added, typecheck, lint, 849 unit
+tests, 27 Rust tests, the web build and 56 scenarios in each of Chrome and
+Playwright WebKit passed. Four that need installed model weights were skipped. The DMG was not rebuilt.
+
 | Batch | Decision and evidence |
 | --- | --- |
 | B3 | Default. One-click headline clips survive translation, portable import and SVG export. |
 | B6 | Default. Pen editing, booleans and SVG round-trips passed. |
 | B8 | Default. All 42 starters passed EN/FR bounds and fit checks in three target formats, using synthetic French where needed. |
 | B10 | Default. Manual editing works without a key. API tools explain requirements and uploads. Pack downloads require user consent. Provider responses were simulated. |
-| B1, B2 | Labs pending target-device latency, wider photo comparisons and Safari/native effects parity. |
-| B4, B5 | Labs pending live API, real-photo quality and device checks. Local tests used the pinned U²-Netp and MI-GAN weights. |
-| B7 | Labs pending fixes for starter collisions and overflow documented above. |
-| B9 | Carousel and PDF remain in Labs pending LinkedIn acceptance and native sharing. |
+| B1, B2 | Default. Still to check: target-device latency, wider photo comparisons and Safari/native effects parity. |
+| B4, B5 | Default. Still to check: live API, real-photo quality and device checks. Local tests used the pinned U²-Netp and MI-GAN weights. |
+| B7 | Default. Still to fix: starter collisions and overflow documented above. Nothing is applied until the user adds an effect. |
+| B9 | Default. Still to check: LinkedIn acceptance and native sharing. |
 | MCP | Agent drawing remains opt-in pending the safety review. |
 
-- [x] Remove qualified flags and ignore obsolete persisted values.
+- [x] Remove all feature flags and the Labs pane. Ignore the stored values.
+- [x] Add a welcome tour for new users (`src/app/onboarding/`). They cut out a
+  photo, style type, switch language, resize and export a sample poster.
+  People with saved projects don't see it on launch. Reopen it from Settings,
+  the command palette or the macOS Help menu.
+- [x] Redesign the format picker: formats grouped by shape and drawn at one
+  scale, with a preview of the starter gallery.
 - [x] Freeze schema v3 with v1–v3 fixtures and guard against lossy downgrade.
   Portable imports, starters and backup restores isolate asset IDs and rebuild
   missing or corrupt derived PNGs from originals, operations and saved patches.
@@ -815,7 +821,7 @@ DMG integrity and SHA-256 checks.
   8.5 MP per surface, 10 MP of effect caches, 24 MP of PDF rasters and
   48 MiB of archive inputs. Physical-device profiling remains open.
 - [x] Unify inspector sections, preset grids, selection lists, dialogs and
-  mobile Labs controls. Check keyboard navigation, focus return, reduced
+  mobile controls. Check keyboard navigation, focus return, reduced
   motion, solid surfaces, dark mode and representative EN/FR layouts.
 - [x] Update export fidelity, MCP limitations, README, in-app limitations,
   model and dependency notices. Attach verified SHA-256 checksums, licence
@@ -825,7 +831,7 @@ DMG integrity and SHA-256 checks.
   and SVG baseline fix. It does not certify Safari.
 - [ ] Complete the §7–8 flow on Safari, target devices and packaged macOS,
   including physical file transfer, one live provider and offline replay.
-  Enable the relevant Labs tools and install both packs before going offline.
+  Install both packs before going offline.
 - [ ] Build the draft from a reviewed tag via the [Release workflow](releasing.md).
   Download the quarantined DMG and repeat §4.5, including model installation,
   WebGPU, native encoding and a signed updater check before publication.
@@ -888,7 +894,7 @@ Definition of Done in `plan.md` §5:
 - Full documentation set (translation workflow deep-dive, troubleshooting
   guide).
 - Multi-browser bug bash beyond Chrome/Safari/desktop.
-- MCP Live Drawing (Milestone E) stays labs unless it meets its safety bar.
+- MCP Live Drawing (Milestone E) stays opt-in unless it meets its safety bar.
 
 ---
 

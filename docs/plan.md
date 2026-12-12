@@ -3,10 +3,10 @@
 > **2026-12-12 — Local 1.0.0 candidate, unreleased.** The active plan is
 > [the 1.0 roadmap](roadmap-1.0.md). Batch 11 records the flag decisions,
 > compatibility and memory checks, and shared UI pass for Batches 1–10.
-> Masks, paths, Magic resize and API imaging are available by default.
-> The pen uses a compact icon toolbar. Generation and Labs generative fill
+> All 1.0 editing tools are available by default. Agent drawing stays opt-in.
+> The pen uses a compact icon toolbar. Generation and generative fill
 > offer GPT Image 2.6 Sunburst and Gemini Nano Banana 3.
-> Other experimental tools remain in Settings → Labs. The remaining release
+> New users get a hands-on welcome tour. The remaining release
 > checks include Safari, physical devices, a live provider, a cross-machine
 > project transfer and the quarantined macOS install and update. See §§5–8
 > of the active plan for evidence and outstanding acceptance checks.

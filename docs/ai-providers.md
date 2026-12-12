@@ -82,8 +82,8 @@ device to the provider you selected, using your own key.
 [GPT Image 2.6 Sunburst](https://developers.openai.com/api/docs/guides/image-generation)
 or [Nano Banana 3](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-nano-banana-3).
 Image models are separate from the text models listed above. Choose a default
-under **Settings → AI → Image models**. To change it for one fill, enable
-**Retouch & erase** in Labs, open **Retouch image → Generative fill** and
+under **Settings → AI → Image models**. To change it for one fill,
+open **Retouch image → Generative fill** and
 select the engine before applying the selection. API charges may apply.
 
 A selection can include nearby pixels outside the visible crop. Calqo sends

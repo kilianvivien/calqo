@@ -52,8 +52,6 @@ async function setup(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /Instagram square/i }).click();
   const data = await page.evaluate(async () => {
-    const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore.getState().setFlag('retouch', true);
     const c = document.createElement('canvas');
     c.width = c.height = 160;
     const ctx = c.getContext('2d')!;
@@ -204,9 +202,6 @@ test('API erase and fill require explicit submission, persist patches and export
       (asset: { id: string }) => asset.id !== resultId,
     );
     const id = await importProjectText(JSON.stringify(damaged));
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('retouch', false);
     const b = projectStore.getState().projects[id].artboards[0],
       l = b.layers[0];
     const { exportArtboardRaster } = await load('editor/export/rasterExport');

@@ -1,4 +1,3 @@
-import { useFeatureFlag } from '@/lib/flags';
 import { listStyles, type LayerStyle } from '@/editor/brand/layerStyles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,11 +48,10 @@ function LogoPreview({ assetId }: { assetId?: string }) {
  * do-not-translate glossary defaults that seed new projects and prompts. */
 export function BrandSettingsPane() {
   const { t } = useTranslation('common');
-  const advanced = useFeatureFlag('effects');
   const [styles, setStyles] = useState<LayerStyle[]>([]);
   useEffect(() => {
-    if (advanced) void listStyles().then(setStyles).catch(() => setStyles([]));
-  }, [advanced]);
+    void listStyles().then(setStyles).catch(() => setStyles([]));
+  }, []);
   const [profiles, setProfiles] = useState<BrandProfileRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newColor, setNewColor] = useState('#0A2540');
@@ -180,7 +178,7 @@ export function BrandSettingsPane() {
             />
           </label>
 
-          {advanced && styles.length > 0 && (
+          {styles.length > 0 && (
             <fieldset className="space-y-1 text-xs">
               <legend className="font-medium">{t('editor:fx.styles')}</legend>
               {styles.map(style => (

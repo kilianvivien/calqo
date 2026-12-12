@@ -7,7 +7,6 @@ import { ExportBudgetError } from '@/editor/export/exportBudget';
 import { exportPages } from '@/editor/export/pageExport';
 import { canShareFiles } from '@/editor/export/share';
 import { files } from '@/lib/adapters';
-import { useFeatureFlag } from '@/lib/flags';
 import type { PageProps } from './CarouselControls';
 
 export function PageExport({
@@ -16,15 +15,12 @@ export function PageExport({
   mobile,
 }: PageProps & { mobile?: boolean }) {
   const { t } = useTranslation('editor');
-  const pdf = useFeatureFlag('pdfExport'),
-    carousel = useFeatureFlag('carousel');
   const group = carouselPages(project, artboard);
   const [selection, setSelection] = useState<string[] | null>(null);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [prepared, setPrepared] = useState<File | null>(null);
-  if (!pdf && !carousel) return null;
   const ids =
     selection ?? (group.length ? group : project.artboards).map((b) => b.id);
   const targets = project.artboards.filter((b) => ids.includes(b.id));
@@ -71,13 +67,7 @@ export function PageExport({
     <GlassDisclosure
       icon={Files}
       className="mb-3"
-      title={t(
-        pdf && carousel
-          ? 'carousel.outputs'
-          : pdf
-            ? 'carousel.pdf'
-            : 'carousel.slices',
-      )}
+      title={t('carousel.outputs')}
     >
       <fieldset
         disabled={busy}
@@ -137,29 +127,23 @@ export function PageExport({
             {t('carousel.locales')} ({project.contentLocales.join(', ')})
           </label>
         )}
-        {pdf && (
-          <p className="text-[var(--calqo-text-2)]">{t('carousel.fidelity')}</p>
-        )}
+        <p className="text-[var(--calqo-text-2)]">{t('carousel.fidelity')}</p>
         <div className="flex flex-wrap gap-2">
-          {pdf && (
-            <GlassButton
-              variant="primary"
-              className="h-auto min-h-10 flex-1 whitespace-normal"
-              disabled={!targets.length}
-              onClick={() => run('pdf')}
-            >
-              {t('carousel.pdf')} ({targets.length})
-            </GlassButton>
-          )}
-          {carousel && (
-            <GlassButton
-              className="h-auto min-h-10 flex-1 whitespace-normal"
-              disabled={!targets.length}
-              onClick={() => run('slices')}
-            >
-              {t('carousel.slices')} ({targets.length})
-            </GlassButton>
-          )}
+          <GlassButton
+            variant="primary"
+            className="h-auto min-h-10 flex-1 whitespace-normal"
+            disabled={!targets.length}
+            onClick={() => run('pdf')}
+          >
+            {t('carousel.pdf')} ({targets.length})
+          </GlassButton>
+          <GlassButton
+            className="h-auto min-h-10 flex-1 whitespace-normal"
+            disabled={!targets.length}
+            onClick={() => run('slices')}
+          >
+            {t('carousel.slices')} ({targets.length})
+          </GlassButton>
         </div>
         {prepared && (
           <>

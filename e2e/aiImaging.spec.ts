@@ -57,8 +57,9 @@ async function addPhoto(page: Page) {
     mimeType: 'image/png',
     buffer: Buffer.from(data, 'base64'),
   });
-  await page.getByRole('button', { name: 'Expand or upscale image' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Expand or upscale image' });
+  await page.getByRole('button', { name: 'Retouch image' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Retouch image' });
+  await dialog.getByRole('radio', { name: 'Expand', exact: true }).click();
   await expect(dialog.locator('canvas')).toHaveAttribute('width', '160');
   return dialog;
 }
@@ -483,6 +484,6 @@ test('phone renders an expanded photo and offers no AI imaging tools', async ({
     )
     .toEqual({ red: true, lime: true });
   await expect(
-    page.getByRole('button', { name: /Generate image|Expand or upscale/ }),
+    page.getByRole('button', { name: /Generate image|Retouch image/ }),
   ).toHaveCount(0);
 });

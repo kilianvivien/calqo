@@ -104,7 +104,6 @@
     "redo": "Rétablir",
     "reset": "Réinitialiser l’image",
     "error": "Échec de la retouche. Vérifiez la taille de l’image, la sélection et le moteur, puis réessayez.",
-    "sizeTitle": "Étendre ou agrandir l’image",
     "expand": "Étendre",
     "upscale": "Agrandir",
     "blocked": {
@@ -345,13 +344,15 @@
   },
   "newProject": {
     "title": "Choisissez un format",
-    "subtitle": "Choisissez une taille de réseau social pour démarrer votre projet.",
+    "subtitle": "Partez d’une page blanche à la bonne taille. Vous pourrez décliner le visuel dans d’autres formats ensuite.",
     "tabs": "Source du projet",
     "tabBlank": "Vierge",
     "tabStarters": "Modèles",
     "brandProfile": "Marque",
     "noBrandProfile": "Aucun profil de marque",
-    "browseStarters": "Parcourir les modèles"
+    "browseStarters": "Parcourir les modèles",
+    "startersTitle": "Partez d’un modèle",
+    "startersHint": "Des visuels prêts à adapter avec vos textes, vos couleurs et vos photos."
   },
   "title": {
     "rename": "Renommer le projet",

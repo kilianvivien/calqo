@@ -60,7 +60,7 @@ test route and the inference check blocks external requests.
 
 ## Decision
 
-Use MI-GAN for object erase in Labs, pending real-photo and device checks.
+Use MI-GAN for object erase, pending real-photo and device checks.
 Upscale ships API-only in B10. No upscale candidate has been downloaded or
 measured. Evaluate one under the same small-download and speed requirements
 before offering a local pack.

@@ -71,7 +71,7 @@ machine without the fonts installed. Export remains local-first and still
 works offline; in that case system fonts and unavailable web fonts use the
 documented fallback warning.
 
-## Blend modes and layer effects (1.0 Labs)
+## Blend modes and layer effects
 
 The artboard background and content share one canvas. A normal group lets its
 children blend directly with that backdrop. Explicit isolation, a group blend
@@ -87,7 +87,7 @@ layers stay editable. A baked text layer loses per-character animation in
 editable HTML. The raster animation renderer refreshes its text effects
 after the fragment transforms change.
 
-## Smart cutout (1.0 Labs)
+## Smart cutout
 
 **Remove background** saves a transparent PNG derivative. The first
 `rasterEdits` entry keeps the original asset, output, model revision or API
@@ -99,7 +99,7 @@ previous manual color-key result.
 **Select subject** keeps the displayed image asset and adds a brush layer
 mask. The mask follows crop, fit and focal-point changes. PNG, animation,
 SVG and editable HTML use the existing mask paths below. The stored alpha
-remains portable when Labs is off. A portable project contains the original
+remains portable. A portable project contains the original
 photo, including hidden areas. Share a flattened export to omit those pixels.
 
 ## Layer masks and clipping (1.0)
@@ -186,7 +186,7 @@ two stops and an angle in degrees.
 - Exporting **all** artboards at once is sequential and throttled; large batches
   are flagged so the wait is expected, not surprising.
 
-## Photo adjustments (1.0 Labs)
+## Photo adjustments
 
 The canvas and raster exports use the same Konva filter chain. The four
 legacy channels keep their values. New adjustments run after the legacy
@@ -203,11 +203,11 @@ in a lossless PNG lookup table stored as a project asset. The original
 text file is not retained. Saved presets include their own copy of this
 table so they work across projects and after backup restore.
 
-## Retouch and erase (1.0 Labs)
+## Retouch and erase
 
 Heal, clone, object erase and generative fill bake a full-size PNG before
 crop, filters and masks. Canvas, phone playback and exports use that same
-image even with Labs off. JPEG and lossy WebP can introduce compression
+image. JPEG and lossy WebP can introduce compression
 differences. Flat exports contain the visible result. Portable projects
 retain the source, operations and generated patches, so opening, replaying
 and exporting require neither an API key nor installed weights. Reset image
@@ -231,7 +231,7 @@ Text outlines trace the active locale at up to 4× resolution and fit curves
 to the rendered contours. Thin strokes and small counters can change. The
 original text is hidden and remains translatable. The new shape is static.
 
-## Text effects (1.0 Labs)
+## Text effects
 
 The editor, phone renderer, raster, GIF and video exports share one glyph
 layout. Arc, circle and path text is one line. Warped text keeps its line

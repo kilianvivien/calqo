@@ -5,6 +5,7 @@ async function openFreshApp(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.evaluate(async () => {
     localStorage.clear();
+    localStorage.setItem('calqo-welcome-seen', '1');
     const databases = await indexedDB.databases?.();
     await Promise.all(
       (databases ?? [])

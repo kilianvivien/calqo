@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, SquarePlus, X } from 'lucide-react';
 import { usePhoneLayout } from '@/lib/hooks/useResponsiveMode';
+import { useUiStore } from '@/lib/state/uiStore';
 
 /** The `beforeinstallprompt` event (Chromium only) exposes the deferred native
  * install flow so we can trigger it from our own button. */
@@ -51,6 +52,8 @@ function wasDismissed(): boolean {
 export function PwaInstallPrompt() {
   const { t } = useTranslation('common');
   const phone = usePhoneLayout();
+  // Two introductions at once is one too many: wait for the tour to close.
+  const welcoming = useUiStore((s) => s.welcomeOpen);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
@@ -106,7 +109,7 @@ export function PwaInstallPrompt() {
     dismiss();
   };
 
-  if (!phone || !visible) return null;
+  if (!phone || !visible || welcoming) return null;
 
   return (
     <div

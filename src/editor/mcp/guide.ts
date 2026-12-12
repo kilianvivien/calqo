@@ -336,7 +336,7 @@ these fields replaces it whole, so include the parts you want to keep.
 
 Generating, expanding, upscaling, erasing, filling or cutting out an image with
 Calqo's own tools, importing a LUT, combining paths with boolean operations and
-exporting files (PNG, PDF, video) and changing Labs or AI settings. No operation
+exporting files (PNG, PDF, video) and changing AI settings. No operation
 starts them. Ask the user, or use
 your own image capability with \`calqo_insert_image\`.
 

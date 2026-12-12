@@ -82,6 +82,7 @@ export type AppCommandId =
   | 'ai.editDesign'
   | 'ai.toggleAgentDrawing'
   | 'window.shortcuts'
+  | 'help.welcome'
   | 'help.github'
   | 'help.diagnostics';
 
@@ -260,6 +261,7 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'common:shortcuts.open',
     accelerator: '?',
   },
+  { id: 'help.welcome', labelKey: 'common:welcome.open' },
   { id: 'help.github', labelKey: 'editor:title.github' },
   { id: 'help.diagnostics', labelKey: 'editor:diagnostics.title' },
 ];
@@ -698,6 +700,9 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     }
     case 'window.shortcuts':
       context?.openShortcuts();
+      return;
+    case 'help.welcome':
+      ui.setWelcomeOpen(true);
       return;
     case 'help.github':
       if (isTauri) {

@@ -3,12 +3,6 @@ import { expect, test, type Page } from '@playwright/test';
 async function setup(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /Instagram square/i }).click();
-  await page.evaluate(async () => {
-    const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('textEffects', true);
-  });
 }
 
 /** Share of ink pixels in each image with ink in the other within 2 px, so

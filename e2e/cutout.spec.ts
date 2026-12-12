@@ -64,9 +64,6 @@ async function setup(page: import('@playwright/test').Page, mobile = false) {
   if (mobile) await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   if (mobile) {
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    await page.getByRole('checkbox', { name: /Smart cutout/ }).check();
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'New project' }).click();
     const blank = page.getByRole('radio', { name: 'Blank' });
     await blank.press('Space');
@@ -75,9 +72,6 @@ async function setup(page: import('@playwright/test').Page, mobile = false) {
   await page.getByRole('button', { name: /^Instagram square/i }).click();
   const data = await page.evaluate(async () => {
     const load = (p: string) => import('/src/' + p + '.ts');
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('smartCutout', true);
     (await load('editor/ai/aiSettings')).aiSettingsStore
       .getState()
       .updateProviderConfig('gemini', { apiKey: 'fixture-only' });
@@ -205,9 +199,6 @@ test('API cutout, refine, reset and portable editable subject without model', as
     );
     const file = await buildCalqoFileText(p);
     const id = await importProjectText(file);
-    (await load('lib/flags')).useFlagsStore
-      .getState()
-      .setFlag('smartCutout', false);
     const b = projectStore.getState().projects[id].artboards[0];
     const { exportArtboardRaster } = await load('editor/export/rasterExport');
     const png = await exportArtboardRaster({

@@ -48,7 +48,7 @@ usable sibling source, is refused as a whole.
 
 Agent drawing remains opt-in on macOS. Removing the editor switches for masks,
 paths, resize and AI imaging grants no extra MCP permissions. An agent cannot
-install models, inspect credentials, change Labs settings or trigger a paid
+install models, inspect credentials, change settings or trigger a paid
 request. Reopening a portable file can reconstruct a missing edited image
 using its stored inputs. An agent cannot recover a missing original or infer
 the provider prompt from the edit history.

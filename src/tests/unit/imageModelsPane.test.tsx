@@ -65,14 +65,6 @@ vi.mock('@/editor/ai/imaging/bundledManifests', () => ({
 
 import { ImageModelsPane } from '@/app/shell/ImageModelsPane';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
-import { DEFAULT_FEATURE_FLAGS, useFlagsStore } from '@/lib/flags';
-
-function enableImaging(enabled = true) {
-  useFlagsStore.setState({
-    flags: { ...DEFAULT_FEATURE_FLAGS, smartCutout: enabled },
-    loaded: true,
-  });
-}
 
 describe('Settings ▸ Image models', () => {
   beforeEach(() => {
@@ -82,13 +74,6 @@ describe('Settings ▸ Image models', () => {
     settings.get.mockReset().mockResolvedValue(null);
     settings.set.mockReset().mockResolvedValue(undefined);
     useImagingStore.setState({ packs: {}, apiEngines: {}, loaded: false });
-    enableImaging();
-  });
-
-  it('offers image settings without Labs', () => {
-    enableImaging(false);
-    const { container } = render(<ImageModelsPane />);
-    expect(container).toHaveTextContent("Image models");
   });
 
   it('shows size and licence, and installs only after the licence is accepted', async () => {

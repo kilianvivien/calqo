@@ -16,7 +16,6 @@ for (const phone of [false, true]) {
       await page.getByRole('button', { name: /Instagram square/i }).click();
       await page.evaluate(async (phone) => {
         const load = (path: string) => import('/src/' + path + '.ts');
-        const flags = (await load('lib/flags')).useFlagsStore.getState();
         if (phone) {
           Object.defineProperty(navigator, 'canShare', { value: () => true });
           Object.defineProperty(navigator, 'share', {
@@ -25,8 +24,6 @@ for (const phone of [false, true]) {
             },
           });
         }
-        flags.setFlag('carousel', true);
-        flags.setFlag('pdfExport', true);
         const { adoptProject, configureCarousel } = await load(
           'editor/commands/projectCommands',
         );

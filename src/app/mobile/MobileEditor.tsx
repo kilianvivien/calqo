@@ -1,7 +1,6 @@
 import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
 import { Scissors } from 'lucide-react';
 import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
-import { useFeatureFlag } from '@/lib/flags';
 import { useEffect, useRef, useState } from 'react';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
 import { manifestsFor } from '@/editor/ai/imaging/bundledManifests';
@@ -121,13 +120,11 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
   const { t } = useTranslation('editor');
   const artboard = useActiveArtboard();
   const selectedLayerIds = useSelectionStore((s) => s.selectedLayerIds);
-  const cutout = useFeatureFlag('smartCutout');
   const [quickId,setQuickId] = useState<string>();
   const installed = useImagingStore(s => manifestsFor('cutout').some(pack=>s.packs[pack.id]?.status==='installed'));
   useEffect(()=>{
-    if(cutout)void useImagingStore.getState().load();
-  },[cutout]);
-  const adjustments = useFeatureFlag('adjustments');
+    void useImagingStore.getState().load();
+  },[]);
   const landscape = useIsLandscape();
   // Re-derive undo availability whenever this project's history changes.
   useHistoryStore((s) => s.histories[project.id]);
@@ -256,7 +253,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         ...(selectedLayer.type === 'svg'
           ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
           : []),
-        ...(cutout && selectedLayer.type === 'image' && !selectedLayer.locked
+        ...(selectedLayer.type === 'image' && !selectedLayer.locked
           ? [{
               id: 'cutout',
               label: quickCutout ? t('cutout.remove', { count: 1 }) : t('cutout.title'),
@@ -267,7 +264,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
               },
             }]
           : []),
-        ...(adjustments && selectedLayer.type === 'image' && !selectedLayer.locked
+        ...(selectedLayer.type === 'image' && !selectedLayer.locked
           ? [{
               id: 'adjustments',
               label: t('photo.title'),
@@ -539,7 +536,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         artboard={artboard}
       />
 
-      {cutout && selectedLayer?.type === 'image' && (
+      {selectedLayer?.type === 'image' && (
         <BottomSheet
           open={sheet === 'cutout'}
           onClose={() => setSheet('none')}
@@ -551,7 +548,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           )}
         </BottomSheet>
       )}
-      {adjustments && selectedLayer?.type === 'image' && (
+      {selectedLayer?.type === 'image' && (
         <BottomSheet
           open={sheet === 'adjustments'}
           onClose={() => setSheet('none')}

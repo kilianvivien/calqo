@@ -32,7 +32,6 @@ import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { findManifest } from '@/editor/ai/imaging/bundledManifests';
 import type { UpscaleFactor } from '@/editor/ai/imaging/imageSize';
 import type { Margins } from '@/editor/images/raster/imageGeometry';
-import { useFeatureFlag } from '@/lib/flags';
 import { LicenseDialog } from '../ImageModelsPane';
 import { ExpandPanel, UpscalePanel } from './ImageSizePanel';
 
@@ -69,9 +68,8 @@ export default function RetouchDialog({
       );
     });
   }
-  const retouch = useFeatureFlag('retouch');
-  const tools = [...(retouch ? brushTools : []), ...sizeTools];
-  const [tool, setTool] = useState<Tool>(retouch ? 'heal' : 'expand');
+  const tools = [...brushTools, ...sizeTools];
+  const [tool, setTool] = useState<Tool>('heal');
   const [margins, setMargins] = useState(noMargins);
   const [expandText, setExpandText] = useState('');
   const [factor, setFactor] = useState<UpscaleFactor>(2);
@@ -327,7 +325,7 @@ export default function RetouchDialog({
               className="text-[var(--calqo-accent)]"
               aria-hidden="true"
             />
-            {t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
+            {t('retouch.title')}
           </h2>
           <p className="text-[var(--calqo-text-2)]">{t('retouch.scope')}</p>
         </div>

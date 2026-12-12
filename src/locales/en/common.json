@@ -239,42 +239,6 @@
       "preferredValue": "Preferred translation",
       "removeTerm": "Remove term"
     },
-    "labs": {
-      "title": "Labs",
-      "hint": "Try experimental tools on this device. Turning them off keeps existing designs intact and ready to export.",
-      "limitations": "Known limitations. Curved labels can overlap nearby layers. Review each language after resizing. PDF uses RGB and may flatten effects. AI enlargement can change details. Installed web apps are experimental.",
-      "agentDrawingHint": "Local MCP server for coding agents. Configure it in Settings ▸ Agent drawing.",
-      "flags": {
-        "adjustments": {
-          "title": "Pro adjustments",
-          "hint": "Exposure, white balance, curves, HSL, presets and LUTs for images."
-        },
-        "effects": {
-          "title": "Blend modes & effects",
-          "hint": "All 16 blend modes, multiple shadows, glows, overlays and style presets."
-        },
-        "smartCutout": {
-          "title": "Smart cutout",
-          "hint": "On-device subject detection with an optional model, or your own API key."
-        },
-        "retouch": {
-          "title": "Retouch & erase",
-          "hint": "Spot heal, clone stamp, object erase and generative fill."
-        },
-        "textEffects": {
-          "title": "Text effects",
-          "hint": "Curved text, text on a path, gradient fills, warps and highlight boxes."
-        },
-        "carousel": {
-          "title": "Carousels",
-          "hint": "Ordered pages with a continuous background and page numbers."
-        },
-        "pdfExport": {
-          "title": "PDF export",
-          "hint": "Multi-page PDF with embedded fonts, one per language."
-        }
-      }
-    },
     "imageModels": {
       "title": "Image models",
       "hint": "Optional open-source models for on-device image tools. Nothing downloads until you accept a model's licence; models are never included in backups or .calqo files. Each tool can also use your own provider API key instead.",
@@ -307,7 +271,8 @@
       "source": "Source",
       "licenseNote": "The model is downloaded from its source, checked against pinned checksums, and stored on this device. It runs offline once installed.",
       "acceptAndDownload": "Accept licence and download"
-    }
+    },
+    "limitations": "Known limitations. Curved labels can overlap nearby layers. Review each language after resizing. PDF uses RGB and may flatten effects. AI enlargement can change details. Installed web apps are experimental."
   },
   "updates": {
     "title": "Updates",
@@ -361,5 +326,82 @@
       "action": "Install",
       "dismiss": "Not now"
     }
+  },
+  "welcome": {
+    "open": "Take the tour",
+    "settings": "Welcome tour",
+    "steps": "Tour steps",
+    "skip": "Skip tour",
+    "begin": "Build the poster",
+    "next": "Next",
+    "back": "Back",
+    "poster": "Sample poster for a night swim, with a swimmer in a yellow cap rising out of the water",
+    "intro": {
+      "name": "Welcome",
+      "title": "Make one post. Use it everywhere.",
+      "body": "Calqo is a design studio for social posts. It works on your device, without an account. Move over the poster to see its layers, then build it yourself in five short steps.",
+      "phone": "Calqo is a design studio for social posts. It works on your device, without an account. Build this poster in four short steps to see how."
+    },
+    "photo": {
+      "name": "Photo",
+      "title": "Cut out the photo",
+      "body": "This is the photo as it came off the camera. Remove its background, then drag the divider to compare. The original always stays intact.",
+      "task": "Image",
+      "cut": "Remove background",
+      "undo": "Bring the original back",
+      "where": "In the editor, select a photo and look under Properties. Automatic cutout needs an optional download or your own API key. Manual removal works right away.",
+      "wherePhone": "In the editor, tap a photo to find the cutout and adjustments. Automatic cutout needs an optional download or your own API key.",
+      "compare": "Compare the original photo with the cutout"
+    },
+    "type": {
+      "name": "Type and shapes",
+      "title": "Give it some character",
+      "body": "The layout is bare for now. Switch on each touch and watch the selected layer change.",
+      "task": "Effects",
+      "photoText": "Fill the headline with water",
+      "curved": "Bend the badge text",
+      "shape": "Draw a wave with the pen",
+      "shadow": "Add a colour shadow",
+      "where": "In the editor, press P for the pen. Text and layer effects are under Properties."
+    },
+    "languages": {
+      "name": "Languages",
+      "title": "Say it in each language",
+      "body": "A text layer holds all its translations. Pick another language and the headline resizes to fit.",
+      "task": "Headline",
+      "where": "In the editor, add languages under Style, then edit each version under Properties. Your AI provider can translate for you.",
+      "wherePhone": "In the editor, use Translate to add and switch languages."
+    },
+    "sizes": {
+      "name": "Sizes",
+      "title": "Fit every format",
+      "body": "Add a story and a landscape version. Calqo moves each layer to suit, and you check the result.",
+      "task": "Resize to…",
+      "square": "Square",
+      "story": "Story",
+      "landscape": "Landscape",
+      "where": "In the editor, open Layers and choose Resize to… One undo reverses the whole batch.",
+      "wherePhone": "In the editor, open Workspace and choose Resize to… One undo reverses the whole batch."
+    },
+    "share": {
+      "name": "Export",
+      "title": "Bring it to life, then share it",
+      "body": "Each layer can make its own entrance. Press play to see this one again, then export the file you need.",
+      "task": "Animate",
+      "track": {
+        "title": "Headline",
+        "photo": "Photo",
+        "shape": "Wave",
+        "badge": "Badge"
+      },
+      "phoneTitle": "Export and share",
+      "phone": "Save an image or a multi-page PDF, or share it straight from your phone.",
+      "where": "In the editor, switch to Animate in the title bar and use Export when you are ready. Your project saves as one .calqo file.",
+      "wherePhone": "In the editor, use Export. Your project saves as one .calqo file that you can open on another device.",
+      "replay": "Play the poster again",
+      "starters": "Browse templates",
+      "blank": "Start blank"
+    },
+    "done": "Done"
   }
 }
