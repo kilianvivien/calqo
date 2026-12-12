@@ -59,6 +59,9 @@ repeatable.
   settings panel. A hint and numbered steps say what to do next. Hold Compare
   to see the original; `[` and `]` size the brush; Cmd/Ctrl+Z works inside the
   dialog; Expand margins can be dragged on the photo.
+- [x] npm and Rust dependencies are updated within their current major
+  versions, which clears the open Dependabot alerts. TypeScript 7, Paper 0.17
+  and rmcp 3 are left for later.
 
 ### 1.0.1 — Canvas navigation and starters (released 2026-12-12)
 
