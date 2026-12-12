@@ -12,11 +12,7 @@ import { ZoomControl } from './ZoomControl';
 import { AnimationTransport } from './animation/AnimationTransport';
 
 /** Thumbnails fanned out on the template banner of the empty workspace. */
-const FEATURED_STARTERS = [
-  'event-poster',
-  'weekly-mood',
-  'book-release',
-];
+const FEATURED_STARTERS = ['event-poster', 'weekly-mood', 'book-release'];
 
 /** Neutral canvas workspace with the live Konva editor stage. */
 export function Workspace() {
@@ -61,11 +57,7 @@ export function Workspace() {
               </span>
               <span className="starter-fan" aria-hidden="true">
                 {FEATURED_STARTERS.map((id) => (
-                  <img
-                    key={id}
-                    src={`/starters/thumbnails/${id}.svg`}
-                    alt=""
-                  />
+                  <img key={id} src={`/starters/thumbnails/${id}.svg`} alt="" />
                 ))}
               </span>
             </button>

@@ -49,7 +49,7 @@ const HEADLINE_EMS: Record<PosterLocale, number> = {
   en: 2.5,
   fr: 3.4,
   es: 4.1,
-  de: 5.1,
+  de: 5.6,
 };
 /** Width the headline may use, and its largest size, in poster units. */
 const HEADLINE: Record<PosterFormat, { width: number; max: number }> = {

@@ -103,7 +103,7 @@ test('visual smoke checkpoints', async ({ page }) => {
   await expect(page.getByText('Choose a format')).toBeVisible();
   await page.screenshot({ path: 'test-results/empty-workspace.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'Browse the models' }).click();
+  await page.getByRole('button', { name: 'Browse the templates' }).click();
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();

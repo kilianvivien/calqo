@@ -64,7 +64,7 @@ ask you to approve it under **System Settings → Privacy & Security → Open An
 Check for signed updates under **Settings → Updates**.
 
 Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
-To use the code on this branch before it is released, [run from source](#run-from-source).
+To try unreleased changes, [run from source](#run-from-source).
 
 ## First steps
 
