@@ -26,3 +26,29 @@ remains available when a local path cannot be shared. Calqo intentionally does
 not fetch remote URLs, preventing server-side request forgery and avoiding
 forwarded browser cookies or signed-link credentials. Raster input is capped at
 10 MiB.
+
+## Features only the user can run
+
+Agents can read and edit masks, adjustments, paths, text effects and blend
+modes, resize an artboard to other formats and set up a carousel. These stay in
+the app:
+
+- Generating, expanding, upscaling, erasing, filling or cutting out an image
+  with Calqo's own tools. They send data to a provider or use a local model, so
+  they need a click from the user. Summaries list such edits by kind only.
+- Painted subject masks and saved image edits. Agents cannot create them.
+- Importing a LUT, and boolean operations between paths.
+- Exporting files, including PDF and carousel ZIPs.
+- Linked magic-resize variants. `resizeArtboard` creates independent copies.
+
+A batch that names an asset the project does not have, or a clip mask without a
+usable sibling source, is refused as a whole.
+
+## Release candidate
+
+Agent drawing remains opt-in on macOS. Removing the editor switches for masks,
+paths, resize and AI imaging grants no extra MCP permissions. An agent cannot
+install models, inspect credentials, change settings or trigger a paid
+request. Reopening a portable file can reconstruct a missing edited image
+using its stored inputs. An agent cannot recover a missing original or infer
+the provider prompt from the edit history.

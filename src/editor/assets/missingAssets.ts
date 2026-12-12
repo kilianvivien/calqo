@@ -21,9 +21,8 @@ export interface MissingAsset {
 }
 
 /** Collect every *rendered* asset reference in the project (image/svg layers,
- * image fills, list markers, image backgrounds), keyed by asset id. Background
- * -removal source refs are intentionally excluded — a missing source only
- * matters on reset, not for rendering. */
+ * image fills, list markers, image backgrounds), keyed by asset id.
+ * Include edit inputs so missing originals can be relinked. */
 export function collectAssetUsage(
   project: CalqoProject,
 ): Map<string, AssetLayerRef[]> {
@@ -53,8 +52,28 @@ export function collectAssetUsage(
         if (layer.type === 'image' || layer.type === 'svg') {
           add(layer.assetId, { ...base, role: 'layer' });
         }
+        if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
+          add(layer.layerMask.subject.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'image' && layer.backgroundRemoval)
+          add(layer.backgroundRemoval.source.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'image')
+          for (const edit of layer.rasterEdits ?? []) {
+            add(edit.source.assetId, { ...base, role: 'layer' });
+            if (edit.kind === 'cutout') {
+              add(edit.params.subject.assetId, { ...base, role: 'layer' });
+              if (edit.result.assetId !== layer.assetId)
+                add(edit.result.assetId, { ...base, role: 'layer' });
+            } else if ('patch' in edit.params)
+              add(edit.params.patch.assetId, { ...base, role: 'layer' });
+          }
+        if (layer.type === 'image' && layer.filters?.lut) {
+          add(layer.filters.lut.assetId, { ...base, role: 'layer' });
+        }
         if (layer.type === 'shape' && layer.fill.type === 'image') {
           add(layer.fill.assetId, { ...base, role: 'fill' });
+        }
+        if (layer.type === 'text' && layer.textEffects?.fill?.type === 'image') {
+          add(layer.textEffects.fill.assetId, { ...base, role: 'fill' });
         }
         if (
           layer.type === 'list' &&

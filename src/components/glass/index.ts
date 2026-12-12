@@ -4,3 +4,4 @@ export { GlassIconButton } from './GlassIconButton';
 export { GlassSegmentedControl } from './GlassSegmentedControl';
 export type { SegmentOption } from './GlassSegmentedControl';
 export { ModalOverlay } from './ModalOverlay';
+export { GlassDisclosure } from './GlassDisclosure';

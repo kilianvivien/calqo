@@ -1,3 +1,6 @@
+import { exportBudget } from './exportBudget';
+import { layerPath } from '@/editor/paths/geometry';
+import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
 // Import from Konva's browser-safe modules rather than the package root, which
 // pulls the Node `canvas` build (breaks jsdom/tests).
 import { Stage } from 'konva/lib/Stage';
@@ -12,6 +15,8 @@ import { Line } from 'konva/lib/shapes/Line';
 import { Arrow } from 'konva/lib/shapes/Arrow';
 import { Circle } from 'konva/lib/shapes/Circle';
 import { Path } from 'konva/lib/shapes/Path';
+import { WarpText } from '@/editor/canvas/warpText';
+import { textNodeSpecs } from '@/editor/typography/textEffectsRender';
 import type { Node as KonvaNode } from 'konva/lib/Node';
 import type { Container } from 'konva/lib/Container';
 import type { Shape } from 'konva/lib/Shape';
@@ -88,7 +93,7 @@ export interface LoadedImages {
   revoke: () => void;
 }
 
-export async function loadImages(artboard: CalqoArtboard): Promise<LoadedImages> {
+export async function loadImages(artboard: Pick<CalqoArtboard, 'layers' | 'background'>): Promise<LoadedImages> {
   const urls: string[] = [];
   const images = await loadRenderAssets(
     artboard,
@@ -139,8 +144,15 @@ function blendAttrs(layer: CalqoLayer): ShapeConfig {
 
 /** Stage an image layer's adjustment filters on its Image node, mirroring the
  * pipeline `ImageLayerNode` applies on the live canvas. */
-function applyImageFilters(node: KonvaImage, layer: ImageLayer): void {
-  const pipeline = buildImageFilterPipeline(layer.filters);
+function applyImageFilters(
+  node: KonvaImage,
+  layer: ImageLayer,
+  images: RenderAssets<HTMLImageElement>,
+): void {
+  const pipeline = buildImageFilterPipeline(
+    layer.filters,
+    layer.filters?.lut ? images.get(layer.filters.lut.assetId) : undefined,
+  );
   if (pipeline.filters.length === 0) return;
   node.setAttr('brightness', pipeline.attrs.brightness);
   node.setAttr('contrast', pipeline.attrs.contrast);
@@ -156,15 +168,20 @@ function applyImageFilters(node: KonvaImage, layer: ImageLayer): void {
  * inner cache (an image's adjustments) is baked before an outer one (a group's
  * blur) samples it.
  */
-export function cacheFilteredNodes(root: Container | KonvaNode): void {
+export function cacheFilteredNodes(root: Container | KonvaNode, budget = exportBudget()): void {
   const container = root as Container;
   if (typeof container.getChildren === 'function') {
-    container.getChildren().forEach((child) => cacheFilteredNodes(child));
+    container.getChildren().forEach((child) => cacheFilteredNodes(child, budget));
   }
   const node = root as Shape;
   if (typeof node.filters !== 'function') return;
-  if ((node.filters()?.length ?? 0) === 0) return;
-  cacheBlurredNode(node);
+  if ((node.filters()?.length ?? 0) === 0 && !node.getAttr('calqoIsolated')) return;
+  const bounds = node.getClientRect({ skipTransform: true });
+  const extra = 2 * (node.getAttr('calqoBlurPad') ?? 0);
+  budget.cache((Math.ceil(bounds.width) + extra) * (Math.ceil(bounds.height) + extra));
+  if (!cacheBlurredNode(node) && (node.getAttr('calqoStack') || node.getAttr('calqoIsolated'))) {
+    throw Error('Layer effects exceed the supported cache size.');
+  }
 }
 
 /** Build a Konva node for a declarative frame spec (shared geometry with the
@@ -310,7 +327,7 @@ export function buildNode(
   locale: string,
 ): Group | Shape | null {
   const node = buildLayerNode(layer, images, locale);
-  if (node) applyLayerBlurAttrs(node, layer);
+  if (node) applyLayerBlurAttrs(node, layer, renderMask(layer, images, locale));
   return node;
 }
 
@@ -355,6 +372,21 @@ function buildLayerNode(
       shadowOffsetY: layer.style.shadow?.offsetY,
       shadowOpacity: layer.style.shadow?.opacity,
     };
+    if (layer.textEffects) {
+      const fill = layer.textEffects.fill;
+      const image = fill?.type === 'image' ? images.get(fill.assetId) : null;
+      const group = new Group({ ...base, ...blendAttrs(layer) });
+      for (const spec of textNodeSpecs(layer, locale, image)) {
+        group.add(
+          spec.kind === 'rect'
+            ? new Rect(spec.config)
+            : spec.kind === 'warp'
+              ? new WarpText(spec.config)
+              : new Text(spec.config),
+        );
+      }
+      return group;
+    }
     if (!layer.sticker) {
       return new Text({ ...base, ...blendAttrs(layer), ...typeProps, fill: layer.style.color, ...ownStroke, ...shadow });
     }
@@ -395,6 +427,14 @@ function buildLayerNode(
       const sWidth = (strokeCfg.strokeWidth as number) ?? lineWidth;
       const cap = (strokeCfg.lineCap as 'butt' | 'round' | 'square' | undefined) ?? layer.stroke?.cap ?? 'round';
       const join = (strokeCfg.lineJoin as 'miter' | 'round' | 'bevel' | undefined) ?? layer.stroke?.join ?? 'round';
+      if (layer.shape === 'path')
+        return new Path({
+          ...nb,
+          ...fillCfg,
+          ...strokeCfg,
+          data: layerPath(layer),
+          fillRule: layer.fillRule,
+        });
       if (layer.shape === 'ellipse') {
         return new Ellipse({
           ...nb,
@@ -613,7 +653,8 @@ function buildImageNode(
     : undefined;
 
   // Fast path: no frame, no sticker, no mask — a single positioned Image.
-  if (!frame && !layer.sticker && !clipFunc) {
+  const needsFilterGroup = layer.layerMask || layer.effects?.stack?.length || layer.effects?.shadow || (layer.filters && layer.fit === 'contain');
+  if (!frame && !layer.sticker && !clipFunc && !needsFilterGroup) {
     const node = new KonvaImage({
       ...imgCfg,
       x: layer.x + (imgCfg.x ?? 0),
@@ -622,7 +663,7 @@ function buildImageNode(
       opacity: layer.opacity,
       ...effects,
     });
-    applyImageFilters(node, layer);
+    applyImageFilters(node, layer, images);
     return node;
   }
 
@@ -631,7 +672,7 @@ function buildImageNode(
   frame?.behind.forEach((spec) => group.add(buildFrameNode(spec)));
   const inner = new Group({ x: inset.left, y: inset.top, ...(clipFunc ? { clipFunc } : {}) });
   const imageNode = new KonvaImage(imgCfg);
-  applyImageFilters(imageNode, layer);
+  applyImageFilters(imageNode, layer, images);
   inner.add(imageNode);
   group.add(inner);
   frame?.front.forEach((spec) => group.add(buildFrameNode(spec)));
@@ -783,6 +824,7 @@ export async function exportArtboardRaster(
   const { artboard, locale, format, pixelRatio, transparent, quality } =
     options;
   assertRasterBudget(artboard.width, artboard.height, pixelRatio);
+  exportBudget().surface(artboard.width * artboard.height * Math.max(1, pixelRatio ** 2));
   const budgetError = documentBudgetError(artboard);
   if (budgetError) throw new Error(budgetError);
   const { images, revoke } = await loadImages(artboard);
@@ -812,17 +854,16 @@ export async function exportArtboardRaster(
     clipWidth: artboard.width,
     clipHeight: artboard.height,
   });
-  artboard.layers.forEach((l) => {
+  resolveMasks(artboard.layers).forEach((l) => {
     const node = buildNode(l, images, locale);
     if (node) content.add(node);
   });
   layer.add(content);
   // Filters only render through a cache, and a cache only measures correctly
   // once the node is attached with its children in place.
-  cacheFilteredNodes(content);
-  layer.draw();
-
   try {
+    cacheFilteredNodes(content);
+    layer.draw();
     return (await stage.toBlob({
       mimeType: MIME[format],
       pixelRatio,
@@ -851,4 +892,112 @@ export function rasterFilename(
   const scale = pixelRatio > 1 ? `@${pixelRatio}x` : '';
   const ext = format === 'jpeg' ? 'jpg' : format;
   return `${slug(projectName)}-${slug(artboardName)}${scale}.${ext}`;
+}
+
+export function renderMask(
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+) {
+  const mask = layer.layerMask;
+  if (!mask || mask.disabled) return;
+  if (mask.kind === 'brush' && mask.subject) {
+    const alpha = images.get(mask.subject.assetId);
+    if (!alpha) throw Error('Missing subject mask');
+    const { width, height } = mask.subject;
+    assertRasterBudget(Math.ceil(layer.w), Math.ceil(layer.h), 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(layer.w);
+    canvas.height = Math.ceil(layer.h);
+    const ctx = canvas.getContext('2d')!;
+    if (layer.type === 'image') {
+      const inset = layer.frame
+        ? frameRender(
+            layer.frame,
+            layer.w,
+            layer.h,
+            layer.frame.caption?.[locale] ?? '',
+          ).inset
+        : { top: 0, left: 0, right: 0, bottom: 0 };
+      const w = Math.max(1, layer.w - inset.left - inset.right),
+        h = Math.max(1, layer.h - inset.top - inset.bottom);
+      ctx.translate(inset.left, inset.top);
+      const crop = layer.crop
+        ? {
+            x: layer.crop.x,
+            y: layer.crop.y,
+            width: layer.crop.w,
+            height: layer.crop.h,
+          }
+        : layer.fit === 'cover'
+          ? coverCropRect(width, height, w, h, layer.focalPoint)
+          : null;
+      if (crop) {
+        const sx = alpha.width / width,
+          sy = alpha.height / height;
+        ctx.drawImage(
+          alpha,
+          crop.x * sx,
+          crop.y * sy,
+          crop.width * sx,
+          crop.height * sy,
+          0,
+          0,
+          w,
+          h,
+        );
+      } else if (layer.fit === 'contain') {
+        const scale = Math.min(w / width, h / height);
+        ctx.drawImage(
+          alpha,
+          (w - width * scale) / 2,
+          (h - height * scale) / 2,
+          width * scale,
+          height * scale,
+        );
+      } else ctx.drawImage(alpha, 0, 0, w, h);
+    } else ctx.drawImage(alpha, 0, 0, layer.w, layer.h);
+    return maskCanvas(mask, layer.w, layer.h, canvas);
+  }
+  if (mask.kind !== 'clip') return maskCanvas(mask, layer.w, layer.h);
+  const link = maskBinding(layer);
+  if (!link) return;
+  const { source, target } = link;
+  assertRasterBudget(Math.ceil(layer.w), Math.ceil(layer.h), 1);
+  const root = new Group({ rotation: -target.rotation });
+  const offset = new Group({ x: -target.x, y: -target.y });
+  root.add(offset);
+  try {
+    const child = buildNode({ ...source, blendMode: 'normal' }, images, locale);
+    if (child) offset.add(child);
+    cacheFilteredNodes(root);
+    return maskCanvas(
+      mask,
+      layer.w,
+      layer.h,
+      root.toCanvas({
+        x: 0,
+        y: 0,
+        width: Math.ceil(layer.w),
+        height: Math.ceil(layer.h),
+        pixelRatio: 1,
+      }),
+    );
+  } finally {
+    root.destroy();
+  }
+}
+
+export async function loadMask(layer: CalqoLayer, locale: string) {
+  const source = layer.layerMask?.kind==='brush'&&layer.layerMask.subject?layer:maskBinding(layer)?.source;
+  if (!source) return renderMask(layer, { get: () => undefined }, locale);
+  const { images, revoke } = await loadImages({
+    layers: [source],
+    background: { type: 'solid', color: '#ffffff' },
+  });
+  try {
+    return renderMask(layer, images, locale);
+  } finally {
+    revoke();
+  }
 }

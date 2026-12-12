@@ -11,7 +11,13 @@ function projectWithAsset(assetId: string): CalqoProject {
   return {
     id: 'proj_1',
     assets: [
-      { id: assetId, kind: 'raster', name: 'pic', mimeType: 'image/png', storageKey: assetId },
+      {
+        id: assetId,
+        kind: 'raster',
+        name: 'pic',
+        mimeType: 'image/png',
+        storageKey: assetId,
+      },
     ],
     artboards: [
       {
@@ -75,4 +81,47 @@ describe('parseBackup', () => {
     expect(() => parseBackup('{not json')).toThrow();
     expect(() => parseBackup('{"kind":"calqo.project"}')).toThrow();
   });
+});
+
+it('keeps provider preferences but excludes credentials on backup and restore', async () => {
+  const { appSettings } = await import('@/lib/adapters');
+  const { buildAppBackup, restoreAppBackup } =
+    await import('@/editor/backup/appBackup');
+  const settings = {
+    providerId: 'custom',
+    storeKey: true,
+    providers: {
+      custom: {
+        model: 'image-model',
+        apiKey: 'fixture-secret',
+        baseUrl:
+          'https://user:fixture-secret@provider.example/v1?key=fixture-secret',
+        headers: { Authorization: 'fixture-secret' },
+      },
+    },
+  };
+  await appSettings.set('ai.settings', settings);
+  try {
+    const backup = await buildAppBackup();
+    expect(JSON.stringify(backup)).not.toContain('fixture-secret');
+    expect(backup.settings['ai.settings']).toMatchObject({
+      storeKey: true,
+      providers: {
+        custom: {
+          model: 'image-model',
+          baseUrl: 'https://provider.example/v1',
+          apiKey: '',
+        },
+      },
+    });
+    backup.settings['ai.settings'] = settings;
+    backup.settings['secure:ai.keys'] = { custom: 'fixture-secret' };
+    await restoreAppBackup(backup);
+    expect(await appSettings.get('secure:ai.keys')).toBeNull();
+    expect(JSON.stringify(await appSettings.get('ai.settings'))).not.toContain(
+      'fixture-secret',
+    );
+  } finally {
+    await appSettings.remove('ai.settings');
+  }
 });

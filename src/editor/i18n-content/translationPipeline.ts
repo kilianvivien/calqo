@@ -1,3 +1,10 @@
+import {
+  CURVE_FIT_WARNING,
+  canvasGlyphMeasurer,
+  layoutShapedText,
+  type GlyphMeasurer,
+  type WarpLayout,
+} from '@/editor/typography/textWarp';
 // Konva's browser-safe Text module (avoids the Node `canvas` build in jsdom).
 import { Text } from 'konva/lib/shapes/Text';
 import type {
@@ -107,6 +114,40 @@ export function overflowStateFromMeasurement(
   };
 }
 
+/** Shaped text shrinks to fit its curve, so it never runs off its path. It
+ * counts as overflowing when a locale has to shrink noticeably to fit, when
+ * its glyphs leave the box, or when wrapped warp lines outgrow the box. */
+export function shapedOverflowState(
+  layer: Pick<TextLayer, 'w' | 'h' | 'style'>,
+  layout: WarpLayout | null,
+  locale: LocaleCode,
+): TextOverflowState | undefined {
+  if (!layout) return undefined;
+  const height =
+    layout.lineCount * layout.fontSize * layer.style.lineHeight;
+  if (layout.lineCount > 1 && height > layer.h + OVERFLOW_TOLERANCE)
+    return {
+      hasOverflow: true,
+      measuredAtLocale: locale,
+      suggestedAction: 'reduce-font',
+    };
+  // Glyphs that leave the box by more than half a line may cover neighbours.
+  const b = layout.bounds;
+  const slack = layout.fontSize / 2;
+  const outside =
+    b.width > 0 &&
+    (b.x < -slack ||
+      b.y < -slack ||
+      b.x + b.width > layer.w + slack ||
+      b.y + b.height > layer.h + slack);
+  if (layout.scale >= CURVE_FIT_WARNING && !outside) return undefined;
+  return {
+    hasOverflow: true,
+    measuredAtLocale: locale,
+    suggestedAction: 'manual-check',
+  };
+}
+
 /** Core measurement used by both text-layer and list-row overflow detection. */
 function measureTextSized(
   value: string,
@@ -189,9 +230,18 @@ export function measureListHeight(
 export function detectTextOverflow(
   layer: TextLayer,
   locale: LocaleCode,
+  measure: GlyphMeasurer | null = canvasGlyphMeasurer(),
 ): TextOverflowState | undefined {
   const value = layer.text[locale];
   if (!value || !value.trim()) return undefined;
+  if (layer.textEffects?.shape) {
+    if (!measure) return undefined;
+    return shapedOverflowState(
+      layer,
+      layoutShapedText(layer, value, measure),
+      locale,
+    );
+  }
   const measured = measureText(layer, value);
   if (!measured) return undefined;
   return overflowStateFromMeasurement(layer, measured, locale);

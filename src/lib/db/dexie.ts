@@ -17,7 +17,7 @@ export interface AssetRecord {
   kind: 'raster' | 'svg';
   mimeType: string;
   name: string;
-  blob: Blob;
+  blob: Blob | ArrayBuffer;
   width?: number;
   height?: number;
   createdAt: string;
@@ -50,6 +50,7 @@ export interface BrandProfileRecord {
   headingFont?: string;
   bodyFont?: string;
   logoAssetId?: string;
+  styleIds?: string[];
   glossary: GlossaryEntry[];
   createdAt: string;
   updatedAt: string;

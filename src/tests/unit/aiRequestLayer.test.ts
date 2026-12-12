@@ -709,6 +709,43 @@ describe('template prompt and validation', () => {
     ]);
   });
 
+  it('accepts a working clip mask and rejects a broken one', () => {
+    const template = (sourceId: string) =>
+      JSON.stringify({
+        name: 'Card',
+        artboards: [
+          {
+            name: 'Post',
+            width: 1080,
+            height: 1080,
+            background: '#FFFFFF',
+            layers: [
+              { id: 'disc', sourceId: '' },
+              { id: 'panel', layerMask: { kind: 'clip', sourceId } },
+            ].map((layer) => ({
+              type: 'shape',
+              shape: 'rect',
+              name: layer.id,
+              x: 80,
+              y: 80,
+              w: 200,
+              h: 200,
+              fill: '#112233',
+              ...layer,
+            })),
+          },
+        ],
+      });
+    expect(validateTemplateResponse(template('disc'), templateInput).ok).toBe(
+      true,
+    );
+    for (const id of ['panel', 'missing']) {
+      const result = validateTemplateResponse(template(id), templateInput);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.issues?.join()).toContain('panel: ');
+    }
+  });
+
   it('keeps provider downgrade notes alongside quality warnings', () => {
     const raw = JSON.stringify({
       name: 'Card',

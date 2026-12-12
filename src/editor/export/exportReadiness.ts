@@ -5,6 +5,7 @@ import {
   detectListOverflow,
   detectTextOverflow,
 } from '@/editor/i18n-content/translationPipeline';
+import { textEffectsNeedRaster } from '@/editor/export/textEffectsSvg';
 
 /** Pixel area above which a raster asset is flagged as heavy for the browser
  * canvas (≈ 16 MP, e.g. a 4000×4000 image). */
@@ -89,13 +90,18 @@ export function collectLayerExportIssues(
         }
         if (
           svg &&
-          (layer.effects?.blur ||
+          (layer.effects?.stack?.length ||
+            layer.effects?.blur ||
             layer.effects?.shadow ||
-            layer.sticker ||
+            (layer.type === 'text' && textEffectsNeedRaster(layer)))
+        ) {
+          issues.push({ ...base, key: 'export.warnSvgEffects' });
+        } else if (
+          svg &&
+          (layer.sticker ||
             (layer.type === 'shape' &&
               (layer.fill.type !== 'solid' || layer.stroke?.look)) ||
-            (layer.type === 'image' &&
-              (layer.mask || layer.filters || layer.frame)))
+            (layer.type === 'image' && (layer.mask || layer.frame)))
         ) {
           issues.push({ ...base, key: 'export.warnSvgLayer' });
         }

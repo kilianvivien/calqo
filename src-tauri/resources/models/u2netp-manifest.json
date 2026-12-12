@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "id": "u2netp",
+  "name": "U²-Netp",
+  "capability": "cutout",
+  "upstream": {
+    "model": "BritishWerewolf/U-2-Netp",
+    "repository": "https://huggingface.co/BritishWerewolf/U-2-Netp",
+    "revision": "7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8"
+  },
+  "license": {
+    "spdx": "Apache-2.0",
+    "url": "https://huggingface.co/BritishWerewolf/U-2-Netp/blob/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8/README.md"
+  },
+  "runtime": { "name": "onnxruntime-web", "version": "1.31.1" },
+  "minimumFreeBytes": 10000000,
+  "artifacts": [{
+    "path": "model.onnx",
+    "url": "https://huggingface.co/BritishWerewolf/U-2-Netp/resolve/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8/onnx/model.onnx",
+    "size": 4574861,
+    "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
+  }]
+}

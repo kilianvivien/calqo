@@ -33,7 +33,12 @@ export interface CanvasGuide {
 
 /** Which AI dialog is open. Held in the UI store so both the title bar and the
  * inspector can trigger them without prop drilling. */
-export type AiDialog = 'none' | 'template' | 'translate' | 'edit';
+export type AiDialog =
+  | 'none'
+  | 'template'
+  | 'translate'
+  | 'edit'
+  | 'generate';
 
 /** Brush feel for the freehand tool. */
 export type BrushStyle =
@@ -142,6 +147,8 @@ interface UiState {
   theme: ThemeMode;
   transparency: TransparencyMode;
   activeTool: EditorTool;
+  editingPathId: string | null;
+  editPath: (id: string) => void;
   zoom: number;
   pan: { x: number; y: number };
   snapEnabled: boolean;
@@ -149,6 +156,8 @@ interface UiState {
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
+  /** Whether the welcome tour is open (first run, Help or Settings). */
+  welcomeOpen: boolean;
   /** Whether the "see all" artboard overview grid is open. Transient (not
    * persisted): a Figma-like contact sheet of every artboard in the project. */
   overviewMode: boolean;
@@ -187,6 +196,7 @@ interface UiState {
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
+  setWelcomeOpen: (open: boolean) => void;
   setOverviewMode: (open: boolean) => void;
   toggleOverviewMode: () => void;
   setSvgDialog: (open: boolean) => void;
@@ -205,6 +215,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   theme: resolveInitialTheme(),
   transparency: resolveInitialTransparency(),
   activeTool: 'select',
+  editingPathId: null,
+  editPath: (editingPathId) => set({ editingPathId, activeTool: 'pen' }),
   zoom: 1,
   pan: { x: 0, y: 0 },
   snapEnabled: true,
@@ -219,6 +231,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
   fitRequest: 0,
   aiDialog: 'none',
+  welcomeOpen: false,
   overviewMode: false,
   svgDialog: false,
   emojiDialog: false,
@@ -245,7 +258,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     applyUiAttributes(get().theme, transparency);
     set({ transparency });
   },
-  setActiveTool: (activeTool) => set({ activeTool }),
+  setActiveTool: (activeTool) => set({ activeTool, editingPathId: null }),
   setZoom: (zoom) => set({ zoom: Math.min(4, Math.max(0.05, zoom)) }),
   setPan: (pan) => set({ pan }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
@@ -254,6 +267,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
   setAiDialog: (aiDialog) => set({ aiDialog }),
+  setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
   setOverviewMode: (overviewMode) => set({ overviewMode }),
   toggleOverviewMode: () => set({ overviewMode: !get().overviewMode }),
   setSvgDialog: (svgDialog) => set({ svgDialog }),

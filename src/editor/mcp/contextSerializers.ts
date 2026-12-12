@@ -19,6 +19,7 @@ import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
 import { mcpStore } from '@/lib/state/mcpStore';
 import { projectRevision } from './executor';
+import { describeLayerFeatures } from './layerFeatures';
 
 /** Read-only context handed to MCP agents. Compact by design: geometry, text,
  * and structure — never asset blobs, provider settings, or anything secret. */
@@ -98,6 +99,11 @@ interface LayerSummary {
   w: number;
   h: number;
   rotation: number;
+  /** Present when the layer is translucent. */
+  opacity?: number;
+  /** Optional 1.0 features: blendMode, layerMask, effects, sticker, filters,
+   * textEffects, pathSegments, fillRule, isolated, resizeHints, imageEdits. */
+  [feature: string]: unknown;
   visible: boolean;
   locked: boolean;
   /** Per-locale text (text layers) or row texts for the active locale (lists). */
@@ -124,6 +130,8 @@ function summarizeLayer(
     rotation: layer.rotation,
     visible: layer.visible,
     locked: layer.locked,
+    ...(layer.opacity === 1 ? {} : { opacity: layer.opacity }),
+    ...describeLayerFeatures(layer, true),
   };
   if (layer.type === 'text') summary.text = layer.text;
   if (layer.type === 'list') {
@@ -154,6 +162,7 @@ function summarizeArtboard(artboard: CalqoArtboard, activeLocale: string) {
     preset: artboard.preset,
     width: artboard.width,
     height: artboard.height,
+    ...(artboard.carousel ? { carousel: artboard.carousel } : {}),
     /** Scene length used by animation; the default applies when unset. */
     sceneDurationMs,
     background:
@@ -192,6 +201,8 @@ export function serializeProjectSummary(project: CalqoProject) {
       id: asset.id,
       kind: asset.kind,
       name: asset.name,
+      /** `lut`, `subjectMask` and `retouchPatch` are not pictures to place. */
+      ...(asset.role ? { role: asset.role } : {}),
       width: asset.width,
       height: asset.height,
     })),

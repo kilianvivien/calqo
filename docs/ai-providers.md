@@ -73,12 +73,24 @@ device to the provider you selected, using your own key.
 | Translate          | The text being translated, layer names as context, and your glossary                                              |
 | Generate SVG       | Your description and the chosen colour                                                                            |
 | Load model list    | Only your key, to the provider's model-list endpoint                                                              |
+| Generate image | Description and requested dimensions |
+| Generative fill | A 1024 × 1024 area of the photo, the brush mask and your prompt |
+| API erase or cutout | A masked crop for erase, or a resized full photo for cutout, plus a fixed instruction |
+| Expand or upscale | The full photo, including cropped-out content, and editing instructions. Expansion adds margins and a mask. |
 
-Never sent: your API keys to anyone but the provider they belong to, other
-projects, or brand profile assets. The image and SVG files placed in a design
-are not uploaded either — but the artboard rendering that _Edit with AI_ sends
-to image-capable models shows whatever is visible on the artboard, photos
-included.
+**Image models.** Generation, generative fill and upscaling use
+[GPT Image 2.6 Sunburst](https://developers.openai.com/api/docs/guides/image-generation)
+or [Nano Banana 3](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-nano-banana-3).
+Image models are separate from the text models listed above. Choose a default
+under **Settings → AI → Image models**. To change it for one fill,
+open **Retouch image → Generative fill** and
+select the engine before applying the selection. API charges may apply.
+
+A selection can include nearby pixels outside the visible crop. Calqo sends
+the photo area only to the engine shown in the tool. A failed request never
+switches to another provider. The project saves the resulting patch for offline
+replay and leaves out the fill prompt and API key. Edit with AI can include a
+rendering of everything visible on the current artboard, including photos.
 
 With **Apple Intelligence** or a **local** server the content stays on your
 machine. With a hosted provider it is processed under that provider's terms and

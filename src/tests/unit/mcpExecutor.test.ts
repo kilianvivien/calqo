@@ -853,3 +853,172 @@ describe('mcp context serializers', () => {
     });
   });
 });
+
+describe('1.0 features over MCP', () => {
+  const apply = (operations: unknown[]) =>
+    executeApplyOperations({ operations });
+
+  it('covers masks, paths, text effects and blend modes in one undo step', () => {
+    const { id } = openProject();
+    apply([
+      { type: 'addLayer', layer: shapeLayer('source') },
+      {
+        type: 'addLayer',
+        layer: shapeLayer('panel', { blendMode: 'soft-light' }),
+      },
+      { type: 'addLayer', layer: textLayer('title') },
+      {
+        type: 'updateLayer',
+        layerId: 'panel',
+        patch: { layerMask: { kind: 'clip', sourceId: 'source' } },
+      },
+      {
+        type: 'updateLayer',
+        layerId: 'title',
+        patch: {
+          textEffects: {
+            outlines: [{ color: '#FFFFFF', width: 4 }],
+            shape: { kind: 'warp', preset: 'arch', bend: 0.5 },
+          },
+        },
+      },
+    ]);
+    const summary = serializeProjectSummary(currentProject(id));
+    const layers = summary.artboards[0].layers;
+    expect(layers[1]).toMatchObject({
+      blendMode: 'soft-light',
+      layerMask: { kind: 'clip', sourceId: 'source' },
+    });
+    expect(layers[2].textEffects).toMatchObject({
+      shape: { kind: 'warp', preset: 'arch' },
+    });
+    expect(layers[0]).not.toHaveProperty('blendMode');
+    undoProject(id);
+    expect(currentProject(id).artboards[0].layers).toHaveLength(0);
+  });
+
+  it('refuses missing assets and broken clips without applying anything', () => {
+    const { id } = openProject();
+    const photo = { ...shapeLayer('photo'), type: 'image', assetId: 'ghost' };
+    for (const operations of [
+      [{ type: 'addLayer', layer: photo }],
+      [
+        {
+          type: 'setArtboardBackground',
+          background: { type: 'image', assetId: 'ghost', fit: 'cover' },
+        },
+      ],
+      ...['a', 'nobody'].map((sourceId) => [
+        {
+          type: 'addLayer',
+          layer: shapeLayer('a', { layerMask: { kind: 'clip', sourceId } }),
+        },
+      ]),
+      [
+        { type: 'addLayer', layer: shapeLayer('a') },
+        {
+          type: 'addLayer',
+          layer: shapeLayer('b', { layerMask: { kind: 'clip', sourceId: 'a' } }),
+        },
+        {
+          type: 'addLayer',
+          layer: shapeLayer('c', { layerMask: { kind: 'clip', sourceId: 'b' } }),
+        },
+      ],
+    ])
+      expectMcpError(() => apply(operations), 'VALIDATION_FAILED');
+    expect(currentProject(id).artboards[0].layers).toHaveLength(0);
+    expect(historyStore.getState().histories[id]?.past ?? []).toHaveLength(0);
+  });
+
+  it('remaps a clip to its re-minted source, and only warns about orphans', () => {
+    const { id } = openProject();
+    apply([{ type: 'addLayer', layer: shapeLayer('a') }]);
+    const result = apply([
+      {
+        type: 'addLayer',
+        layer: shapeLayer('b', { layerMask: { kind: 'clip', sourceId: 'a' } }),
+      },
+      { type: 'addLayer', layer: shapeLayer('a') },
+    ]);
+    const clipped = currentProject(id).artboards[0].layers[1];
+    expect(clipped.layerMask).toMatchObject({ sourceId: result.idMap.a });
+    const deleted = apply([
+      { type: 'deleteLayers', layerIds: [result.idMap.a] },
+    ]);
+    expect(deleted.warnings.join()).toContain('Clip mask on layer');
+  });
+
+  it('never accepts saved image edits or subject masks', () => {
+    openProject();
+    const image = { ...shapeLayer('photo'), type: 'image', assetId: 'x' };
+    const subject = {
+      assetId: 'x',
+      engine: 'gemini-cutout',
+      provider: 'gemini',
+      width: 1,
+      height: 1,
+    };
+    for (const extra of [
+      { layerMask: { kind: 'brush', subject, maskStrokes: [] } },
+      {
+        rasterEdits: [
+          {
+            id: 'u',
+            kind: 'upscale',
+            source: { assetId: 'x' },
+            params: {
+              patch: { assetId: 'x' },
+              engine: 'openai-upscale',
+              provider: 'openai',
+              sourceWidth: 1,
+              sourceHeight: 1,
+              width: 2,
+              height: 2,
+            },
+          },
+        ],
+      },
+    ])
+      expect(
+        applyOperationsInputSchema.safeParse({
+          operations: [{ type: 'addLayer', layer: { ...image, ...extra } }],
+        }).success,
+      ).toBe(false);
+  });
+
+  it('resizes an artboard and groups same-size pages into a carousel', () => {
+    const { id } = openProject();
+    const first = currentProject(id).artboards[0].id;
+    const resized = apply([
+      { type: 'addLayer', layer: shapeLayer('a') },
+      { type: 'resizeArtboard', presets: ['story', 'linkedin-carousel'] },
+    ]);
+    const [story, page] = resized.createdArtboardIds!;
+    const boards = currentProject(id).artboards;
+    expect(boards.map((b) => b.id)).toEqual([first, story, page]);
+    expect(boards[1]).toMatchObject({ width: 1080, height: 1920 });
+    expect(boards[1].layers).toHaveLength(1);
+    expect(boards[1].layers[0].id).not.toBe('a');
+    const carousel = { continuous: true, safe: false };
+    expectMcpError(
+      () =>
+        apply([{ type: 'setCarousel', artboardIds: [first, story], carousel }]),
+      'VALIDATION_FAILED',
+    );
+    expectMcpError(
+      () => apply([{ type: 'setCarousel', artboardIds: ['x'], carousel }]),
+      'ARTBOARD_NOT_FOUND',
+    );
+    apply([{ type: 'setCarousel', artboardIds: [first, page], carousel }]);
+    const summary = serializeProjectSummary(currentProject(id));
+    expect(summary.artboards[0].carousel).toMatchObject({
+      backgroundId: first,
+      continuous: true,
+    });
+    apply([
+      { type: 'setCarousel', artboardIds: [first, page], carousel: null },
+    ]);
+    expect(currentProject(id).artboards[0].carousel).toBeUndefined();
+  });
+});

@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,8 @@ import {
   useAiSettingsStore,
 } from '@/editor/ai/aiSettings';
 import { BottomSheet } from '@/components/mobile';
+import { GlassButton } from '@/components/glass';
+import { useUiStore } from '@/lib/state/uiStore';
 
 interface MobileSettingsSheetProps {
   open: boolean;
@@ -46,13 +49,18 @@ function Field({
   );
 }
 
-/** Phone settings — deliberately just the AI provider essentials rather than the
+/** Phone settings — AI provider essentials, without the
  * full desktop tabbed settings modal, which is too dense for a phone. */
-export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps) {
+export function MobileSettingsSheet({
+  open,
+  onClose,
+}: MobileSettingsSheetProps) {
   const { t } = useTranslation('common');
   const settings = useAiSettingsStore((s) => s.settings);
   const setProvider = useAiSettingsStore((s) => s.setProvider);
-  const updateProviderConfig = useAiSettingsStore((s) => s.updateProviderConfig);
+  const updateProviderConfig = useAiSettingsStore(
+    (s) => s.updateProviderConfig,
+  );
 
   // A phone may inherit a desktop-only Apple/Ollama selection that it can't
   // reach — fall back to turning AI off rather than calling an unavailable host.
@@ -69,10 +77,18 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
     <BottomSheet
       open={open}
       onClose={onClose}
-      title={t('settings.ai.title')}
+      title={t('settings.title')}
       subtitle={t('settings.subtitle')}
       bodyClassName="pb-4"
     >
+      <h3 className="flex items-center gap-2 font-medium">
+        <Sparkles
+          size={16}
+          aria-hidden="true"
+          className="text-[var(--calqo-accent)]"
+        />
+        {t('settings.ai.title')}
+      </h3>
       <label className="block py-2">
         <span className="mb-1 block text-[12px] font-medium text-[var(--calqo-text-2)]">
           {t('settings.ai.provider')}
@@ -86,9 +102,7 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
         >
           {MOBILE_PROVIDER_LIST.map((option) => (
             <option key={option.id} value={option.id}>
-              {option.id === 'off'
-                ? t('settings.ai.off')
-                : option.label}
+              {option.id === 'off' ? t('settings.ai.off') : option.label}
             </option>
           ))}
         </select>
@@ -105,7 +119,9 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
               label={t('settings.ai.baseUrl')}
               value={config.baseUrl}
               placeholder={preset.baseUrl || 'https://…/v1'}
-              onChange={(baseUrl) => updateProviderConfig(preset.id, { baseUrl })}
+              onChange={(baseUrl) =>
+                updateProviderConfig(preset.id, { baseUrl })
+              }
             />
           )}
           <div className="py-2">
@@ -127,7 +143,9 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
                 value={config.apiKey}
                 type="password"
                 placeholder="sk-…"
-                onChange={(apiKey) => updateProviderConfig(preset.id, { apiKey })}
+                onChange={(apiKey) =>
+                  updateProviderConfig(preset.id, { apiKey })
+                }
               />
               <p className="mt-1 text-[11.5px] text-[var(--calqo-text-3)]">
                 {t('settings.ai.keyWarning')}
@@ -136,6 +154,15 @@ export function MobileSettingsSheet({ open, onClose }: MobileSettingsSheetProps)
           )}
         </>
       )}
+      <GlassButton
+        className="mt-5 h-11 w-full"
+        onClick={() => {
+          onClose();
+          useUiStore.getState().setWelcomeOpen(true);
+        }}
+      >
+        {t('welcome.open')}
+      </GlassButton>
     </BottomSheet>
   );
 }

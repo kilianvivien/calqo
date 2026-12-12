@@ -1,5 +1,12 @@
+import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import {
+  pathSegmentsSchema,
+  textEffectsSchema,
+  resizeHintsSchema,
+  imageFiltersSchema,
+  layerMaskSchema,
+  blendModeSchema,
   ARTBOARD_PRESETS,
   backgroundFillSchema,
   layerSchema,
@@ -75,16 +82,29 @@ export const layerPatchSchema = z
     opacity: z.number().min(0).max(1),
     visible: z.boolean(),
     locked: z.boolean(),
-    blendMode: z.enum(['normal', 'multiply', 'screen', 'overlay']),
+    blendMode: blendModeSchema,
+    isolated: z.boolean(),
+    // Only the editor can create subject assets and record model provenance.
+    layerMask: layerMaskSchema
+      .refine(
+        (mask) => mask.kind !== 'brush' || !mask.subject,
+        'Create subject masks in the cutout panel.',
+      )
+      .nullable(),
     effects: layerEffectsSchema.nullable(),
     sticker: stickerOutlineSchema.nullable(),
+    filters: imageFiltersSchema.strict().nullable(),
     // Text / list typography.
     text: z.record(localeCodeSchema, z.string()),
     style: patchOf(textStyleSchema),
+    textEffects: textEffectsSchema.nullable(),
+    resizeHints: resizeHintsSchema,
     // Shape fields.
     fill: fillSchema,
     stroke: strokeSchema,
     cornerRadius: z.number().nonnegative(),
+    pathSegments: pathSegmentsSchema,
+    fillRule: z.enum(['evenodd', 'nonzero']),
     points: z.array(z.number()).nullable(),
     pointWidths: z.array(z.number().nonnegative()).nullable(),
     tension: z.number(),
@@ -104,7 +124,20 @@ export const addLayerOperationSchema = z
     type: z.literal('addLayer'),
     /** Full layer document; agent-provided ids are honoured when unused,
      * otherwise Calqo mints replacements and returns them in `idMap`. */
-    layer: layerSchema,
+    layer: layerSchema.refine(
+      (layer) =>
+        !flattenLayers([layer]).some(
+          (item) => item.type === 'image' && item.rasterEdits?.length,
+        ),
+      'Create raster edits in the image inspector.',
+    ).refine(
+      (layer) =>
+        !flattenLayers([layer]).some(
+          (item) =>
+            item.layerMask?.kind === 'brush' && item.layerMask.subject,
+        ),
+      'Create subject masks in the cutout panel.',
+    ),
     /** Insertion index in the artboard's top-level z-order (append if omitted). */
     index: z.number().int().nonnegative().optional(),
   })
@@ -161,6 +194,35 @@ export const setActiveArtboardOperationSchema = z
   .object({
     type: z.literal('setActiveArtboard'),
     artboardId: z.string().min(1),
+  })
+  .strict();
+
+/** Magic resize: copy an artboard to other formats. Layers reflow with their
+ * `resizeHints`, and the source artboard is left as it is. */
+export const resizeArtboardOperationSchema = z
+  .object({
+    type: z.literal('resizeArtboard'),
+    /** Formats to create, one new artboard each, after the source. */
+    presets: z.array(presetIdSchema).min(1).max(12),
+    /** Defaults to the batch artboard. */
+    artboardId: z.string().min(1).optional(),
+  })
+  .strict();
+
+/** Group same-size artboards into one carousel, or ungroup with null. */
+export const setCarouselOperationSchema = z
+  .object({
+    type: z.literal('setCarousel'),
+    artboardIds: z.array(z.string().min(1)).min(1).max(100),
+    carousel: z
+      .object({
+        /** Stretch the first page's background across all pages. */
+        continuous: z.boolean(),
+        /** Show the safe margin next to page edges while editing. */
+        safe: z.boolean(),
+      })
+      .strict()
+      .nullable(),
   })
   .strict();
 
@@ -329,6 +391,8 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   groupLayersOperationSchema,
   ungroupLayerOperationSchema,
   addArtboardOperationSchema,
+  resizeArtboardOperationSchema,
+  setCarouselOperationSchema,
   setActiveArtboardOperationSchema,
   setArtboardBackgroundOperationSchema,
   addContentLocaleOperationSchema,
@@ -443,5 +507,7 @@ export interface ApplyOperationsResult {
   changedLayerIds: string[];
   /** Agent-supplied id → id Calqo actually minted (collisions only). */
   idMap: Record<string, string>;
+  /** Artboards this batch created, in order. Absent when there are none. */
+  createdArtboardIds?: string[];
   warnings: string[];
 }

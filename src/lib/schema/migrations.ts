@@ -18,8 +18,19 @@ export function migrateV1ToV2(
   return { ...structuredClone(raw), schemaVersion: 2 };
 }
 
+/** v2 → v3 (Calqo 1.0, roadmap-1.0 §4.6). Every 1.0 addition is optional, so a
+ * v2 document is already a structurally valid v3 document: the only rewrite is
+ * the version stamp. Later 1.0 batches add optional fields, never required
+ * ones, so this step stays a pure re-stamp. */
+export function migrateV2ToV3(
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  return { ...structuredClone(raw), schemaVersion: 3 };
+}
+
 const migrations: Record<number, Migration> = {
   1: migrateV1ToV2,
+  2: migrateV2ToV3,
 };
 
 export function detectSchemaVersion(raw: unknown): number {
@@ -55,7 +66,8 @@ export function migrateToCurrent(raw: unknown): unknown {
   // A version above the current one comes from a newer build — there is no
   // forward migration, so fail clearly instead of hitting an opaque validation
   // error on the version literal.
-  if (version > CURRENT_SCHEMA_VERSION) throw new MissingMigrationError(version);
+  if (version > CURRENT_SCHEMA_VERSION)
+    throw new MissingMigrationError(version);
   while (version < CURRENT_SCHEMA_VERSION) {
     const migrate = migrations[version];
     if (!migrate) throw new MissingMigrationError(version);
@@ -101,10 +113,11 @@ export function safeImportProject(raw: unknown): ImportResult {
 }
 
 // ---------------------------------------------------------------------------
-// v2 → v1 downgrade (explicit, opt-in compatibility export — §4.4 / AN-0.3)
+// v3 → v1 downgrade (explicit, opt-in compatibility export — §4.4 / AN-0.3)
 //
-// A v2 project can only be written as a v1-compatible document when it carries
-// no v2-only data: no layer animation, no scene timing, and no clip settings.
+// A project can only be written as a v1-compatible document when it carries
+// no v2-only data (layer animation, scene timing, clip settings) and no v3-only
+// data. Reject lossy downgrades even inside nested groups.
 // The downgrade never mutates the live project and never strips animation to
 // force a fit — the caller must decide to export an unanimated document.
 // ---------------------------------------------------------------------------
@@ -117,20 +130,44 @@ function anyLayerAnimated(layers: CalqoLayer[]): boolean {
   });
 }
 
-/** True when the project has no v2-only fields and can safely serialize to a
- * v1 envelope. */
-export function canDowngradeToV1(project: CalqoProject): boolean {
-  if (project.clipSettings) return false;
-  return project.artboards.every(
-    (ab) => !ab.timing && !anyLayerAnimated(ab.layers),
+function anyLayerV3Features(layers: CalqoLayer[]): boolean {
+  return layers.some(
+    (layer) =>
+      !!layer.resizeHints ||
+      !!layer.resizeLink ||
+      !!layer.layerMask ||
+      !!layer.blendMode ||
+      !!layer.effects?.stack ||
+      (layer.type === 'shape' && (!!layer.pathSegments || !!layer.fillRule)) ||
+      (layer.type === 'image' &&
+        Object.keys(layer.filters ?? {}).some(
+          (key) =>
+            !['brightness', 'contrast', 'saturation', 'blur'].includes(key),
+        )) ||
+      (layer.type === 'text' && !!layer.textEffects) ||
+      (layer.type === 'image' && !!layer.rasterEdits) ||
+      (layer.type === 'group' &&
+        (layer.isolated !== undefined || anyLayerV3Features(layer.children))),
   );
 }
 
-/** Produce a v1-compatible plain document from a v2 project, without mutating
- * the input. Returns `null` when the project carries animation/timing that a v1
+export function canDowngradeToV1(project: CalqoProject): boolean {
+  if (project.clipSettings || project.assets.some((asset) => asset.role))
+    return false;
+  return project.artboards.every(
+    (ab) =>
+      !ab.timing &&
+      !ab.carousel &&
+      !anyLayerAnimated(ab.layers) &&
+      !anyLayerV3Features(ab.layers),
+  );
+}
+
+/** Produce a v1-compatible plain document from a current project, without mutating
+ * the input. Returns `null` when the project carries edits that a v1
  * client could not represent (callers should surface a warning instead of
  * silently dropping data). The returned value is a raw document (not re-parsed
- * against the current schema, whose version literal is now 2). */
+ * against the current schema, whose version literal is now 3). */
 export function toV1CompatibleDocument(
   project: CalqoProject,
 ): Record<string, unknown> | null {

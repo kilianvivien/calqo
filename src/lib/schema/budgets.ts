@@ -13,6 +13,41 @@ export const DOCUMENT_LIMITS = {
   rasterPixels: 32_000_000,
 } as const;
 
+/** Caps for per-layer collections, keyed by the field name that holds the
+ * array. The raw pre-parse walk below enforces them without knowing the schema,
+ * so a 1.0 batch that adds an array field must use one of these names or add
+ * its own entry (roadmap-1.0 §4.6, §6 per-feature checklist). */
+export const COLLECTION_LIMITS = {
+  /** Background-removal colour passes (0.9). */
+  passes: 256,
+  /** Fixed color bands and curve handles. */
+  hsl: 8,
+  rgb: 5,
+  r: 5,
+  g: 5,
+  b: 5,
+  /** Non-destructive raster edit ops replayed into a derivative (§4.1). */
+  rasterEdits: 256,
+  coordinates: 8192,
+  strokes: 128,
+  /** Stacked shadows/glows in the effects stack (B2). */
+  shadows: 16,
+  stack: 16,
+  /** Brush strokes in a painted layer mask (B3). */
+  maskStrokes: 2_000,
+  /** Cubic Bézier segments in one path layer (B6). */
+  pathSegments: 20_000,
+  /** Stacked outer outlines on one text layer (B7). */
+  outlines: 4,
+  /** Path baseline copied into a text layer (B7), as `pathSegments`. */
+  segments: 20_000,
+} as const;
+
+const COLLECTION_LIMIT_ENTRIES = Object.entries(COLLECTION_LIMITS) as [
+  keyof typeof COLLECTION_LIMITS,
+  number,
+][];
+
 export function documentBudgetError(raw: unknown): string | null {
   const stack = [{ value: raw, depth: 0 }];
   let nodes = 0;
@@ -36,6 +71,11 @@ export function documentBudgetError(raw: unknown): string | null {
       continue;
     }
     const record = value as Record<string, unknown>;
+    for (const [key, limit] of COLLECTION_LIMIT_ENTRIES) {
+      const collection = record[key];
+      if (Array.isArray(collection) && collection.length > limit)
+        return `Project contains a layer with too many ${key} (maximum ${limit.toLocaleString('en-US')}).`;
+    }
     if (
       Array.isArray(record.artboards) &&
       record.artboards.length > DOCUMENT_LIMITS.artboards
@@ -99,3 +139,13 @@ export function assertRasterBudget(
     );
   }
 }
+
+export const RETOUCH_LIMITS = {
+  tile: 512,
+  patch: 1024,
+  preview: 1600,
+  diameter: 256,
+  coordinates: COLLECTION_LIMITS.coordinates,
+  strokes: COLLECTION_LIMITS.strokes,
+  prompt: 2000,
+} as const;

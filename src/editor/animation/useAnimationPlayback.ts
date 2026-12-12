@@ -1,3 +1,6 @@
+import { resolveMasks } from '../canvas/layerMask';
+import { applyLayerBlurAttrs } from '../canvas/layerBlur';
+import { loadMask } from '../export/rasterExport';
 import { useEffect, useRef } from 'react';
 import type Konva from 'konva';
 import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
@@ -12,7 +15,7 @@ import {
   evaluateFragmentsInto,
 } from './evaluator';
 import { applyWrapperOverride, resetWrapper, type LayerBox } from './wrapperNode';
-import { buildFragmentContainer, type FragmentNodeHandles } from './fragmentNodes';
+import { buildFragmentContainer, refreshFragmentEffects, type FragmentNodeHandles } from './fragmentNodes';
 import { createCanvasMeasurer } from './textLayout';
 import type { WrapperOverride } from './types';
 import type { NodeRegistry } from '@/editor/canvas/LayerRenderer';
@@ -167,9 +170,10 @@ export function useAnimationPlayback({
     // Build text-reveal overlays for this compile: one fragment container per
     // reveal layer, added inside the layer's wrapper with its base node hidden.
     teardownOverlays();
+    const renderedLayers = resolveMasks(artboard.layers);
     for (const fragmentAnim of compiled.fragments ?? []) {
       const wrapper = wrapperRefs.current.get(fragmentAnim.layerId);
-      const layer = artboard.layers.find((l) => l.id === fragmentAnim.layerId);
+      const layer = renderedLayers.find((l) => l.id === fragmentAnim.layerId);
       if (!wrapper || !layer) continue;
       const handles = buildFragmentContainer(layer, fragmentAnim);
       if (!handles) continue;
@@ -178,6 +182,14 @@ export function useAnimationPlayback({
       const baseWasVisible = baseNode?.visible() ?? true;
       baseNode?.visible(false);
       wrapper.add(handles.container);
+      if (layer.layerMask && !layer.layerMask.disabled) {
+        void loadMask(layer, locale).then((mask) => {
+          if (!mask || !handles.container.getParent()) return;
+          applyLayerBlurAttrs(handles.container, layer, mask);
+          refreshFragmentEffects(handles);
+          handles.container.getLayer()?.batchDraw();
+        });
+      }
       overlaysRef.current.set(fragmentAnim.layerId, {
         ...handles,
         baseNode,
@@ -214,6 +226,7 @@ export function useAnimationPlayback({
           const o = overlay.overrides[i];
           if (o) applyWrapperOverride(overlay.wrappers[i], o, overlay.boxes[i]);
         }
+        refreshFragmentEffects(overlay);
       }
       stage?.batchDraw();
     };

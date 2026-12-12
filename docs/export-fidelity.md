@@ -22,11 +22,10 @@ Use this table when an export looks different from the canvas.
 | --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
 | Layout, fills, strokes, text                                    | Exact            | Exact (flat fills)                                                              | Exact (it embeds a PNG) | Exact (real text/CSS nodes)                                                     |
 | Gradient / pattern / image fills                                | Exact            | Flattened to a solid colour                                                     | Exact                   | Gradients exact (CSS); patterns rasterized per layer                            |
-| Image filters / background removal                              | Baked in         | Not applied                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
+| Image filters / background removal                              | Baked in         | Adjusted PNG or removal result                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
 | Image masks (rounded, circle, ellipse, triangle, star, hexagon) | Exact            | Not applied (full image shown)                                                  | Exact                   | Rounded/circle/ellipse exact (CSS); others rasterized (warned)                  |
-| Layer blur                                                      | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: blur()` (warned)                                  |
-| Drop shadow                                                     | Exact            | Omitted                                                                         | Exact                   | Approximated via CSS `filter: drop-shadow()` (warned)                           |
-| Blend modes (multiply, screen, overlay, …)                      | Exact            | Omitted (normal compositing)                                                    | Exact                   | Exact (`mix-blend-mode` — same keywords)                                        |
+| Layer blur, shadows, glow, overlays and duotone                  | Baked in         | Embedded layer PNG (warned)                                                     | Baked in                | Embedded layer PNG (warned)                                                    |
+| All 16 blend modes                                              | Exact            | CSS `mix-blend-mode` in compatible viewers                                       | Exact                   | CSS `mix-blend-mode` in compatible viewers                                      |
 | Text stroke / text shadow                                       | Exact            | May differ                                                                      | Exact                   | Exact (`-webkit-text-stroke` / `text-shadow`)                                   |
 | Image frames                                                    | Exact            | Approximated                                                                    | Exact                   | Rasterized per layer (warned)                                                   |
 | Sticker outline                                                 | Exact            | Approximated                                                                    | Exact                   | Rasterized per layer (warned)                                                   |
@@ -47,10 +46,10 @@ three tiers, and the export dialog always names which tier a layer landed in:
   spacing, shadow, stroke), images (position, size, rotation, opacity, rounded/
   circle/ellipse mask), solid and linear/radial gradient fills, rect/ellipse/
   line/polygon/arrow shapes, and blend modes.
-- **Approximated (warn)** — blur and drop-shadow via CSS `filter`, which is
-  visually close but not pixel-identical to the canvas renderer.
+- **Approximated (warn)** — a rotated, animated, translucent or flattened
+  pass-through group can create a CSS stacking context that isolates its children.
 - **Rasterized fallback (warn)** — masks the CSS clip-path can't express
-  (star, hexagon, triangle), manual crops, decorative frames, image filters,
+  (star, hexagon, triangle), layer effects, manual crops, decorative frames, image filters,
   background-removal results, sticker outlines, freehand strokes, pattern/image fills, and icon list
   markers render as an embedded PNG of just that layer. The rest of the
   document — and every faithful-tier layer — stays real, editable markup.
@@ -72,13 +71,61 @@ machine without the fonts installed. Export remains local-first and still
 works offline; in that case system fonts and unavailable web fonts use the
 documented fallback warning.
 
-## Why SVG drops some effects
+## Blend modes and layer effects
 
-The SVG exporter emits clean, hand-editable vector markup. Filter primitives,
-clip paths, and blend modes are deliberately omitted so the file stays small and
-portable across tools that only support a conservative SVG subset. When these
-features matter for the final asset, export PNG (or the HTML wrapper, which
-embeds a PNG) instead.
+The artboard background and content share one canvas. A normal group lets its
+children blend directly with that backdrop. Explicit isolation, a group blend
+mode or a group effect composites the children first. SVG and editable HTML
+use CSS `mix-blend-mode` and `isolation:isolate`. Viewers that ignore these
+properties can display a different result. Use PNG for those viewers.
+
+SVG embeds non-solid backgrounds as pixels to preserve the backdrop. Both
+editable formats bake an affected layer or group into a transparent PNG in
+local coordinates with room for shadows and glows. Placement, opacity and
+blending remain outside the PNG. The export warning names the layer. Other
+layers stay editable. A baked text layer loses per-character animation in
+editable HTML. The raster animation renderer refreshes its text effects
+after the fragment transforms change.
+
+## Smart cutout
+
+**Remove background** saves a transparent PNG derivative. The first
+`rasterEdits` entry keeps the original asset, output, model revision or API
+provider, alpha mask, refinement strokes, feather and edge color correction.
+Reopening, exporting, refining and resetting require neither the model nor a
+key. Reset restores the image as it was before the cutout, including any
+previous manual color-key result.
+
+**Select subject** keeps the displayed image asset and adds a brush layer
+mask. The mask follows crop, fit and focal-point changes. PNG, animation,
+SVG and editable HTML use the existing mask paths below. The stored alpha
+remains portable. A portable project contains the original
+photo, including hidden areas. Share a flattened export to omit those pixels.
+
+## Layer masks and clipping (1.0)
+
+The optional schema v3 `layerMask` works independently of the older image
+frame mask. Existing projects need no conversion. A clip uses the alpha of
+a sibling in the current locale. The source remains in the layer list and
+is omitted from the artwork while the clip is active. Disabling or deleting
+the mask reveals the source. If the source is removed or moved outside the
+sibling list, the target renders unclipped. Clips cannot be chained.
+
+The inspector edits top-level layers, including groups. Brush operations
+store normalized points, pixel size, hardness, opacity and erase or restore
+mode. Each gesture adds one undo step. The limit is 2,000 strokes per mask
+and 4,096 points per stroke, subject to the project budget. Mask view and
+brush settings are temporary. **Apply mask** replaces the target with a
+transparent PNG for the active locale and hides an unused clipping source.
+Undo restores the editable layers. Leave masks live for translated exports.
+
+Canvas and raster output share the same alpha calculation before stacked
+effects. SVG uses clip paths for shape presets and alpha masks for gradients,
+plain text and solid shapes. Painted, feathered, inverted and complex source
+masks embed an alpha PNG. Editable HTML uses a CSS `mask-image` with the
+exported locale's alpha PNG. A layer that requires baking for its effects
+includes the mask in that raster so shadows and glows can extend beyond the
+mask. Changing the source in Calqo requires a fresh export.
 
 ## Creative frames and stroke looks (Phase R)
 
@@ -122,12 +169,12 @@ past its layer box, as a blur should.
 `layerBlur.ts` owns the filter setup and the padded cache for both the live
 canvas and raster export, so the two cannot drift apart.
 
-Drop shadow (`effects.shadow`) is a **shape-level** effect: Konva paints shadows
-for shapes, not containers. The inspector reflects this — text and list layers
-do not offer it, and instead carry their shadow through Typography
-(`style.shadow`), which renders per text node in both renderers. A list's
-`effects.shadow` (reachable only from an imported file or an agent) stays inert
-in both, so exports still match the canvas.
+The legacy `effects.shadow` field still works. Container shadows use the
+same silhouette as the new stack. Inner effects and overlays tint the face
+in order. Drop shadows and outer glows sit behind the original silhouette,
+nearest first. Each uses the source alpha so one shadow never casts another.
+Duotone maps image luminance between two colors. The gradient overlay uses
+two stops and an angle in degrees.
 
 ## Performance notes
 
@@ -138,3 +185,94 @@ in both, so exports still match the canvas.
   image before import is the simplest fix.
 - Exporting **all** artboards at once is sequential and throttled; large batches
   are flagged so the wait is expected, not surprising.
+
+## Photo adjustments
+
+The canvas and raster exports use the same Konva filter chain. The four
+legacy channels keep their values. New adjustments run after the legacy
+color channels and before blur. WebGL 2 and the CPU fallback sample a
+33 × 33 × 33 color table. Grain uses deterministic pixel coordinates.
+SVG embeds each adjusted image as a local PNG inside its transform.
+The raster includes the visible effect padding. Editable HTML uses its
+existing raster fallback for filtered layers or their enclosing group.
+The original and all settings stay editable in the Calqo project.
+
+Import accepts 3D `.cube` files up to 16 MiB, with 2–65 samples per axis
+and the standard 0–1 domain. Values are clamped and quantized to 8-bit RGB
+in a lossless PNG lookup table stored as a project asset. The original
+text file is not retained. Saved presets include their own copy of this
+table so they work across projects and after backup restore.
+
+## Retouch and erase
+
+Heal, clone, object erase and generative fill bake a full-size PNG before
+crop, filters and masks. Canvas, phone playback and exports use that same
+image. JPEG and lossy WebP can introduce compression
+differences. Flat exports contain the visible result. Portable projects
+retain the source, operations and generated patches, so opening, replaying
+and exporting require neither an API key nor installed weights. Reset image
+restores the original raster, including removal of earlier cutouts and
+colour-key passes. Layer crop, filters and separate masks stay in place.
+
+## Bézier paths (1.0)
+
+The editor, phone renderer and raster exports use the same normalized
+anchors and cubic handles. Plain paths export as native SVG path elements
+with their fill rule. Editable HTML embeds the SVG. Existing limitations
+for complex fills, stroke looks, masks and effects still apply.
+
+With Pen & paths enabled, desktop and tablet SVG import recognizes simple
+path data, solid paint, strokes, compound contours, translations, rotations
+and uniform scaling. Unsupported styling, references and transforms keep
+the existing SVG asset representation. Use a portable project to retain
+hidden operands, editable text and all locales.
+
+Text outlines trace the active locale at up to 4× resolution and fit curves
+to the rendered contours. Thin strokes and small counters can change. The
+original text is hidden and remains translatable. The new shape is static.
+
+## Text effects
+
+The editor, phone renderer, raster, GIF and video exports share one glyph
+layout. Arc, circle and path text is one line. Warped text keeps its line
+breaks. Either shrinks to fit its curve.
+
+- SVG writes arc, circle and path text as native `<textPath>`. Linear and
+  radial fills become SVG gradients. Highlights become rectangles and outlines
+  become stroked copies behind the glyphs.
+- Warps are written as one vector `<text>` element per glyph.
+- Image and pattern fills are embedded as a PNG. A mask source or editable
+  HTML cannot embed that PNG, so there the glyphs use the text colour.
+- Editable HTML keeps a gradient fill (CSS `background-clip:text`) or a
+  highlight (`box-decoration-break:clone`) as live text.
+- Editable HTML rasterizes curved text and outlines, and also a gradient
+  combined with a highlight or a text shadow.
+- Text with effects reveals as one layer. A word or letter reveal fades the
+  whole layer in.
+- Converting text with a curve to outlines traces the curved glyphs.
+- SVG export readiness warns when an image or pattern fill will be embedded
+  as a PNG.
+
+## Portable files and recovery in 1.0
+
+The envelope stays at format version 1. The document inside uses schema v3.
+Valid v1 and v2 projects migrate on open. The optional v1 export is available
+only when the project can be represented without dropping edits.
+
+Opening a file, restoring a backup or using a saved starter assigns fresh
+asset IDs. If a derived PNG is missing, unreadable or has the wrong dimensions,
+Calqo tries to rebuild it from the original and the recorded edits in order.
+Saved subject masks and provider patches are inputs. Replay runs offline and
+never submits a new request. Keep the original and those inputs. Missing
+inputs can prevent recovery or reset even when a cached result still displays.
+An image that decodes at the expected size can still contain incorrect pixels.
+
+## Export memory limits
+
+Phone raster exports allow 8.5 million pixels per surface and 10 million
+pixels of cumulative effect caches per scene. PDF allows 24 million raster
+pixels per document and page archives allow 48 MiB of encoded entries.
+Desktop limits are 32 million, 48 million, 96 million and 192 MiB respectively.
+These are allocation guards, not guarantees of available memory. Select fewer
+pages or languages, reduce dimensions, or use a smaller scale. A page with
+blends or clipping may need a full-page raster even when most text is simple.

@@ -1,5 +1,7 @@
-import type { Draft } from 'immer';
-import { assetStorage, dialog, storage } from '@/lib/adapters';
+import { resizeCopy } from '@/editor/resize/magicResize';
+import { pathBox } from '../paths/geometry';
+import { produce, type Draft } from 'immer';
+import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
 import type { AssetMeta } from '@/lib/adapters';
 import {
   remapProjectAssetIds,
@@ -10,6 +12,9 @@ import { collectAssetUsage } from '@/editor/assets/missingAssets';
 import { replaceSvgText } from '@/editor/assets/svgText';
 import {
   ANIM_CAPS,
+  safeImportProject,
+  type ArtboardPreset,
+  type ResizeHints,
   createArtboard,
   createDefaultProject,
   DEFAULT_SCENE_DURATION_MS,
@@ -25,6 +30,13 @@ import {
   type GlossaryEntry,
   type GroupLayer,
   type ImageBackgroundRemovalPass,
+  type ImageFilters,
+  type MaskStroke,
+  type ImageLayer,
+  type CutoutEdit,
+  retouchEditSchema,
+  type RetouchEdit,
+  type RetouchStroke,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -32,12 +44,14 @@ import {
   type PresetInstance,
   type SceneEntry,
   type SceneTransitionKind,
+  shapeLayerSchema,
+  type PathSegment,
   type ShapeLayer,
   type StrokeLook,
   type StrokeStyle,
   type TextLayer,
 } from '@/lib/schema';
-import { documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { rasterBudgetError, COLLECTION_LIMITS, documentBudgetError, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import {
   validatePresetAnimation,
   type AnimationValidationCode,
@@ -84,11 +98,14 @@ import {
   applyLayerPatch,
   boundingBox,
   cloneLayerWithNewIds,
+  cloneLayersWithNewIds,
+  flattenLayers,
   findLayer,
   findLayerInArtboard,
   isGroupLayer,
   moveInArray,
   removeLayer,
+  scaleTextEffects,
   updateLayer,
   type LayerPatch,
 } from '@/editor/utils/layers';
@@ -103,6 +120,14 @@ import {
   type Box,
 } from '@/editor/utils/arrange';
 import { removeBackgroundFromBlob } from '@/editor/images/backgroundRemoval';
+import {
+  bakeRasterEdits,
+  clearImageEditState,
+  colorKeyOpsFromPasses,
+  readImageEditState,
+  resetImageEditState,
+  writeImageEditState,
+} from '@/editor/images/raster';
 import type { BrushStyle } from '@/lib/state/uiStore';
 
 const AUTOSAVE_DELAY = 700;
@@ -215,6 +240,54 @@ function replaceFromHistory(project: CalqoProject): void {
   selectionStore.getState().setSelection(valid);
 }
 
+// Boards are immutable between transactions. Cache link membership so ordinary
+// edits do not walk every layer in every inactive artboard.
+const linkedLayers = new WeakMap<CalqoArtboard, CalqoLayer[]>();
+
+// Propagate only content changes within the originating undo transaction.
+// Layout, typography, filters and focal points belong to each individual size.
+function syncLinkedContent(before: CalqoProject, after: Draft<CalqoProject>) {
+  const previous = new Map<string, CalqoLayer>();
+  for (const board of before.artboards) {
+    let links = linkedLayers.get(board);
+    if (!links) {
+      links = flattenLayers(board.layers).filter((layer) => layer.resizeLink);
+      linkedLayers.set(board, links);
+    }
+    for (const layer of links) previous.set(layer.id, layer);
+  }
+  if (!previous.size) return;
+  const linked = after.artboards
+    .flatMap((board) => flattenLayers(board.layers as CalqoLayer[]))
+    .filter((l) => l.resizeLink);
+  const changes = new Map<string, CalqoLayer>();
+  for (const layer of linked) {
+    const original = previous.get(layer.id);
+    if (!original || original.resizeLink !== layer.resizeLink) continue;
+    if (
+      (layer.type === 'text' &&
+        original.type === 'text' &&
+        JSON.stringify(layer.text) !== JSON.stringify(original.text)) ||
+      (layer.type === 'image' &&
+        original.type === 'image' &&
+        layer.assetId !== original.assetId)
+    )
+      changes.set(layer.resizeLink!, layer);
+  }
+  for (const layer of linked) {
+    const changed = changes.get(layer.resizeLink!);
+    if (!changed || layer === changed) continue;
+    if (layer.type === 'text' && changed.type === 'text') {
+      layer.text = { ...changed.text };
+      delete layer.overflow;
+    } else if (layer.type === 'image' && changed.type === 'image') {
+      clearImageEditState(layer);
+      layer.assetId = changed.assetId;
+      delete layer.crop;
+    }
+  }
+}
+
 /** The single mutation entry point: apply an immer change, then autosave. */
 export function editProject(
   id: string,
@@ -222,7 +295,11 @@ export function editProject(
   options: EditOptions = {},
 ): void {
   if (options.undoable) snapshotForHistory(id);
-  projectStore.getState().patchProject(id, recipe);
+  const before = projectStore.getState().projects[id];
+  projectStore.getState().patchProject(id, draft => {
+    recipe(draft);
+    syncLinkedContent(before, draft);
+  });
   desktopFileStore.getState().markUnsaved(id);
   scheduleAutosave(id);
 }
@@ -591,6 +668,7 @@ const LINE_LIKE = new Set<ShapeLayer['shape']>(['line', 'arrow', 'freehand']);
 function shapeName(shape: ShapeLayer['shape']): string {
   if (shape === 'line') return 'Line';
   if (shape === 'arrow') return 'Arrow';
+  if (shape === 'path') return 'Path';
   if (shape === 'freehand') return 'Drawing';
   if (shape === 'ellipse') return 'Ellipse';
   return 'Rectangle';
@@ -621,6 +699,7 @@ export function createShapeLayer(
         : {}),
     },
     cornerRadius: shape === 'rect' ? 18 : undefined,
+    ...(shape === 'path' ? { pathSegments: [{ x: 0, y: 0 }, { x: 1, y: 1 }] } : {}),
   };
   if (shape === 'line' || shape === 'arrow') {
     layer.h = Math.max(1, h);
@@ -896,6 +975,78 @@ export function createAssetLayer(
   };
 }
 
+/** Place one generated picture, centered and filling as much of the artboard as
+ * its shape allows. Names stay generic: a prompt may be private, and projects
+ * are shared (roadmap-1.0 B10). */
+export async function addGeneratedImage(
+  projectId: string,
+  artboardId: string,
+  image: import('../ai/imaging/apiImage').ApiImage,
+  shape: { width: number; height: number },
+  name: string,
+): Promise<string> {
+  const current = () => {
+    const project = projectStore.getState().projects[projectId];
+    const artboard = project?.artboards.find((ab) => ab.id === artboardId);
+    if (!project || !artboard)
+      throw new Error('The target artboard is no longer open.');
+    return { project, artboard };
+  };
+  if (current().project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw new Error('Project limit');
+  if (image.blob.size > DOCUMENT_LIMITS.assetBytes)
+    throw new Error('Image too large');
+  const asset = await assetStorage.saveAsset(projectId, image.blob, {
+    name: `${name}.${image.blob.type.split('/')[1]}`,
+    mimeType: image.blob.type,
+    kind: 'raster',
+    width: image.width,
+    height: image.height,
+  });
+  try {
+    const { project, artboard } = current();
+    const scale = Math.min(
+      artboard.width / shape.width,
+      artboard.height / shape.height,
+    );
+    const w = Math.round(shape.width * scale),
+      h = Math.round(shape.height * scale);
+    const layer = createAssetLayer(asset, 0, 0) as ImageLayer;
+    Object.assign(layer, {
+      name,
+      x: Math.round((artboard.width - w) / 2),
+      y: Math.round((artboard.height - h) / 2),
+      w,
+      h,
+      fit: 'cover',
+    });
+    if (
+      documentBudgetError({
+        ...project,
+        assets: [...project.assets, asset],
+        artboards: project.artboards.map((ab) =>
+          ab === artboard ? { ...ab, layers: [...ab.layers, layer] } : ab,
+        ),
+      })
+    )
+      throw new Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        draft.assets.push(asset);
+        getArtboard(draft, artboardId)!.layers.push(layer);
+      },
+      { undoable: true },
+    );
+    if (activeArtboardId(project) === artboardId)
+      selectionStore.getState().selectOne(layer.id);
+    return layer.id;
+  } catch (error) {
+    await assetStorage.deleteAsset(asset.id);
+    throw error;
+  }
+}
+
 export function addImportedAssetLayer(
   projectId: string,
   asset: CalqoAssetRef,
@@ -925,31 +1076,21 @@ export async function importSvgFile(
   projectId: string,
   artboardId: string,
   file: File,
-  options: { point?: { x: number; y: number }; maxSingleSvgEdge?: number } = {},
+  options: {
+    point?: { x: number; y: number };
+    maxSingleSvgEdge?: number;
+    editablePaths?: boolean;
+  } = {},
 ): Promise<void> {
   const { frame, parts } = await prepareSvgImport(file, file.name);
   const project = projectStore.getState().projects[projectId];
   if (!project?.artboards.some((artboard) => artboard.id === artboardId))
     throw new Error('The target artboard is no longer open.');
-  if (project.assets.length + parts.length > DOCUMENT_LIMITS.assets) {
-    throw new Error('SVG would exceed the project asset limit.');
-  }
+
   const assets: CalqoAssetRef[] = [];
   let layerIds: string[];
 
   try {
-    for (const part of parts) {
-      const { width, height } = part.imageSize ?? part.frame;
-      const asset = await assetStorage.saveAsset(projectId, part.blob, {
-        kind: part.imageSize ? 'raster' : 'svg',
-        mimeType: part.blob.type,
-        name: part.name,
-        width,
-        height,
-      });
-      assets.push(asset);
-    }
-
     const current = projectStore.getState().projects[projectId];
     const artboard = current && getArtboard(current, artboardId);
     if (!artboard) throw new Error('The target artboard is no longer open.');
@@ -968,9 +1109,40 @@ export async function importSvgFile(
     const maxY = artboard.height - frame.height * scale;
     const x = Math.max(0, Math.min(options.point?.x ?? maxX / 2, maxX));
     const y = Math.max(0, Math.min(options.point?.y ?? maxY / 2, maxY));
-    const layers = parts.map((part, index) => {
+    const layers: CalqoLayer[] = [];
+    const promote =
+      options.editablePaths !== false &&
+      parts.some((p) => !p.imageSize)
+        ? (await import('../paths/svgPaths')).editableSvg
+        : null;
+    for (const part of parts) {
+      if (promote && !part.imageSize) {
+        const paths = promote(
+          await part.blob.text(),
+          part.name,
+          x + part.frame.x * scale,
+          y + part.frame.y * scale,
+          scale,
+        );
+        if (paths) {
+          for (const path of paths)
+            layers.push({ ...path, visible: !part.hidden });
+          continue;
+        }
+      }
+      if (current.assets.length + assets.length >= DOCUMENT_LIMITS.assets)
+        throw Error('SVG would exceed the project asset limit.');
+      const { width, height } = part.imageSize ?? part.frame;
+      const asset = await assetStorage.saveAsset(projectId, part.blob, {
+        kind: part.imageSize ? 'raster' : 'svg',
+        mimeType: part.blob.type,
+        name: part.name,
+        width,
+        height,
+      });
+      assets.push(asset);
       const layer = createAssetLayer(
-        assets[index],
+        asset,
         x + part.frame.x * scale,
         y + part.frame.y * scale,
       );
@@ -978,12 +1150,15 @@ export async function importSvgFile(
       layer.h = part.frame.height * scale;
       layer.visible = !part.hidden;
       if (layer.type === 'image' && part.fit) layer.fit = part.fit;
-      return layer;
-    });
+      layers.push(layer);
+    }
+    const latest = projectStore.getState().projects[projectId];
+    if (!latest || !getArtboard(latest, artboardId))
+      throw Error('The target artboard is no longer open.');
     const budgetError = documentBudgetError({
-      ...current,
-      assets: [...current.assets, ...assets],
-      artboards: current.artboards.map((candidate) =>
+      ...latest,
+      assets: [...latest.assets, ...assets],
+      artboards: latest.artboards.map((candidate) =>
         candidate.id === artboardId
           ? { ...candidate, layers: [...candidate.layers, ...layers] }
           : candidate,
@@ -1000,7 +1175,9 @@ export async function importSvgFile(
       { undoable: true },
     );
   } catch (error) {
-    await Promise.allSettled(assets.map((asset) => assetStorage.deleteAsset(asset.id)));
+    await Promise.allSettled(
+      assets.map((asset) => assetStorage.deleteAsset(asset.id)),
+    );
     throw error;
   }
   if (
@@ -1033,7 +1210,7 @@ export function replaceLayerAsset(
           // swap is non-destructive. The pixel-space crop is image-specific, so
           // drop it — the fit/focal cover crop recomputes for the new image.
           delete layer.crop;
-          delete layer.backgroundRemoval;
+          clearImageEditState(layer);
         }
         if (layer.type === 'svg' && asset.kind === 'svg') {
           layer.assetId = asset.id;
@@ -1159,6 +1336,28 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
           .filter((layer) => !rendersAsset(layer))
           .map((layer) => {
             if (isGroupLayer(layer)) layer.children = prune(layer.children);
+            if (layer.type === 'image' && layer.filters?.lut?.assetId === assetId) {
+              delete layer.filters.lut;
+            }
+            // Keep the words: a missing text fill falls back to the text colour.
+            if (
+              layer.type === 'text' &&
+              layer.textEffects?.fill?.type === 'image' &&
+              layer.textEffects.fill.assetId === assetId
+            ) {
+              delete layer.textEffects.fill;
+            }
+            if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject?.assetId === assetId) {
+              delete layer.layerMask;
+            }
+            if (layer.type === 'image' && layer.rasterEdits?.some(edit =>
+              edit.source.assetId === assetId ||
+              (edit.kind === 'cutout' && (edit.params.subject.assetId === assetId || edit.result.assetId === assetId)) ||
+              ('patch' in edit.params && edit.params.patch.assetId === assetId)
+            )) {
+              // Keep the baked image when the user explicitly removes its missing inputs.
+              delete layer.rasterEdits;
+            }
             // List markers keep their rows; fall back to a plain bullet.
             if (
               layer.type === 'list' &&
@@ -1197,7 +1396,8 @@ export async function applyImageBackgroundRemovalPasses(
   const layer = findLayer(artboard?.layers ?? [], layerId);
   if (!layer || layer.type !== 'image') return;
 
-  const sourceAssetId = layer.backgroundRemoval?.source.assetId ?? layer.assetId;
+  if (layer.rasterEdits?.length) throw Error('Reset raster edits before colour removal');
+  const { sourceAssetId } = readImageEditState(layer);
   const sourceBlob = await assetStorage.getAssetBlob(sourceAssetId);
   if (!sourceBlob) throw new Error('Original image asset is missing.');
   const processed = await removeBackgroundFromBlob(sourceBlob, passes);
@@ -1221,19 +1421,22 @@ export async function applyImageBackgroundRemovalPasses(
       if (!target) return;
       updateLayer(target.layers as CalqoLayer[], layerId, (candidate) => {
         if (candidate.type !== 'image') return;
-        candidate.assetId = result.id;
-        candidate.backgroundRemoval = {
-          source: { assetId: sourceAssetId },
-          result: { assetId: result.id },
-          passes: structuredClone(passes),
-        };
+        writeImageEditState(candidate, {
+          sourceAssetId,
+          resultAssetId: result.id,
+          ops: colorKeyOpsFromPasses(passes),
+        });
       });
     },
     { undoable: true },
   );
 }
 
-export function resetImageBackgroundRemoval(
+export function resetImageBackgroundRemoval(projectId: string, layerId: string) {
+  resetImageEdits(projectId, layerId);
+}
+
+export function resetImageEdits(
   projectId: string,
   layerId: string,
 ): void {
@@ -1245,9 +1448,23 @@ export function resetImageBackgroundRemoval(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers as CalqoLayer[], layerId, (layer) => {
-        if (layer.type !== 'image' || !layer.backgroundRemoval) return;
-        layer.assetId = layer.backgroundRemoval.source.assetId;
-        delete layer.backgroundRemoval;
+        if (layer.type !== 'image') return;
+        if (layer.locked) return;
+        const discarded = new Set<string>();
+        if (layer.rasterEdits?.some((edit) => edit.kind !== 'cutout')) {
+          discarded.add(layer.assetId);
+          for (const edit of layer.rasterEdits) {
+            if ('patch' in edit.params)
+              discarded.add(edit.params.patch.assetId);
+          }
+        }
+        resetImageEditState(layer);
+        if (discarded.size) {
+          const used = collectAssetUsage(draft);
+          draft.assets = draft.assets.filter(
+            (ref) => !discarded.has(ref.id) || used.has(ref.id),
+          );
+        }
       });
     },
     { undoable: true },
@@ -1903,16 +2120,14 @@ export function duplicateSelectedLayers(projectId: string): void {
   const artboardId = project ? activeArtboardId(project) : null;
   const artboard = project?.artboards.find((candidate) => candidate.id === artboardId);
   if (!artboard) return;
-  const copies = ids
+  const copies = cloneLayersWithNewIds(ids
     .map((id) => findLayer(artboard.layers, id))
-    .filter((layer): layer is CalqoLayer => Boolean(layer))
-    .map((layer) => {
-      const copy = cloneLayerWithNewIds(layer);
-      copy.name = `${layer.name} copy`;
-      copy.x = layer.x + 24;
-      copy.y = layer.y + 24;
-      return copy;
-    });
+    .filter((layer): layer is CalqoLayer => Boolean(layer)));
+  for (const copy of copies) {
+    copy.name += ' copy';
+    copy.x += 24;
+    copy.y += 24;
+  }
   if (copies.length === 0) return;
   editProject(
     projectId,
@@ -2184,12 +2399,11 @@ export function hasClipboardLayers(): boolean {
  * are minted so pasted layers are independent of their source. */
 export function pasteLayers(projectId: string): void {
   if (layerClipboard.length === 0) return;
-  const pasted = layerClipboard.map((layer) => {
-    const copy = cloneLayerWithNewIds(layer);
+  const pasted = cloneLayersWithNewIds(layerClipboard);
+  for (const copy of pasted) {
     copy.x += 24;
     copy.y += 24;
-    return copy;
-  });
+  }
   editProject(
     projectId,
     (draft) => {
@@ -2236,7 +2450,12 @@ export function setArtboardBackground(
         draft.assets.push(asset);
       }
       const target = draft.artboards.find((candidate) => candidate.id === artboardId);
-      if (target) target.background = background;
+      if (!target) return;
+      if (target.carousel?.continuous) {
+        const pages = draft.artboards.filter(b => b.carousel?.id === target.carousel?.id);
+        const owner = pages.find(b => b.id === target.carousel?.backgroundId) ?? pages[0];
+        owner.background = background;
+      } else target.background = background;
     },
     { undoable: true },
   );
@@ -2281,7 +2500,21 @@ export function deleteArtboard(projectId: string, artboardId: string): void {
   editProject(
     projectId,
     (draft) => {
+      const removed = draft.artboards.find((ab) => ab.id === artboardId);
       draft.artboards = draft.artboards.filter((ab) => ab.id !== artboardId);
+      if (
+        removed?.carousel?.backgroundId === artboardId &&
+        removed.carousel.continuous
+      ) {
+        const pages = draft.artboards.filter(
+          (ab) => ab.carousel?.id === removed.carousel?.id,
+        );
+        if (pages.length) {
+          pages[0].background = removed.background;
+          for (const page of pages)
+            if (page.carousel) page.carousel.backgroundId = pages[0].id;
+        }
+      }
     },
     { undoable: true },
   );
@@ -2304,6 +2537,135 @@ export function reorderArtboard(
   );
 }
 
+export interface CarouselSettings {
+  continuous: boolean;
+  safe: boolean;
+}
+
+/** Group artboards into one carousel, or ungroup them with `null`. Shared by
+ * the command and the MCP executor. Returns false, changing nothing, when the
+ * pages differ in size or belong to another carousel. */
+export function applyCarousel(
+  project: CalqoProject | Draft<CalqoProject>,
+  ids: string[],
+  settings: CarouselSettings | null,
+): boolean {
+  const pages = project.artboards.filter((b) => ids.includes(b.id));
+  const first = pages[0];
+  if (
+    !first ||
+    (settings &&
+      (pages.length < 2 ||
+        pages.some(
+          (b) => b.width !== first.width || b.height !== first.height,
+        )))
+  )
+    return false;
+  const current = pages.find((b) => b.carousel)?.carousel;
+  const id = current?.id ?? createId('carousel');
+  const backgroundId =
+    current?.continuous && pages.some((b) => b.id === current.backgroundId)
+      ? current.backgroundId
+      : first.id;
+  if (pages.some((b) => b.carousel && b.carousel.id !== id)) return false;
+  for (const board of project.artboards) {
+    if (settings && ids.includes(board.id))
+      board.carousel = { id, backgroundId, ...settings };
+    else if (board.carousel?.id === id) delete board.carousel;
+  }
+  return true;
+}
+
+export function configureCarousel(
+  projectId: string,
+  ids: string[],
+  settings: CarouselSettings | null,
+) {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return false;
+  let applied = false;
+  const next = produce(project, (draft) => {
+    applied = applyCarousel(draft, ids, settings);
+  });
+  if (!applied) return false;
+  editProject(
+    projectId,
+    (draft) => {
+      draft.artboards = next.artboards;
+    },
+    { undoable: true },
+  );
+  return true;
+}
+
+/** Insert all variants together. Refuse stale AI responses and over-budget
+ * projects before taking an undo snapshot. */
+export function magicResize(
+  projectId: string,
+  source: CalqoArtboard,
+  targets: ArtboardPreset[],
+  linked = false,
+  suggestions?: ResizeHints[],
+): string[] {
+  const project = projectStore.getState().projects[projectId];
+  const index = project?.artboards.indexOf(source) ?? -1;
+  if (
+    !project ||
+    index < 0 ||
+    !targets.length ||
+    project.artboards.length + targets.length > DOCUMENT_LIMITS.artboards ||
+    targets.some(
+      (t) =>
+        !Number.isInteger(t.width) ||
+        !Number.isInteger(t.height) ||
+        rasterBudgetError(t.width, t.height, 1),
+    )
+  )
+    return [];
+  if (
+    documentBudgetError({
+      ...project,
+      artboards: [...project.artboards, ...targets.map(() => source)],
+    })
+  )
+    return [];
+  const variants = targets.map((target) =>
+    resizeCopy(source, target, project.contentLocales, suggestions),
+  );
+  const links = linked
+    ? flattenLayers(source.layers).map((layer) =>
+        layer.type === 'text' || layer.type === 'image'
+          ? (layer.resizeLink ?? createId('link'))
+          : undefined,
+      )
+    : [];
+  if (linked)
+    for (const copy of variants)
+      flattenLayers(copy.layers).forEach((layer, i) => {
+        if (links[i]) layer.resizeLink = links[i];
+      });
+  const result = safeImportProject({
+    ...project,
+    artboards: [...project.artboards, ...variants],
+  });
+  if (!result.ok) return [];
+  editProject(
+    projectId,
+    (draft) => {
+      if (linked)
+        flattenLayers(draft.artboards[index].layers as CalqoLayer[]).forEach(
+          (layer, i) => {
+            if (links[i]) layer.resizeLink = links[i];
+          },
+        );
+      draft.artboards.splice(index + 1, 0, ...variants);
+    },
+    { undoable: true },
+  );
+  setActiveArtboard(variants[0].id);
+  return variants.map((board) => board.id);
+}
+
 /** Duplicate an artboard, optionally retargeting it to a different preset size.
  * Layers are scaled to fit the new bounds and recentred (plan §11.3). Layers
  * that still fall outside the new artboard are flagged with a fit warning. */
@@ -2321,6 +2683,8 @@ export function duplicateArtboard(
 
   const copy = structuredClone(source) as CalqoArtboard;
   copy.id = createId('ab');
+  if (preset) delete copy.carousel;
+  for (const layer of flattenLayers(copy.layers)) delete layer.resizeLink;
   copy.name = preset ? `${source.name} → ${preset.name}` : `${source.name} copy`;
   copy.preset = preset ? preset.id : source.preset;
   copy.width = newWidth;
@@ -2373,6 +2737,7 @@ export function resizeArtboard(
     (draft) => {
       const target = draft.artboards.find((ab) => ab.id === artboardId);
       if (!target) return;
+      delete target.carousel;
       target.preset = preset.id;
       target.width = preset.width;
       target.height = preset.height;
@@ -2397,6 +2762,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
     target.h = Math.max(1, target.h * scale);
     if (target.type === 'text') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
+      if (target.textEffects) scaleTextEffects(target.textEffects, scale);
     }
     if (target.type === 'list') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
@@ -2887,4 +3253,853 @@ export function artboardOverflowLayerIds(artboard: CalqoArtboard): string[] {
         layer.y + layer.h > artboard.height + 0.5,
     )
     .map((layer) => layer.id);
+}
+
+/** Merge slider changes per image so a mixed selection keeps unrelated edits.
+ * Presets and paste replace the entire look, including any previous LUT. */
+export function adjustImages(
+  projectId: string,
+  ids: string[],
+  filters: ImageFilters | ((current: ImageFilters) => ImageFilters),
+  replace = false,
+  atlas?: CalqoAssetRef,
+) {
+  editProject(
+    projectId,
+    (draft) => {
+      const board = getArtboard(
+        draft,
+        activeArtboardId(draft as CalqoProject) ?? '',
+      );
+      if (!board) return;
+      let applied = false;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.type !== 'image' || layer.locked) return;
+          applied = true;
+          const patch =
+            typeof filters === 'function'
+              ? filters(layer.filters ?? {})
+              : filters;
+          const next = { ...(replace ? {} : layer.filters), ...patch };
+          if (!replace && patch.curves)
+            next.curves = { ...layer.filters?.curves, ...patch.curves };
+          if (atlas) next.lut = { assetId: atlas.id };
+          if (Object.values(next).every((value) => value === undefined))
+            delete layer.filters;
+          else layer.filters = next;
+        });
+      if (applied && atlas) draft.assets.push({ ...atlas, role: 'lut' });
+    },
+    { undoable: true },
+  );
+}
+
+export async function applyPhotoAtlas(
+  projectId: string,
+  ids: string[],
+  blob: Blob,
+  filters?: ImageFilters,
+) {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return;
+  // Reapplying a look should not add another copy to every portable export.
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  for (const candidate of project.assets) {
+    if (candidate.role !== 'lut') continue;
+    const existing = await assetStorage.getAssetBlob(candidate.id);
+    if (existing?.size !== bytes.length) continue;
+    const other = new Uint8Array(await existing.arrayBuffer());
+    if (bytes.every((v, i) => v === other[i])) {
+      adjustImages(
+        projectId,
+        ids,
+        { ...filters, lut: { assetId: candidate.id } },
+        !!filters,
+      );
+      return;
+    }
+  }
+  if (project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw Error('Asset limit');
+  const ref = await assetStorage.saveAsset(projectId, blob, {
+    name: 'LUT.png',
+    kind: 'raster',
+    mimeType: 'image/png',
+  });
+  try {
+    adjustImages(projectId, ids, filters ?? {}, !!filters, ref);
+  } finally {
+    if (
+      !projectStore
+        .getState()
+        .projects[projectId]?.assets.some((a) => a.id === ref.id)
+    )
+      await assetStorage.deleteAsset(ref.id);
+  }
+}
+
+/** Never save a stroke that would make the project fail its own import budget. */
+export function appendMaskStroke(
+  projectId: string,
+  id: string,
+  stroke: MaskStroke,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const target = board?.layers.find((l) => l.id === id);
+  const mask = target?.layerMask;
+  if (
+    !board ||
+    !target ||
+    target.locked ||
+    mask?.kind !== 'brush' ||
+    mask.disabled
+  )
+    return false;
+  const layerMask = { ...mask, maskStrokes: [...mask.maskStrokes, stroke] };
+  const layers = board.layers.map((l) =>
+    l === target ? { ...l, layerMask } : l,
+  );
+  const artboards = project.artboards.map((b) =>
+    b === board ? { ...board, layers } : b,
+  );
+  if (documentBudgetError({ ...project, artboards })) return false;
+  updateLayerInActiveArtboard(projectId, id, { layerMask });
+  return true;
+}
+
+/** Apply is deliberately destructive to the target, but keeps its identity,
+ * compositing and motion. Retain the source for undo and other consumers. */
+export async function applyLayerMask(projectId: string, id: string) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw Error('Cannot apply mask');
+  const { resolveMasks, maskBinding } = await import('../canvas/layerMask');
+  const layer = resolveMasks(board.layers).find((l) => l.id === id);
+  if (!layer?.layerMask || layer.locked || layer.layerMask.disabled)
+    throw Error('Inactive mask');
+  const source = maskBinding(layer)?.source;
+  if (layer.layerMask.kind === 'clip' && !source) throw Error('Missing source');
+  const { rasterizeEffects } = await import('../export/effectRaster');
+  const { dataUrlToBlob } = await import('../export/calqoFile');
+  const png = await rasterizeEffects(layer, board, project.activeContentLocale);
+  if (!png) throw Error('Missing bitmap');
+  const blob = await dataUrlToBlob(png.dataUrl);
+  if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Asset limit');
+  const ref = await assetStorage.saveAsset(projectId, blob, {
+    name: layer.name + '.png',
+    kind: 'raster',
+    mimeType: 'image/png',
+  });
+  try {
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+    const { name, rotation, opacity, visible, locked, blendMode, animation } =
+      layer;
+    const angle = (rotation * Math.PI) / 180;
+    editProject(
+      projectId,
+      (draft) => {
+        const b = getArtboard(draft, board.id)!;
+        const layers = b.layers as CalqoLayer[];
+        layers[layers.findIndex((l) => l.id === id)] = {
+          id,
+          name,
+          rotation,
+          opacity,
+          visible,
+          locked,
+          blendMode,
+          animation,
+          type: 'image',
+          fit: 'stretch',
+          assetId: ref.id,
+          x: layer.x + png.x * Math.cos(angle) - png.y * Math.sin(angle),
+          y: layer.y + png.x * Math.sin(angle) + png.y * Math.cos(angle),
+          w: png.width,
+          h: png.height,
+        };
+        if (
+          source &&
+          !layers.some(
+            (l) =>
+              l.layerMask?.kind === 'clip' &&
+              l.layerMask.sourceId === source.id,
+          )
+        ) {
+          const original = layers.find((l) => l.id === source.id);
+          if (original) original.visible = false;
+        }
+        draft.assets.push(ref);
+      },
+      { undoable: true },
+    );
+  } finally {
+    if (
+      !projectStore
+        .getState()
+        .projects[projectId]?.assets.some((a) => a.id === ref.id)
+    )
+      await assetStorage.deleteAsset(ref.id);
+  }
+}
+
+type CutoutAction =
+  | {
+      mode: 'remove' | 'select';
+      engine: import('../ai/imaging/cutoutEngines').CutoutEngine;
+    }
+  | {
+      mode: 'refine';
+      changes: Pick<
+        CutoutEdit['params'],
+        'feather' | 'maskStrokes' | 'decontaminate'
+      >;
+    };
+
+/** Stage blobs first. A failed or cancelled batch never leaves a half-edited
+ * document, and intervening edits cannot be overwritten by a slow response. */
+export async function smartCutout(
+  projectId: string,
+  ids: string[],
+  action: CutoutAction,
+  options: import('../ai/imaging/engineRegistry').ImagingRunOptions = {},
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || !ids.length) throw Error('Missing selection');
+  const layers = ids
+    .map((id) => findLayer(board.layers, id))
+    .map((layer) => {
+      if (layer?.type !== 'image' || layer.locked)
+        throw Error('Unavailable image');
+      if (action.mode === 'select' && layer.layerMask)
+        throw Error('Mask already present');
+      return layer;
+    });
+  if (
+    project.assets.length + layers.length * (action.mode === 'remove' ? 2 : 1) >
+    DOCUMENT_LIMITS.assets
+  )
+    throw Error('Asset limit');
+  const staged: CalqoAssetRef[] = [];
+  const updates = new Map<string, ImageLayer>();
+  const check = () => {
+    options.signal?.throwIfAborted();
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+  };
+  const save = async (
+    blob: Blob,
+    name: string,
+    width?: number,
+    height?: number,
+  ) => {
+    check();
+    if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Asset limit');
+    const ref = await assetStorage.saveAsset(projectId, blob, {
+      name,
+      kind: 'raster',
+      mimeType: 'image/png',
+      width,
+      height,
+    });
+    staged.push(width === undefined ? { ...ref, role: 'subjectMask' } : ref);
+    return ref.id;
+  };
+  try {
+    const { findManifest } = await import('../ai/imaging/bundledManifests');
+    for (const [index, layer] of layers.entries()) {
+      check();
+      const last = layer.rasterEdits?.at(-1);
+      const old = last?.kind === 'cutout' ? last : undefined;
+      const source =
+        action.mode === 'select'
+          ? { assetId: layer.assetId }
+          : (old?.source ?? { assetId: layer.assetId });
+      const blob = await assetStorage.getAssetBlob(source.assetId);
+      if (!blob) throw Error('Image missing');
+      const progress = (v: number) =>
+        options.onProgress?.((index + v) / layers.length);
+      progress(0.02);
+      let subject = old?.params.subject;
+      if (action.mode !== 'refine') {
+        const { engine } = action;
+        const { capabilities: c } = engine;
+        const bitmap = await createImageBitmap(blob);
+        const { width, height } = bitmap;
+        bitmap.close();
+        if (
+          width * height > c.maxInputPixels ||
+          width > DOCUMENT_LIMITS.dimension ||
+          height > DOCUMENT_LIMITS.dimension
+        )
+          throw Error('Image too large');
+        check();
+        const alpha = await engine.run(blob, {
+          signal: options.signal,
+          onProgress: (f) => progress(0.1 + 0.65 * f),
+        });
+        const assetId = await save(alpha, layer.name + ' mask.png');
+        subject = {
+          assetId,
+          width,
+          height,
+          engine: engine.id,
+          ...(c.local
+            ? { revision: findManifest(c.packId!)!.upstream.revision }
+            : { provider: c.provider as 'gemini' }),
+        };
+      }
+      if (!subject) throw Error('No mask');
+      const next = { ...layer };
+      if (action.mode === 'select') {
+        next.layerMask = { kind: 'brush', subject, maskStrokes: [] };
+      } else {
+        const params = {
+          subject,
+          ...(action.mode === 'refine'
+            ? action.changes
+            : { feather: 0, maskStrokes: [], decontaminate: false }),
+        };
+        const op = {
+          id: old?.id ?? createId('op'),
+          kind: 'cutout' as const,
+          params,
+        };
+        progress(0.8);
+        const result = await bakeRasterEdits(blob, [op]);
+        const resultAssetId = await save(
+          result.blob,
+          layer.name + ' cutout.png',
+          result.width,
+          result.height,
+        );
+        writeImageEditState(next, {
+          sourceAssetId: source.assetId,
+          resultAssetId,
+          ops: [op],
+        });
+      }
+      updates.set(layer.id, next);
+      progress(1);
+    }
+    check();
+    const artboards = project.artboards.map((b) =>
+      b === board
+        ? { ...b, layers: b.layers.map((l) => updates.get(l.id) ?? l) }
+        : b,
+    );
+    if (
+      documentBudgetError({
+        ...project,
+        artboards,
+        assets: [...project.assets, ...staged],
+      })
+    )
+      throw Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        const target = getArtboard(draft, board.id)!;
+        for (const [id, next] of updates)
+          updateLayer(target.layers as CalqoLayer[], id, (l) =>
+            Object.assign(l, next),
+          );
+        draft.assets.push(...staged);
+      },
+      { undoable: true },
+    );
+  } finally {
+    const assets = projectStore.getState().projects[projectId]?.assets;
+    await Promise.all(
+      staged
+        .filter((ref) => !assets?.some((a) => a.id === ref.id))
+        .map((ref) => assetStorage.deleteAsset(ref.id)),
+    );
+  }
+}
+
+export function resetSmartCutout(projectId: string, ids: string[]) {
+  editProject(
+    projectId,
+    (draft) => {
+      const board = draft.artboards.find(
+        (b) => b.id === activeArtboardId(draft as CalqoProject),
+      );
+      if (!board) return;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.type !== 'image' || layer.locked) return;
+          if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject)
+            delete layer.layerMask;
+          else if (layer.rasterEdits?.at(-1)?.kind === 'cutout') {
+            layer.assetId = layer.rasterEdits.pop()!.source.assetId;
+            if (!layer.rasterEdits.length) delete layer.rasterEdits;
+          }
+        });
+    },
+    { undoable: true },
+  );
+}
+
+export type RetouchAction =
+  | { kind: 'heal'; params: RetouchStroke }
+  | {
+      kind: 'clone';
+      params: Extract<RetouchEdit, { kind: 'clone' }>['params'];
+    }
+  | {
+      kind: 'inpaint' | 'generativeFill';
+      engine: import('../ai/imaging/retouchEngines').RetouchEngine;
+      strokes: RetouchStroke[];
+      prompt?: string;
+    }
+  | {
+      kind: 'expand';
+      engine: import('../ai/imaging/retouchEngines').RetouchEngine;
+      margins: import('../images/raster/imageGeometry').Margins;
+      prompt?: string;
+    }
+  | {
+      kind: 'upscale';
+      engine: import('../ai/imaging/generationEngines').UpscaleEngine;
+      factor: import('../ai/imaging/imageSize').UpscaleFactor;
+    };
+
+/** Why a photo cannot change size. Its mask is drawn in photo or box units, and
+ * a group child shares the bounds of its group. */
+export function imageResizeBlocker(
+  project: CalqoProject | undefined,
+  layer: ImageLayer,
+  kind: 'expand' | 'upscale',
+): 'mask' | 'group' | null {
+  const { layerMask } = layer;
+  if (
+    layerMask?.kind === 'brush' &&
+    (layerMask.subject || kind === 'expand')
+  )
+    return 'mask';
+  if (
+    kind === 'expand' &&
+    !project?.artboards.some((b) => b.layers.some((l) => l.id === layer.id))
+  )
+    return 'group';
+  return null;
+}
+
+/** One pointer stroke or one explicitly submitted AI selection per undo step.
+ * The current derivative is the only full-size cache needed for consecutive
+ * retouches. Previous blobs remain available to history. */
+export async function retouchImage(
+  projectId: string,
+  layerId: string,
+  action: RetouchAction,
+  options: import('../ai/imaging/engineRegistry').ImagingRunOptions = {},
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const layer = board && findLayer(board.layers, layerId);
+  if (!board || layer?.type !== 'image' || layer.locked)
+    throw Error('Unavailable image');
+  const name = layer.name;
+  if (
+    (action.kind === 'expand' || action.kind === 'upscale') &&
+    imageResizeBlocker(project, layer, action.kind)
+  )
+    throw Error('Unavailable for this layer');
+  const edits = layer.rasterEdits ?? [],
+    last = edits.at(-1);
+  const consecutive = last && last.kind !== 'cutout';
+  const base = {
+    id: createId('op'),
+    source: consecutive ? last.source : { assetId: layer.assetId },
+  };
+  const check = () => {
+    options.signal?.throwIfAborted();
+    if (projectStore.getState().projects[projectId] !== project)
+      throw Error('Project changed');
+  };
+  const staged: CalqoAssetRef[] = [];
+  const { blobToImageData, imageDataToPngBlob } =
+    await import('../images/raster/rasterCodec');
+  async function save(pixels: ImageData, patch = false) {
+    return saveBlob(await imageDataToPngBlob(pixels), pixels, patch);
+  }
+  async function saveBlob(
+    blob: Blob,
+    { width, height }: { width: number; height: number },
+    patch: boolean,
+  ) {
+    check();
+    if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Image too large');
+    const ref = await assetStorage.saveAsset(projectId, blob, {
+      name:
+        name +
+        (patch ? ' patch.' : ' retouch.') +
+        (blob.type.split('/')[1] || 'png'),
+      mimeType: blob.type || 'image/png',
+      kind: 'raster',
+      width,
+      height,
+    });
+    staged.push(patch ? { ...ref, role: 'retouchPatch' } : ref);
+    return ref.id;
+  }
+  try {
+    check();
+    const blob = await assetStorage.getAssetBlob(layer.assetId);
+    if (!blob) throw Error('Missing photo');
+    const image = await blobToImageData(blob);
+    let op: RetouchEdit, output: ImageData;
+    const { width, height } = image;
+    check();
+    if (action.kind === 'expand' || action.kind === 'upscale') {
+      const { engine, kind } = action;
+      const whole = await import('../images/raster/ops/wholeImage');
+      const { aspectRatio, OPENAI_SIZE, openAiSize, upscaleSize } =
+        await import('../ai/imaging/imageSize');
+      const target = kind === 'upscale' && upscaleSize(image, action.factor);
+      if (kind === 'upscale' && !target) throw Error('Image too large');
+      const pending = retouchEditSchema.parse({
+        ...base,
+        kind,
+        params: {
+          patch: { assetId: 'pending' },
+          engine: engine.id,
+          provider: engine.capabilities.provider,
+          sourceWidth: width,
+          sourceHeight: height,
+          ...(kind === 'expand' ? action.margins : target),
+        },
+      });
+      if (
+        documentBudgetError({ ...project, pending }) ||
+        edits.length >= COLLECTION_LIMITS.rasterEdits ||
+        project.assets.length + (consecutive ? 1 : 2) > DOCUMENT_LIMITS.assets
+      )
+        throw Error('Project limit');
+      check();
+      if (pending.kind === 'expand' && action.kind === 'expand') {
+        if (action.engine.capability !== 'generativeFill')
+          throw Error('Wrong engine');
+        const size = {
+          width: width + pending.params.left + pending.params.right,
+          height: height + pending.params.top + pending.params.bottom,
+        };
+        if (aspectRatio(size) > OPENAI_SIZE.ratio) throw Error('Too narrow');
+        const { expandPrompt } = await import('../ai/imaging/retouchEngines');
+        const patch = await action.engine.run(
+          {
+            ...whole.prepareExpand(image, pending.params, openAiSize(size)),
+            prompt: expandPrompt(action.prompt),
+          },
+          options,
+        );
+        check();
+        pending.params.patch.assetId = await save(patch, true);
+        output = whole.compositeExpand(image, pending.params, patch);
+      } else if (pending.kind === 'upscale' && action.kind === 'upscale') {
+        if (action.engine.capability !== 'upscale') throw Error('Wrong engine');
+        options.onProgress?.(0.1);
+        const photo = await imageDataToPngBlob(whole.flattenPhoto(image));
+        check();
+        const patch = await action.engine.run(
+          { blob: photo, source: { width, height }, target: pending.params },
+          options,
+        );
+        check();
+        pending.params.patch.assetId = await saveBlob(patch.blob, patch, true);
+        output = whole.compositeUpscale(
+          image,
+          pending.params,
+          await blobToImageData(patch.blob),
+        );
+      } else throw Error('Wrong edit');
+      op = pending;
+    } else if ('engine' in action) {
+      const { engine, kind } = action;
+      if (engine.capability !== kind) throw Error('Wrong engine');
+      const { findManifest } = await import('../ai/imaging/bundledManifests');
+      const { preparePatch, compositeRetouch } =
+        await import('../images/raster/ops/retouch');
+      const c = engine.capabilities;
+      const params = {
+        strokes: action.strokes,
+        engine: engine.id,
+        patch: { assetId: 'pending' },
+        ...(c.local
+          ? { revision: findManifest(c.packId!)?.upstream.revision }
+          : { provider: c.provider }),
+      };
+      const pending = retouchEditSchema.parse({ ...base, kind, params });
+      if (!('strokes' in pending.params)) throw Error('Invalid selection');
+      if (
+        documentBudgetError({ ...project, pending }) ||
+        edits.length >= COLLECTION_LIMITS.rasterEdits ||
+        project.assets.length + (consecutive ? 1 : 2) > DOCUMENT_LIMITS.assets
+      )
+        throw Error('Project limit');
+      check();
+      const patch = await engine.run(
+        {
+          ...preparePatch(image, pending.params.strokes),
+          prompt: action.prompt,
+        },
+        options,
+      );
+      check();
+      pending.params.patch.assetId = await save(patch, true);
+      op = pending;
+      output = compositeRetouch(
+        image,
+        pending.params.strokes,
+        undefined,
+        patch,
+      );
+    } else {
+      op = retouchEditSchema.parse({ ...base, ...action });
+      output = await compute.run<
+        import('../compute/jobs').RasterApplyEditsInput,
+        ImageData
+      >(
+        'raster.applyEdits',
+        { imageData: image, ops: [op] },
+        { signal: options.signal, transfer: [image.data.buffer] },
+      );
+    }
+    check();
+    const assetId = await save(output);
+    check();
+    const geometry = await import('../images/raster/imageGeometry');
+    check();
+    const next = produce(project, (draft) => {
+      const target = findLayer(
+        getArtboard(draft, board.id)!.layers,
+        layerId,
+      ) as ImageLayer;
+      if (op.kind === 'expand')
+        geometry.expandGeometry(target, { width, height }, op.params);
+      else if (op.kind === 'upscale')
+        geometry.scaleCrop(target, { width, height }, op.params);
+      writeImageEditState(target, {
+        sourceAssetId: base.source.assetId,
+        resultAssetId: assetId,
+        ops: [op],
+      });
+      if (consecutive && !collectAssetUsage(draft).has(layer.assetId)) {
+        draft.assets = draft.assets.filter((a) => a.id !== layer.assetId);
+      }
+      draft.assets.push(...staged);
+    });
+    if (documentBudgetError(next)) throw Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        draft.artboards = next.artboards;
+        draft.assets = next.assets;
+      },
+      { undoable: true },
+    );
+  } finally {
+    const assets = projectStore.getState().projects[projectId]?.assets;
+    await Promise.all(
+      staged
+        .filter((ref) => !assets?.some((a) => a.id === ref.id))
+        .map((ref) => assetStorage.deleteAsset(ref.id)),
+    );
+  }
+}
+
+/** Geometry stays in artboard space during editing. Normalize only at commit. */
+export function savePath(
+  projectId: string,
+  boardId: string,
+  nodes: PathSegment[],
+  name: string,
+  original?: ShapeLayer,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find((b) => b.id === boardId);
+  if (
+    !board ||
+    activeArtboardId(project) !== boardId ||
+    (original && (!board.layers.includes(original) || original.locked))
+  )
+    throw Error('Path changed');
+  const defaults = useUiStore.getState().shapeDefaults;
+  const source = original ?? createShapeLayer('path', 0, 0, 1, 1, defaults);
+  const next = shapeLayerSchema.parse({
+    ...source,
+    ...pathBox(nodes),
+    name,
+    ...(!original && !nodes.at(-1)?.close
+      ? { fill: { type: 'solid', color: 'transparent' } }
+      : {}),
+  });
+  commitPath(project, next, original ? [original.id] : [], !!original);
+}
+function commitPath(
+  project: CalqoProject,
+  layer: ShapeLayer,
+  ids: string[],
+  replace: boolean,
+) {
+  const boardId = activeArtboardId(project)!;
+  const next = produce(project, (draft) => {
+    const board = getArtboard(draft, boardId)!;
+    if (replace)
+      board.layers[board.layers.findIndex((l) => l.id === ids[0])] = layer;
+    else {
+      let index = board.layers.length;
+      board.layers.forEach((l, i) => {
+        if (ids.includes(l.id)) {
+          l.visible = false;
+          index = i + 1;
+        }
+      });
+      board.layers.splice(index, 0, layer);
+    }
+  });
+  if (documentBudgetError(next)) throw Error('Path budget');
+  editProject(
+    project.id,
+    (draft) => {
+      draft.artboards = next.artboards;
+    },
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(layer.id);
+}
+
+export async function pathOperation(
+  projectId: string,
+  ids: string[],
+  action: import('../paths/operations').PathAction,
+  locale: string,
+  name: string,
+) {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board) throw Error('Missing artboard');
+  // Stacking order defines subtraction: cut upper shapes from the bottom one.
+  const layers = board.layers
+    .filter((l) => ids.includes(l.id))
+    .map((l) => {
+      if (
+        l.locked ||
+        !l.visible ||
+        (l.type !== 'shape' && l.type !== 'text') ||
+        (l.type === 'shape' && l.shape === 'arrow')
+      )
+        throw Error('Unsupported layer');
+      return l;
+    });
+  if (!layers.length || layers.length !== ids.length)
+    throw Error('Invalid selection');
+  const single = action === 'convert' || action === 'simplify';
+  if (
+    single
+      ? ids.length !== 1
+      : ids.length < 2 || layers.some((l) => l.type === 'text')
+  )
+    throw Error('Invalid path operands');
+  const { operate } = await import('../paths/operations');
+  const { nodes, ...paint } = await operate(layers, action, locale);
+  if (
+    projectStore.getState().projects[projectId] !== project ||
+    activeArtboardId(project) !== board.id ||
+    nodes.length < 2
+  )
+    throw Error('Empty or stale result');
+  const first = layers[0];
+  const replace = layers.length === 1 && first.type === 'shape';
+  const layer = shapeLayerSchema.parse({
+    ...baseLayer(name, 0, 0, 1, 1),
+    ...(replace
+      ? { id: first.id, layerMask: first.layerMask, animation: first.animation }
+      : {}),
+    opacity: first.opacity,
+    effects: first.effects,
+    sticker: first.sticker,
+    blendMode: first.blendMode,
+    type: 'shape',
+    shape: 'path',
+    ...paint,
+    ...pathBox(nodes),
+  });
+  commitPath(project, layer, ids, replace);
+}
+
+/** Put a text layer on a path layer's baseline as one undoable edit (1.0 B7).
+ * The text copies the path's box, rotation and normalised segments, so it
+ * keeps its shape when the path is later edited or deleted. The path is
+ * hidden, not removed, and stays available for undo or further edits. */
+export function placeTextOnPath(
+  projectId: string,
+  textId: string,
+  pathId: string,
+): void {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const text = board && findLayer(board.layers, textId);
+  const path = board && findLayer(board.layers, pathId);
+  if (
+    !board ||
+    text?.type !== 'text' ||
+    path?.type !== 'shape' ||
+    path.shape !== 'path' ||
+    !path.pathSegments ||
+    text.locked ||
+    path.locked
+  )
+    throw Error('Unsupported layers');
+  // Both layers must share a parent so the copied box lands in the same space.
+  const parentOf = (layers: CalqoLayer[], id: string): CalqoLayer[] | null => {
+    if (layers.some((l) => l.id === id)) return layers;
+    for (const l of layers)
+      if (isGroupLayer(l)) {
+        const found = parentOf(l.children, id);
+        if (found) return found;
+      }
+    return null;
+  };
+  if (parentOf(board.layers, textId) !== parentOf(board.layers, pathId))
+    throw Error('Different parents');
+  const segments = path.pathSegments;
+  editProject(
+    projectId,
+    (draft) => {
+      const layers = getArtboard(draft, board.id)!.layers;
+      const target = findLayer(layers, textId);
+      const source = findLayer(layers, pathId);
+      if (target?.type !== 'text' || !source) return;
+      target.x = path.x;
+      target.y = path.y;
+      target.w = path.w;
+      target.h = path.h;
+      target.rotation = path.rotation;
+      target.textEffects = {
+        ...target.textEffects,
+        shape: { kind: 'path', segments: structuredClone(segments) },
+      };
+      source.visible = false;
+    },
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(textId);
 }

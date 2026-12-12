@@ -1,9 +1,15 @@
+import {
+  COLLECTION_LIMITS,
+  DOCUMENT_LIMITS,
+  RETOUCH_LIMITS,
+  rasterBudgetError,
+} from './budgets';
 import { z } from 'zod';
 
 /** The project document is the single contract shared by the editor, Dexie
  * persistence, `.calqo` import/export, and AI template/translation output. It is
  * versioned so future shapes can migrate forward. */
-export const CURRENT_SCHEMA_VERSION = 2 as const;
+export const CURRENT_SCHEMA_VERSION = 3 as const;
 
 /** A BCP-47-ish content locale code, e.g. "fr", "tr", "en". */
 export const localeCodeSchema = z.string().min(2).max(10);
@@ -116,7 +122,59 @@ export const backgroundFillSchema = z.union([
   }),
 ]);
 
+export const BLEND_MODES = [
+  'normal',
+  'multiply',
+  'screen',
+  'overlay',
+  'darken',
+  'lighten',
+  'color-dodge',
+  'color-burn',
+  'hard-light',
+  'soft-light',
+  'difference',
+  'exclusion',
+  'hue',
+  'saturation',
+  'color',
+  'luminosity',
+] as const;
+export const blendModeSchema = z.enum(BLEND_MODES);
+export type BlendMode = z.infer<typeof blendModeSchema>;
+
+const effectColor = z.string().regex(/^#[0-9a-f]{6}$/i);
+const strengthSchema = z.number().min(0).max(1);
+const tinted = { color: effectColor, opacity: strengthSchema };
+const softEdge = { ...tinted, blur: z.number().min(0).max(100) };
+const offset = z.number().min(-200).max(200);
+export const stackEffectSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('dropShadow'),
+    ...softEdge,
+    offsetX: offset,
+    offsetY: offset,
+  }),
+  z.object({
+    type: z.literal('innerShadow'),
+    ...softEdge,
+    offsetX: offset,
+    offsetY: offset,
+  }),
+  z.object({ type: z.literal('outerGlow'), ...softEdge }),
+  z.object({ type: z.literal('innerGlow'), ...softEdge }),
+  z.object({ type: z.literal('colorOverlay'), ...tinted }),
+  z.object({
+    type: z.literal('gradientOverlay'),
+    ...tinted,
+    endColor: effectColor,
+    angle: z.number().min(0).max(360),
+  }),
+  z.object({ type: z.literal('duotone'), ...tinted, endColor: effectColor }),
+]);
+export type StackEffect = z.infer<typeof stackEffectSchema>;
 export const layerEffectsSchema = z.object({
+  stack: z.array(stackEffectSchema).max(16).optional(),
   shadow: shadowSchema.optional(),
   blur: z.number().nonnegative().optional(),
 });
@@ -473,7 +531,193 @@ export const clipSettingsSchema = z.object({
 });
 export type ClipSettings = z.infer<typeof clipSettingsSchema>;
 
+export const imageMaskSchema = z.object({
+  shape: z.enum([
+    'rounded',
+    'circle',
+    'ellipse',
+    'triangle',
+    'star',
+    'hexagon',
+  ]),
+  radius: z.number().nonnegative().optional(),
+});
+
+const fraction = z.number().min(0).max(1);
+export const maskStrokeSchema = z.object({
+  mode: z.enum(['erase', 'restore']),
+  size: z.number().positive().max(1024),
+  hardness: fraction,
+  opacity: fraction,
+  points: z
+    .array(fraction)
+    .min(2)
+    .max(8192)
+    .refine((p) => p.length % 2 === 0),
+});
+export type MaskStroke = z.infer<typeof maskStrokeSchema>;
+const subjectSchema = z
+  .object({
+    assetId: z.string().min(1),
+    engine: z.string().min(1).max(80),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{40}$/)
+      .optional(),
+    provider: z.literal('gemini').optional(),
+    width: z.number().int().positive().max(16384),
+    height: z.number().int().positive().max(16384),
+  })
+  .refine((value) => !!value.revision !== !!value.provider);
+export type SubjectMask = z.infer<typeof subjectSchema>;
+export const cutoutSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal('cutout'),
+  source: z.object({ assetId: z.string().min(1) }),
+  result: z.object({ assetId: z.string().min(1) }),
+  params: z.object({
+    subject: subjectSchema,
+    feather: z.number().int().min(0).max(100),
+    decontaminate: z.boolean(),
+    maskStrokes: z.array(maskStrokeSchema).max(COLLECTION_LIMITS.maskStrokes),
+  }),
+});
+export type CutoutEdit = z.infer<typeof cutoutSchema>;
+const unitCoordinate = z.number().min(0).max(1);
+export const retouchStrokeSchema = z.object({
+  diameter: z.number().int().min(1).max(RETOUCH_LIMITS.diameter),
+  coordinates: z
+    .array(unitCoordinate)
+    .min(2)
+    .max(RETOUCH_LIMITS.coordinates)
+    .refine((a) => a.length % 2 === 0),
+});
+export type RetouchStroke = z.infer<typeof retouchStrokeSchema>;
+const editBase = {
+  id: z.string().min(1),
+  source: z.object({ assetId: z.string().min(1) }),
+};
+const cloneOffset = z.number().min(-1).max(1);
+const patchParams = z
+  .object({
+    strokes: z.array(retouchStrokeSchema).min(1).max(RETOUCH_LIMITS.strokes),
+    patch: z.object({ assetId: z.string().min(1) }),
+    engine: z.string().min(1).max(80),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{40}$/)
+      .optional(),
+    provider: z.enum(['openai', 'gemini']).optional(),
+  })
+  .refine((value) => !!value.revision !== !!value.provider);
+const rasterSide = z.number().int().positive().max(DOCUMENT_LIMITS.dimension);
+const margin = z.number().int().min(0).max(DOCUMENT_LIMITS.dimension);
+/** Whole-image API results (1.0 B10). The saved patch replays offline, and the
+ * source size lets a reset restore the layer's crop and box. */
+const apiPatch = {
+  patch: z.object({ assetId: z.string().min(1) }),
+  engine: z.string().min(1).max(80),
+  provider: z.enum(['openai', 'gemini']),
+  sourceWidth: rasterSide,
+  sourceHeight: rasterSide,
+};
+export const retouchEditSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...editBase,
+    kind: z.literal('expand'),
+    params: z
+      .object({
+        ...apiPatch,
+        left: margin,
+        top: margin,
+        right: margin,
+        bottom: margin,
+      })
+      .refine((m) => m.left + m.top + m.right + m.bottom > 0, 'No margin.')
+      .refine(
+        (m) =>
+          !rasterBudgetError(
+            m.sourceWidth + m.left + m.right,
+            m.sourceHeight + m.top + m.bottom,
+            1,
+          ),
+        'Expanded image is too large.',
+      ),
+  }),
+  z.object({
+    ...editBase,
+    kind: z.literal('upscale'),
+    params: z
+      .object({ ...apiPatch, width: rasterSide, height: rasterSide })
+      .refine(
+        (p) => !rasterBudgetError(p.width, p.height, 1),
+        'Upscaled image is too large.',
+      ),
+  }),
+  z.object({
+    ...editBase,
+    kind: z.literal('heal'),
+    params: retouchStrokeSchema,
+  }),
+  z.object({
+    ...editBase,
+    kind: z.literal('clone'),
+    params: retouchStrokeSchema.extend({
+      dx: cloneOffset,
+      dy: cloneOffset,
+      opacity: unitCoordinate,
+    }),
+  }),
+  z.object({ ...editBase, kind: z.literal('inpaint'), params: patchParams }),
+  z.object({
+    ...editBase,
+    kind: z.literal('generativeFill'),
+    params: patchParams,
+  }),
+]);
+export type RetouchEdit = z.infer<typeof retouchEditSchema>;
+const maskOptions = {
+  disabled: z.boolean().optional(),
+  invert: z.boolean().optional(),
+  feather: z.number().int().min(0).max(100).optional(),
+};
+export const layerMaskSchema = z.discriminatedUnion('kind', [
+  imageMaskSchema.extend({ ...maskOptions, kind: z.literal('shape') }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('linear'),
+    angle: z.number().min(-360).max(360),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('radial'),
+    radius: z.number().min(0.01).max(2),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('brush'),
+    subject:subjectSchema.optional(),
+    maskStrokes: z.array(maskStrokeSchema).max(COLLECTION_LIMITS.maskStrokes),
+  }),
+  z.object({
+    ...maskOptions,
+    kind: z.literal('clip'),
+    sourceId: z.string().min(1),
+  }),
+]);
+export type LayerMask = z.infer<typeof layerMaskSchema>;
+
+const resizeAnchor = z.enum(['start', 'center', 'end', 'scale']);
+export const resizeHintsSchema = z.object({
+  horizontal: resizeAnchor,
+  vertical: resizeAnchor,
+  keepAspect: z.boolean(),
+});
+export type ResizeHints = z.infer<typeof resizeHintsSchema>;
+
 const baseLayerShape = {
+  resizeHints: resizeHintsSchema.optional(),
+  resizeLink: z.string().min(1).max(128).optional(),
   id: z.string(),
   name: z.string(),
   x: z.number(),
@@ -484,7 +728,8 @@ const baseLayerShape = {
   opacity: z.number().min(0).max(1).default(1),
   visible: z.boolean().default(true),
   locked: z.boolean().default(false),
-  blendMode: z.enum(['normal', 'multiply', 'screen', 'overlay']).optional(),
+  blendMode: blendModeSchema.optional(),
+  layerMask: layerMaskSchema.optional(),
   effects: layerEffectsSchema.optional(),
   /** Optional sticker outline halo (Phase R). */
   sticker: stickerOutlineSchema.optional(),
@@ -492,6 +737,38 @@ const baseLayerShape = {
    * layer; presets or custom tracks otherwise. */
   animation: layerAnimationSchema.optional(),
 };
+
+/** Anchors are relative to the layer box. Handle vectors are relative to
+ * their anchor. A move starts a contour and close ends it with a cubic. */
+const pathNumber = z.number().min(-65536).max(65536);
+export const pathSegmentSchema = z.object({
+  x: pathNumber,
+  y: pathNumber,
+  inX: pathNumber.optional(),
+  inY: pathNumber.optional(),
+  outX: pathNumber.optional(),
+  outY: pathNumber.optional(),
+  smooth: z.boolean().optional(),
+  move: z.boolean().optional(),
+  close: z.boolean().optional(),
+});
+export type PathSegment = z.infer<typeof pathSegmentSchema>;
+export const pathSegmentsSchema = z
+  .array(pathSegmentSchema)
+  .min(2)
+  .max(COLLECTION_LIMITS.pathSegments)
+  .refine(
+    (nodes) =>
+      nodes.every((node, i) => {
+        const start = i === 0 || node.move;
+        return (
+          (!start ||
+            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
+          (!i || !nodes[i - 1].close || node.move)
+        );
+      }),
+    'Each contour needs at least two anchors and a move after closing.',
+  );
 
 export const textStyleSchema = z.object({
   fontFamily: z.string().default('Inter'),
@@ -514,6 +791,65 @@ const textOverflowSchema = z.object({
   suggestedAction: z.enum(['increase-box', 'reduce-font', 'manual-check']),
 });
 
+/** Text effects (1.0 B7). Every part is optional. A text layer without them
+ * renders exactly as before. */
+const textRadius = z.number().min(8).max(20_000);
+export const TEXT_WARP_PRESETS = [
+  'arch',
+  'bulge',
+  'wave',
+  'flag',
+  'rise',
+] as const;
+export const textShapeSchema = z.discriminatedUnion('kind', [
+  /** Baseline on a circle whose apex sits at the box middle. `up` arches like
+   * a rainbow; `down` curves like a smile. */
+  z.object({
+    kind: z.literal('arc'),
+    radius: textRadius,
+    direction: z.enum(['up', 'down']),
+  }),
+  /** Baseline on a circle centred in the box. The run is centred on
+   * `startAngle` (degrees clockwise from 12 o'clock). */
+  z.object({
+    kind: z.literal('circle'),
+    radius: textRadius,
+    direction: z.enum(['clockwise', 'counterclockwise']),
+    startAngle: z.number().min(-360).max(360).default(0),
+  }),
+  /** Baseline copied from a path layer, normalised to the text box. */
+  z.object({
+    kind: z.literal('path'),
+    segments: pathSegmentsSchema,
+  }),
+  z.object({
+    kind: z.literal('warp'),
+    preset: z.enum(TEXT_WARP_PRESETS),
+    bend: z.number().min(-1).max(1),
+  }),
+]);
+export type TextShape = z.infer<typeof textShapeSchema>;
+export const textOutlineSchema = z.object({
+  color: hexish,
+  width: z.number().min(0.5).max(100),
+});
+export const textHighlightSchema = z.object({
+  color: hexish,
+  padding: z.number().min(0).max(200).default(12),
+  radius: z.number().min(0).max(200).default(8),
+  opacity: z.number().min(0).max(1).default(1),
+});
+export const textEffectsSchema = z.object({
+  /** Glyph fill. Overrides `style.color`, which stays the fallback colour. */
+  fill: fillSchema.optional(),
+  /** Outer outlines behind the glyphs, innermost first. */
+  outlines: z.array(textOutlineSchema).max(COLLECTION_LIMITS.outlines).optional(),
+  /** Per-line box behind straight text (the caption look). */
+  highlight: textHighlightSchema.optional(),
+  shape: textShapeSchema.optional(),
+});
+export type TextEffects = z.infer<typeof textEffectsSchema>;
+
 export const textLayerSchema = z.object({
   ...baseLayerShape,
   type: z.literal('text'),
@@ -522,6 +858,7 @@ export const textLayerSchema = z.object({
   style: textStyleSchema,
   autoFit: z.boolean().optional(),
   overflow: textOverflowSchema.optional(),
+  textEffects: textEffectsSchema.optional(),
 });
 
 /** Arrow head configuration for `shape: 'arrow'` layers. */
@@ -533,42 +870,46 @@ const arrowStyleSchema = z.object({
   headStyle: z.enum(['triangle', 'chevron', 'bar', 'dot']).optional(),
 });
 
-export const shapeLayerSchema = z.object({
-  ...baseLayerShape,
-  type: z.literal('shape'),
-  shape: z.enum(['rect', 'ellipse', 'line', 'polygon', 'arrow', 'freehand']),
-  // Open paths (line / arrow / freehand) are stroke-first. Supplying a dummy
-  // fill is needless MCP friction, so normalize an omitted fill to transparent
-  // while keeping the stored ShapeLayer contract uniform for render/export.
-  fill: fillSchema.default({ type: 'solid', color: 'transparent' }),
-  stroke: strokeSchema.optional(),
-  cornerRadius: z.number().nonnegative().optional(),
-  points: z.array(z.number()).optional(),
-  /** Per-point stroke widths in px for pressure-sensitive freehand strokes
-   * (Apple Pencil / stylus force): one width per x/y pair in `points`. When
-   * present the renderer fills a variable-width ribbon instead of stroking a
-   * constant-width line. */
-  pointWidths: z.array(z.number().nonnegative()).optional(),
-  /** Smoothing for freehand strokes (Konva line tension). */
-  tension: z.number().optional(),
-  /** Head configuration for arrow shapes. */
-  arrow: arrowStyleSchema.optional(),
-});
+
+export const shapeLayerSchema = z
+  .object({
+    ...baseLayerShape,
+    type: z.literal('shape'),
+    shape: z.enum([
+      'rect',
+      'ellipse',
+      'line',
+      'polygon',
+      'arrow',
+      'freehand',
+      'path',
+    ]),
+    pathSegments: pathSegmentsSchema.optional(),
+    fillRule: z.enum(['nonzero', 'evenodd']).optional(),
+    // Open paths (line / arrow / freehand) are stroke-first. Supplying a dummy
+    // fill is needless MCP friction, so normalize an omitted fill to transparent
+    // while keeping the stored ShapeLayer contract uniform for render/export.
+    fill: fillSchema.default({ type: 'solid', color: 'transparent' }),
+    stroke: strokeSchema.optional(),
+    cornerRadius: z.number().nonnegative().optional(),
+    points: z.array(z.number()).optional(),
+    /** Per-point stroke widths in px for pressure-sensitive freehand strokes
+     * (Apple Pencil / stylus force): one width per x/y pair in `points`. When
+     * present the renderer fills a variable-width ribbon instead of stroking a
+     * constant-width line. */
+    pointWidths: z.array(z.number().nonnegative()).optional(),
+    /** Smoothing for freehand strokes (Konva line tension). */
+    tension: z.number().optional(),
+    /** Head configuration for arrow shapes. */
+    arrow: arrowStyleSchema.optional(),
+  })
+  .refine(
+    (l) => (l.shape === 'path') === !!l.pathSegments,
+    'Only paths require pathSegments.',
+  );
 
 /** Non-destructive image mask: the renderer clips the image to this shape.
  * `radius` only applies to the rounded-rectangle mask. */
-export const imageMaskSchema = z.object({
-  shape: z.enum([
-    'rounded',
-    'circle',
-    'ellipse',
-    'triangle',
-    'star',
-    'hexagon',
-  ]),
-  radius: z.number().nonnegative().optional(),
-});
-
 /** Non-destructive decorative frame drawn around an image. The image content is
  * inset so the frame sits around the photo, not over it. Crop/focal/mask/filter
  * state is preserved when a frame is applied, changed, or removed (Phase R). */
@@ -617,32 +958,75 @@ export const imageBackgroundRemovalSchema = z.object({
   passes: z.array(imageBackgroundRemovalPassSchema).default([]),
 });
 
-export const imageLayerSchema = z.object({
-  ...baseLayerShape,
-  type: z.literal('image'),
-  assetId: z.string(),
-  fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
-  crop: z
-    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+const signedAdjustment = z.number().min(-100).max(100).optional();
+const strength = z.number().min(0).max(100).optional();
+// Fixed input positions at 0, 25, 50, 75 and 100 percent.
+const toneCurve = z.array(z.number().min(0).max(100)).length(5).optional();
+export const imageFiltersSchema = z.object({
+  brightness: z.number().optional(),
+  contrast: z.number().optional(),
+  saturation: z.number().optional(),
+  blur: z.number().optional(),
+  exposure: z.number().min(-4).max(4).optional(),
+  temperature: signedAdjustment,
+  tint: signedAdjustment,
+  highlights: signedAdjustment,
+  shadows: signedAdjustment,
+  whites: signedAdjustment,
+  blacks: signedAdjustment,
+  vibrance: signedAdjustment,
+  clarity: signedAdjustment,
+  sharpen: strength,
+  vignette: strength,
+  grain: strength,
+  curves: z
+    .object({ rgb: toneCurve, r: toneCurve, g: toneCurve, b: toneCurve })
     .optional(),
-  /** Where a `cover` crop is anchored, 0–1 on each axis (0.5 = centre). */
-  focalPoint: z
-    .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+  hsl: z
+    .array(
+      z.object({
+        hue: signedAdjustment,
+        saturation: signedAdjustment,
+        lightness: signedAdjustment,
+      }),
+    )
+    .length(8)
     .optional(),
-  mask: imageMaskSchema.optional(),
-  filters: z
-    .object({
-      blur: z.number().optional(),
-      brightness: z.number().optional(),
-      contrast: z.number().optional(),
-      saturation: z.number().optional(),
-    })
-    .optional(),
-  /** Non-destructive decorative frame (Phase R). */
-  frame: imageFrameSchema.optional(),
-  /** Non-destructive raster background removal via additive colour passes. */
-  backgroundRemoval: imageBackgroundRemovalSchema.optional(),
+  lut: z.object({ assetId: z.string().min(1) }).optional(),
 });
+
+export const imageLayerSchema = z
+  .object({
+    ...baseLayerShape,
+    type: z.literal('image'),
+    assetId: z.string(),
+    fit: z.enum(['cover', 'contain', 'stretch']).default('cover'),
+    crop: z
+      .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+      .optional(),
+    /** Where a `cover` crop is anchored, 0–1 on each axis (0.5 = centre). */
+    focalPoint: z
+      .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+      .optional(),
+    mask: imageMaskSchema.optional(),
+    filters: imageFiltersSchema.optional(),
+    /** Non-destructive decorative frame (Phase R). */
+    frame: imageFrameSchema.optional(),
+    /** Non-destructive raster background removal via additive colour passes. */
+    backgroundRemoval: imageBackgroundRemovalSchema.optional(),
+    rasterEdits: z
+      .array(z.union([cutoutSchema, retouchEditSchema]))
+      .min(1)
+      .max(COLLECTION_LIMITS.rasterEdits)
+      .optional(),
+  })
+  .refine(
+    (l) => {
+      const last = l.rasterEdits?.at(-1);
+      return last?.kind !== 'cutout' || last.result.assetId === l.assetId;
+    },
+    { message: 'Cutout result must match the displayed image.' },
+  );
 
 export const svgLayerSchema = z.object({
   ...baseLayerShape,
@@ -696,6 +1080,8 @@ export const listLayerSchema = z.object({
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
+  resizeHints?: ResizeHints;
+  resizeLink?: string;
   id: string;
   name: string;
   type: 'group';
@@ -707,7 +1093,9 @@ export interface GroupLayer {
   opacity: number;
   visible: boolean;
   locked: boolean;
-  blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay';
+  blendMode?: BlendMode;
+  layerMask?: LayerMask;
+  isolated?: boolean;
   effects?: z.infer<typeof layerEffectsSchema>;
   sticker?: z.infer<typeof stickerOutlineSchema>;
   /** Optional per-layer animation (schema v2). Groups animate as one unit. */
@@ -729,6 +1117,7 @@ export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
     ...baseLayerShape,
     type: z.literal('group'),
     expanded: z.boolean().optional(),
+    isolated: z.boolean().optional(),
     children: z.array(layerSchema),
   }),
 ) as unknown as z.ZodType<GroupLayer>;
@@ -743,7 +1132,13 @@ export const layerSchema: z.ZodType<CalqoLayer> = z.lazy(() =>
     svgLayerSchema,
     listLayerSchema,
     groupLayerSchema,
-  ]),
+  ]).refine(
+    layer => layer.type === 'image' || !layer.effects?.stack?.some(fx => fx.type === 'duotone'),
+    { message: 'Duotone requires an image layer.', path: ['effects', 'stack'] },
+  ).refine(
+    layer => layer.type === 'image' || layer.layerMask?.kind !== 'brush' || !layer.layerMask.subject,
+    {message:'Subject masks require an image layer.',path:['layerMask','subject']},
+  ),
 ) as unknown as z.ZodType<CalqoLayer>;
 
 const gridSettingsSchema = z.object({
@@ -809,6 +1204,12 @@ export const artboardSchema = z
     id: z.string(),
     name: z.string(),
     preset: z.string(),
+    carousel: z.object({
+      id: z.string().min(1).max(128),
+      backgroundId: z.string().optional(),
+      continuous: z.boolean(),
+      safe: z.boolean(),
+    }).optional(),
     width: z.number().positive(),
     height: z.number().positive(),
     background: backgroundFillSchema,
@@ -826,6 +1227,7 @@ export const artboardSchema = z
 export const assetRefSchema = z.object({
   id: z.string(),
   kind: z.enum(['raster', 'svg']),
+  role: z.enum(['lut', 'subjectMask', 'retouchPatch']).optional(),
   name: z.string(),
   mimeType: z.string(),
   width: z.number().optional(),

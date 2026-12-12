@@ -27,6 +27,7 @@ import { PromptTemplateDialog } from './PromptTemplateDialog';
 import { SvgLibraryDialog } from './SvgLibraryDialog';
 import { EmojiPickerDialog } from './EmojiPickerDialog';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
+import { GenerateImageDialog } from './GenerateImageDialog';
 import { TranslateDialog } from './TranslateDialog';
 import { EditDesignDialog } from './EditDesignDialog';
 import { TitleBar } from './TitleBar';
@@ -133,6 +134,10 @@ export function AppShell() {
       setNewProjectTab('starters');
       setNewProjectOpen(true);
     };
+    const openBlank = () => {
+      setNewProjectTab('blank');
+      setNewProjectOpen(true);
+    };
     const openAiSettings = () => {
       setSettingsTab('ai');
       setSettingsOpen(true);
@@ -140,10 +145,12 @@ export function AppShell() {
     window.addEventListener('calqo:open-ai-settings', openAiSettings);
     window.addEventListener('calqo:open-shortcuts', openShortcuts);
     window.addEventListener('calqo:open-starters', openStarters);
+    window.addEventListener('calqo:open-blank', openBlank);
     return () => {
       window.removeEventListener('calqo:open-ai-settings', openAiSettings);
       window.removeEventListener('calqo:open-shortcuts', openShortcuts);
       window.removeEventListener('calqo:open-starters', openStarters);
+      window.removeEventListener('calqo:open-blank', openBlank);
     };
   }, []);
 
@@ -196,6 +203,7 @@ export function AppShell() {
         onClose={() => setShortcutsOpen(false)}
       />
       <TranslateDialog />
+      <GenerateImageDialog />
       <EditDesignDialog
         onOpenAgentSettings={() => {
           setSettingsTab('agent');

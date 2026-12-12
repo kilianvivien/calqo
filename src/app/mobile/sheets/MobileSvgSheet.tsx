@@ -149,7 +149,7 @@ export function MobileSvgSheet({
     setBusy(true);
     setError(null);
     try {
-      await importSvgFile(project.id, artboard.id, file, { maxSingleSvgEdge: 240 });
+      await importSvgFile(project.id, artboard.id, file, { maxSingleSvgEdge: 240, editablePaths: false });
       onClose();
     } catch {
       setError(t('svgLibrary.importFailed'));

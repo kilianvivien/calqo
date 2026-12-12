@@ -1,3 +1,6 @@
+import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
+import { carouselView } from '@/editor/carousel';
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Circle, Layer, Line, Stage, Transformer } from 'react-konva';
@@ -137,6 +140,7 @@ export function MobileStage({
   onCropImage,
   brush = false,
 }: MobileStageProps) {
+  const pageView = carouselView(project, artboard);
   const fontsReady = useCanvasFontsReady(artboard);
   const { t } = useTranslation('editor');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -534,14 +538,15 @@ export function MobileStage({
             listening={!pinching && !brush}
           >
             <ArtboardBackground
-              background={artboard.background}
+              background={pageView.background}
               width={artboard.width}
               height={artboard.height}
             />
-            {artboard.layers.map((layer) => (
+            {resolveMasks(pageView.layers).map((layer) => (
               <LayerRenderer
                 key={layer.id}
                 layer={layer}
+                interactive={layer.id !== 'carousel-bg-' + artboard.id}
                 activeLocale={project.activeContentLocale}
                 selected={selectedLayerIds.includes(layer.id)}
                 nodeRefs={nodeRefs}
@@ -571,6 +576,7 @@ export function MobileStage({
                 }}
               />
             ))}
+            <CarouselGuides artboard={artboard} />
             <Transformer
               ref={transformerRef}
               rotateEnabled

@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import type { SvgPromptInput, TemplatePromptInput, TranslationJob } from './AIProvider';
 import type { LocaleCode } from '@/lib/schema';
 
@@ -23,7 +24,7 @@ const SCHEMA_SUMMARY = `Project JSON shape:
 Layer is one of:
 - text:  { "type":"text", "name":string, "x":num,"y":num,"w":num,"h":num, "rotation":0,"opacity":1,"visible":true,"locked":false, "text": { "<locale>": string }, "style": { "fontFamily":string,"fontSize":num,"fontWeight":400|700,"color":hex,"align":"left|center|right","lineHeight":num,"letterSpacing":0 } }
 - list:  { "type":"list", "name":string, ...box..., "items": [ { "id":string, "text": { "<locale>": string } } ], "marker": { "kind":"bullet|dash|arrow|none|character", "color":hex }, "markerGap":num, "style": { ...same as text.style... } }
-- shape: { "type":"shape","shape":"rect|ellipse|line", ...box..., "fill": {"type":"solid","color":hex}, "stroke"?: {"color":hex,"width":num,"look"?:strokeLook}, "cornerRadius"?:num }
+- shape: { "type":"shape","shape":"rect|ellipse|line|path", ...box..., "fill": {"type":"solid","color":hex}, "stroke"?: {"color":hex,"width":num,"look"?:strokeLook}, "cornerRadius"?:num }
 Any layer may add "sticker": {"color":hex,"width":num} for a contrasting outline halo.
 All coordinates are logical pixels inside the artboard box.`;
 
@@ -34,16 +35,54 @@ const FILL_REFERENCE = `Fill is one of:
 - { "type":"radial", "stops":[{ "offset":0..1, "color":hex }, ...] }   // centre outwards`;
 
 const LAYER_REFERENCE = `Every layer has: "type", "name", "x","y","w","h" (top-left box in px), and may add
-"rotation" (degrees), "opacity" (0..1),
+"rotation" (degrees), "opacity" (0..1), "blendMode" (${BLEND_MODES.join('|')}), "isolated" (boolean on groups),
+Optional layerMask on any layer: {kind:"shape",shape:"circle"} (also rounded
+with radius in px, ellipse, star, hexagon, triangle), {kind:"linear",angle:0}
+(degrees), {kind:"radial",radius:0.5} (fraction of larger side), or
+{kind:"clip",sourceId:"headline"} using the alpha of a sibling with that id.
+The source is hidden as artwork. Do not chain clips. Brush masks use
+kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
+hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
+invert, disabled and integer feather 0..100. Keep image.mask separate.
+For type "shape", shape "path", set pathSegments to 2–20000 anchors.
+x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
+handle vectors in those units. Use close:true on the last anchor of a closed
+contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
+Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
+{color,width} rings behind the glyphs, innermost first), highlight
+({color,padding,radius,opacity}: a box behind each line of straight text) and
+shape: {kind:"arc",radius,direction:"up"|"down"}, {kind:"circle",radius,
+direction:"clockwise"|"counterclockwise",startAngle}
+or {kind:"warp",preset:"arch|bulge|wave|flag|rise",bend:-1..1}. Arc, circle
+and path text is one line; warps keep line breaks. Both shrink to fit, and
+an arc keeps to half its circle. Arcs and circles centre on the box middle,
+so size the box to hold them: for an arc use a radius near the text width and
+a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
+radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
+Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
+Preserve existing edits and local asset references, including saved patches.
+Only the user can submit a photo, selection or prompt to an imaging provider.
+Never invent these fields, request credentials or initiate a model download.
+The user runs Smart cutout in the image inspector.
+"effects.stack" is an optional array inside effects, max 16. Each entry has type, color (#rrggbb), opacity (0..1).
+Use colorOverlay, gradientOverlay (endColor and angle 0..360), innerGlow or outerGlow (blur 0..100),
+innerShadow or dropShadow (blur 0..100 and offsetX, offsetY -200..200), duotone (endColor, images only).
 "effects": { "shadow": { "color":hex, "blur":num, "offsetX":num, "offsetY":num, "opacity":0..1 } },
 "sticker": { "color":hex, "width":num }   // contrasting outline halo.
 Layer types:
 - text:  "text": string, "style": TextStyle
 - list:  "items": [string], "marker": { "kind":"bullet|dash|arrow|none", "color":hex }, "markerGap":num, "style": TextStyle
-- shape: "shape":"rect|ellipse|line", "fill": Fill, "stroke"?: { "color":hex, "width":num, "look"?:strokeLook }, "cornerRadius"?:num
+- shape: "shape":"rect|ellipse|line|path", "fill": Fill, "stroke"?: { "color":hex, "width":num, "look"?:strokeLook }, "cornerRadius"?:num
 - group: "children": [Layer]   // child x/y are relative to the group's own x/y
 TextStyle: { "fontFamily":string, "fontSize":num, "fontWeight":400|500|600|700|800, "color":hex, "align":"left|center|right", "verticalAlign":"top|middle|bottom", "lineHeight":num, "letterSpacing":num }
 All coordinates are logical pixels inside the artboard box.`;
+
+const FILTER_REFERENCE = `"filters" (image layers only): photo adjustments. brightness and saturation -1..1; contrast -100..100; blur 0..40;
+exposure -4..4 EV; temperature, tint, highlights, shadows, whites, blacks, vibrance, clarity -100..100; sharpen, vignette, grain 0..100;
+"curves": { "rgb"|"r"|"g"|"b": [5 outputs 0..100 for inputs 0,25,50,75,100] } where [0,25,50,75,100] is neutral;
+"hsl": 8 objects { "hue","saturation","lightness" } -100..100 in the order red, orange, yellow, green, aqua, blue, purple, magenta.`;
 
 /** The richer contract for capable models: gradients, groups, effects and
  * plain-string copy (the importer keys it under the requested locale). */
@@ -230,8 +269,9 @@ export function buildDesignEditPrompt(input: DesignEditPromptInput): {
     '"summary" is one short sentence, in the language of the request, saying what changed on the canvas. If the request cannot be done with these operations, return no operations and say why.',
     'Operations are applied in order as one undoable step; if any is invalid, none apply:',
     '- { "type":"updateLayer", "layerId":id, "patch":{ ... } }   // only the fields you list change',
-    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode ("normal|multiply|screen|overlay"), effects, sticker;',
-    '    text layers: "text": string, "style": partial TextStyle; lists: "items": [string], "marker", "markerGap", "style"; shapes: "fill": Fill, "stroke", "cornerRadius".',
+    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode, isolated (groups), effects, sticker, layerMask (null removes effects, sticker or layerMask);',
+    '    text layers: "text": string, "style": partial TextStyle; lists: "items": [string], "marker", "markerGap", "style"; shapes: "fill": Fill, "stroke", "cornerRadius", "pathSegments", "fillRule" (path shapes only).',
+    '    text layers also take "textEffects" and images take "filters". textEffects is replaced as a whole, so repeat the parts to keep; filters merges with the current values. Set either to null to clear it.',
     '- { "type":"addLayer", "layer": Layer, "index"?: number }   // index in the top-level stack, 0 = back; omit to place in front',
     '- { "type":"deleteLayers", "layerIds":[id, ...] }',
     '- { "type":"reorderLayer", "layerId":id, "toIndex":number }   // top-level layers only',
@@ -240,10 +280,12 @@ export function buildDesignEditPrompt(input: DesignEditPromptInput): {
     '- { "type":"setArtboardBackground", "background": Fill }',
     FILL_REFERENCE,
     LAYER_REFERENCE,
+    FILTER_REFERENCE,
     'Rules:',
     '- Make the smallest set of changes that fulfils the request and leave everything else exactly as it is.',
     '- Refer to existing layers by their "id". Never change or delete a layer marked "locked": true.',
-    '- Image and svg layers can be moved, resized, restacked or deleted, but you cannot create them or change what they show.',
+    '- Image and svg layers can be moved, resized, restacked or deleted, but you cannot create them or change what they show. Images also accept filters, masks, effects and blend modes.',
+    '- Counts such as "strokeCount" or "segmentCount", "lut": true, { "type":"image" } fills and "imageEdits" describe content that is kept but not shown to you. Never invent asset ids.',
     `- The artboard is ${input.width}x${input.height}. Keep layers inside it and keep text legible (at least 4.5:1 contrast).`,
     '- Text must fit its box: when you lengthen copy or raise fontSize, enlarge the box or reduce the size to match.',
     `- Copy is written for locale "${input.locale}"; write any new or changed text in that language.`,

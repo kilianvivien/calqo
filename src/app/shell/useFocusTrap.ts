@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
+  'summary',
   'button:not([disabled])',
   'textarea:not([disabled])',
   'input:not([disabled])',
@@ -31,18 +32,26 @@ export function useFocusTrap(
 
     const focusables = () =>
       Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute('disabled') && el.tabIndex !== -1,
+        (el) =>
+          !el.matches(':disabled') &&
+          el.tabIndex !== -1 &&
+          !el.closest('[hidden], [inert], [aria-hidden="true"]') &&
+          !el.closest('details:not([open]) > :not(summary)') &&
+          (!root.getClientRects().length || el.getClientRects().length > 0),
       );
 
     if (!root.contains(document.activeElement)) {
       (
-        root.querySelector<HTMLElement>('[autofocus]') ??
+        root.querySelector<HTMLElement>('[autofocus], [data-autofocus]') ??
         focusables()[0] ??
         root
       ).focus();
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // A child dialog can be portalled outside its parent sheet.
+      const dialog = document.activeElement?.closest('[aria-modal="true"]');
+      if (dialog && dialog !== root && !dialog.contains(root)) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onEscapeRef.current();
@@ -55,14 +64,17 @@ export function useFocusTrap(
         root.focus();
         return;
       }
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      // Safari may skip buttons during native Tab navigation. Move explicitly
+      // inside modal dialogs so keyboard users can reach every control.
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const next = index + (event.shiftKey ? -1 : 1);
+      if (
+        root.getAttribute('aria-modal') === 'true' ||
+        next < 0 ||
+        next >= items.length
+      ) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
+        items[next < 0 ? items.length - 1 : next % items.length].focus();
       }
     };
 

@@ -681,3 +681,144 @@ describe('translation runs', () => {
     ).not.toHaveProperty('it');
   });
 });
+
+describe('design edit — 1.0 layer features', () => {
+  function withPhoto() {
+    const project = openProject();
+    const board = project.artboards[0];
+    const photo = {
+      ...layerOf(project, 'panel'),
+      id: 'photo',
+      name: 'Photo',
+      type: 'image',
+      assetId: 'secret-asset',
+      fit: 'cover',
+      filters: { exposure: 1, contrast: 10, lut: { assetId: 'secret-lut' } },
+      layerMask: {
+        kind: 'brush',
+        maskStrokes: [
+          { mode: 'erase', size: 9, hardness: 1, opacity: 1, points: [0, 0] },
+        ],
+      },
+    } as unknown as CalqoLayer;
+    return { project, board: { ...board, layers: [...board.layers, photo] } };
+  }
+  const patchOf = (
+    board: CalqoProject['artboards'][number],
+    layerId: string,
+    patch: Record<string, unknown>,
+  ) =>
+    normalizeDesignEditOperations(
+      [{ type: 'updateLayer', layerId, patch }],
+      board,
+      'en',
+      ['Inter'],
+    );
+
+  it('describes features without asset ids or stroke data', () => {
+    const { board } = withPhoto();
+    const described = describeArtboardForEdit(board, 'en') as {
+      layers: Record<string, unknown>[];
+    };
+    expect(described.layers.at(-1)).toMatchObject({
+      filters: { exposure: 1, lut: true },
+      layerMask: { kind: 'brush', strokeCount: 1 },
+    });
+    expect(JSON.stringify(described)).not.toContain('secret');
+  });
+
+  it('merges adjustments and keeps the LUT the user applied', () => {
+    const { board } = withPhoto();
+    const { operations } = patchOf(board, 'photo', {
+      filters: { exposure: 0.5, lut: { assetId: 'invented' } },
+    });
+    expect(operations[0]).toMatchObject({
+      patch: {
+        filters: {
+          exposure: 0.5,
+          contrast: 10,
+          lut: { assetId: 'secret-lut' },
+        },
+      },
+    });
+  });
+
+  it('restores echoed brush strokes and refuses invented assets', () => {
+    const { board } = withPhoto();
+    expect(
+      patchOf(board, 'photo', {
+        layerMask: { kind: 'brush', strokeCount: 1, invert: true },
+      }).operations[0],
+    ).toMatchObject({
+      patch: { layerMask: { invert: true, maskStrokes: [{ size: 9 }] } },
+    });
+    for (const [id, patch] of [
+      ['panel', { fill: { type: 'image', assetId: 'x', fit: 'cover' } }],
+      ['headline', { textEffects: { fill: { type: 'image', assetId: 'x' } } }],
+      ['points', { marker: { kind: 'asset', assetId: 'x' } }],
+    ] as const)
+      expect(patchOf(board, id, patch).issues).toHaveLength(1);
+  });
+
+  it('applies blend, mask, text effect and path edits as one undo step', async () => {
+    const project = openProject();
+    const { provider, requests } = scriptedProvider([
+      {
+        summary: 'Done',
+        operations: [
+          {
+            type: 'updateLayer',
+            layerId: 'panel',
+            patch: {
+              blendMode: 'multiply',
+              layerMask: { kind: 'linear', angle: 90 },
+            },
+          },
+          {
+            type: 'updateLayer',
+            layerId: 'headline',
+            patch: {
+              textEffects: { outlines: [{ color: '#FFFFFF', width: 3 }] },
+            },
+          },
+          {
+            type: 'addLayer',
+            layer: {
+              type: 'shape',
+              shape: 'path',
+              name: 'Wave',
+              x: 0,
+              y: 0,
+              w: 100,
+              h: 100,
+              fill: '#FF0000',
+              pathSegments: [
+                { x: 0, y: 0, outX: 0.5 },
+                { x: 1, y: 1 },
+                { x: 0, y: 1, close: true },
+              ],
+            },
+          },
+        ],
+      },
+    ]);
+    const outcome = await editDesign(provider, project, {
+      instruction: 'x',
+      projectId: project.id,
+      artboardId: project.artboards[0].id,
+      selectedLayerIds: [],
+    });
+    expect(outcome).toMatchObject({ ok: true, changed: true });
+    expect(requests[0].system).toContain('vibrance');
+    const edited = current(project.id);
+    expect(layerOf(edited, 'panel')).toMatchObject({
+      blendMode: 'multiply',
+      layerMask: { kind: 'linear' },
+    });
+    expect(edited.artboards[0].layers.at(-1)).toMatchObject({ shape: 'path' });
+    undoProject(project.id);
+    expect(layerOf(current(project.id), 'panel')).not.toHaveProperty(
+      'layerMask',
+    );
+  });
+});

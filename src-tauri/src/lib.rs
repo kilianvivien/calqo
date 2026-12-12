@@ -6,6 +6,7 @@ mod secrets;
 // predefined items, and a native About) and system-font discovery. Menu
 // selections are emitted into the webview so React still owns command behavior.
 mod mcp;
+mod models;
 mod video;
 
 use std::collections::HashMap;
@@ -61,6 +62,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "ai.editDesign",
     "ai.toggleAgentDrawing",
     "window.shortcuts",
+    "help.welcome",
     "help.github",
     "help.diagnostics",
 ];
@@ -399,6 +401,12 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
     let help_menu = SubmenuBuilder::new(app, tr(lang, "Help", "Aide"))
         .item(&item(
             app,
+            "help.welcome",
+            tr(lang, "Welcome Tour", "Visite guidée"),
+            None,
+        )?)
+        .item(&item(
+            app,
             "help.github",
             tr(lang, "Calqo on GitHub", "Calqo sur GitHub"),
             None,
@@ -587,7 +595,13 @@ pub fn run() {
             video::vt_begin,
             video::vt_add_frame,
             video::vt_finalize,
-            video::vt_cancel
+            video::vt_cancel,
+            models::model_pack_read,
+            models::model_pack_status,
+            models::model_pack_install,
+            models::model_pack_cancel,
+            models::model_pack_remove,
+            models::model_pack_free_bytes
         ])
         .setup(|app| {
             // Default to English; the web shell pushes the resolved locale via

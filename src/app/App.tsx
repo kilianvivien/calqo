@@ -32,6 +32,7 @@ import { UpdateBanner } from './shell/UpdateBanner';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { usePhoneLayout } from '@/lib/hooks/useResponsiveMode';
 import { SaveRecoveryBanner } from './shell/SaveRecoveryBanner';
+import { WelcomeHost } from './onboarding/WelcomeHost';
 
 export function App() {
   const theme = useUiStore((s) => s.theme);
@@ -216,6 +217,7 @@ export function App() {
   return (
     <ErrorBoundary>
       {phone ? <MobileShell /> : <AppShell />}
+      <WelcomeHost />
       <ConfirmHost />
       <SaveRecoveryBanner />
       <UpdateBanner />

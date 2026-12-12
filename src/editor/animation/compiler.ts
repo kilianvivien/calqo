@@ -233,6 +233,17 @@ function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack
 // Layer compilation
 // ---------------------------------------------------------------------------
 
+/** Text effects draw their own glyph stack, which fragments cannot split, so
+ * a word or letter reveal on such text fades the whole layer in instead. */
+function revealAsUnit(
+  layer: CalqoLayer,
+  anim: Extract<LayerAnimation, { mode: 'preset' }>,
+): Extract<LayerAnimation, { mode: 'preset' }> {
+  if (layer.type !== 'text' || !layer.textEffects || !anim.enter) return anim;
+  if (!isTextRevealKind(anim.enter.kind)) return anim;
+  return { ...anim, enter: { ...anim.enter, kind: 'fade' } };
+}
+
 function compilePresetAnimation(
   layerId: string,
   layerKind: PresetLayerKind,
@@ -356,7 +367,7 @@ function compileLayer(
         ? compilePresetAnimation(
             layer.id,
             layer.type,
-            layer.animation,
+            revealAsUnit(layer, layer.animation),
             sceneDuration,
             issues,
           )
@@ -386,6 +397,8 @@ function compileFragments(
 ): void {
   const preset = textRevealEnterPreset(layer);
   if (!preset) return;
+  // Text effects draw their own glyph stack, so the layer reveals as one unit.
+  if (layer.type === 'text' && layer.textEffects) return;
   const text = layerText(layer, locale);
   const style = layerTextStyle(layer);
   if (text === null || !style) return;
@@ -455,7 +468,12 @@ function layerSignature(layer: CalqoLayer): unknown {
     animation: layer.animation ?? null,
   };
   if (layer.type === 'text') {
-    return { ...base, text: layer.text, style: layer.style };
+    return {
+      ...base,
+      text: layer.text,
+      style: layer.style,
+      textEffects: layer.textEffects ?? null,
+    };
   }
   if (layer.type === 'list') {
     return { ...base, items: layer.items, style: layer.style };

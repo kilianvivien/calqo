@@ -1,3 +1,4 @@
+import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import type { CalqoLayer, Fill, ShadowStyle, TextStyle } from '@/lib/schema';
 
 /** Shared geometry/style conversion helpers used by the SVG serializer and the
@@ -82,4 +83,10 @@ export function textStyleToCss(style: TextStyle): string {
     );
   }
   return `${parts.join(';')};`;
+}
+
+export function blendCss(layer: CalqoLayer): string {
+  const mode = layer.blendMode;
+  return (mode && mode !== 'normal' ? `mix-blend-mode:${mode};` : '') +
+    (isolatedGroup(layer) ? 'isolation:isolate;' : '');
 }

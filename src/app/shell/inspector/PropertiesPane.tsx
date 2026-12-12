@@ -1,4 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { carouselBackground } from '@/editor/carousel';
+import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
+import { PathControls } from './PathControls';
+import { CutoutPanel } from './CutoutPanel';
+import { MaskControls } from './MaskControls';
+import { GlassIconButton } from '@/components/glass';
+import { BLEND_MODES, type StackEffect } from '@/lib/schema';
+import { defaultEffects } from '@/editor/brand/layerStyles';
+import { isolatedGroup } from '@/editor/canvas/layerEffects';
+import { StyleLibrary } from './StyleLibrary';
+import { PhotoControls } from './PhotoControls';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlignCenter,
@@ -76,7 +87,7 @@ import {
   setListMarker,
   setArtboardBackground,
 } from '@/editor/commands/projectCommands';
-import { findLayerInArtboard } from '@/editor/utils/layers';
+import { findLayerInArtboard, type LayerPatch } from '@/editor/utils/layers';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
 import { useActiveProject, useActiveArtboard } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
@@ -99,8 +110,11 @@ import type {
   ShadowStyle,
   StickerOutline,
   StrokeStyle,
+  TextEffects,
   TextLayer,
+  TextShape,
 } from '@/lib/schema';
+import { TEXT_WARP_PRESETS } from '@/lib/schema';
 import {
   BACKGROUND_FILL_TYPE_OPTIONS,
   FILL_TYPE_OPTIONS,
@@ -115,13 +129,23 @@ import {
   isStageSamplerAvailable,
   sampleColorFromStage,
 } from '@/editor/canvas/stageSampler';
-import { FILTER_RANGES, hasActiveFilters } from '@/editor/canvas/imageFilters';
+import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { MASK_SHAPES } from '@/editor/canvas/maskClip';
 import {
   TEXT_PRESET_IDS,
   textPresetStyle,
   type TextPresetId,
 } from '@/editor/typography/textPresets';
+import {
+  TEXT_EFFECT_PRESET_IDS,
+  brandTextPresets,
+  fitShapedBox,
+  textEffectPreset,
+} from '@/editor/typography/textEffectPresets';
+import { canvasGlyphMeasurer } from '@/editor/typography/textWarp';
+import { listBrandProfiles } from '@/editor/brand/brandService';
+import type { BrandProfileRecord } from '@/lib/adapters';
+import { placeTextOnPath } from '@/editor/commands/projectCommands';
 import { FRAME_PRESET_IDS, framePreset } from '@/editor/images/framePresets';
 import { STROKE_LOOK_IDS, strokeLookStyle, type StrokeLookId } from '@/editor/canvas/strokePresets';
 import { ColorPickerPopover } from './ColorPickerPopover';
@@ -1126,10 +1150,12 @@ export function PropertiesPane({
     return (
       <div className="flex flex-col gap-4">
         <IdentityCard
-          icon={LAYER_TYPE_ICON[layer.type]}
+          icon={layer.type === 'shape' && layer.shape === 'path' ? PenTool : LAYER_TYPE_ICON[layer.type]}
           title={layer.name}
           subtitle={layerSubtitle(t, layer)}
         />
+        <ResizeConstraints projectId={project.id} board={artboard} layer={layer} />
+        <MaskControls key={layer.id} projectId={project.id} layers={selected} />
         <LayerControls
           projectId={project.id}
           artboardId={artboard.id}
@@ -1159,6 +1185,7 @@ function layerSubtitle(
   layer: CalqoLayer,
 ): string {
   if (layer.type === 'shape') {
+    if (layer.shape === 'path') return t('paths.nodes', { count: layer.pathSegments?.length ?? 0 });
     if (layer.shape === 'freehand') return t('properties.brush');
     if (layer.shape === 'polygon') {
       const normalized = layer.name.toLowerCase().split(' ')[0];
@@ -1328,6 +1355,9 @@ function MultiControls({
   layers: CalqoLayer[];
 }) {
   const { t } = useTranslation('editor');
+  const photos = layers.filter(
+    (l): l is ImageLayer => l.type === 'image' && !l.locked,
+  );
   const ids = layers.map((l) => l.id);
   const shapeLayers = layers.filter(
     (l): l is ShapeLayerT => l.type === 'shape',
@@ -1360,6 +1390,15 @@ function MultiControls({
         subtitle={`${layers.length} ${t('properties.layers').toLowerCase()}`}
       />
 
+      <PathControls projectId={projectId} layers={layers} />
+      <TextOnPathButton projectId={projectId} layers={layers} />
+      <MaskControls projectId={projectId} layers={layers} />
+      <CutoutPanel projectId={projectId} layers={photos} />
+      {photos.length > 0 && (
+        <Section title={t('photo.title')}>
+          <PhotoControls projectId={projectId} layers={photos} />
+        </Section>
+      )}
       <Section title={t('properties.sectionLayout')}>
         <SliderField
           label={t('properties.opacity')}
@@ -1556,7 +1595,7 @@ export function DocumentControls() {
       <ArtboardControls
         projectId={project.id}
         artboardId={artboard.id}
-        artboard={artboard}
+        artboard={{ ...artboard, background: carouselBackground(project, artboard) }}
       />
     </div>
   );
@@ -1658,6 +1697,7 @@ function LayerControls({
         />
       </Section>
 
+      <PathControls key={layer.id} projectId={projectId} layers={[layer]} locale={locale} />
       {layer.type === 'shape' && (
         <Section title={t('properties.appearance')}>
           {isFilledShape(layer) && (
@@ -1864,7 +1904,8 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   const warnings: string[] = [];
   if (layer.blendMode && layer.blendMode !== 'normal')
     warnings.push(t('properties.warnBlend'));
-  if ((layer.effects?.blur ?? 0) > 0) warnings.push(t('properties.warnBlur'));
+  if (layer.effects?.stack?.length || layer.effects?.blur || layer.effects?.shadow)
+    warnings.push(t('fx.warnRaster'));
   if (layer.type === 'image') {
     if (layer.mask) warnings.push(t('properties.warnMask'));
     if (hasActiveFilters(layer.filters))
@@ -1874,6 +1915,12 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   if (layer.type === 'text' || layer.type === 'list') {
     if (layer.style.stroke || layer.style.shadow)
       warnings.push(t('properties.warnTextEffect'));
+  }
+  if (layer.type === 'text' && layer.textEffects) {
+    const fill = layer.textEffects.fill?.type;
+    if (fill === 'image' || fill === 'pattern') warnings.push(t('textFx.warnFill'));
+    if (layer.textEffects.shape || layer.textEffects.outlines?.length)
+      warnings.push(t('textFx.warnHtml'));
   }
   if (layer.type === 'shape' && layer.stroke?.look &&
     ['neon', 'glow', 'double', 'outline', 'marker'].includes(layer.stroke.look)) {
@@ -1917,6 +1964,7 @@ const MASK_LABEL_KEY: Record<ImageMask['shape'], string> = {
 };
 
 /** Image inspector: fit, focal point, mask, non-destructive filters, replace. */
+const RetouchDialog = lazy(() => import('./RetouchDialog'));
 function ImageControls({
   projectId,
   layer,
@@ -1929,11 +1977,9 @@ function ImageControls({
   update: LayerUpdate;
 }) {
   const { t } = useTranslation('editor');
+  const [retouching, setRetouching] = useState(false);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
-  const filters = layer.filters ?? {};
-  const setFilter = (key: keyof typeof FILTER_RANGES, value: number) =>
-    update({ filters: { ...filters, [key]: value } });
   const maskShape = layer.mask?.shape ?? 'none';
 
   return (
@@ -1990,7 +2036,34 @@ function ImageControls({
           />
         )}
         <ReplaceAssetButton projectId={projectId} layer={layer} />
-        <BackgroundRemovalControls projectId={projectId} layer={layer} />
+        {!layer.locked && (
+          <>
+            <InlineButton
+              icon={Brush}
+              label={t('retouch.title')}
+              onClick={() => setRetouching(true)}
+            />
+            {retouching && (
+              <Suspense fallback={null}>
+                <RetouchDialog
+                  key={layer.id}
+                  layer={layer}
+                  projectId={projectId}
+                  onClose={() => setRetouching(false)}
+                />
+              </Suspense>
+            )}
+          </>
+        )}
+        <CutoutPanel
+          projectId={projectId}
+          layers={[layer]}
+          manual={
+            !layer.rasterEdits?.length ? (
+              <BackgroundRemovalControls projectId={projectId} layer={layer} />
+            ) : undefined
+          }
+        />
       </Section>
 
       <Section title={t('properties.mask')}>
@@ -2034,41 +2107,12 @@ function ImageControls({
         )}
       </Section>
 
-      <Section title={t('properties.filters')}>
-        <SliderField
-          label={t('properties.brightness')}
-          value={Math.round((filters.brightness ?? 0) * 100)}
-          min={FILTER_RANGES.brightness.min * 100}
-          max={FILTER_RANGES.brightness.max * 100}
-          onChange={(v) => setFilter('brightness', v / 100)}
+      <Section title={t('photo.title')}>
+        <PhotoControls
+          key={layer.id}
+          projectId={projectId}
+          layers={[layer]}
         />
-        <SliderField
-          label={t('properties.contrast')}
-          value={Math.round(filters.contrast ?? 0)}
-          min={FILTER_RANGES.contrast.min}
-          max={FILTER_RANGES.contrast.max}
-          onChange={(v) => setFilter('contrast', v)}
-        />
-        <SliderField
-          label={t('properties.saturation')}
-          value={Math.round((filters.saturation ?? 0) * 100)}
-          min={FILTER_RANGES.saturation.min * 100}
-          max={FILTER_RANGES.saturation.max * 100}
-          onChange={(v) => setFilter('saturation', v / 100)}
-        />
-        <SliderField
-          label={t('properties.blur')}
-          value={Math.round(filters.blur ?? 0)}
-          min={FILTER_RANGES.blur.min}
-          max={FILTER_RANGES.blur.max}
-          onChange={(v) => setFilter('blur', v)}
-        />
-        {hasActiveFilters(layer.filters) && (
-          <InlineButton
-            label={t('properties.resetFilters')}
-            onClick={() => update({ filters: null })}
-          />
-        )}
       </Section>
 
       <FrameControls layer={layer} locale={locale} update={update} />
@@ -2399,13 +2443,6 @@ function CompactColorField({
   );
 }
 
-const BLEND_OPTIONS: NonNullable<CalqoLayer['blendMode']>[] = [
-  'normal',
-  'multiply',
-  'screen',
-  'overlay',
-];
-
 const DEFAULT_EFFECT_SHADOW: ShadowStyle = {
   color: '#000000',
   blur: 16,
@@ -2422,8 +2459,8 @@ function nextEffects(
 ): NonNullable<CalqoLayer['effects']> | null {
   const merged = { ...current, ...patch };
   const blur = (merged.blur ?? 0) > 0 ? merged.blur : undefined;
-  if (!merged.shadow && !blur) return null;
-  return { shadow: merged.shadow, blur };
+  if (!merged.shadow && !blur && !merged.stack?.length) return null;
+  return { ...merged, blur };
 }
 
 /** Dedicated effects section: blur, drop shadow, and blend mode (plan Phase I).
@@ -2438,21 +2475,26 @@ function EffectsControls({
   const { t } = useTranslation('editor');
   const effects = layer.effects;
   const shadow = effects?.shadow;
-  const showShadow = layer.type !== 'text' && layer.type !== 'list';
+  const showShadow =
+    layer.type !== 'text' && layer.type !== 'list' && !!shadow;
 
   return (
     <Section title={t('properties.effects')}>
-      <SliderField
-        label={t('properties.blur')}
-        value={Math.round(effects?.blur ?? 0)}
-        min={0}
-        max={40}
-        onChange={(blur) => update({ effects: nextEffects(effects, { blur }) })}
-      />
+      {layer.type !== 'image' && (
+        <SliderField
+          label={t('properties.blur')}
+          value={Math.round(effects?.blur ?? 0)}
+          min={0}
+          max={40}
+          onChange={(blur) =>
+            update({ effects: nextEffects(effects, { blur }) })
+          }
+        />
+      )}
       <SelectField
         label={t('properties.blendMode')}
         value={layer.blendMode ?? 'normal'}
-        options={BLEND_OPTIONS.map((mode) => ({
+        options={BLEND_MODES.map((mode) => ({
           value: mode,
           label: t(`properties.blend_${mode}`),
         }))}
@@ -2460,6 +2502,7 @@ function EffectsControls({
           update({ blendMode: mode as CalqoLayer['blendMode'] })
         }
       />
+      <EffectStackControls layer={layer} update={update} />
       {showShadow && (
         <>
           <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
@@ -2548,6 +2591,168 @@ function EffectsControls({
   );
 }
 
+function EffectStackControls({
+  layer,
+  update,
+}: {
+  layer: CalqoLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const stack = layer.effects?.stack ?? [];
+  const save = (next: StackEffect[]) =>
+    update({
+      effects: nextEffects(layer.effects, {
+        stack: next.length ? next : undefined,
+      }),
+    });
+  const move = (index: number, delta: number) => {
+    const next = stack.slice();
+    next.splice(index + delta, 0, ...next.splice(index, 1));
+    save(next);
+  };
+  return (
+    <>
+      {layer.type === 'group' && (
+        <label className="flex items-center gap-2 px-2 py-1 text-xs">
+          <input
+            type="checkbox"
+            checked={isolatedGroup(layer)}
+            disabled={isolatedGroup({ ...layer, isolated: false })}
+            onChange={(event) => update({ isolated: event.target.checked })}
+          />
+          {t('fx.isolate')}
+        </label>
+      )}
+      {layer.type === 'group' && (
+        <p className="px-2 pb-1 text-xs text-[var(--calqo-text-3)]">
+          {t('fx.groupHint')}
+        </p>
+      )}
+      {stack.map((effect, index) => {
+        const change = (patch: Partial<StackEffect>) =>
+          save(
+            stack.map((old, i) =>
+              i === index ? ({ ...old, ...patch } as StackEffect) : old,
+            ),
+          );
+        const title = t('fx.' + effect.type);
+        return (
+          <div
+            key={index}
+            className="tool-controls my-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-1.5"
+          >
+            <div className="flex items-center gap-1 pl-1 text-xs">
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {title}
+              </span>
+              <GlassIconButton
+                label={t('fx.up')}
+                disabled={!index}
+                onClick={() => move(index, -1)}
+              >
+                <ArrowUp size={13} />
+              </GlassIconButton>
+              <GlassIconButton
+                label={t('fx.down')}
+                disabled={index === stack.length - 1}
+                onClick={() => move(index, 1)}
+              >
+                <ArrowDown size={13} />
+              </GlassIconButton>
+              <GlassIconButton
+                label={t('fx.remove', { name: title })}
+                onClick={() => save(stack.filter((_, i) => i !== index))}
+              >
+                <Trash2 size={13} />
+              </GlassIconButton>
+            </div>
+            <ColorField
+              label={t('properties.color')}
+              value={effect.color}
+              onChange={(color) => change({ color })}
+            />
+            {'endColor' in effect && (
+              <ColorField
+                label={t('fx.endColor')}
+                value={effect.endColor}
+                onChange={(endColor) => change({ endColor })}
+              />
+            )}
+            {'angle' in effect && (
+              <SliderField
+                label={t('fx.angle')}
+                value={effect.angle}
+                min={0}
+                max={360}
+                onChange={(angle) => change({ angle })}
+              />
+            )}
+            {'blur' in effect && (
+              <SliderField
+                label={t('properties.blur')}
+                value={effect.blur}
+                min={0}
+                max={100}
+                onChange={(blur) => change({ blur })}
+              />
+            )}
+            {'offsetX' in effect && (
+              <>
+                <SliderField
+                  label={t('fx.offsetX')}
+                  value={effect.offsetX}
+                  min={-200}
+                  max={200}
+                  onChange={(offsetX) => change({ offsetX })}
+                />
+                <SliderField
+                  label={t('fx.offsetY')}
+                  value={effect.offsetY}
+                  min={-200}
+                  max={200}
+                  onChange={(offsetY) => change({ offsetY })}
+                />
+              </>
+            )}
+            <SliderField
+              label={t('properties.opacity')}
+              value={Math.round(effect.opacity * 100)}
+              min={0}
+              max={100}
+              onChange={(n) => change({ opacity: n / 100 })}
+            />
+          </div>
+        );
+      })}
+      <select
+        className="my-1 h-8 w-full rounded-lg border border-[var(--calqo-divider)] bg-[var(--calqo-hover)] px-2 text-xs"
+        aria-label={t('fx.add')}
+        value=""
+        disabled={stack.length >= 16}
+        onChange={(event) =>
+          save([
+            ...stack,
+            defaultEffects[event.target.value as StackEffect['type']],
+          ])
+        }
+      >
+        <option value="" disabled>
+          {t(stack.length >= 16 ? 'fx.limit' : 'fx.add')}
+        </option>
+        {Object.keys(defaultEffects)
+          .filter((key) => key !== 'duotone' || layer.type === 'image')
+          .map((key) => (
+            <option value={key} key={key}>
+              {t('fx.' + key)}
+            </option>
+          ))}
+      </select>
+      <StyleLibrary layer={layer} update={update} />
+    </>
+  );
+}
+
 const WEIGHT_OPTIONS: { value: string; label: string }[] = [];
 
 const DEFAULT_TEXT_SHADOW: ShadowStyle = {
@@ -2605,7 +2810,354 @@ function TextControls({
         shadow={shadow}
         onChange={(shadow) => update({ style: { shadow } })}
       />
+
+      <TextEffectsControls projectId={projectId} layer={layer} update={update} />
     </>
+  );
+}
+
+/** Text effects (1.0 B7): presets, fill, outlines, caption highlight and
+ * curved or warped baselines. Phones render them; editing needs the inspector. */
+function TextEffectsControls({
+  projectId,
+  layer,
+  update,
+}: {
+  projectId: string;
+  layer: TextLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const project = useActiveProject();
+  const [brands, setBrands] = useState<BrandProfileRecord[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void listBrandProfiles()
+      .then((list) => alive && setBrands(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const fx: TextEffects = layer.textEffects ?? {};
+  const set = (patch: Partial<TextEffects>) =>
+    update({ textEffects: { ...fx, ...patch } });
+  const shape = fx.shape;
+  const outlines = fx.outlines ?? [];
+  const highlight = fx.highlight;
+  const radiusMax = Math.max(400, Math.round(Math.max(layer.w, layer.h) * 2));
+  const kind = shape?.kind ?? 'none';
+  const shapeFor = (next: string): TextShape | undefined => {
+    if (next === 'arc')
+      return { kind: 'arc', radius: Math.round(Math.max(80, layer.w * 0.6)), direction: 'up' };
+    if (next === 'circle')
+      return {
+        kind: 'circle',
+        radius: Math.round(Math.max(24, (Math.min(layer.w, layer.h) / 2) * 0.8)),
+        direction: 'clockwise',
+        startAngle: 0,
+      };
+    if (next === 'warp') return { kind: 'warp', preset: 'arch', bend: 0.5 };
+    return undefined;
+  };
+  // Curves get a radius and box that hold every content locale.
+  const fitted = (patch: LayerPatch): LayerPatch => {
+    const shape = patch.textEffects?.shape;
+    if (!shape) return patch;
+    const next = { ...layer, textEffects: patch.textEffects ?? undefined };
+    return {
+      ...patch,
+      ...fitShapedBox(
+        next,
+        shape,
+        project?.contentLocales ?? [],
+        canvasGlyphMeasurer(),
+      ),
+    };
+  };
+  const presetButton = 'tool-action';
+  return (
+    <Section title={t('textFx.title')}>
+      <div className="tool-controls grid grid-cols-2 gap-1.5 px-2 py-2">
+        {TEXT_EFFECT_PRESET_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={presetButton}
+            onClick={() => update(fitted(textEffectPreset(id, layer)))}
+          >
+            {t(`textFx.preset_${id}`)}
+          </button>
+        ))}
+        {brands.flatMap((brand) =>
+          brandTextPresets(brand, layer).map((preset) => (
+            <button
+              key={`${brand.id}-${preset.id}`}
+              type="button"
+              className={presetButton}
+              onClick={() => update(preset.patch)}
+            >
+              {t(`textFx.${preset.id}`, { brand: brand.name })}
+            </button>
+          )),
+        )}
+      </div>
+
+      <FillField
+        fill={fx.fill ?? { type: 'solid', color: layer.style.color }}
+        projectId={projectId}
+        onChange={(fill) =>
+          fill.type === 'solid'
+            ? update({
+                style: { color: fill.color },
+                textEffects: { ...fx, fill: undefined },
+              })
+            : set({ fill })
+        }
+      />
+
+      <SelectField
+        label={t('textFx.shape')}
+        value={kind}
+        options={[
+          { value: 'none', label: t('textFx.shape_none') },
+          { value: 'arc', label: t('textFx.shape_arc') },
+          { value: 'circle', label: t('textFx.shape_circle') },
+          { value: 'warp', label: t('textFx.shape_warp') },
+          ...(kind === 'path'
+            ? [{ value: 'path', label: t('textFx.shape_path') }]
+            : []),
+        ]}
+        onChange={(next) =>
+          update(fitted({ textEffects: { ...fx, shape: shapeFor(next) } }))
+        }
+      />
+      {shape?.kind === 'arc' && (
+        <>
+          <SliderField
+            label={t('textFx.radius')}
+            value={shape.radius}
+            min={8}
+            max={radiusMax}
+            onChange={(radius) => set({ shape: { ...shape, radius } })}
+          />
+          <SelectField
+            label={t('textFx.direction')}
+            value={shape.direction}
+            options={[
+              { value: 'up', label: t('textFx.dir_up') },
+              { value: 'down', label: t('textFx.dir_down') },
+            ]}
+            onChange={(direction) =>
+              set({ shape: { ...shape, direction: direction as 'up' | 'down' } })
+            }
+          />
+        </>
+      )}
+      {shape?.kind === 'circle' && (
+        <>
+          <SliderField
+            label={t('textFx.radius')}
+            value={shape.radius}
+            min={8}
+            max={radiusMax}
+            onChange={(radius) => set({ shape: { ...shape, radius } })}
+          />
+          <SelectField
+            label={t('textFx.direction')}
+            value={shape.direction}
+            options={[
+              { value: 'clockwise', label: t('textFx.dir_clockwise') },
+              { value: 'counterclockwise', label: t('textFx.dir_counterclockwise') },
+            ]}
+            onChange={(value) => {
+              const direction = value as 'clockwise' | 'counterclockwise';
+              // Counter-clockwise text reads upright at the bottom.
+              set({
+                shape: {
+                  ...shape,
+                  direction,
+                  startAngle: direction === 'clockwise' ? 0 : 180,
+                },
+              });
+            }}
+          />
+          <SliderField
+            label={t('textFx.startAngle')}
+            value={shape.startAngle}
+            min={-180}
+            max={180}
+            onChange={(startAngle) => set({ shape: { ...shape, startAngle } })}
+          />
+        </>
+      )}
+      {shape?.kind === 'warp' && (
+        <>
+          <SelectField
+            label={t('textFx.warp')}
+            value={shape.preset}
+            options={TEXT_WARP_PRESETS.map((preset) => ({
+              value: preset,
+              label: t(`textFx.warp_${preset}`),
+            }))}
+            onChange={(preset) =>
+              set({
+                shape: {
+                  ...shape,
+                  preset: preset as (typeof TEXT_WARP_PRESETS)[number],
+                },
+              })
+            }
+          />
+          <SliderField
+            label={t('textFx.bend')}
+            value={Math.round(shape.bend * 100)}
+            min={-100}
+            max={100}
+            onChange={(bend) => set({ shape: { ...shape, bend: bend / 100 } })}
+          />
+        </>
+      )}
+      {shape ? (
+        <p className="px-2 py-1 text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
+          {t('textFx.shapedHint')}
+        </p>
+      ) : (
+        <p className="px-2 py-1 text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]">
+          {t('textFx.pathHint')}
+        </p>
+      )}
+
+      {outlines.map((outline, index) => (
+        <div key={index} className="border-t border-[var(--calqo-divider)] pt-1">
+          <ColorField
+            label={t('textFx.outline', { n: index + 1 })}
+            value={outline.color}
+            onChange={(color) =>
+              set({
+                outlines: outlines.map((o, i) => (i === index ? { ...o, color } : o)),
+              })
+            }
+          />
+          <SliderField
+            label={t('properties.strokeWidth')}
+            value={outline.width}
+            min={0.5}
+            max={40}
+            step={0.5}
+            onChange={(width) =>
+              set({
+                outlines: outlines.map((o, i) => (i === index ? { ...o, width } : o)),
+              })
+            }
+          />
+          <InlineButton
+            icon={Trash2}
+            label={t('textFx.removeOutline')}
+            onClick={() => set({ outlines: outlines.filter((_, i) => i !== index) })}
+          />
+        </div>
+      ))}
+      <InlineButton
+        icon={Plus}
+        label={t('textFx.addOutline')}
+        disabled={outlines.length >= 4}
+        onClick={() =>
+          set({
+            outlines: [
+              ...outlines,
+              { color: outlines.length % 2 ? '#111827' : '#FFFFFF', width: 6 },
+            ],
+          })
+        }
+      />
+
+      <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
+        <input
+          type="checkbox"
+          checked={Boolean(highlight)}
+          disabled={Boolean(shape)}
+          onChange={(event) =>
+            set({
+              highlight: event.target.checked
+                ? { color: '#111827', padding: 12, radius: 8, opacity: 1 }
+                : undefined,
+            })
+          }
+          className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
+        />
+        {t('textFx.highlight')}
+      </label>
+      {highlight && !shape && (
+        <>
+          <ColorField
+            label={t('properties.color')}
+            value={highlight.color}
+            onChange={(color) => set({ highlight: { ...highlight, color } })}
+          />
+          <SliderField
+            label={t('textFx.padding')}
+            value={highlight.padding}
+            min={0}
+            max={80}
+            onChange={(padding) => set({ highlight: { ...highlight, padding } })}
+          />
+          <SliderField
+            label={t('properties.cornerRadius')}
+            value={highlight.radius}
+            min={0}
+            max={80}
+            onChange={(radius) => set({ highlight: { ...highlight, radius } })}
+          />
+          <SliderField
+            label={t('properties.opacity')}
+            value={Math.round(highlight.opacity * 100)}
+            min={0}
+            max={100}
+            onChange={(opacity) =>
+              set({ highlight: { ...highlight, opacity: opacity / 100 } })
+            }
+          />
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Multi-selection action: one text and one path layer (1.0 B7). */
+function TextOnPathButton({
+  projectId,
+  layers,
+}: {
+  projectId: string;
+  layers: CalqoLayer[];
+}) {
+  const { t } = useTranslation('editor');
+  const [failed, setFailed] = useState(false);
+  if (layers.length !== 2) return null;
+  const text = layers.find((l) => l.type === 'text');
+  const path = layers.find((l) => l.type === 'shape' && l.shape === 'path');
+  if (!text || !path || text.locked || path.locked) return null;
+  return (
+    <Section title={t('textFx.title')}>
+      <InlineButton
+        icon={PenTool}
+        label={t('textFx.placeOnPath')}
+        onClick={() => {
+          try {
+            placeTextOnPath(projectId, text.id, path.id);
+            setFailed(false);
+          } catch {
+            setFailed(true);
+          }
+        }}
+      />
+      {failed && (
+        <p role="alert" className="px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)]">
+          {t('textFx.placeFailed')}
+        </p>
+      )}
+    </Section>
   );
 }
 

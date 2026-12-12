@@ -33,7 +33,7 @@ function crc32(data: Uint8Array): number {
 }
 
 /** Build a valid ZIP archive (STORE method) as raw bytes. */
-export function zipBytes(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
+function zipChunks(entries: ZipEntry[]) {
   const encoder = new TextEncoder();
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -102,7 +102,11 @@ export function zipBytes(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
   ev.setUint32(16, offset, true); // central dir offset
   ev.setUint16(20, 0, true); // comment length
 
-  const chunks = [...parts, ...central, eocd];
+  return [...parts, ...central, eocd];
+}
+
+export function zipBytes(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
+  const chunks = zipChunks(entries);
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
   const out = new Uint8Array(total);
   let pos = 0;
@@ -115,7 +119,7 @@ export function zipBytes(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
 
 /** Build a valid ZIP archive (STORE method) as a downloadable Blob. */
 export function createZip(entries: ZipEntry[]): Blob {
-  return new Blob([zipBytes(entries)], { type: 'application/zip' });
+  return new Blob(zipChunks(entries) as BlobPart[], { type: 'application/zip' });
 }
 
 /** Read a Blob into a Uint8Array — convenience for assembling {@link ZipEntry}. */

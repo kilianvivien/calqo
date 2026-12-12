@@ -1,0 +1,618 @@
+/* Welcome tour. The poster keeps its own palette in both app themes, because
+ * it stands for the user's design and not for Calqo's chrome. */
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  width: min(1120px, 100%);
+  height: min(680px, 100%);
+  overflow: hidden;
+}
+.tour-canvas {
+  position: relative;
+  min-height: 0;
+  padding: 28px;
+  background: var(--calqo-workspace);
+}
+.tour-pane {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 22px 28px 24px;
+  /* Opaque, so the app behind never shows through the instructions. */
+  background: var(--calqo-solid-surface);
+}
+.tour-title {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.tour-stage {
+  --tour-ease: 620ms var(--calqo-ease-out);
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  perspective: 1400px;
+}
+.tour-frame {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--h));
+  transform-style: preserve-3d;
+}
+.tour-stage[data-count='3'] .tour-frame[data-format='landscape'] {
+  order: 3;
+  margin: 0 20%;
+}
+.tour-frame[data-format='square'] {
+  --w: 88;
+  --h: 88;
+  --subject: 60;
+  --subject-x: 30;
+  --subject-y: 2;
+  --wave: 26;
+  --seal: 21;
+  --seal-x: 63;
+  --seal-y: 5;
+}
+.tour-frame[data-format='story'] {
+  --w: 54;
+  --h: 96;
+  --subject: 62;
+  --subject-x: -4;
+  --subject-y: 9;
+  --wave: 28;
+  --seal: 15;
+  --seal-x: 37;
+  --seal-y: 57;
+}
+.tour-frame[data-format='landscape'] {
+  --w: 100;
+  --h: 56;
+  --subject: 54;
+  --subject-x: 42;
+  --subject-y: -1;
+  --wave: 24;
+  --seal: 16;
+  --seal-x: 81;
+  --seal-y: 3;
+}
+.tour-plane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  color: #fff;
+}
+.tour-backdrop {
+  background: #2233e0;
+  box-shadow: 0 18px 50px rgba(11, 16, 72, 0.3);
+}
+.tour-layer {
+  position: absolute;
+  margin: 0;
+}
+.tour-headline {
+  top: calc(var(--u) * 5);
+  left: calc(var(--u) * 6);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.tour-headline span {
+  display: block;
+  padding-right: 0.06em;
+  padding-bottom: 0.14em;
+  background:
+    radial-gradient(60% 22% at 20% 22%, #fff 0 30%, transparent 62%),
+    radial-gradient(46% 16% at 72% 34%, #fff 0 26%, transparent 60%),
+    radial-gradient(52% 18% at 34% 64%, #fff 0 24%, transparent 58%),
+    radial-gradient(40% 16% at 84% 82%, #fff 0 26%, transparent 60%),
+    linear-gradient(170deg, #b8f6ef, #52d3dd 55%, #8ff0e6);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.tour-headline[data-filled='true'] span {
+  color: transparent;
+}
+.tour-subject {
+  bottom: calc(var(--u) * var(--subject-y));
+  left: calc(var(--u) * var(--subject-x));
+  width: calc(var(--u) * var(--subject));
+}
+.tour-subject svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  filter: drop-shadow(0 0 0 #ff6b5e);
+}
+.tour-subject[data-shadow='true'] svg {
+  filter: drop-shadow(calc(var(--u) * 1.8) calc(var(--u) * 0.6) 0 #ff6b5e);
+}
+.tour-wave {
+  bottom: calc(var(--u) * (var(--wave) - 31));
+  left: calc(50% - var(--u) * 51);
+  width: calc(var(--u) * 102);
+}
+.tour-wave svg {
+  display: block;
+  overflow: visible;
+  fill: #7ce7e4;
+}
+.tour-nodes {
+  fill: #fff;
+  stroke: var(--calqo-accent);
+  stroke-width: 5;
+}
+.tour-nodes path {
+  fill: none;
+}
+.tour-details {
+  bottom: calc(var(--u) * 4);
+  left: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 3.1);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.tour-details[data-on-water='true'] {
+  color: #0b1048;
+}
+.tour-seal {
+  top: calc(var(--u) * var(--seal-y));
+  left: calc(var(--u) * var(--seal-x));
+  width: calc(var(--u) * var(--seal));
+}
+.tour-seal svg {
+  display: block;
+  fill: #ff6b5e;
+}
+.tour-seal text {
+  fill: #0b1048;
+  font-size: 29px;
+  font-weight: 800;
+}
+.tour-seal .tour-moon {
+  fill: #ffd447;
+}
+/* The editor's own selection box, with its four handles. */
+.tour-layer[data-selected='true']::after {
+  --dot: linear-gradient(#fff, #fff);
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--calqo-accent);
+  background:
+    var(--dot) 0 0,
+    var(--dot) 100% 0,
+    var(--dot) 0 100%,
+    var(--dot) 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 7px 7px;
+  content: '';
+  pointer-events: none;
+}
+.tour-subject[data-selected='true']::after {
+  inset: 5% 16% 12%;
+}
+
+/* The photo before any edit: same swimmer, flat light, tiled pool hall. */
+.tour-original {
+  clip-path: inset(0 calc(100% - var(--wipe)) 0 0);
+  background:
+    linear-gradient(transparent 68%, rgba(74, 118, 120, 0.9) 68%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.35) 2px, transparent 2px) 0 0 /
+      calc(var(--u) * 8) 100%,
+    linear-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px) 0 0 / 100%
+      calc(var(--u) * 8),
+    linear-gradient(120deg, #a9b5ad, #8a9a97);
+}
+.tour-original .tour-subject {
+  filter: saturate(0.5) brightness(0.88) contrast(0.85);
+}
+.tour-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+  opacity: 0;
+}
+.tour-scan,
+.tour-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--wipe);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  pointer-events: none;
+}
+.tour-scan {
+  background: var(--calqo-accent);
+  box-shadow: 0 0 26px 8px var(--calqo-accent);
+}
+.tour-handle span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--calqo-accent);
+  box-shadow: 0 2px 10px rgba(11, 16, 72, 0.35);
+  transform: translate(-50%, -50%);
+}
+.tour-wipe:focus-visible + .tour-handle span {
+  outline: 3px solid var(--calqo-accent);
+  outline-offset: 2px;
+}
+
+/* The exercise card, drawn like an inspector section. */
+.tour-task {
+  overflow: hidden;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-md);
+  background: var(--calqo-glass-thin);
+}
+.tour-task-head {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--calqo-divider);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tour-row {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.tour-row + .tour-row {
+  border-top: 1px solid var(--calqo-divider);
+}
+.tour-row:hover {
+  background: var(--calqo-hover);
+}
+.tour-row:has(input:checked) {
+  background: var(--calqo-accent-soft);
+}
+.tour-row:has(input:focus-visible),
+.tour-size:has(input:focus-visible) {
+  outline: 2px solid var(--calqo-accent);
+  outline-offset: -2px;
+}
+.tour-row input[type='radio'],
+.tour-size input {
+  position: absolute;
+  opacity: 0;
+}
+.tour-size {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.tour-size + .tour-size {
+  border-left: 1px solid var(--calqo-divider);
+}
+.tour-size:hover {
+  background: var(--calqo-hover);
+}
+.tour-size i {
+  display: grid;
+  height: 44px;
+  place-items: center;
+}
+.tour-size i::before {
+  width: var(--sheet-w);
+  height: var(--sheet-h);
+  border: 1.5px solid var(--calqo-text-3);
+  border-radius: 3px;
+  content: '';
+}
+.tour-size:has(input:checked) {
+  background: var(--calqo-accent-soft);
+}
+.tour-size:has(input:checked) i::before {
+  border-color: var(--calqo-accent);
+  background: var(--calqo-accent);
+}
+/* Rings the one control to use next, until it has been used. */
+.tour-coach {
+  position: relative;
+}
+.tour-coach::before {
+  position: absolute;
+  z-index: 1;
+  inset: 3px;
+  border: 2px solid var(--calqo-accent);
+  border-radius: 9px;
+  content: '';
+  pointer-events: none;
+}
+
+.tour-tracks {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+}
+.tour-tracks span {
+  display: block;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--calqo-accent-soft);
+  padding: 0 7px;
+  color: var(--calqo-text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.tour-tracks::after {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: calc(100% - 14px);
+  width: 2px;
+  background: var(--calqo-accent);
+  content: '';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-frame {
+    transition:
+      width var(--tour-ease),
+      height var(--tour-ease);
+    animation: tour-frame-in 520ms var(--calqo-ease-spring) backwards;
+  }
+  .tour-headline {
+    transition: font-size var(--tour-ease);
+  }
+  .tour-headline span {
+    transition: color 420ms;
+    animation: tour-reveal 520ms var(--calqo-ease-out) backwards;
+  }
+  .tour-subject,
+  .tour-seal,
+  .tour-wave {
+    transition:
+      left var(--tour-ease),
+      top var(--tour-ease),
+      bottom var(--tour-ease),
+      width var(--tour-ease);
+  }
+  .tour-subject svg {
+    transition: filter 360ms var(--calqo-ease-spring);
+  }
+  .tour-details {
+    transition: color 300ms;
+  }
+  .tour-seal svg {
+    animation: tour-spin 620ms var(--calqo-ease-spring) backwards;
+  }
+  .tour-wave svg {
+    animation: tour-rise 620ms var(--calqo-ease-out) backwards;
+  }
+  .tour-nodes path {
+    stroke-dasharray: 1;
+    animation: tour-draw 900ms 260ms var(--calqo-ease-out) backwards;
+  }
+  .tour-nodes :is(circle, rect) {
+    animation: tour-appear 200ms 900ms backwards;
+  }
+  .tour-frame[data-scanning='true'] .tour-original {
+    transition: clip-path 1100ms cubic-bezier(0.6, 0, 0.3, 1);
+  }
+  .tour-scan {
+    animation: tour-scan 1100ms cubic-bezier(0.6, 0, 0.3, 1) backwards;
+  }
+
+  /* Opening: the stack floats apart, then settles into one poster. Afterwards
+   * it leans with the pointer and shows the gaps between its layers. */
+  .tour-stage[data-scene='layers'] .tour-frame {
+    transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+    transition: transform 260ms ease-out;
+    animation: tour-stack 2300ms var(--calqo-ease-out) backwards;
+  }
+  .tour-stage[data-scene='layers'] .tour-plane {
+    transform: translateZ(calc(var(--depth, 0) * 13px));
+    animation: tour-plane 2300ms var(--calqo-ease-out) backwards;
+  }
+  .tour-plane:nth-child(2) {
+    --depth: 1;
+  }
+  .tour-plane:nth-child(3) {
+    --depth: 2;
+  }
+  .tour-plane:nth-child(4) {
+    --depth: 3;
+  }
+  .tour-plane:nth-child(5) {
+    --depth: 4;
+  }
+  .tour-stage[data-scene='layers'] .tour-original {
+    visibility: hidden;
+  }
+
+  /* Export step: the entrance the timeline beside it describes. */
+  .tour-stage[data-scene='play'] .tour-headline span {
+    animation: tour-slide 620ms 160ms var(--calqo-ease-out) backwards;
+  }
+  .tour-stage[data-scene='play'] .tour-subject svg {
+    animation: tour-rise 760ms 320ms var(--calqo-ease-out) backwards;
+  }
+  .tour-stage[data-scene='play'] .tour-wave svg {
+    animation: tour-rise 700ms 520ms var(--calqo-ease-out) backwards;
+  }
+  .tour-stage[data-scene='play'] .tour-details {
+    animation: tour-slide 520ms 820ms var(--calqo-ease-out) backwards;
+  }
+  .tour-stage[data-scene='play'] .tour-seal svg {
+    animation: tour-spin 720ms 900ms var(--calqo-ease-spring) backwards;
+  }
+  .tour-tracks::after {
+    animation: tour-playhead 1700ms linear backwards;
+  }
+
+  .tour-copy {
+    animation: tour-copy 360ms var(--calqo-ease-out) backwards;
+  }
+  .tour-coach::before {
+    animation: tour-coach 1500ms ease-in-out infinite;
+  }
+  .tour-done {
+    animation: tour-appear 260ms var(--calqo-ease-spring) backwards;
+  }
+
+  @keyframes tour-stack {
+    0%,
+    48% {
+      transform: translateY(14%) rotateX(52deg) rotateZ(-38deg) scale(0.62);
+    }
+  }
+  @keyframes tour-plane {
+    0% {
+      opacity: 0;
+      transform: translateZ(calc(var(--depth, 0) * 130px));
+    }
+    22%,
+    48% {
+      opacity: 1;
+      transform: translateZ(calc(var(--depth, 0) * 58px));
+    }
+  }
+  @keyframes tour-scan {
+    from {
+      left: 100%;
+    }
+  }
+  @keyframes tour-frame-in {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
+  @keyframes tour-reveal {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(0.35em);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes tour-slide {
+    from {
+      transform: translateX(-130%);
+    }
+  }
+  @keyframes tour-rise {
+    from {
+      transform: translateY(120%);
+    }
+  }
+  @keyframes tour-spin {
+    from {
+      transform: scale(0) rotate(-160deg);
+    }
+  }
+  @keyframes tour-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes tour-appear {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
+  @keyframes tour-copy {
+    from {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+  }
+  @keyframes tour-playhead {
+    from {
+      left: 14px;
+    }
+  }
+  @keyframes tour-coach {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .tour {
+    /* Fixed shares, so the poster stays put from one step to the next. */
+    grid-template-rows: minmax(0, 34fr) minmax(0, 66fr);
+    grid-template-columns: minmax(0, 1fr);
+    height: 100%;
+  }
+  .tour-canvas {
+    padding: 16px;
+  }
+  .tour-pane {
+    padding: 10px 18px 18px;
+  }
+  .tour-title {
+    font-size: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .tour-row {
+    min-height: 40px;
+  }
+  .tour {
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    margin: -16px;
+  }
+}
+/* A phone on its side has room for the two-column layout only. */
+@media (max-height: 480px) {
+  .tour {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    margin: -16px;
+  }
+  .tour-pane {
+    padding: 12px 18px 14px;
+  }
+  .tour-title {
+    font-size: 21px;
+  }
+}

@@ -5,6 +5,7 @@ import {
   type CalqoLayer,
   type CalqoProject,
 } from '@/lib/schema';
+import { clipMaskProblem, walkSiblings } from '@/editor/utils/layers';
 import { createId } from '@/lib/utils/ids';
 import type { AIProviderDiagnostics, TemplatePromptInput } from './AIProvider';
 
@@ -395,13 +396,24 @@ export function checkTemplateQuality(
       warnings.push(`${artboard.name}: background should use hex colors for reliable export.`);
     }
 
+    walkSiblings(artboard.layers, (layer, siblings) => {
+      const problem = clipMaskProblem(layer, siblings);
+      if (problem) issues.push(`${layer.name}: ${problem}.`);
+    });
+
     walkLayers(artboard.layers, (layer, parentX, parentY) => {
       const x = parentX + layer.x;
       const y = parentY + layer.y;
       if (layer.type === 'image' || layer.type === 'svg') {
         issues.push(`${layer.name}: external asset layers are not allowed in AI output.`);
       }
-      if (layer.type === 'shape' && layer.fill.type === 'image') {
+      if (layer.layerMask?.kind === 'brush' && layer.layerMask.subject) {
+        issues.push(`${layer.name}: generated subject assets are unavailable in templates.`);
+      }
+      if (
+        (layer.type === 'shape' && layer.fill.type === 'image') ||
+        (layer.type === 'text' && layer.textEffects?.fill?.type === 'image')
+      ) {
         issues.push(`${layer.name}: image fills are not allowed in AI output.`);
       }
       if (layer.type === 'list' && layer.marker.kind === 'asset') {

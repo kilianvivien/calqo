@@ -3,13 +3,7 @@ import type { TextStyle } from '@/lib/schema';
 /** Social-post type roles. Each maps to a starting type style the inspector
  * applies to the selected text layer (plan Phase I). */
 export type TextPresetId =
-  | 'headline'
-  | 'subhead'
-  | 'kicker'
-  | 'body'
-  | 'caption'
-  | 'badge'
-  | 'cta';
+  'headline' | 'subhead' | 'kicker' | 'body' | 'caption' | 'badge' | 'cta';
 
 /** Ordered for the inspector's preset row. */
 export const TEXT_PRESET_IDS: TextPresetId[] = [

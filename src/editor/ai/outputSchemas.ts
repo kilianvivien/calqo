@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import type { JsonOutputSchema } from './completion';
 
 /** JSON Schemas handed to providers that can constrain their output. They are
@@ -51,6 +52,27 @@ const FILL = object(
   ['type'],
 );
 
+// Image fills are not allowed in generated templates (no local assets).
+const TEXT_EFFECTS = object({
+  fill: FILL,
+  outlines: array(object({ color: STRING, width: NUMBER }, ['color', 'width'])),
+  highlight: object(
+    { color: STRING, padding: NUMBER, radius: NUMBER, opacity: NUMBER },
+    ['color'],
+  ),
+  shape: object(
+    {
+      kind: oneOf(['arc', 'circle', 'warp']),
+      radius: NUMBER,
+      direction: oneOf(['up', 'down', 'clockwise', 'counterclockwise']),
+      startAngle: NUMBER,
+      preset: oneOf(['arch', 'bulge', 'wave', 'flag', 'rise']),
+      bend: NUMBER,
+    },
+    ['kind'],
+  ),
+});
+
 const TEXT_STYLE = object({
   fontFamily: STRING,
   fontSize: NUMBER,
@@ -83,19 +105,88 @@ function layerSchema(allowChildren: boolean): Schema {
       text: STRING,
       items: array(STRING),
       style: TEXT_STYLE,
+      textEffects: TEXT_EFFECTS,
       marker: object({
         kind: oneOf(['bullet', 'dash', 'arrow', 'none', 'character']),
         color: STRING,
       }),
       markerGap: NUMBER,
-      shape: oneOf(['rect', 'ellipse', 'line']),
+      shape: oneOf(['rect', 'ellipse', 'line', 'path']),
+      pathSegments: array(
+        object(
+          {
+            x: NUMBER,
+            y: NUMBER,
+            inX: NUMBER,
+            inY: NUMBER,
+            outX: NUMBER,
+            outY: NUMBER,
+            move: { type: 'boolean' },
+            close: { type: 'boolean' },
+            smooth: { type: 'boolean' },
+          },
+          ['x', 'y'],
+        ),
+      ),
+      fillRule: oneOf(['evenodd', 'nonzero']),
       fill: FILL,
       stroke: object({ color: STRING, width: NUMBER, look: STRING }, [
         'color',
         'width',
       ]),
       cornerRadius: NUMBER,
-      effects: object({ shadow: SHADOW }),
+      id: STRING,
+      // Generated templates cannot reference saved rasterEdits, retouch patches or subject assets.
+      layerMask: object(
+        {
+          kind: oneOf(['shape', 'linear', 'radial', 'brush', 'clip']),
+          angle: NUMBER,
+          radius: NUMBER,
+          shape: STRING,
+          sourceId: STRING,
+          feather: NUMBER,
+          invert: { type: 'boolean' },
+          disabled: { type: 'boolean' },
+          maskStrokes: array(
+            object({
+              mode: oneOf(['erase', 'restore']),
+              size: NUMBER,
+              hardness: NUMBER,
+              opacity: NUMBER,
+              points: array(NUMBER),
+            }),
+          ),
+        },
+        ['kind'],
+      ),
+      blendMode: oneOf([...BLEND_MODES]),
+      isolated: { type: 'boolean' },
+      effects: object({
+        shadow: SHADOW,
+        blur: NUMBER,
+        stack: array(
+          object(
+            {
+              type: oneOf([
+                'dropShadow',
+                'innerShadow',
+                'outerGlow',
+                'innerGlow',
+                'colorOverlay',
+                'gradientOverlay',
+              ]),
+              color: STRING,
+              endColor: STRING,
+              opacity: NUMBER,
+              blur: NUMBER,
+              angle: NUMBER,
+              offsetX: NUMBER,
+              offsetY: NUMBER,
+            },
+            ['type', 'color', 'opacity'],
+          ),
+        ),
+      }),
       sticker: object({ color: STRING, width: NUMBER }),
       ...(allowChildren ? { children: array(layerSchema(false)) } : {}),
     },

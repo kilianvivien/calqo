@@ -141,3 +141,25 @@ jobs:
           test -f "$BUNDLE/macos/Calqo.app.tar.gz.sig" \
             || { echo "::error::Missing update signature — check TAURI_SIGNING_PRIVATE_KEY."; exit 1; }
           echo "Updater artifacts present."
+
+      - name: Attach checksums and licences to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          directory=$(mktemp -d)
+          # Hash the actual uploaded names, including the updater manifest.
+          gh release download "$TAG" --dir "$directory" \
+            --pattern '*.dmg' --pattern '*.app.tar.gz' \
+            --pattern '*.app.tar.gz.sig' --pattern 'latest.json'
+          cp LICENSE public/THIRD-PARTY-NOTICES.txt "$directory/"
+          (
+            cd "$directory"
+            shasum -a 256 *.dmg *.app.tar.gz *.app.tar.gz.sig latest.json \
+              LICENSE THIRD-PARTY-NOTICES.txt > SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+          )
+          gh release upload "$TAG" --clobber "$directory/SHA256SUMS" \
+            "$directory/LICENSE" "$directory/THIRD-PARTY-NOTICES.txt"

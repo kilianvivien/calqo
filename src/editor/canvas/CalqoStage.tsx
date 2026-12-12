@@ -1,5 +1,10 @@
+import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
+import { carouselView } from '@/editor/carousel';
+import { PathOverlay } from './PathOverlay';
+import { MaskOverlay } from './MaskOverlay';
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Arrow, Circle, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from 'react-konva';
+import { Arrow, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +12,6 @@ import {
   addLayerToActiveArtboard,
   commitListInlineEdit,
   createArrowLayer,
-  createCustomPolygonLayer,
   createFreehandLayer,
   createListLayer,
   createPolygonShapeLayer,
@@ -236,8 +240,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // Right-click context menu (group / ungroup / duplicate / delete).
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   // Pen tool: a growing list of committed vertices plus a live cursor point.
-  const [penPoints, setPenPoints] = useState<number[]>([]);
-  const [penCursor, setPenCursor] = useState<{ x: number; y: number } | null>(null);
   // Brush tool: the in-progress freehand path (null when not drawing).
   const [drawPoints, setDrawPoints] = useState<number[] | null>(null);
   // Pressure samples for the stroke above (Apple Pencil / stylus force).
@@ -258,15 +260,21 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const [pinching, setPinching] = useState(false);
   // Armed long-press (touch): fires the context menu if the finger stays put.
   const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
-  // Pen tool on touch: the vertex commits on finger-up so a second finger
-  // (pinch) never leaves a stray point behind.
-  const penTapCandidate = useRef<{ x: number; y: number; point: { x: number; y: number } } | null>(null);
   const coarsePointer = useCoarsePointer();
   const stageWidth = size.width;
   const stageHeight = size.height;
 
   const { t } = useTranslation('editor');
   const activeTool = useUiStore((s) => s.activeTool);
+  const editingPathId = useUiStore((s) => s.editingPathId);
+  const pathLayer = artboard.layers.find((l) => l.id === editingPathId);
+  const editingPath =
+    pathLayer?.type === 'shape' &&
+    pathLayer.shape === 'path' &&
+    !pathLayer.locked
+      ? pathLayer
+      : undefined;
+  const pathMode = activeTool === 'pen';
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
@@ -421,6 +429,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   const artboardX = (stageWidth - artboard.width * zoom) / 2 + pan.x;
   const artboardY = (stageHeight - artboard.height * zoom) / 2 + pan.y;
+  const view = useMemo(() => carouselView(project, artboard), [project, artboard]);
+  const renderedLayers = useMemo(() => resolveMasks(view.layers), [view.layers]);
   const selectedLayers = useMemo(
     () =>
       selectedLayerIds
@@ -539,7 +549,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         window.clearTimeout(longPress.current.timer);
         longPress.current = null;
       }
-      penTapCandidate.current = null;
       setDraftShape(null);
       setMarquee(null);
       setDrawPoints(null);
@@ -721,14 +730,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedLayers]);
 
-  // Pen/brush drafts are tool-scoped; drop them when switching tools. Leaving
+  // Brush drafts are tool-scoped; drop them when switching tools. Leaving
   // the brush also ends its stroke session, merging the strokes into one
   // drawing.
   useEffect(() => {
-    if (activeTool !== 'pen') {
-      setPenPoints([]);
-      setPenCursor(null);
-    }
     if (activeTool !== 'brush') {
       setDrawPoints(null);
       finalizeBrushSession();
@@ -760,26 +765,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTool]);
-
-  useEffect(() => {
-    if (activeTool !== 'pen') return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) {
-        return;
-      }
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        finalizePenPolygon();
-      } else if (event.key === 'Escape') {
-        setPenPoints([]);
-        setPenCursor(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTool, penPoints]);
 
   // Expose a colour sampler so the inspector's eyedropper works in every
   // browser (Safari/WebKit ships no native EyeDropper). Begin arms a one-shot
@@ -926,20 +911,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       point.y > artboard.height
     ) {
       clearSelection();
-      return;
-    }
-    if (activeTool === 'pen') {
-      if (isTouch) {
-        // Defer to finger-up: if this touch becomes a pinch or a drag, no
-        // vertex should land.
-        const touch = evt.touches[0];
-        if (touch) {
-          penTapCandidate.current = { x: touch.clientX, y: touch.clientY, point };
-        }
-        return;
-      }
-      setPenPoints((prev) => [...prev, point.x, point.y]);
-      setPenCursor(point);
       return;
     }
     if (activeTool === 'brush') {
@@ -1221,27 +1192,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     }
   };
 
-  const finalizePenPolygon = () => {
-    if (penPoints.length < 6) {
-      setPenPoints([]);
-      setPenCursor(null);
-      return;
-    }
-    const layer = createCustomPolygonLayer(penPoints, shapeDefaults);
-    setPenPoints([]);
-    setPenCursor(null);
-    if (layer) {
-      addLayerToActiveArtboard(project.id, layer);
-      setActiveTool('select');
-    }
-  };
-
   const handleStagePointerMove = (
     event: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
   ) => {
     const evt = event.evt;
     if ('touches' in evt) {
-      // Real movement means a drag, not a long-press hold or a pen tap.
+      // Real movement means a drag, not a long-press hold.
       const touch = evt.touches[0];
       const lp = longPress.current;
       if (lp && touch) {
@@ -1250,15 +1206,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           LONG_PRESS_MOVE_TOLERANCE
         ) {
           cancelLongPress();
-        }
-      }
-      const penTap = penTapCandidate.current;
-      if (penTap && touch) {
-        if (
-          Math.hypot(touch.clientX - penTap.x, touch.clientY - penTap.y) >
-          LONG_PRESS_MOVE_TOLERANCE
-        ) {
-          penTapCandidate.current = null;
         }
       }
       // Two-finger moves belong to the native pinch handlers.
@@ -1275,24 +1222,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setDrawPoints([...drawPoints, point.x, point.y]);
       return;
     }
-    if (activeTool === 'pen' && penPoints.length > 0) {
-      setPenCursor(toArtboardPoint());
-      return;
-    }
     if (!draftShape) return;
     setDraftShape({ ...draftShape, current: toArtboardPoint() });
   };
 
   const handleStagePointerUp = () => {
     cancelLongPress();
-    const penTap = penTapCandidate.current;
-    penTapCandidate.current = null;
     if (pinching) return;
-    if (penTap && activeTool === 'pen') {
-      setPenPoints((prev) => [...prev, penTap.point.x, penTap.point.y]);
-      setPenCursor(penTap.point);
-      return;
-    }
     if (marquee) {
       commitMarquee();
       return;
@@ -1350,12 +1286,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         draggable={activeTool === 'pan'}
         onMouseDown={handleStagePointerDown}
         onTouchStart={handleStagePointerDown}
-        onDblClick={() => {
-          if (activeTool === 'pen') finalizePenPolygon();
-        }}
-        onDblTap={() => {
-          if (activeTool === 'pen') finalizePenPolygon();
-        }}
         onContextMenu={handleContextMenu}
         onMouseMove={handleStagePointerMove}
         onTouchMove={handleStagePointerMove}
@@ -1381,26 +1311,26 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       >
         <Layer>
           <Rect width={size.width} height={size.height} fill="transparent" listening={false} />
-          <ArtboardBackground
-            background={artboard.background}
+          <Rect
+            fill="#FFFFFF" listening={false}
             x={artboardX}
             y={artboardY}
             width={artboard.width * zoom}
             height={artboard.height * zoom}
-            frameProps={{
-              shadowColor: 'rgba(0,0,0,0.24)',
-              shadowBlur: 34,
-              shadowOffsetY: 18,
-              stroke: 'rgba(0,0,0,0.14)',
-              strokeWidth: 1,
-            }}
+            shadowColor="rgba(0,0,0,0.24)"
+            shadowBlur={34}
+            shadowOffsetY={18}
+            stroke="rgba(0,0,0,0.14)"
+            strokeWidth={1}
           />
         </Layer>
         {/* While pinching or drawing, the content stops listening so the
             gesture never doubles as a layer drag or transform, and strokes and
             drafts can start on top of existing layers. */}
         <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
-          {artboard.layers.map((layer) => (
+          {/* Blend modes sample only pixels in the same canvas. */}
+          <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
+          {renderedLayers.filter((l) => !pathMode || l.id !== editingPath?.id).map((layer) => (
             // Transient animation wrapper (§4.2): identity in Design mode, driven
             // by the evaluator during Animate playback. The base node still
             // registers itself in `nodeRefs`, so selection/transform are
@@ -1414,6 +1344,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             >
               <LayerRenderer
                 layer={layer}
+                interactive={layer.id !== 'carousel-bg-' + artboard.id}
                 activeLocale={project.activeContentLocale}
                 selected={selectedLayerIds.includes(layer.id)}
                 nodeRefs={nodeRefs}
@@ -1466,6 +1397,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
               />
             </Group>
           ))}
+          <CarouselGuides artboard={artboard} />
           {draftShape && (
             draftShape.shape === 'ellipse' ? (
               <Rect
@@ -1604,36 +1536,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 />
               );
             })()}
-          {penPoints.length > 0 && (
-            <>
-              <Line
-                points={penCursor ? [...penPoints, penCursor.x, penCursor.y] : penPoints}
-                stroke="#007AFF"
-                strokeWidth={1.5 / zoom}
-                dash={[6 / zoom, 4 / zoom]}
-                lineCap="round"
-                lineJoin="round"
-                listening={false}
-              />
-              {penPoints
-                .reduce<{ x: number; y: number }[]>((acc, value, i) => {
-                  if (i % 2 === 0) acc.push({ x: value, y: penPoints[i + 1] });
-                  return acc;
-                }, [])
-                .map((vertex, i) => (
-                  <Circle
-                    key={i}
-                    x={vertex.x}
-                    y={vertex.y}
-                    radius={3 / zoom}
-                    fill="#FFFFFF"
-                    stroke="#007AFF"
-                    strokeWidth={1.5 / zoom}
-                    listening={false}
-                  />
-                ))}
-            </>
-          )}
           {croppingLayerId && cropImage && cropView && cropFrame && (
             <>
               <KonvaImage
@@ -1801,6 +1703,27 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           />
         </Layer>
       </Stage>}
+      {pathMode && (
+        <PathOverlay
+          key={project.id + ':' + artboard.id + ':' + (editingPath?.id ?? '')}
+          board={artboard}
+          projectId={project.id}
+          original={editingPath}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
+      {selectedLayerIds.length === 1 && (
+        <MaskOverlay
+          projectId={project.id}
+          layer={renderedLayers.find((l) => l.id === selectedLayerIds[0])}
+          locale={project.activeContentLocale}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
       {editingLayer && (
         <TextEditOverlay
           initialValue={

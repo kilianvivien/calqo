@@ -1,6 +1,8 @@
-// Browser-safe Konva Text shape, used purely to reproduce Konva's own line
-// wrapping / height clipping so SVG text matches the canvas render.
-import { Text } from 'konva/lib/shapes/Text';
+import { layerPath } from '@/editor/paths/geometry';
+import { svgMask } from './maskSvg';
+import { layoutTextLines } from '@/editor/typography/textLines';
+import { textEffectsNeedRaster, textEffectsSvg } from './textEffectsSvg';
+import { resolveMasks } from '../canvas/layerMask';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
@@ -8,55 +10,23 @@ import { strokeProps } from '@/editor/canvas/shapeStyle';
 import { strokeLookNeedsRasterWarning } from '@/editor/canvas/strokeStyle';
 import { pressureOutlinePoints } from '@/editor/canvas/freehandGeometry';
 import { frameRender, type FrameNodeSpec } from '@/editor/canvas/frameNodes';
+import { exportArtboardRaster } from './rasterExport';
+import { rasterizeEffects, type EffectRaster } from './effectRaster';
+import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { EXPORT_WARNINGS } from './exportWarnings';
 import { embeddedFontCss } from './portableFonts';
 import type { ArrowStyle, CalqoArtboard, CalqoLayer, ListLayer, ShapeLayer, StrokeStyle, TextLayer } from '@/lib/schema';
 
-import { escapeMarkup, round } from './styleConversions';
+import { blendCss, escapeMarkup, round } from './styleConversions';
 
-interface TextLine {
-  text: string;
-  width: number;
-}
-
-/** Reproduce Konva.Text's wrapped, height-clipped lines so the SVG output keeps
- * the same line breaks and visible text as the on-canvas/raster render. */
-function layoutText(layer: TextLayer, value: string): { lines: TextLine[]; lineHeightPx: number } {
-  const style = layer.style;
-  const lineHeightPx = style.fontSize * style.lineHeight;
-  try {
-    const node = new Text({
-      text: value,
-      fontFamily: style.fontFamily,
-      fontSize: style.fontSize,
-      fontStyle: style.fontStyle,
-      // Calqo's startup patch reads this custom attribute when constructing
-      // the canvas font shorthand. Keeping weight out of fontStyle also makes
-      // italic wrapping use the same metrics as the live CalqoText node.
-      fontWeight: style.fontWeight,
-      lineHeight: style.lineHeight,
-      letterSpacing: style.letterSpacing,
-      align: style.align,
-      width: layer.w,
-      height: layer.h,
-      padding: 0,
-      wrap: 'word',
-    } as ConstructorParameters<typeof Text>[0] & { fontWeight: number });
-    const arr = (node as unknown as { textArr?: TextLine[] }).textArr;
-    node.destroy();
-    if (arr && arr.length > 0) {
-      return { lines: arr.map((l) => ({ text: l.text, width: l.width })), lineHeightPx };
-    }
-  } catch {
-    /* jsdom/no-canvas — fall back to naive newline splitting */
-  }
-  return { lines: value.split('\n').map((text) => ({ text, width: 0 })), lineHeightPx };
+function layoutText(layer: TextLayer, value: string) {
+  return layoutTextLines(layer, value);
 }
 
 /** Limited SVG serializer (plan §12.5). Supports rectangles, ellipses,
  * lines/polygons, basic text, solid fills, simple strokes, opacity, rotation,
- * groups, and embedded raster images. Gradients, blur, shadows, and image
- * filters are approximated/omitted and surfaced as warnings. */
+ * groups, and embedded raster images. Adjusted images are baked before
+ * serialization. Gradients, blur and shadows may be approximated or omitted. */
 
 export interface SvgExportResult {
   svg: string;
@@ -76,7 +46,7 @@ function solidFill(fill: ShapeLayer['fill'], warnings: string[]): string {
 function strokeAttrs(stroke: StrokeStyle | undefined): string {
   if (!stroke || stroke.width <= 0) return '';
   const cfg = strokeProps(stroke);
-  let out = ` stroke="${stroke.color}" stroke-width="${stroke.width}"`;
+  let out = ` stroke="${esc(stroke.color)}" stroke-width="${stroke.width}"`;
   if (Array.isArray(cfg.dash) && cfg.dash.length > 0) out += ` stroke-dasharray="${cfg.dash.join(' ')}"`;
   if (stroke.join) out += ` stroke-linejoin="${stroke.join}"`;
   if (stroke.cap) out += ` stroke-linecap="${stroke.cap}"`;
@@ -157,7 +127,7 @@ function expandTensionPoints(p: number[], tension: number): number[] {
 
 /** Build an SVG path `d` for a (optionally tensioned) open polyline, matching
  * Konva.Line's `_sceneFunc`. */
-function strokePathData(points: number[], tension: number): string {
+export function strokePathData(points: number[], tension: number): string {
   const length = points.length;
   if (length < 2) return '';
   let d = `M ${round(points[0])} ${round(points[1])}`;
@@ -221,21 +191,30 @@ export function serializeLayer(
   assets: RenderAssets<string>,
   locale: string,
   warnings: string[],
+  baked?: Map<CalqoLayer, EffectRaster>,
+  masks?: Map<CalqoLayer, string>,
 ): string {
   if (!layer.visible) return '';
   const opacity = layer.opacity !== 1 ? ` opacity="${layer.opacity}"` : '';
-  if (layer.effects?.shadow || layer.effects?.blur) {
-    warnings.push(EXPORT_WARNINGS.shadowBlur);
-  }
-  if (layer.sticker) {
-    warnings.push(EXPORT_WARNINGS.stickerOutline);
-  }
-  const open = `<g transform="${transform(layer)}"${opacity}>`;
+  const css = blendCss(layer);
+  const open = `<g transform="${transform(layer)}"${masks?.get(layer) ?? ''}${opacity}${css ? ` style="${css}"` : ''}>`;
   const close = '</g>';
+  const bakedLayer = baked?.get(layer);
+  if (bakedLayer) {
+    const { dataUrl, x, y, width, height } = bakedLayer;
+    return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
+  }
+  if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
+  if (layer.type === 'text' && layer.textEffects) {
+    // Image and pattern fills are baked before this in the SVG export. Mask
+    // sources and inline HTML reach here unbaked and use the text colour.
+    return `${open}${textEffectsSvg(layer, locale, warnings)}${close}`;
+  }
+  if (layer.sticker) warnings.push(EXPORT_WARNINGS.stickerOutline);
 
   if (isGroupLayer(layer)) {
     const children = layer.children
-      .map((child) => serializeLayer(child, assets, locale, warnings))
+      .map((child) => serializeLayer(child, assets, locale, warnings, baked, masks))
       .join('');
     return `${open}${children}${close}`;
   }
@@ -245,6 +224,8 @@ export function serializeLayer(
     if (strokeLookNeedsRasterWarning(layer.stroke)) {
       warnings.push(EXPORT_WARNINGS.strokeLook);
     }
+    if (layer.shape === 'path')
+      return `${open}<path d="${layerPath(layer)}" fill-rule="${layer.fillRule ?? 'nonzero'}" fill="${esc(solidFill(layer.fill, warnings))}"${stroke} />${close}`;
     if (layer.shape === 'ellipse') {
       return `${open}<ellipse cx="${layer.w / 2}" cy="${layer.h / 2}" rx="${layer.w / 2}" ry="${layer.h / 2}" fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
     }
@@ -347,7 +328,7 @@ export function serializeLayer(
     if (layer.type === 'image' && layer.mask) {
       warnings.push(EXPORT_WARNINGS.imageMask);
     }
-    if (layer.type === 'image' && layer.filters) {
+    if (layer.type === 'image' && hasActiveFilters(layer.filters)) {
       warnings.push(EXPORT_WARNINGS.imageFilters);
     }
     const frame = layer.type === 'image' && layer.frame ? frameRender(layer.frame, layer.w, layer.h, layer.frame.caption?.[locale] ?? Object.values(layer.frame.caption ?? {})[0] ?? '') : null;
@@ -474,15 +455,72 @@ export async function exportArtboardSvg(
     loadAssetDataUrls(artboard),
     embeddedFontCss(artboard),
   ]);
+  // Non-solid backgrounds also supply the backdrop for blend modes.
   const background =
-    artboard.background.type === 'solid' ? artboard.background.color : '#FFFFFF';
-  const body = artboard.layers
-    .map((layer) => serializeLayer(layer, assets, locale, warnings))
+    artboard.background.type === 'solid'
+      ? `<rect width="${artboard.width}" height="${artboard.height}" fill="${esc(artboard.background.color)}" />`
+      : `<image width="${artboard.width}" height="${artboard.height}" href="${await blobToDataUrl(
+          await exportArtboardRaster({
+            artboard: { ...artboard, layers: [] },
+            locale,
+            format: 'png',
+            pixelRatio: 1,
+            transparent: false,
+          }),
+        )}" />`;
+  const masks = new Map<CalqoLayer, string>();
+  const defs: string[] = [];
+  const baked = new Map<CalqoLayer, EffectRaster>();
+  async function bake(layers: CalqoLayer[]) {
+    for (const layer of layers) {
+      if (!layer.visible) continue;
+      const effects = layer.effects;
+      const hasEffects =
+        effects?.stack?.length || effects?.shadow || effects?.blur;
+      if (!hasEffects) {
+        const mask = await svgMask(
+          layer,
+          'calqoMask' + defs.length,
+          locale,
+          (source) => serializeLayer(source, assets, locale, warnings),
+        );
+        if (mask) {
+          masks.set(layer, mask.attr);
+          defs.push(mask.defs);
+        }
+      }
+      const textFill = layer.type === 'text' && textEffectsNeedRaster(layer);
+      if (
+        hasEffects ||
+        textFill ||
+        (layer.type === 'image' && hasActiveFilters(layer.filters))
+      ) {
+        const raster = await rasterizeEffects(
+          masks.has(layer) ? { ...layer, layerMask: undefined } : layer,
+          artboard,
+          locale,
+        );
+        if (raster) {
+          baked.set(layer, raster);
+          if (hasEffects || textFill)
+            warnings.push(
+              `Layer "${layer.name}" was embedded as a PNG to preserve its effects.`,
+            );
+        }
+      } else if (isGroupLayer(layer)) await bake(layer.children);
+    }
+  }
+  const resolved = resolveMasks(artboard.layers);
+  await bake(resolved);
+  const body = resolved
+    .map((layer) =>
+      serializeLayer(layer, assets, locale, warnings, baked, masks),
+    )
     .join('');
   const fontDefs = fontCss ? `<defs><style>${fontCss}</style></defs>\n` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artboard.width}" height="${artboard.height}" viewBox="0 0 ${artboard.width} ${artboard.height}">
-${fontDefs}
-<rect width="${artboard.width}" height="${artboard.height}" fill="${background}" />
+${fontDefs}${defs.length ? '<defs>' + defs.join('') + '</defs>' : ''}
+${background}
 ${body}
 </svg>`;
   return { svg, warnings: [...new Set(warnings)] };

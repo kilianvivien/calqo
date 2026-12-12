@@ -47,6 +47,10 @@ const coarsePointerMedia = makeMediaSubscription(COARSE_POINTER_QUERY);
 /** True when the phone quick-edit interface should be shown. The native (Tauri)
  * shell always uses the desktop editor regardless of window size, so resizing a
  * desktop window narrow never trades the full editor for the phone UI. */
+export function isPhoneLayout(): boolean {
+  return !isTauri && phoneMedia.getSnapshot();
+}
+
 export function usePhoneLayout(): boolean {
   const narrow = useSyncExternalStore(
     phoneMedia.subscribe,

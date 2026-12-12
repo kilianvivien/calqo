@@ -25,6 +25,12 @@ import { tauriAppleFmAdapter } from './appleFm/tauriAppleFmAdapter';
 import { unavailableAppleFmAdapter } from './appleFm/unavailableAppleFmAdapter';
 import { browserWindowAdapter } from './window/browserWindowAdapter';
 import { tauriWindowAdapter } from './window/tauriWindowAdapter';
+import {
+  createWebComputeAdapter,
+  type ComputeWorkerLike,
+} from './compute/webComputeAdapter';
+import { computeJobs } from '@/editor/compute/jobs';
+import { lazyModelPackAdapter } from './models/lazyModelPackAdapter';
 import { isTauri } from '@/lib/platform/runtime';
 
 import type { StorageAdapter } from './storage/StorageAdapter';
@@ -39,6 +45,8 @@ import type { StarterLibraryAdapter } from './starters/StarterLibraryAdapter';
 import type { BrandProfileAdapter } from './brand/BrandProfileAdapter';
 import type { VideoExportAdapter } from './video/VideoExportAdapter';
 import type { WindowAdapter } from './window/WindowAdapter';
+import type { ComputeAdapter } from './compute/ComputeAdapter';
+import type { ModelPackAdapter } from './models/ModelPackAdapter';
 
 export const storage: StorageAdapter = dexieStorageAdapter;
 export const assetStorage: AssetStorageAdapter = dexieAssetStorageAdapter;
@@ -79,6 +87,27 @@ export const videoExport: VideoExportAdapter = isTauri
     )
   : webCodecsVideoExportAdapter;
 
+// Heavy pixel/inference work (roadmap-1.0 §4.2). Desktop reuses the web path
+// (WebGPU/WASM in a worker); a linked-in native path is optional and none ships
+// yet. Without Worker support, jobs run inline on the main thread.
+export const compute: ComputeAdapter = createWebComputeAdapter({
+  createWorker: () =>
+    typeof Worker === 'undefined'
+      ? null
+      : (new Worker(new URL('../../editor/compute/compute.worker.ts', import.meta.url), {
+          type: 'module',
+        }) as unknown as ComputeWorkerLike),
+  inlineJobs: computeJobs,
+});
+
+// Optional model packs (roadmap-1.0 §4.3): desktop installs through Rust into
+// app data; the browser uses OPFS or IndexedDB. Weights only, verified by sha256.
+export const modelPacks: ModelPackAdapter = lazyModelPackAdapter(() =>
+  isTauri
+    ? import('./models/tauriModelPackAdapter').then((m) => m.tauriModelPackAdapter)
+    : import('./models/browserModelPackAdapter').then((m) => m.createBrowserModelPackAdapter()),
+);
+
 export type { StorageAdapter, ProjectSummary } from './storage/StorageAdapter';
 export type { AssetStorageAdapter, AssetMeta } from './assets/AssetStorageAdapter';
 export type { FileImportExportAdapter, CalqoFile } from './file/FileImportExportAdapter';
@@ -114,3 +143,16 @@ export type {
   VideoExportResult,
   VideoSink,
 } from './video/VideoExportAdapter';
+export type {
+  ComputeAdapter,
+  ComputeBackend,
+  ComputeCapabilities,
+  ComputeJobOptions,
+  ComputeJobProgress,
+} from './compute/ComputeAdapter';
+export type {
+  ModelPackAdapter,
+  ModelPackInstallOptions,
+  StoredPackStatus,
+} from './models/ModelPackAdapter';
+export { ModelPackError } from './models/ModelPackAdapter';

@@ -1,3 +1,6 @@
+import { isolatedGroup } from '@/editor/canvas/layerEffects';
+import { loadMask } from './rasterExport';
+import { resolveMasks } from '../canvas/layerMask';
 import { isGroupLayer } from '@/editor/utils/layers';
 import type { RenderAssets } from '@/editor/assets/renderAssets';
 import { markerGlyph } from '@/editor/i18n-content/translationPipeline';
@@ -10,14 +13,15 @@ import type {
   ListLayer,
   TextLayer,
 } from '@/lib/schema';
+import { rasterizeEffects } from './effectRaster';
 import { exportArtboardRaster } from './rasterExport';
 import { loadAssetDataUrls, serializeLayer } from './svgExport';
 import {
+  blendCss,
   escapeMarkup,
   fillToCss,
   round,
   rotationToCss,
-  shadowToCssDropShadow,
   textStyleToCss,
 } from './styleConversions';
 import {
@@ -132,7 +136,7 @@ function collectAnimation(
   if (reason) {
     // Rasterizes to a single image. Only positionable (and thus animatable as a
     // unit) at the top level; nested raster-needing layers are not rendered.
-    if (!topLevel) return;
+    if (!topLevel && reason !== 'effects') return;
     if (layer.animation) boxes.set(layer.id, box);
     if (isGroupLayer(layer)) {
       layer.children.forEach((c) => collectAnimation(c, boxes, warnings, true, false));
@@ -158,7 +162,10 @@ function wrapAnimated(
   if (!markup) return markup;
   const binding = anim?.bindings.get(layer.id);
   if (!binding) return markup;
-  return `<div class="${binding.wrapperClass}" data-calqo-layer-id="${escapeMarkup(layer.id)}">${markup}</div>`;
+  const css = blendCss(layer);
+  // Blend on the animated wrapper so the transformed element can still
+  // sample its backdrop. The inner layer has already been rendered normally.
+  return `<div class="${binding.wrapperClass}" data-calqo-layer-id="${escapeMarkup(layer.id)}"${css ? ` style="${css}"` : ''}>${markup}</div>`;
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -191,10 +198,42 @@ async function defaultRasterizeLayer(
   }
 }
 
+function warnIsolation(
+  layer: CalqoLayer,
+  reason: HtmlRasterReason | null,
+  warnings: HtmlExportWarning[],
+) {
+  if (
+    isGroupLayer(layer) &&
+    !isolatedGroup(layer) &&
+    (reason === 'group' ||
+      layer.rotation ||
+      layer.opacity !== 1 ||
+      layer.animation)
+  ) {
+    warnings.push({
+      tier: 'approximated',
+      code: 'blendIsolation',
+      layerName: layer.name,
+    });
+  }
+}
+
 /** Why a layer needs the rasterized fallback, or null when it exports natively. */
-export function rasterReasonForLayer(layer: CalqoLayer): HtmlRasterReason | null {
+export function rasterReasonForLayer(
+  layer: CalqoLayer,
+): HtmlRasterReason | null {
+  if (
+    layer.effects?.stack?.length ||
+    layer.effects?.shadow ||
+    (layer.type !== 'image' && layer.effects?.blur)
+  )
+    return 'effects';
   if (isGroupLayer(layer)) {
-    return layer.children.some((child) => rasterReasonForLayer(child) !== null)
+    return layer.children.some((child) => {
+      const reason = rasterReasonForLayer(child);
+      return reason !== null && reason !== 'effects';
+    })
       ? 'group'
       : null;
   }
@@ -223,30 +262,32 @@ export function rasterReasonForLayer(layer: CalqoLayer): HtmlRasterReason | null
   if (layer.type === 'list' && layer.marker.kind === 'asset') {
     return 'markerAsset';
   }
+  if (layer.type === 'text' && layer.textEffects && !textEffectsCssNative(layer))
+    return 'textEffects';
   return null;
+}
+
+/** Gradient fills and caption highlights have CSS forms. Each stays native
+ * alone; together, or with shapes, outlines or other fills, they rasterize. */
+function textEffectsCssNative(layer: TextLayer): boolean {
+  const fx = layer.textEffects ?? {};
+  const fill = fx.fill;
+  const gradient = fill?.type === 'linear' || fill?.type === 'radial';
+  if (fx.shape || fx.outlines?.length) return false;
+  if (fill && fill.type !== 'solid' && !gradient) return false;
+  // Clipped gradient text draws text-shadow over the glyphs.
+  if (gradient && (fx.highlight || layer.style.shadow)) return false;
+  return true;
 }
 
 function boxCss(layer: CalqoLayer): string {
   return `position:absolute;left:${round(layer.x)}px;top:${round(layer.y)}px;width:${round(layer.w)}px;height:${round(layer.h)}px;`;
 }
 
-function commonEffectsCss(layer: CalqoLayer, warnings: HtmlExportWarning[]): string {
+function commonEffectsCss(layer: CalqoLayer): string {
   let css = rotationToCss(layer);
   if (layer.opacity !== 1) css += `opacity:${round(layer.opacity)};`;
-  if (layer.blendMode && layer.blendMode !== 'normal') {
-    // multiply / screen / overlay all have exact CSS keywords.
-    css += `mix-blend-mode:${layer.blendMode};`;
-  }
-  const filters: string[] = [];
-  if (layer.effects?.shadow) {
-    filters.push(shadowToCssDropShadow(layer.effects.shadow));
-    warnings.push({ tier: 'approximated', code: 'shadow', layerName: layer.name });
-  }
-  if (layer.effects?.blur) {
-    filters.push(`blur(${round(layer.effects.blur)}px)`);
-    warnings.push({ tier: 'approximated', code: 'blur', layerName: layer.name });
-  }
-  if (filters.length > 0) css += `filter:${filters.join(' ')};`;
+  css += blendCss(layer);
   return css;
 }
 
@@ -262,11 +303,10 @@ function fragmentTextHtml(
   layer: TextLayer | ListLayer,
   fragmentAnim: CompiledFragmentAnimation,
   binding: FragmentCssBinding,
-  warnings: HtmlExportWarning[],
 ): string {
   const containerCss =
     boxCss(layer) +
-    commonEffectsCss(layer, warnings) +
+    commonEffectsCss(layer) +
     textStyleToCss(layer.style) +
     'overflow:hidden;';
   const spans = fragmentAnim.fragments
@@ -280,26 +320,43 @@ function fragmentTextHtml(
   return `<div data-layer="${escapeMarkup(layer.name)}" data-calqo-fragments="${fragmentAnim.unit}" style="${containerCss}">${spans}</div>`;
 }
 
-function textLayerHtml(layer: TextLayer, locale: string, warnings: HtmlExportWarning[]): string {
+function textLayerHtml(layer: TextLayer, locale: string): string {
   const value = layer.text[locale] ?? Object.values(layer.text)[0] ?? '';
   const vAlign = layer.style.verticalAlign ?? 'top';
   const align =
     vAlign === 'middle' ? 'center' : vAlign === 'bottom' ? 'flex-end' : 'flex-start';
+  const fx = layer.textEffects;
+  const fill = fx?.fill;
+  let fillCss = '';
+  if (fill?.type === 'solid') fillCss = `color:${fill.color};`;
+  else if (fill && (fill.type === 'linear' || fill.type === 'radial'))
+    fillCss = `background:${fillToCss(fill)};-webkit-background-clip:text;background-clip:text;color:transparent;`;
   const css =
     boxCss(layer) +
-    commonEffectsCss(layer, warnings) +
+    commonEffectsCss(layer) +
     textStyleToCss(layer.style) +
+    fillCss +
     `display:flex;flex-direction:column;justify-content:${align};white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;`;
-  return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${escapeMarkup(value)}</p>`;
+  let content = escapeMarkup(value);
+  const highlight = fx?.highlight;
+  if (highlight) {
+    const color =
+      highlight.opacity < 1
+        ? `color-mix(in srgb, ${highlight.color} ${round(highlight.opacity * 100)}%, transparent)`
+        : highlight.color;
+    // A block child of the flex column keeps the inline box wrapping per line.
+    content = `<span style="display:block"><span style="background:${color};padding:0 ${round(highlight.padding)}px;border-radius:${round(highlight.radius)}px;-webkit-box-decoration-break:clone;box-decoration-break:clone">${content}</span></span>`;
+  }
+  return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${content}</p>`;
 }
 
-function listLayerHtml(layer: ListLayer, locale: string, warnings: HtmlExportWarning[]): string {
+function listLayerHtml(layer: ListLayer, locale: string): string {
   const vAlign = layer.style.verticalAlign ?? 'top';
   const align =
     vAlign === 'middle' ? 'center' : vAlign === 'bottom' ? 'flex-end' : 'flex-start';
   const css =
     boxCss(layer) +
-    commonEffectsCss(layer, warnings) +
+    commonEffectsCss(layer) +
     textStyleToCss(layer.style) +
     `display:flex;flex-direction:column;justify-content:${align};overflow:hidden;margin:0;padding:0;list-style:none;`;
   const glyph = layer.marker.kind === 'none' ? '' : markerGlyph(layer.marker);
@@ -330,7 +387,7 @@ function imageLayerHtml(
     layer.fit === 'contain' ? 'contain' : layer.fit === 'stretch' ? 'fill' : 'cover';
   let css =
     boxCss(layer) +
-    commonEffectsCss(layer, warnings) +
+    commonEffectsCss(layer) +
     `object-fit:${fit};display:block;`;
   if (layer.focalPoint) {
     css += `object-position:${round(layer.focalPoint.x * 100)}% ${round(layer.focalPoint.y * 100)}%;`;
@@ -357,12 +414,12 @@ function inlineSvgLayerHtml(
   warnings: HtmlExportWarning[],
 ): string {
   const svgWarnings: string[] = [];
-  const markup = serializeLayer(layer, assets, locale, svgWarnings);
+  const markup = serializeLayer({ ...layer, blendMode: 'normal' }, assets, locale, svgWarnings);
   if (svgWarnings.length > 0) {
     warnings.push({ tier: 'approximated', code: 'vectorApproximation', layerName: layer.name });
   }
   if (!markup) return '';
-  return `<svg data-layer="${escapeMarkup(layer.name)}" xmlns="http://www.w3.org/2000/svg" width="${round(containerW)}" height="${round(containerH)}" viewBox="0 0 ${round(containerW)} ${round(containerH)}" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none">${markup}</svg>`;
+  return `<svg data-layer="${escapeMarkup(layer.name)}" xmlns="http://www.w3.org/2000/svg" width="${round(containerW)}" height="${round(containerH)}" viewBox="0 0 ${round(containerW)} ${round(containerH)}" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;${blendCss(layer)}">${markup}</svg>`;
 }
 
 /** Whether a shape layer converts to a plain CSS div (solid/gradient rect or
@@ -376,11 +433,10 @@ function shapeIsCssNative(layer: CalqoLayer): boolean {
 
 function shapeDivHtml(
   layer: Extract<CalqoLayer, { type: 'shape' }>,
-  warnings: HtmlExportWarning[],
 ): string {
   const background = fillToCss(layer.fill) ?? 'transparent';
   let css =
-    boxCss(layer) + commonEffectsCss(layer, warnings) + `background:${background};`;
+    boxCss(layer) + commonEffectsCss(layer) + `background:${background};`;
   if (layer.shape === 'ellipse') css += 'border-radius:50%;';
   else if (layer.cornerRadius) css += `border-radius:${round(layer.cornerRadius)}px;`;
   return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}"></div>`;
@@ -402,19 +458,104 @@ async function layerHtml(
 ): Promise<string> {
   if (!layer.visible) return '';
   const { artboard, assets, locale, warnings } = context;
+  if (
+    context.anim?.bindings.has(layer.id) &&
+    layer.blendMode &&
+    layer.blendMode !== 'normal'
+  ) {
+    layer = { ...layer, blendMode: 'normal' };
+  }
 
   const reason = rasterReasonForLayer(layer);
+  if (layer.layerMask && !layer.layerMask.disabled && reason !== 'effects') {
+    const mask = await loadMask(layer, locale);
+    if (mask) {
+      const local: CalqoLayer = {
+        ...layer,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        opacity: 1,
+        blendMode: 'normal',
+        layerMask: undefined,
+      };
+      const css =
+        boxCss(layer) +
+        commonEffectsCss(layer) +
+        'mask-image:url(' +
+        mask.toDataURL() +
+        ');mask-size:100% 100%;mask-repeat:no-repeat;';
+      const content = await layerHtml(local, {
+        ...context,
+        artboard: {
+          ...artboard,
+          width: Math.ceil(layer.w),
+          height: Math.ceil(layer.h),
+        },
+        containerW: layer.w,
+        containerH: layer.h,
+        topLevel: true,
+      });
+      return `<div style="${css}">${content}</div>`;
+    }
+  }
+  warnIsolation(layer, reason, warnings);
+  if (reason === 'effects') {
+    if (context.anim?.fragments?.has(layer.id))
+      warnings.push({
+        tier: 'approximated',
+        code: 'animationDowngrade',
+        layerName: layer.name,
+      });
+    const raster = await rasterizeEffects(layer, artboard, locale);
+    if (!raster) {
+      warnings.push({
+        tier: 'error',
+        code: 'renderFailed',
+        layerName: layer.name,
+        reason,
+      });
+      return '';
+    }
+    const { dataUrl, x, y, width, height } = raster;
+    warnings.push({
+      tier: 'rasterized',
+      code: 'rasterized',
+      layerName: layer.name,
+      reason,
+    });
+    const css =
+      boxCss(layer) +
+      rotationToCss(layer) +
+      blendCss(layer) +
+      `opacity:${layer.opacity};`;
+    return `<div data-layer="${escapeMarkup(layer.name)}" data-rasterized="effects" style="${css}"><img alt="${escapeMarkup(layer.name)}" src="${dataUrl}" style="position:absolute;left:${x}px;top:${y}px;width:${width}px;height:${height}px" /></div>`;
+  }
   if (reason) {
     // Rasterized fallback is only positionable at the top level (nested layers
     // are group-relative); groups with raster-needing children rasterize whole.
     if (!context.topLevel) return '';
-    const dataUrl = await context.rasterizeLayer(layer, artboard, locale);
+    const source =
+      layer.blendMode && layer.blendMode !== 'normal'
+        ? { ...layer, blendMode: 'normal' as const }
+        : layer;
+    const dataUrl = await context.rasterizeLayer(source, artboard, locale);
     if (!dataUrl) {
-      warnings.push({ tier: 'error', code: 'renderFailed', layerName: layer.name, reason });
+      warnings.push({
+        tier: 'error',
+        code: 'renderFailed',
+        layerName: layer.name,
+        reason,
+      });
       return '';
     }
-    warnings.push({ tier: 'rasterized', code: 'rasterized', layerName: layer.name, reason });
-    return `<img data-layer="${escapeMarkup(layer.name)}" data-rasterized="${escapeMarkup(reason)}" alt="${escapeMarkup(layer.name)}" src="${dataUrl}" style="position:absolute;left:0;top:0;width:${round(artboard.width)}px;height:${round(artboard.height)}px;display:block" />`;
+    warnings.push({
+      tier: 'rasterized',
+      code: 'rasterized',
+      layerName: layer.name,
+      reason,
+    });
+    return `<img data-layer="${escapeMarkup(layer.name)}" data-rasterized="${escapeMarkup(reason)}" alt="${escapeMarkup(layer.name)}" src="${dataUrl}" style="position:absolute;left:0;top:0;width:${round(artboard.width)}px;height:${round(artboard.height)}px;display:block;${blendCss(layer)}" />`;
   }
 
   if (isGroupLayer(layer)) {
@@ -432,19 +573,19 @@ async function layerHtml(
         ),
       ),
     );
-    const css = boxCss(layer) + commonEffectsCss(layer, warnings);
+    const css = boxCss(layer) + commonEffectsCss(layer);
     return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}">${children.join('')}</div>`;
   }
 
   const fragment = context.anim?.fragments?.get(layer.id);
   if (fragment && (layer.type === 'text' || layer.type === 'list')) {
-    return fragmentTextHtml(layer, fragment.anim, fragment.binding, warnings);
+    return fragmentTextHtml(layer, fragment.anim, fragment.binding);
   }
-  if (layer.type === 'text') return textLayerHtml(layer, locale, warnings);
-  if (layer.type === 'list') return listLayerHtml(layer, locale, warnings);
+  if (layer.type === 'text') return textLayerHtml(layer, locale);
+  if (layer.type === 'list') return listLayerHtml(layer, locale);
   if (layer.type === 'image') return imageLayerHtml(layer, assets, warnings);
   if (layer.type === 'shape' && shapeIsCssNative(layer)) {
-    return shapeDivHtml(layer, warnings);
+    return shapeDivHtml(layer);
   }
   // Remaining vector content (lines, polygons, arrows, stroked rects/ellipses,
   // svg layers) keeps exact geometry as inline SVG.
@@ -483,12 +624,11 @@ export function analyzeHtmlFidelity(artboards: CalqoArtboard[]): HtmlExportWarni
   const visit = (layer: CalqoLayer) => {
     if (!layer.visible) return;
     const reason = rasterReasonForLayer(layer);
+    warnIsolation(layer,reason,warnings);
     if (reason) {
       warnings.push({ tier: 'rasterized', code: 'rasterized', layerName: layer.name, reason });
       return;
     }
-    if (layer.effects?.shadow) warnings.push({ tier: 'approximated', code: 'shadow', layerName: layer.name });
-    if (layer.effects?.blur) warnings.push({ tier: 'approximated', code: 'blur', layerName: layer.name });
     if (isGroupLayer(layer)) layer.children.forEach(visit);
   };
   artboards.forEach((artboard) => artboard.layers.forEach(visit));
@@ -505,6 +645,7 @@ export async function exportArtboardHtmlLayout(
     loadAssetDataUrls(artboard, true),
     embeddedFontCss(artboard),
   ]);
+  const resolved = resolveMasks(artboard.layers);
   const rasterizeLayer = options.rasterizeLayer ?? defaultRasterizeLayer;
 
   // Compile animation (AN-3.1/3.2). Only layers rendered as their own DOM
@@ -515,7 +656,7 @@ export async function exportArtboardHtmlLayout(
   let animCss = '';
   if (options.project && includeAnimation) {
     const boxes = new Map<string, LayerBox>();
-    for (const layer of artboard.layers) {
+    for (const layer of resolved) {
       collectAnimation(layer, boxes, warnings, false, true);
     }
     if (boxes.size > 0) {
@@ -560,7 +701,7 @@ export async function exportArtboardHtmlLayout(
   }
 
   const nodes: string[] = [];
-  for (const layer of artboard.layers) {
+  for (const layer of resolved) {
     nodes.push(
       wrapAnimated(
         layer,

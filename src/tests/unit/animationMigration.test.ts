@@ -127,7 +127,7 @@ describe('migrateToCurrent — missing step', () => {
 
 describe('v2 → v1 downgrade / compatibility', () => {
   function animatedProject(): CalqoProject {
-    const raw = migrateV1ToV2(v1Document());
+    const raw = migrateToCurrent(v1Document());
     const doc = raw as Record<string, unknown>;
     const ab = (doc.artboards as Record<string, unknown>[])[0];
     ab.timing = { duration: 4000 };
@@ -141,7 +141,7 @@ describe('v2 → v1 downgrade / compatibility', () => {
   }
 
   function staticV2Project(): CalqoProject {
-    const parsed = validateProject(migrateV1ToV2(v1Document()));
+    const parsed = validateProject(migrateToCurrent(v1Document()));
     return (parsed as { data: CalqoProject }).data;
   }
 
@@ -155,7 +155,7 @@ describe('v2 → v1 downgrade / compatibility', () => {
     const doc = toV1CompatibleDocument(project);
     expect(doc).not.toBeNull();
     expect(doc!.schemaVersion).toBe(1);
-    expect(project.schemaVersion).toBe(2); // input untouched
+    expect(project.schemaVersion).toBe(CURRENT_SCHEMA_VERSION); // input untouched
     // The downgraded doc re-imports (migrates back to v2) cleanly.
     expect(safeImportProject(doc).ok).toBe(true);
   });

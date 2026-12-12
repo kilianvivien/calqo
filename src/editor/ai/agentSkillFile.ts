@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import { files } from '@/lib/adapters';
 import claudeAgentSkillUrl from '../../../docs/calqo-project-maker.skill?url';
 
@@ -49,12 +50,17 @@ Use one of these preset ids and matching dimensions:
 - facebook-link: 1200 x 630
 - youtube-thumbnail: 1280 x 720
 - pinterest-pin: 1000 x 1500
+- linkedin-carousel: 1080 x 1080
+- linkedin-portrait: 1080 x 1350
+- threads: 1080 x 1350
+- tiktok-cover: 1080 x 1920
+- bluesky: 1200 x 675
 
 ## Project Schema Essentials
 
 Project fields:
 
-- schemaVersion: 2
+- schemaVersion: 3
 - id, name, createdAt, updatedAt
 - contentLocales: at least one locale code, for example ["en"]
 - activeContentLocale: one of contentLocales
@@ -69,11 +75,16 @@ Artboard fields:
 - background: { "type": "solid", "color": "#RRGGBB" }
 - layers: editable layer objects
 
+Carousel pages share an optional artboard carousel object with the same id,
+continuous and safe booleans. Use equal dimensions and project order.
+Text layers can use {{page}} and {{pages}} for page number and total.
+
 Base layer fields:
 
 - id, name, x, y, w, h
 - rotation: number, usually 0
 - opacity: 0..1
+- Optional resizeHints: {horizontal, vertical, keepAspect}. Each axis accepts start, center, end or scale. keepAspect is boolean.
 - visible: true
 - locked: false
 
@@ -126,7 +137,7 @@ Shape layer:
 }
 \`\`\`
 
-Supported shape values include rect, ellipse, line, polygon, arrow, and freehand. Rectangles and ellipses are safest for generated templates.
+Supported shape values include rect, ellipse, line, polygon, arrow, freehand and path. Rectangles and ellipses are safest for generated templates.
 
 ### Fills (shapes and artboard backgrounds)
 
@@ -178,7 +189,42 @@ faithful; SVG approximates the expressive looks.
 \`\`\`
 
 \`sticker\` draws a coloured halo behind the layer (thumbnail/sticker look). \`blendMode\`
-is one of normal, multiply, screen, overlay.
+is one of ${BLEND_MODES.join(', ')}. Groups can set isolated: true.
+Optional layerMask on any layer: {kind:"shape",shape:"circle"} (also rounded
+with radius in px, ellipse, star, hexagon, triangle), {kind:"linear",angle:0}
+(degrees), {kind:"radial",radius:0.5} (fraction of larger side), or
+{kind:"clip",sourceId:"headline"} using the alpha of a sibling with that id.
+The source is hidden as artwork. Do not chain clips. Brush masks use
+kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
+hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
+invert, disabled and integer feather 0..100. Keep image.mask separate.
+For type "shape", shape "path", set pathSegments to 2–20000 anchors.
+x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
+handle vectors in those units. Use close:true on the last anchor of a closed
+contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
+Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
+{color,width} rings behind the glyphs, innermost first), highlight
+({color,padding,radius,opacity}: a box behind each line of straight text) and
+shape: {kind:"arc",radius,direction:"up"|"down"}, {kind:"circle",radius,
+direction:"clockwise"|"counterclockwise",startAngle}, {kind:"path",segments}
+or {kind:"warp",preset:"arch|bulge|wave|flag|rise",bend:-1..1}. Arc, circle
+and path text is one line; warps keep line breaks. Both shrink to fit, and
+an arc keeps to half its circle. Arcs and circles centre on the box middle,
+so size the box to hold them: for an arc use a radius near the text width and
+a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
+radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
+Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
+Preserve existing edits and local asset references, including saved patches.
+Only the user can submit a photo, selection or prompt to an imaging provider.
+Never invent these fields, request credentials or initiate a model download.
+The user runs Smart cutout in the image inspector.
+effects.stack accepts up to 16 ordered effects. Each needs type, color (#rrggbb)
+and opacity (0–1). Use dropShadow or innerShadow with blur (0–100), offsetX and
+offsetY (−200…200), outerGlow or innerGlow with blur, colorOverlay,
+gradientOverlay with endColor and angle (0–360), or duotone with endColor
+(images only).
 
 ## Image Layers
 
@@ -197,7 +243,7 @@ asset to BOTH \`project.assets\` and the envelope \`assets\` array (with a \`dat
   "focalPoint": { "x": 0.5, "y": 0.4 },
   "crop": { "x": 0, "y": 0, "w": 1600, "h": 1067 },
   "mask": { "shape": "rounded", "radius": 48 },
-  "filters": { "brightness": 0.1, "contrast": 0.05, "saturation": 0, "blur": 0 },
+  "filters": { "brightness": 0.1, "exposure": 0.25, "contrast": 5, "saturation": 0, "blur": 0 },
   "frame": { "kind": "polaroid", "color": "#FFFFFF", "width": 24, "caption": { "en": "Summer 2026" } }
 }
 \`\`\`
@@ -208,6 +254,11 @@ asset to BOTH \`project.assets\` and the envelope \`assets\` array (with a \`dat
   soft-mat, thick-poster-border, shadowed-cutout, tape-corners, postage-stamp,
   scalloped-edges, torn-paper, photo-booth-strip. Frame fields: color, width, radius
   (rounded/scalloped), padding, shadow, and per-locale \`caption\` (polaroid / photo-booth).
+- Image filters are optional. Exposure is −4…4 EV. Temperature, tint, highlights, shadows,
+  whites, blacks, vibrance and clarity use −100…100. Sharpen, vignette and grain use 0…100.
+  Curves (rgb, r, g, b) each take five outputs in 0…100 at quarter intervals. HSL takes
+  eight objects (red, orange, yellow, green, aqua, blue, purple, magenta) with hue,
+  saturation and lightness in −100…100. Only reference existing LUT assets.
 - Frames are non-destructive: crop/focal/mask/filter state is preserved.
 
 If you cannot embed an image, prefer text + shape layers so the file stays editable.
@@ -282,7 +333,7 @@ function rectLayer(name, x, y, w, h, color, cornerRadius = 0) {
 }
 
 const project = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   id: id("proj"),
   name: "AI generated Calqo design",
   createdAt: now,

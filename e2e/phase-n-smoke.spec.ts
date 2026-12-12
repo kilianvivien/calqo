@@ -5,6 +5,7 @@ async function openFreshApp(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.evaluate(async () => {
     localStorage.clear();
+    localStorage.setItem('calqo-welcome-seen', '1');
     const databases = await indexedDB.databases?.();
     await Promise.all(
       (databases ?? [])
@@ -76,7 +77,7 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
 
   await page.getByRole('button', { name: 'Prompt a template' }).click();
   await page.getByPlaceholder(/bold sale announcement/i).fill('Bold coffee launch post');
-  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Bold coffee launch post', exact: true }),
   ).toBeVisible();
@@ -102,7 +103,7 @@ test('visual smoke checkpoints', async ({ page }) => {
   await expect(page.getByText('Choose a format')).toBeVisible();
   await page.screenshot({ path: 'test-results/empty-workspace.png', fullPage: true });
 
-  await page.getByRole('button', { name: 'Browse the models' }).click();
+  await page.getByRole('button', { name: 'Browse the templates' }).click();
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();

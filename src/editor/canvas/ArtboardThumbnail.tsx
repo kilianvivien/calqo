@@ -1,3 +1,5 @@
+import { carouselView } from '@/editor/carousel';
+import { resolveMasks } from '@/editor/canvas/layerMask';
 import { useRef } from 'react';
 import { Layer, Stage } from 'react-konva';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
@@ -26,6 +28,7 @@ export function ArtboardThumbnail({
   maxWidth,
   maxHeight,
 }: ArtboardThumbnailProps) {
+  const view = carouselView(project, artboard);
   const fontsReady = useCanvasFontsReady(artboard);
   // Local registry so LayerRenderer's node-ref callbacks have somewhere to go;
   // nothing reads it back for a static preview.
@@ -49,13 +52,6 @@ export function ArtboardThumbnail({
       listening={false}
       style={{ pointerEvents: 'none' }}
     >
-      <Layer listening={false}>
-        <ArtboardBackground
-          background={artboard.background}
-          width={width}
-          height={height}
-        />
-      </Layer>
       <Layer
         scaleX={scale}
         scaleY={scale}
@@ -65,7 +61,8 @@ export function ArtboardThumbnail({
         clipWidth={artboard.width}
         clipHeight={artboard.height}
       >
-        {artboard.layers.map((layer) => (
+        <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
+        {resolveMasks(view.layers).map((layer) => (
           <LayerRenderer
             key={layer.id}
             layer={layer}

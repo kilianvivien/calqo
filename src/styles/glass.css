@@ -103,3 +103,22 @@ html[data-transparency='solid'] .glass-strong {
     animation: calqo-panel-in var(--calqo-t-base) var(--calqo-ease-out) both;
   }
 }
+
+/* Inspector fields and cards also consume these tokens directly. */
+html[data-transparency='solid'] {
+  --calqo-glass: var(--calqo-solid-surface);
+  --calqo-glass-thin: var(--calqo-solid-surface);
+  --calqo-glass-strong: var(--calqo-solid-surface-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='dialog'], [role='presentation']:has(> [role='dialog']) {
+    transition: none;
+  }
+
+  :is([role='dialog'], [role='tabpanel'], details) :is(button, input, select, summary, .animate-spin) {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

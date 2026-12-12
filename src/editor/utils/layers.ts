@@ -12,18 +12,23 @@ import type {
   ShapeLayer,
   StickerOutline,
   SvgLayer,
+  TextEffects,
   TextLayer,
 } from '@/lib/schema';
 
 export type LayerPatch = Partial<
-  Omit<CalqoLayer, 'id' | 'type' | 'children' | 'effects' | 'sticker'>
+  Omit<CalqoLayer, 'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker'>
 > & {
   text?: TextLayer['text'];
   style?: Partial<TextLayer['style']>;
+  /** Text-only effects (1.0 B7). `null` clears them. */
+  textEffects?: TextEffects | null;
   shape?: ShapeLayer['shape'];
   fill?: Fill;
   stroke?: ShapeLayer['stroke'];
   cornerRadius?: number;
+  pathSegments?: ShapeLayer['pathSegments'];
+  fillRule?: ShapeLayer['fillRule'];
   points?: ShapeLayer['points'] | null;
   /** Per-point freehand ribbon widths. `null` clears back to a constant-width
    * stroke. */
@@ -39,8 +44,10 @@ export type LayerPatch = Partial<
   filters?: ImageLayer['filters'] | null;
   crop?: ImageLayer['crop'] | null;
   /** Shared layer effects / blend mode. `null` clears effects. */
+  layerMask?: CalqoLayer['layerMask'] | null;
   effects?: CalqoLayer['effects'] | null;
   blendMode?: CalqoLayer['blendMode'];
+  isolated?: boolean;
   /** Shared sticker outline. `null` clears it. */
   sticker?: StickerOutline | null;
   /** Image-only decorative frame. `null` clears it. */
@@ -121,6 +128,7 @@ export function removeLayer(
 }
 
 export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
+  if ('resizeHints' in patch) layer.resizeHints = patch.resizeHints;
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
   if (patch.y !== undefined) layer.y = patch.y;
@@ -136,9 +144,25 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (layer.type === 'text') {
     if (patch.text) layer.text = { ...layer.text, ...patch.text };
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
+    if (patch.textEffects !== undefined) {
+      const fx = patch.textEffects && pruneTextEffects(patch.textEffects);
+      if (fx) layer.textEffects = fx;
+      else delete layer.textEffects;
+    }
   }
   if (layer.type === 'shape') {
-    if (patch.shape !== undefined) layer.shape = patch.shape;
+    if (
+      patch.shape !== undefined &&
+      (patch.shape !== 'path' || patch.pathSegments)
+    )
+      layer.shape = patch.shape;
+    if (layer.shape === 'path') {
+      if (patch.pathSegments) layer.pathSegments = patch.pathSegments;
+      if (patch.fillRule) layer.fillRule = patch.fillRule;
+    } else if (layer.pathSegments) {
+      delete layer.pathSegments;
+      delete layer.fillRule;
+    }
     if (patch.fill) layer.fill = patch.fill;
     if (patch.stroke !== undefined) layer.stroke = patch.stroke;
     if (patch.cornerRadius !== undefined) layer.cornerRadius = patch.cornerRadius;
@@ -153,10 +177,15 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.tension !== undefined) layer.tension = patch.tension;
     if (patch.arrow !== undefined) layer.arrow = patch.arrow;
   }
+  if (layer.type === 'group' && patch.isolated !== undefined) layer.isolated = patch.isolated;
   if (patch.blendMode !== undefined) layer.blendMode = patch.blendMode;
+  if (patch.layerMask === null) delete layer.layerMask;
+  else if (patch.layerMask) layer.layerMask = patch.layerMask;
   if (patch.effects !== undefined) {
     if (patch.effects === null) delete layer.effects;
-    else layer.effects = patch.effects;
+    else if (layer.type === 'image' || !patch.effects.stack?.some(fx => fx.type === 'duotone')) {
+      layer.effects = patch.effects;
+    }
   }
   if (patch.sticker !== undefined) {
     if (patch.sticker === null) delete layer.sticker;
@@ -221,14 +250,25 @@ export function isListLayer(layer: CalqoLayer): layer is ListLayer {
 /** Deep-clone a layer (and its group children) under freshly minted ids, so a
  * duplicate/paste never aliases the original's identity. */
 export function cloneLayerWithNewIds(layer: CalqoLayer): CalqoLayer {
-  const clone = structuredClone(layer);
-  const reassign = (target: CalqoLayer) => {
-    target.id = createId('layer');
-    if (isGroupLayer(target)) target.children.forEach(reassign);
-    if (target.type === 'list') target.items.forEach((item) => (item.id = createId('item')));
+  return cloneLayersWithNewIds([layer])[0];
+}
+
+/** Rebind a clip when both halves are copied together, including in groups. */
+export function cloneLayersWithNewIds(layers: CalqoLayer[]): CalqoLayer[] {
+  const copies = structuredClone(layers);
+  const reassign = (siblings: CalqoLayer[]) => {
+    const ids = new Map(siblings.map(layer => [layer.id, createId('layer')]));
+    for (const layer of siblings) {
+      layer.id = ids.get(layer.id)!;
+      delete layer.resizeLink;
+      const mask = layer.layerMask;
+      if (mask?.kind === 'clip') mask.sourceId = ids.get(mask.sourceId) ?? mask.sourceId;
+      if (isGroupLayer(layer)) reassign(layer.children);
+      if (layer.type === 'list') layer.items.forEach((item) => (item.id = createId('item')));
+    }
   };
-  reassign(clone);
-  return clone;
+  reassign(copies);
+  return copies;
 }
 
 /** Axis-aligned bounding box of a set of layers in their parent's coordinates.
@@ -262,6 +302,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   layer.h = Math.max(1, layer.h * sy);
   if (layer.type === 'text') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
+    if (layer.textEffects) scaleTextEffects(layer.textEffects, Math.sqrt(sx * sy));
   }
   if (layer.type === 'list') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
@@ -282,4 +323,59 @@ export function moveInArray<T>(items: T[], from: number, to: number): T[] {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
   return next;
+}
+
+/** Drop empty parts so a cleared effect leaves no `textEffects` behind. */
+export function pruneTextEffects(fx: TextEffects): TextEffects | null {
+  const next: TextEffects = {};
+  if (fx.fill) next.fill = fx.fill;
+  if (fx.outlines?.length) next.outlines = fx.outlines;
+  if (fx.highlight) next.highlight = fx.highlight;
+  if (fx.shape) next.shape = fx.shape;
+  return Object.keys(next).length ? next : null;
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+/** Scale pixel sizes inside text effects with the text, within schema bounds.
+ * Path baselines are normalised to the box and warps are unitless. */
+export function scaleTextEffects(fx: TextEffects, scale: number): void {
+  if (fx.outlines)
+    fx.outlines = fx.outlines.map((o) => ({ ...o, width: clamp(o.width * scale, 0.5, 100) }));
+  if (fx.highlight)
+    fx.highlight = {
+      ...fx.highlight,
+      padding: clamp(fx.highlight.padding * scale, 0, 200),
+      radius: clamp(fx.highlight.radius * scale, 0, 200),
+    };
+  if (fx.shape && (fx.shape.kind === 'arc' || fx.shape.kind === 'circle'))
+    fx.shape = { ...fx.shape, radius: clamp(fx.shape.radius * scale, 8, 20_000) };
+}
+
+/** Why a clip mask would have no effect, or null when it works. The renderer
+ * resolves the source among siblings and never follows a chain. */
+export function clipMaskProblem(
+  layer: CalqoLayer,
+  siblings: readonly CalqoLayer[],
+): string | null {
+  const mask = layer.layerMask;
+  if (mask?.kind !== 'clip') return null;
+  if (mask.sourceId === layer.id) return 'a layer cannot clip itself';
+  const source = siblings.find((item) => item.id === mask.sourceId);
+  if (!source)
+    return `clip source "${mask.sourceId}" is not a sibling of this layer`;
+  if (source.layerMask?.kind === 'clip') return 'clip masks cannot be chained';
+  return null;
+}
+
+/** Visit every layer together with the list it belongs to. */
+export function walkSiblings(
+  layers: CalqoLayer[],
+  visit: (layer: CalqoLayer, siblings: CalqoLayer[]) => void,
+): void {
+  for (const layer of layers) {
+    visit(layer, layers);
+    if (isGroupLayer(layer)) walkSiblings(layer.children, visit);
+  }
 }

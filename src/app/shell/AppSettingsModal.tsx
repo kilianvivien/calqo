@@ -1,6 +1,6 @@
 import { ModelPicker } from '@/app/shell/ModelPicker';
 import { AiReadinessNote } from './AiReadinessNote';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -48,6 +48,12 @@ import { dialog } from '@/lib/adapters';
 import { platformRuntime } from '@/lib/platform/runtime';
 import { DiagnosticsPane } from './inspector/DiagnosticsPane';
 import { AgentDrawingPane } from './AgentDrawingPane';
+
+// Loaded when AI settings open (keeps the model-pack
+// UI, manifest schema and store out of the startup bundle).
+const ImageModelsPane = lazy(() =>
+  import('./ImageModelsPane').then((m) => ({ default: m.ImageModelsPane })),
+);
 import { UpdatesPane } from './UpdatesPane';
 import { BrandSettingsPane } from './BrandSettingsPane';
 import {
@@ -317,6 +323,17 @@ export function AppSettingsModal({
                     ))}
                   </select>
                 </SettingsRow>
+                <SettingsRow label={t('welcome.settings')}>
+                  <GlassButton
+                    className="justify-self-start"
+                    onClick={() => {
+                      onClose();
+                      useUiStore.getState().setWelcomeOpen(true);
+                    }}
+                  >
+                    {t('welcome.open')}
+                  </GlassButton>
+                </SettingsRow>
                 <div className="border-t border-[var(--calqo-divider)] pt-5">
                   <h4 className="mb-1 text-[13px] font-semibold text-[var(--calqo-text)]">
                     {t('settings.assetHealth.title')}
@@ -369,6 +386,9 @@ export function AppSettingsModal({
                     />
                   </div>
                 )}
+                <p className="border-t border-[var(--calqo-divider)] pt-5 text-[12px] leading-relaxed text-[var(--calqo-text-2)]">
+                  {t('settings.limitations')}
+                </p>
               </section>
             )}
 
@@ -566,7 +586,14 @@ export function AppSettingsModal({
               </section>
             )}
 
+            {activeTab === 'ai' && (
+              <Suspense fallback={null}>
+                <ImageModelsPane />
+              </Suspense>
+            )}
+
             {activeTab === 'agent' && <AgentDrawingPane />}
+
 
             {activeTab === 'data' && (
               <section className="flex flex-col items-start gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-5">

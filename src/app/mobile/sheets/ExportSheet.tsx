@@ -1,3 +1,5 @@
+import { PageExport } from '@/app/shell/PageExport';
+import { carouselView } from '@/editor/carousel';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Download, Share2 } from 'lucide-react';
@@ -34,7 +36,7 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
 
   const renderBlob = () =>
     exportArtboardRaster({
-      artboard,
+      artboard: carouselView(project, artboard),
       locale: project.activeContentLocale,
       format: 'png',
       pixelRatio: scale,
@@ -45,7 +47,7 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
     setBusy(true);
     setStatus(null);
     try {
-      const outcome = await shareArtboardPng(project, artboard);
+      const outcome = await shareArtboardPng(project, carouselView(project, artboard));
       setStatus(
         outcome === 'shared' ? t('mobile.export.shared') : t('mobile.export.downloaded'),
       );
@@ -83,6 +85,7 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
       subtitle={artboard.name}
       bodyClassName="pb-4"
     >
+      <PageExport key={artboard.id} mobile project={project} artboard={artboard} />
       <section className="py-2">
         <p className="mb-2 text-[12px] font-medium text-[var(--calqo-text-2)]">
           {t('mobile.export.scale')}

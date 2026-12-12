@@ -1,3 +1,4 @@
+import { BLEND_MODES } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -88,6 +89,8 @@ editable.
     { "type": "groupLayers", "layerIds": ["…", "…"], "name": "Header" },
     { "type": "ungroupLayer", "layerId": "…" },
     { "type": "addArtboard", "preset": "story", "name": "Story variant" },
+    { "type": "resizeArtboard", "presets": ["story", "x-post"] },
+    { "type": "setCarousel", "artboardIds": ["…", "…"], "carousel": { "continuous": true, "safe": true } },
     { "type": "setActiveArtboard", "artboardId": "…" },
     { "type": "setArtboardBackground", "background": { "type": "solid", "color": "#0A2540" } },
     { "type": "addContentLocale", "locale": "fr", "copyFrom": "en" },
@@ -100,6 +103,13 @@ Limits: at most ${MAX_OPERATIONS_PER_BATCH} operations per batch and
 ${MAX_LAYERS_PER_ARTBOARD} layers per artboard. You may provide your own layer
 ids; if one collides, Calqo mints a replacement and returns it in \`idMap\`.
 Later operations in the same batch may reference layers added earlier in it.
+
+\`resizeArtboard\` copies a finished design to other formats and leaves the source
+alone. Layers reflow from their position, or from \`resizeHints\` when you patch
+them first: {horizontal,vertical: "start"|"center"|"end"|"scale",keepAspect}.
+\`setCarousel\` groups artboards of one size into a carousel (\`null\` ungroups).
+Write {{page}} and {{pages}} in text layers for page numbers.
+Both return new artboard ids in \`createdArtboardIds\` where they create any.
 
 Use \`setArtboardBackground\` for the artboard itself. It accepts solid, linear
 gradient, radial gradient, and image backgrounds and defaults to the batch's
@@ -128,7 +138,7 @@ Text layer:
 }
 \`\`\`
 
-Shape layer (\`shape\`: \`rect\` | \`ellipse\` | \`line\` | \`polygon\` | \`arrow\`):
+Shape layer (\`shape\`: \`rect\` | \`ellipse\` | \`line\` | \`polygon\` | \`arrow\` | \`freehand\` | \`path\`):
 
 \`\`\`json
 {
@@ -276,6 +286,68 @@ Multi-scene clips (an ordered set of artboards joined by transitions):
 - \`reorderScene\` moves a scene by index; \`setSceneTransition\` sets the
   transition into scene \`index\`. An empty \`setClipScenes\` clears the multi-scene
   clip and exports just the active artboard.
+
+## Layer effects
+
+blendMode accepts ${BLEND_MODES.join(', ')}. Groups can set isolated to true.
+Optional layerMask on any layer: {kind:"shape",shape:"circle"} (also rounded
+with radius in px, ellipse, star, hexagon, triangle), {kind:"linear",angle:0}
+(degrees), {kind:"radial",radius:0.5} (fraction of larger side), or
+{kind:"clip",sourceId:"headline"} using the alpha of a sibling with that id.
+The source is hidden as artwork. Do not chain clips. Brush masks use
+kind:"brush" and maskStrokes (max 2000) with mode erase/restore, size in px,
+hardness and opacity 0..1, and flat normalized x,y points. Any mask may have
+invert, disabled and integer feather 0..100. Keep image.mask separate.
+For type "shape", shape "path", set pathSegments to 2–20000 anchors.
+x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
+handle vectors in those units. Use close:true on the last anchor of a closed
+contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
+Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
+{color,width} rings behind the glyphs, innermost first), highlight
+({color,padding,radius,opacity}: a box behind each line of straight text) and
+shape: {kind:"arc",radius,direction:"up"|"down"}, {kind:"circle",radius,
+direction:"clockwise"|"counterclockwise",startAngle}, {kind:"path",segments}
+or {kind:"warp",preset:"arch|bulge|wave|flag|rise",bend:-1..1}. Arc, circle
+and path text is one line; warps keep line breaks. Both shrink to fit, and
+an arc keeps to half its circle. Arcs and circles centre on the box middle,
+so size the box to hold them: for an arc use a radius near the text width and
+a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
+radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
+Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
+Preserve existing edits and local asset references, including saved patches.
+Only the user can submit a photo, selection or prompt to an imaging provider.
+Never invent these fields, request credentials or initiate a model download.
+The user runs Smart cutout in the image inspector.
+effects.stack holds up to 16 entries, each with type, color (#rrggbb) and
+opacity (0–1). Add blur (0–100) for innerGlow or outerGlow. For dropShadow
+and innerShadow add blur, offsetX and offsetY (−200…200). Use colorOverlay,
+gradientOverlay (endColor and angle 0–360) or image-only duotone (endColor).
+
+## Reading existing features
+
+Layer summaries list only what is set: opacity, blendMode, layerMask, effects,
+sticker, filters, textEffects, pathSegments, fillRule, isolated, resizeHints and
+imageEdits. Painted masks and long paths appear as counts. Updating one of
+these fields replaces it whole, so include the parts you want to keep.
+
+## What only the user can do
+
+Generating, expanding, upscaling, erasing, filling or cutting out an image with
+Calqo's own tools, importing a LUT, combining paths with boolean operations and
+exporting files (PNG, PDF, video) and changing AI settings. No operation
+starts them. Ask the user, or use
+your own image capability with \`calqo_insert_image\`.
+
+## Photo adjustments
+
+On an image, updateLayer accepts a complete filters object or null to reset.
+Preserve existing channels when adjusting just one. Exposure uses −4…4 EV,
+temperature, tint, highlights, shadows, whites, blacks, vibrance and clarity
+use −100…100, and sharpen, grain and vignette use 0…100. curves holds five
+outputs (0…100) per rgb, r, g or b. hsl holds eight {hue,saturation,lightness}
+objects, red to magenta. Repeat the summary's lut entry to keep the user's LUT. Never invent LUT ids.
 
 ## Generated and web images
 

@@ -1,4 +1,9 @@
-import { useRef, useState } from 'react';
+import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
+import { Scissors } from 'lucide-react';
+import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
+import { useEffect, useRef, useState } from 'react';
+import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
+import { manifestsFor } from '@/editor/ai/imaging/bundledManifests';
 import { useTranslation } from 'react-i18next';
 import {
   Brush,
@@ -14,6 +19,7 @@ import {
   Plus,
   Redo2,
   Share2,
+  SlidersHorizontal,
   Trash2,
   Type,
   Undo2,
@@ -62,6 +68,8 @@ import { WorkspaceSheet } from './sheets/WorkspaceSheet';
 import { AddSheet, type AddKind } from './sheets/AddSheet';
 
 type Sheet =
+  | 'cutout'
+  | 'adjustments'
   | 'none'
   | 'add'
   | 'text'
@@ -112,6 +120,11 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
   const { t } = useTranslation('editor');
   const artboard = useActiveArtboard();
   const selectedLayerIds = useSelectionStore((s) => s.selectedLayerIds);
+  const [quickId,setQuickId] = useState<string>();
+  const installed = useImagingStore(s => manifestsFor('cutout').some(pack=>s.packs[pack.id]?.status==='installed'));
+  useEffect(()=>{
+    void useImagingStore.getState().load();
+  },[]);
   const landscape = useIsLandscape();
   // Re-derive undo availability whenever this project's history changes.
   useHistoryStore((s) => s.histories[project.id]);
@@ -133,6 +146,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
       ? findLayerInArtboard(artboard, selectedLayerIds[0])
       : null;
 
+  const quickCutout = installed && selectedLayer?.type==='image' && !selectedLayer.rasterEdits && !selectedLayer.layerMask;
   const cropLayer = cropLayerId ? findLayerInArtboard(artboard, cropLayerId) : null;
 
   const openImagePicker = (layerId: string) => {
@@ -238,6 +252,25 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           : []),
         ...(selectedLayer.type === 'svg'
           ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
+          : []),
+        ...(selectedLayer.type === 'image' && !selectedLayer.locked
+          ? [{
+              id: 'cutout',
+              label: quickCutout ? t('cutout.remove', { count: 1 }) : t('cutout.title'),
+              icon: Scissors,
+              onClick: () => {
+                setQuickId(quickCutout ? selectedLayer.id : undefined);
+                setSheet('cutout');
+              },
+            }]
+          : []),
+        ...(selectedLayer.type === 'image' && !selectedLayer.locked
+          ? [{
+              id: 'adjustments',
+              label: t('photo.title'),
+              icon: SlidersHorizontal,
+              onClick: () => setSheet('adjustments'),
+            }]
           : []),
         ...(selectedLayer.type === 'image'
           ? [
@@ -503,6 +536,35 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         artboard={artboard}
       />
 
+      {selectedLayer?.type === 'image' && (
+        <BottomSheet
+          open={sheet === 'cutout'}
+          onClose={() => setSheet('none')}
+          title={t('cutout.title')}
+          bodyClassName="max-h-[55dvh]"
+        >
+          {sheet === 'cutout' && (
+            <CutoutPanel mobile startLocal={quickId === selectedLayer.id} projectId={project.id} layers={[selectedLayer]} />
+          )}
+        </BottomSheet>
+      )}
+      {selectedLayer?.type === 'image' && (
+        <BottomSheet
+          open={sheet === 'adjustments'}
+          onClose={() => setSheet('none')}
+          title={t('photo.title')}
+          bodyClassName="max-h-[45dvh]"
+        >
+          {sheet === 'adjustments' && (
+            <PhotoControls
+              key={selectedLayer.id}
+              mobile
+              projectId={project.id}
+              layers={[selectedLayer]}
+            />
+          )}
+        </BottomSheet>
+      )}
       {cropLayer && cropLayer.type === 'image' && (
         <MobileCropOverlay
           project={project}

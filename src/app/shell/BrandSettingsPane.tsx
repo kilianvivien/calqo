@@ -1,3 +1,4 @@
+import { listStyles, type LayerStyle } from '@/editor/brand/layerStyles';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
@@ -47,6 +48,10 @@ function LogoPreview({ assetId }: { assetId?: string }) {
  * do-not-translate glossary defaults that seed new projects and prompts. */
 export function BrandSettingsPane() {
   const { t } = useTranslation('common');
+  const [styles, setStyles] = useState<LayerStyle[]>([]);
+  useEffect(() => {
+    void listStyles().then(setStyles).catch(() => setStyles([]));
+  }, []);
   const [profiles, setProfiles] = useState<BrandProfileRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newColor, setNewColor] = useState('#0A2540');
@@ -172,6 +177,23 @@ export function BrandSettingsPane() {
               className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
             />
           </label>
+
+          {styles.length > 0 && (
+            <fieldset className="space-y-1 text-xs">
+              <legend className="font-medium">{t('editor:fx.styles')}</legend>
+              {styles.map(style => (
+                <label key={style.id} className="flex items-center gap-2 py-1">
+                  <input type="checkbox" checked={selected.styleIds?.includes(style.id) ?? false}
+                    onChange={event => {
+                      const ids = selected.styleIds ?? [];
+                      void update({styleIds: event.target.checked
+                        ? [...ids, style.id] : ids.filter(id => id !== style.id)});
+                    }} />
+                  {style.name}
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           <div className="space-y-1.5">
             <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">

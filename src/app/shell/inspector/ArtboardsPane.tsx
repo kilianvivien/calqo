@@ -1,3 +1,5 @@
+import { CarouselControls } from '@/app/shell/CarouselControls';
+import { MagicResize } from '@/app/shell/inspector/MagicResize';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -46,6 +48,7 @@ export function ArtboardsPane() {
 
   if (!project) return null;
   const artboards = project.artboards;
+  const active = artboards.find(b => b.id === activeArtboardId) ?? artboards[0];
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -85,6 +88,8 @@ export function ArtboardsPane() {
         </GlassIconButton>
       </div>
 
+      <CarouselControls key={active.id} project={project} artboard={active} />
+      <MagicResize project={project} source={active} />
       {adding && (
         <div className="mb-2 grid grid-cols-2 gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] p-2">
           {ARTBOARD_PRESET_LIST.map((preset) => (
@@ -98,7 +103,7 @@ export function ArtboardsPane() {
               }}
             >
               <span className="block truncate font-semibold text-[var(--calqo-text)]">
-                {preset.name}
+                {t('presets.' + preset.id, { defaultValue: preset.name })}
               </span>
               <span className="mono block text-[9.5px] text-[var(--calqo-text-3)]">
                 {preset.width} x {preset.height}
@@ -279,7 +284,7 @@ function ArtboardRow({
                   setPresetOpen(false);
                 }}
               >
-                <span className="block truncate">{preset.name}</span>
+                <span className="block truncate">{t('presets.' + preset.id, { defaultValue: preset.name })}</span>
               </button>
             ))}
           </div>

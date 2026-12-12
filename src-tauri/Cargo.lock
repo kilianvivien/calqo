@@ -577,21 +577,25 @@ dependencies = [
 
 [[package]]
 name = "calqo"
-version = "0.9.4"
+version = "1.0.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
  "dirs 6.0.0",
  "font-kit",
+ "futures-util",
+ "libc",
  "objc2",
  "objc2-foundation",
  "rand 0.9.4",
  "reqwest",
  "rmcp",
+ "rustls",
  "schemars 1.2.1",
  "security-framework",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-clipboard-manager",
