@@ -1,13 +1,13 @@
 # Calqo Beta And 1.0 Roadmap
 
-> **2026-12-12 — Local 1.0.0 candidate, unreleased.** The active plan is
+> **2026-12-12 — [1.0.0 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0).** The active plan is
 > [the 1.0 roadmap](roadmap-1.0.md). Batch 11 records the flag decisions,
 > compatibility and memory checks, and shared UI pass for Batches 1–10.
 > All 1.0 editing tools are available by default. Agent drawing stays opt-in.
 > The pen uses a compact icon toolbar. Generation and generative fill
 > offer GPT Image 2.6 Sunburst and Gemini Nano Banana 3.
-> New users get a hands-on welcome tour. The remaining release
-> checks include Safari, physical devices, a live provider, a cross-machine
+> New users get a hands-on welcome tour. Checks still
+> open after the release include Safari, physical devices, a live provider, a cross-machine
 > project transfer and the quarantined macOS install and update. See §§5–8
 > of the active plan for evidence and outstanding acceptance checks.
 
@@ -19,15 +19,16 @@ Typecheck and all 9 browser tests passed. This is a development-tooling update;
 no application version or release status changed.
 
 **Planning date:** 2026-06-27  
-**Status refreshed:** 2026-12-10
-**Current working-tree version:** `0.9.4` in package and Tauri metadata
-**Release status:** [`v0.9.4`](https://github.com/kilianvivien/calqo/releases/tag/v0.9.4)
-was published on 2026-12-10. The [GitHub build](https://github.com/kilianvivien/calqo/actions/runs/48507441021)
-passed the native encoder and updater checks. Downloaded assets matched their
-GitHub checksums, the app and updater signatures verified, and the public
-updater endpoint serves the verified 0.9.4 manifest. `pnpm verify` passed
-(706 unit tests and 9 browser tests). Beta gates remain open. See
-[refinement verification](refinement-verification.md) for earlier checks.
+**Status refreshed:** 2026-12-12
+**Current working-tree version:** `1.0.0` in package and Tauri metadata
+**Release status:** [`v1.0.0`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0)
+was published on 2026-12-12 from a local Apple Silicon build. The native
+encoder, SDK and DMG checks passed. The updater signature and checksums
+verified on the uploaded files, and the public updater endpoint serves the
+1.0.0 manifest. `pnpm release:check` passed with 849 unit tests. The packaged
+app's first launch and the update from 0.9.4 were not tested before
+publication. See [refinement verification](refinement-verification.md) for
+earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
 `docs/Old/PRD-calqo-v0.5.md`, README, package scripts, schema/export/adapter code,

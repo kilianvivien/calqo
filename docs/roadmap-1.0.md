@@ -4,10 +4,10 @@
 **Starting point:** `0.9.4` (released 2026-12-10), schema v2
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
-**Status:** Local 1.0.0 candidate (2026-12-12). Batches 1–10 are implemented.
+**Status:** [Released 2026-12-12](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0). Batches 1–10 are implemented.
 All of their tools are available by default, and a hands-on welcome tour
-introduces them. Batch 11 lists the remaining release checks.
-The release workflow and the full §8 acceptance run are pending.
+introduces them. The full §8 acceptance run was not completed before release;
+Batch 11 lists the checks still open.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
 > not bigger" and keeps 1.0 from broadening the product. This roadmap
@@ -783,16 +783,18 @@ local packs, with size and licence information. Disclose all API uploads.
 
 ### Batch 11 — Hardening, flag removal & release candidate (L)
 
-**2026-12-12 — Local candidate.** The version is 1.0.0 in the web and
-native manifests and Cargo lockfile. No release has been published.
-The local run passed 852 unit tests, 27 Rust tests and 57 scenarios in
-each of Chrome and Playwright WebKit. The Apple Silicon build passed
-ad-hoc signature, SDK 27.2, macOS 11 deployment target, AVFoundation,
-DMG integrity and SHA-256 checks.
+**2026-12-12 — [Released as v1.0.0](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0).**
+Built locally from the tagged commit, then signed and published with `gh`.
+The final build passed the ad-hoc signature, SDK 27.2, macOS 11 deployment
+target, AVFoundation, DMG integrity, updater signature and SHA-256 checks.
+The public updater feed serves 1.0.0.
+
+An earlier candidate run passed 852 unit tests, 27 Rust tests and 57 scenarios in
+each of Chrome and Playwright WebKit.
 
 After the flags were removed and the tour added, typecheck, lint, 849 unit
 tests, 27 Rust tests, the web build and 56 scenarios in each of Chrome and
-Playwright WebKit passed. Four that need installed model weights were skipped. The DMG was not rebuilt.
+Playwright WebKit passed. Four that need installed model weights were skipped.
 
 | Batch | Decision and evidence |
 | --- | --- |
@@ -832,9 +834,10 @@ Playwright WebKit passed. Four that need installed model weights were skipped. T
 - [ ] Complete the §7–8 flow on Safari, target devices and packaged macOS,
   including physical file transfer, one live provider and offline replay.
   Install both packs before going offline.
-- [ ] Build the draft from a reviewed tag via the [Release workflow](releasing.md).
-  Download the quarantined DMG and repeat §4.5, including model installation,
-  WebGPU, native encoding and a signed updater check before publication.
+- [x] Build, sign and publish v1.0.0 with checksums, licence and notices.
+- [ ] Download the quarantined DMG and repeat §4.5, including first launch,
+  model installation, WebGPU, native encoding and a signed update from 0.9.4.
+  This was not done before publication.
 
 **Done when:** the acceptance criteria in §8 pass.
 
