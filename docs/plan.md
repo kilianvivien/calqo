@@ -21,7 +21,7 @@ no application version or release status changed.
 
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-12
-**Current working-tree version:** `1.0.1` in package and Tauri metadata
+**Current working-tree version:** `1.0.2` in package and Tauri metadata
 **Release status:** [`v1.0.1`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1)
 was published on 2026-12-12 from a local Apple Silicon build. The native
 encoder, SDK and DMG checks passed. The updater signature and checksums
@@ -49,6 +49,16 @@ repeatable.
 ---
 
 ## 1. Current Snapshot
+
+### 1.0.2 — Photo editing polish (in progress, not released)
+
+- [x] Curves are edited on the graph: five draggable handles per channel,
+  arrow keys, double-click to reset a point, and one undo step per drag. The
+  slider rows are gone. The saved format and rendering are unchanged.
+- [x] The retouch dialog has an icon tool rail, the photo at its center and a
+  settings panel. A hint and numbered steps say what to do next. Hold Compare
+  to see the original; `[` and `]` size the brush; Cmd/Ctrl+Z works inside the
+  dialog; Expand margins can be dragged on the photo.
 
 ### 1.0.1 — Canvas navigation and starters (released 2026-12-12)
 

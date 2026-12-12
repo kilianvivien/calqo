@@ -1,7 +1,7 @@
 {
   "name": "calqo",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "An open-source, simple, glass-native social visual maker",
   "license": "MIT",

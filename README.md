@@ -55,6 +55,13 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
+## What's new in 1.0.2
+
+- **Curves:** drag the points on the graph to adjust tones, for all channels
+  or for red, green and blue separately.
+- **Retouch:** a redesigned window with a tool rail, step-by-step guidance,
+  a comparison with the original, and edges you can drag to expand a photo.
+
 ## What's new in 1.0.1
 
 - **Canvas navigation:** only the select tool picks and moves layers. The hand

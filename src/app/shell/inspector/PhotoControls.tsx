@@ -15,9 +15,10 @@ import {
   storePresets,
   type PhotoPreset,
 } from '@/editor/canvas/photoPresets';
-import { cubePng, neutralCurve } from '@/editor/canvas/colorCube';
+import { cubePng } from '@/editor/canvas/colorCube';
 import { usePhotoPreview } from '@/lib/state/photoPreview';
 import type { ImageLayer } from '@/lib/schema';
+import { CurveEditor } from './CurveEditor';
 
 const groups = {
   light: [
@@ -44,6 +45,11 @@ const bands = [
 ];
 const button = 'tool-action disabled:opacity-40';
 let clipboard: PhotoPreset | undefined;
+
+function startDrag() {
+  beginHistoryCoalescing();
+  usePhotoPreview.setState({ dragging: true });
+}
 
 function finishDrag() {
   endHistoryCoalescing();
@@ -80,8 +86,7 @@ function Range({
         value={value}
         onPointerDown={() => {
           if (previewOnly) return;
-          beginHistoryCoalescing();
-          usePhotoPreview.setState({ dragging: true });
+          startDrag();
         }}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
@@ -110,7 +115,6 @@ export function PhotoControls({
   const [presets, setPresets] = useState<PhotoPreset[]>([]);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
-  const [channel, setChannel] = useState<'rgb' | 'r' | 'g' | 'b'>('rgb');
   const [band, setBand] = useState(0);
   const [split, setSplit] = useState(0);
   const [held, setHeld] = useState(false);
@@ -151,7 +155,6 @@ export function PhotoControls({
     await storePresets(next);
     setPresets(next);
   };
-  const curve = f.curves?.[channel] ?? neutralCurve;
   const hsl =
     f.hsl ?? bands.map(() => ({ hue: 0, saturation: 0, lightness: 0 }));
   return (
@@ -312,63 +315,12 @@ export function PhotoControls({
             <summary className="cursor-pointer py-1 font-medium">
               {label('curves')}
             </summary>
-            <div className="flex gap-1">
-              {(['rgb', 'r', 'g', 'b'] as const).map((key) => (
-                <button
-                  className={
-                    button + ' flex-1 aria-pressed:text-[var(--calqo-accent)]'
-                  }
-                  aria-pressed={key === channel}
-                  key={key}
-                  onClick={() => setChannel(key)}
-                >
-                  {label(key)}
-                </button>
-              ))}
-            </div>
-            <svg
-              className="my-2 w-full overflow-visible rounded border border-[var(--calqo-divider)]"
-              viewBox="0 0 200 100"
-              aria-hidden="true"
-            >
-              <path
-                d="M0 100L200 0 M50 0V100 M100 0V100 M150 0V100 M0 50H200"
-                stroke="currentColor"
-                opacity=".18"
-              />
-              <polyline
-                points={curve
-                  .map((y, i) => [50 * i, 100 - y].join(','))
-                  .join(' ')}
-                stroke="var(--calqo-accent)"
-                fill="none"
-                strokeWidth="2"
-              />
-              {curve.map((y, i) => (
-                <circle
-                  key={i}
-                  cx={50 * i}
-                  cy={100 - y}
-                  r="3"
-                  fill="currentColor"
-                />
-              ))}
-            </svg>
-            {curve.map((v, i) => (
-              <Range
-                key={i}
-                label={label(channel) + ' ' + i * 25 + '%'}
-                min={0}
-                value={v}
-                change={(y) =>
-                  update({
-                    curves: {
-                      [channel]: curve.map((old, j) => (j === i ? y : old)),
-                    },
-                  })
-                }
-              />
-            ))}
+            <CurveEditor
+              curves={f.curves}
+              onChange={(curves) => update({ curves })}
+              onDragStart={startDrag}
+              onDragEnd={finishDrag}
+            />
           </details>
           <details className="tool-subsection">
             <summary className="cursor-pointer py-1 font-medium">

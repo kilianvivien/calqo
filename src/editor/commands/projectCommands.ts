@@ -3284,6 +3284,11 @@ export function adjustImages(
           const next = { ...(replace ? {} : layer.filters), ...patch };
           if (!replace && patch.curves)
             next.curves = { ...layer.filters?.curves, ...patch.curves };
+          if (
+            next.curves &&
+            Object.values(next.curves).every((value) => value === undefined)
+          )
+            next.curves = undefined;
           if (atlas) next.lut = { assetId: atlas.id };
           if (Object.values(next).every((value) => value === undefined))
             delete layer.filters;

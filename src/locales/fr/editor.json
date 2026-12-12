@@ -129,7 +129,32 @@
     "upscaleInvalid": "Cette photo est déjà trop grande ou trop allongée pour ce facteur. Le résultat est limité à 3840 px par côté et 8,3 mégapixels.",
     "upscaleDisclose": "Agrandir envoie la photo entière (y compris les parties recadrées) en taille réelle à {{provider}}. Des frais d’API peuvent s’appliquer.",
     "upscaleKey": "Outil facultatif par API. Aucun modèle local n’est disponible. Ajoutez une clé {{provider}} dans les réglages IA pour l’utiliser.",
-    "applyUpscale": "Agrandir la photo"
+    "applyUpscale": "Agrandir la photo",
+    "tools": "Outils de retouche",
+    "settings": "Réglages de l’outil",
+    "compare": "Comparer",
+    "local": "Sur l’appareil",
+    "working": "Retouche en cours…",
+    "about": {
+      "heal": "Fondez les petites marques, poussières et imperfections dans ce qui les entoure.",
+      "clone": "Copiez une partie de la photo sur une autre.",
+      "inpaint": "Supprimez un objet et reconstituez l’arrière-plan.",
+      "generativeFill": "Remplacez une zone par ce que vous décrivez."
+    },
+    "expandDrag": "Tirez un bord de la photo vers l’extérieur ou choisissez un format.",
+    "upscaleTip": "Choisissez un facteur. La photo ne change qu’une fois l’agrandissement appliqué.",
+    "describe": "Décrivez ce que vous voulez dans cette zone, puis appliquez.",
+    "ready": "Zone marquée. Continuez à peindre pour l’étendre, ou appliquez.",
+    "steps": {
+      "title": "Étapes",
+      "source": "Choisissez un point source",
+      "stamp": "Peignez là où placer la copie",
+      "brush": "Peignez la zone",
+      "describe": "Décrivez le résultat",
+      "frame": "Ajoutez de l’espace autour de la photo",
+      "apply": "Appliquez"
+    },
+    "sizeKeys": "Appuyez sur [ ou ] pour changer la taille."
   },
   "generate": {
     "title": "Générer une image",
@@ -299,7 +324,9 @@
     "vintage": "Rétro",
     "crisp": "Précision",
     "glow": "Halo",
-    "drama": "Drame"
+    "drama": "Drame",
+    "curveHint": "Faites glisser un point. Double-cliquez pour le réinitialiser.",
+    "resetCurve": "Réinitialiser"
   },
   "panels": {
     "layers": "Calques",

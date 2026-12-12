@@ -24,6 +24,7 @@ import {
   type RetouchAction,
 } from '@/editor/commands/projectCommands';
 import type { Margins } from '@/editor/images/raster/imageGeometry';
+import { ApiNote, SliderRow, Steps } from './RetouchParts';
 
 /** Controls for the two tools that change the size of the photo
  * (roadmap-1.0 B10). RetouchDialog owns the canvas and the run. */
@@ -35,9 +36,6 @@ const RATIOS = {
   '9:16': 9 / 16,
   '16:9': 16 / 9,
 } as const;
-
-const field =
-  'w-full rounded-lg border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-2';
 
 function useBlocker(
   projectId: string,
@@ -57,6 +55,7 @@ export function ExpandPanel({
   prompt,
   onPrompt,
   onRun,
+  onSettings,
 }: {
   projectId: string;
   layer: ImageLayer;
@@ -66,6 +65,7 @@ export function ExpandPanel({
   prompt: string;
   onPrompt: (prompt: string) => void;
   onRun: (action: RetouchAction) => void;
+  onSettings: () => void;
 }) {
   const { t } = useTranslation('editor');
   const blocker = useBlocker(projectId, layer, 'expand');
@@ -85,34 +85,56 @@ export function ExpandPanel({
   return (
     <>
       <p>{t('retouch.expandHint')}</p>
+      <Steps
+        steps={[
+          ['frame', !empty],
+          ['apply', false],
+        ]}
+      />
       <div
-        className="flex flex-wrap gap-1.5"
+        className="grid grid-cols-4 gap-1.5"
         role="group"
         aria-label={t('retouch.expandTo')}
       >
-        {Object.entries(RATIOS).map(([label, ratio]) => (
-          <GlassButton
-            key={label}
-            disabled={!photo}
-            onClick={() => photo && onMargins(marginsForRatio(photo, ratio))}
-          >
-            {label}
-          </GlassButton>
-        ))}
+        {Object.entries(RATIOS).map(([label, ratio]) => {
+          const target = photo && marginsForRatio(photo, ratio);
+          return (
+            <GlassButton
+              key={label}
+              className="retouch-ratio"
+              disabled={!target}
+              aria-pressed={
+                !empty &&
+                !!target &&
+                SIDES.every((side) => target[side] === margins[side])
+              }
+              onClick={() => target && onMargins(target)}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 18 * Math.min(1, ratio),
+                  height: 18 / Math.max(1, ratio),
+                }}
+              />
+              {label}
+            </GlassButton>
+          );
+        })}
       </div>
-      {SIDES.map((side) => {
-        // Up to the photo's own size on each side.
-        const max = photo
-          ? side === 'left' || side === 'right'
-            ? photo.width
-            : photo.height
-          : 1;
-        return (
-          <label key={side}>
-            {t(`retouch.side.${side}`)} · {margins[side]} px
-            <input
-              className="block w-full"
-              type="range"
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {SIDES.map((side) => {
+          // Up to the photo's own size on each side.
+          const max = photo
+            ? side === 'left' || side === 'right'
+              ? photo.width
+              : photo.height
+            : 1;
+          return (
+            <SliderRow
+              key={side}
+              label={t(`retouch.side.${side}`)}
+              text={`${margins[side]} px`}
               min={0}
               max={Math.max(max, margins[side])}
               value={margins[side]}
@@ -121,11 +143,11 @@ export function ExpandPanel({
                 onMargins({ ...margins, [side]: +event.target.value })
               }
             />
-          </label>
-        );
-      })}
+          );
+        })}
+      </div>
       <textarea
-        className={field}
+        className="w-full"
         aria-label={t('retouch.expandPrompt')}
         placeholder={t('retouch.expandPrompt')}
         value={prompt}
@@ -133,7 +155,10 @@ export function ExpandPanel({
         onChange={(event) => onPrompt(event.target.value)}
       />
       {size && (
-        <p role={invalid ? 'alert' : undefined}>
+        <p
+          role={invalid ? 'alert' : undefined}
+          className={invalid ? undefined : 'retouch-size'}
+        >
           {invalid
             ? t('retouch.expandInvalid')
             : t('retouch.newSize', {
@@ -141,9 +166,12 @@ export function ExpandPanel({
               })}
         </p>
       )}
-      <p>{t(keyReady ? 'retouch.expandDisclose' : 'retouch.key')}</p>
+      <ApiNote ready={keyReady} onSettings={onSettings}>
+        {t(keyReady ? 'retouch.expandDisclose' : 'retouch.key')}
+      </ApiNote>
       <GlassButton
         variant="primary"
+        className="retouch-apply"
         disabled={!photo || empty || invalid || !keyReady}
         onClick={() =>
           onRun({ kind: 'expand', engine: apiFill, margins, prompt })
@@ -164,6 +192,7 @@ export function UpscalePanel({
   choice,
   onChoice,
   onRun,
+  onSettings,
 }: {
   projectId: string;
   layer: ImageLayer;
@@ -173,6 +202,7 @@ export function UpscalePanel({
   choice?: string;
   onChoice: (engineId: string) => void;
   onRun: (action: RetouchAction) => void;
+  onSettings: () => void;
 }) {
   const { t } = useTranslation('editor');
   const blocker = useBlocker(projectId, layer, 'upscale');
@@ -202,7 +232,7 @@ export function UpscalePanel({
         onChange={(value) => onFactor(+value as UpscaleFactor)}
       />
       <select
-        className={field}
+        className="w-full"
         aria-label={t('retouch.upscaleEngine')}
         value={engine.id}
         onChange={(event) => onChoice(event.target.value)}
@@ -214,7 +244,7 @@ export function UpscalePanel({
         ))}
       </select>
       {photo && (
-        <p>
+        <p className={target ? 'retouch-size' : undefined}>
           {target
             ? t('retouch.newSize', {
                 size: `${target.width} × ${target.height}`,
@@ -222,13 +252,14 @@ export function UpscalePanel({
             : t('retouch.upscaleInvalid')}
         </p>
       )}
-      <p>
+      <ApiNote ready={keyReady} onSettings={onSettings}>
         {t(keyReady ? 'retouch.upscaleDisclose' : 'retouch.upscaleKey', {
           provider,
         })}
-      </p>
+      </ApiNote>
       <GlassButton
         variant="primary"
+        className="retouch-apply"
         disabled={!target || !keyReady}
         onClick={() => onRun({ kind: 'upscale', engine, factor })}
       >

@@ -1,0 +1,600 @@
+/* Curve graph in the photo adjustments. */
+.curve-editor {
+  --curve: var(--calqo-accent);
+  display: grid;
+  gap: 6px;
+}
+.curve-editor [data-channel='r'],
+.curve-editor[data-channel='r'] {
+  --curve: #e5484d;
+}
+.curve-editor [data-channel='g'],
+.curve-editor[data-channel='g'] {
+  --curve: #2f9e5b;
+}
+.curve-editor [data-channel='b'],
+.curve-editor[data-channel='b'] {
+  --curve: #3b82f6;
+}
+.curve-editor [data-channel='rgb'] {
+  --curve: var(--calqo-accent);
+}
+.curve-editor .curve-channel {
+  position: relative;
+}
+.curve-editor .curve-channel[aria-pressed='true'] {
+  border-color: var(--curve);
+  background: color-mix(in srgb, var(--curve) 16%, transparent);
+}
+.curve-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--curve);
+  opacity: 0;
+}
+.curve-dot[data-edited] {
+  opacity: 1;
+}
+.curve-graph {
+  width: 100%;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-sm);
+  background: var(--calqo-hover);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.curve-graph :is(path, polyline) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.curve-grid {
+  stroke: var(--calqo-text);
+  opacity: 0.1;
+}
+.curve-neutral {
+  stroke: var(--calqo-text-3);
+  stroke-dasharray: 3 4;
+  opacity: 0.6;
+}
+.curve-other {
+  stroke: var(--curve);
+  stroke-width: 1.25;
+  opacity: 0.45;
+}
+.curve-area {
+  fill: var(--curve);
+  opacity: 0.1;
+}
+.curve-line {
+  stroke: var(--curve);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+.curve-handle {
+  outline: none;
+}
+.curve-hit {
+  fill: transparent;
+}
+.curve-knob {
+  fill: #fff;
+  stroke: var(--curve);
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
+}
+.curve-handle:focus-visible .curve-hit {
+  r: 9px;
+  fill: color-mix(in srgb, var(--curve) 28%, transparent);
+}
+.curve-handle:hover .curve-knob {
+  r: 5.5px;
+}
+.curve-handle[data-active] .curve-knob {
+  r: 6.5px;
+  fill: var(--curve);
+  stroke: #fff;
+}
+.curve-value {
+  fill: var(--calqo-text);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.curve-reset {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--calqo-radius-xs);
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--calqo-text-2);
+}
+.curve-reset:hover {
+  background: var(--calqo-hover);
+  color: var(--calqo-text);
+}
+.curve-reset:disabled {
+  visibility: hidden;
+}
+
+/* Retouch dialog: tool rail, photo, settings. */
+.retouch-body {
+  display: grid;
+  gap: 12px;
+}
+.retouch-rail {
+  --size: 78px;
+  position: relative;
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  border-radius: var(--calqo-radius-md);
+}
+.tool-dialog .retouch-rail {
+  padding: 5px;
+}
+.retouch-rail-pill,
+.tool-dialog .retouch-rail [role='radio'] {
+  width: var(--size);
+  height: 66px;
+  flex-shrink: 0;
+  border-radius: var(--calqo-radius-sm);
+}
+.retouch-rail-pill {
+  position: absolute;
+  background: linear-gradient(
+    180deg,
+    var(--calqo-accent),
+    var(--calqo-accent-strong)
+  );
+  box-shadow: 0 4px 12px var(--calqo-accent-ring);
+  transform: translateX(calc(var(--tool) * (100% + 9px)));
+}
+.tool-dialog .retouch-rail [role='radio'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 3px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--calqo-text-2);
+  overflow-wrap: normal;
+}
+.retouch-rail [role='radio'] svg {
+  flex-shrink: 0;
+}
+.retouch-rail [data-tool='heal'] svg {
+  rotate: -45deg;
+}
+.tool-dialog .retouch-rail [role='radio'][aria-checked='false']:hover {
+  background: var(--calqo-active);
+  color: var(--calqo-text);
+}
+.tool-dialog .retouch-rail [role='radio'][aria-checked='true'] {
+  color: var(--calqo-text-on-accent);
+}
+/* Section line, centered in the gap before the tool. */
+.retouch-rail [data-group]::before {
+  content: '';
+  position: absolute;
+  inset: 14px auto 14px -5px;
+  width: 1px;
+  background: var(--calqo-divider);
+}
+
+.retouch-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-md);
+  background: var(--calqo-workspace);
+}
+.retouch-view {
+  display: grid;
+  height: 46dvh;
+  margin: 14px;
+  container-type: size;
+  place-items: center;
+}
+/* The largest box with the photo's ratio that fits the view. */
+.retouch-photo {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+.retouch-photo canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  touch-action: none;
+}
+.retouch-photo canvas[data-brush] {
+  cursor: crosshair;
+}
+.retouch-photo[data-loading] canvas {
+  background: var(--calqo-active);
+}
+.retouch-original {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--calqo-workspace);
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+.retouch-original[data-visible] {
+  opacity: 1;
+}
+.retouch-ping,
+.retouch-shimmer {
+  display: none;
+  pointer-events: none;
+}
+.retouch-edge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.retouch-edge::before {
+  content: '';
+  border: 1.5px solid var(--calqo-accent);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
+}
+.retouch-edge:is([data-side='left'], [data-side='right']) {
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  cursor: ew-resize;
+}
+.retouch-edge:is([data-side='left'], [data-side='right'])::before {
+  width: 8px;
+  height: 38px;
+}
+.retouch-edge:is([data-side='top'], [data-side='bottom']) {
+  right: 26px;
+  left: 26px;
+  height: 26px;
+  cursor: ns-resize;
+}
+.retouch-edge:is([data-side='top'], [data-side='bottom'])::before {
+  width: 38px;
+  height: 8px;
+}
+.retouch-edge[data-side='left'] {
+  left: -13px;
+}
+.retouch-edge[data-side='right'] {
+  right: -13px;
+}
+.retouch-edge[data-side='top'] {
+  top: -13px;
+}
+.retouch-edge[data-side='bottom'] {
+  bottom: -13px;
+}
+.retouch-edge:is(:hover, :active)::before {
+  background: var(--calqo-accent);
+}
+
+.retouch-hint {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 14px;
+  text-align: center;
+}
+.retouch-hint > svg {
+  flex-shrink: 0;
+  color: var(--calqo-accent);
+}
+.retouch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-top: 1px solid var(--calqo-divider);
+  background: var(--calqo-glass-thin);
+  padding: 6px;
+}
+.tool-dialog .retouch-bar button {
+  padding-inline: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.retouch-panel {
+  min-width: 0;
+  border: 1px solid var(--calqo-divider);
+  border-radius: var(--calqo-radius-md);
+}
+.retouch-panel-content {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+.retouch-badge {
+  flex-shrink: 0;
+  border-radius: 20px;
+  background: var(--calqo-accent-soft);
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.retouch-steps {
+  display: grid;
+  gap: 8px;
+}
+.retouch-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--calqo-text-2);
+}
+.retouch-steps [aria-current] {
+  font-weight: 600;
+  color: var(--calqo-text);
+}
+.retouch-step-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--calqo-active);
+  font-size: 11px;
+  font-weight: 600;
+}
+.retouch-steps :is([aria-current], [data-done]) .retouch-step-mark {
+  background: var(--calqo-accent);
+  color: var(--calqo-text-on-accent);
+}
+.retouch-slider {
+  display: grid;
+  gap: 4px;
+}
+.retouch-slider input {
+  width: 100%;
+}
+.retouch-slider-value {
+  color: var(--calqo-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.retouch-dot {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+}
+.retouch-dot > span {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--calqo-accent);
+}
+.retouch-note {
+  display: flex;
+  gap: 8px;
+  border-radius: var(--calqo-radius-sm);
+  background: var(--calqo-hover);
+  padding: 10px;
+  font-size: 11px;
+}
+.retouch-note > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--calqo-accent);
+}
+.tool-controls .retouch-ratio {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 2px 6px;
+}
+.retouch-ratio > span {
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  margin-block: auto;
+}
+.tool-dialog .retouch-size {
+  color: var(--calqo-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tool-dialog .retouch-apply {
+  min-height: 38px;
+  flex-shrink: 0;
+  margin-top: auto;
+}
+@media (min-width: 720px) {
+  .retouch-body {
+    height: min(620px, 94dvh - 110px);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 272px;
+  }
+  .retouch-rail {
+    grid-column: 1 / -1;
+  }
+  .retouch-view {
+    height: auto;
+    min-height: 0;
+    flex: 1;
+  }
+  .retouch-panel {
+    overflow: auto;
+  }
+}
+@media (min-width: 960px) {
+  .retouch-body {
+    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) 284px;
+  }
+  .retouch-rail {
+    grid-column: auto;
+    flex-direction: column;
+    overflow: hidden auto;
+  }
+  .retouch-rail-pill {
+    transform: translateY(calc(var(--tool) * (100% + 9px)));
+  }
+  .retouch-rail [data-group]::before {
+    inset: -5px 14px auto;
+    width: auto;
+    height: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .curve-knob,
+  .curve-hit {
+    transition:
+      r var(--calqo-t-fast) var(--calqo-ease-spring),
+      fill var(--calqo-t-fast);
+  }
+  .curve-dot,
+  .retouch-original {
+    transition: opacity var(--calqo-t-fast);
+  }
+  .retouch-rail-pill {
+    transition: transform var(--calqo-t-slow) var(--calqo-ease-out);
+  }
+  .tool-dialog .retouch-rail [role='radio'] {
+    transition: color var(--calqo-t-fast);
+  }
+  .retouch-edge::before,
+  .retouch-step-mark {
+    transition: background var(--calqo-t-fast);
+  }
+  .retouch-dot > span {
+    transition: width 80ms linear;
+  }
+  /* Quick local edits disable the controls for a moment; do not flash. */
+  .retouch-bar button {
+    transition: opacity var(--calqo-t-fast) 120ms;
+  }
+  .retouch-hint {
+    animation: calqo-panel-in var(--calqo-t-base) var(--calqo-ease-out) both;
+  }
+  .retouch-step-mark svg {
+    animation: retouch-pop var(--calqo-t-base) var(--calqo-ease-spring);
+  }
+  .retouch-ping {
+    position: absolute;
+    display: block;
+    aspect-ratio: 1;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px var(--calqo-accent),
+      0 0 14px var(--calqo-accent);
+    translate: -50% -50%;
+    animation: retouch-ping 520ms var(--calqo-ease-out) both;
+  }
+  .retouch-shimmer {
+    position: absolute;
+    display: block;
+    inset: 0;
+    border-radius: 4px;
+    background: linear-gradient(
+        110deg,
+        transparent 35%,
+        rgb(255 255 255 / 0.4) 50%,
+        transparent 65%
+      )
+      0 0 / 250% 100%;
+    animation: retouch-shimmer 1.6s linear infinite;
+  }
+  /* A chosen tool's icon acts out what it does. */
+  [data-tool='heal'][aria-checked='true'] svg {
+    animation: retouch-pop 360ms var(--calqo-ease-spring);
+  }
+  [data-tool='clone'][aria-checked='true'] svg {
+    animation: retouch-stamp 420ms var(--calqo-ease-out);
+  }
+  [data-tool='inpaint'][aria-checked='true'] svg {
+    animation: retouch-rub 480ms ease-in-out;
+  }
+  [data-tool='generativeFill'][aria-checked='true'] svg {
+    animation: retouch-wave 480ms var(--calqo-ease-out);
+  }
+  [data-tool='expand'][aria-checked='true'] svg,
+  [data-tool='upscale'][aria-checked='true'] svg {
+    animation: retouch-grow 420ms var(--calqo-ease-spring);
+  }
+  @keyframes retouch-pop {
+    from {
+      transform: scale(0.5);
+    }
+  }
+  @keyframes retouch-grow {
+    from {
+      transform: scale(0.65);
+    }
+  }
+  @keyframes retouch-stamp {
+    40% {
+      transform: translateY(-5px);
+    }
+    65% {
+      transform: translateY(2px) scaleY(0.88);
+    }
+  }
+  @keyframes retouch-rub {
+    25%,
+    75% {
+      transform: translateX(-3px) rotate(-8deg);
+    }
+    50% {
+      transform: translateX(3px) rotate(6deg);
+    }
+  }
+  @keyframes retouch-wave {
+    35% {
+      transform: rotate(-22deg);
+    }
+    70% {
+      transform: rotate(10deg);
+    }
+  }
+  @keyframes retouch-ping {
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  @keyframes retouch-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -60% 0;
+    }
+  }
+}

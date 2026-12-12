@@ -176,3 +176,45 @@ test('phone offers the quick adjustments sheet', async ({ page }) => {
   ).toHaveValue('-0.6');
   await expect(sheet.getByText('Curves', { exact: true })).toHaveCount(0);
 });
+
+test('drag a curve handle, undo it in one step and reset it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Instagram square/i }).click();
+  await page.locator('[data-tool="image"]').click();
+  const chooser = page.waitForEvent('filechooser');
+  await page
+    .locator('.konvajs-content canvas')
+    .first()
+    .click({ position: { x: 480, y: 310 }, force: true });
+  await (await chooser).setFiles(await samplePhoto(page));
+  await page.getByText('Curves', { exact: true }).click();
+  const handle = page.getByRole('slider', { name: 'RGB 50%' });
+  await handle.scrollIntoViewIfNeeded();
+  const value = async () => Number(await handle.getAttribute('aria-valuenow'));
+  const box = (await handle.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 30, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(value).toBeGreaterThan(60);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(value).toBe(50);
+  await handle.press('ArrowUp');
+  await expect.poll(value).toBe(51);
+  await page.getByRole('button', { name: 'Reset curve' }).click();
+  await expect.poll(value).toBe(50);
+  const filters = await page.evaluate(async () => {
+    const path = '/src/lib/state/projectStore.ts';
+    const { projectStore } = await import(path);
+    const project = Object.values(
+      projectStore.getState().projects,
+    )[0] as import('../src/lib/schema').CalqoProject;
+    const layer = project.artboards[0].layers[0];
+    return layer.type === 'image' ? layer.filters : 'missing';
+  });
+  expect(filters).toBeUndefined();
+});

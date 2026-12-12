@@ -437,3 +437,47 @@ test('Gemini fill sends an opaque binary selection only on Apply and saves a por
     leaks: false,
   });
 });
+
+test('compare with the original, undo from the keyboard and drag an edge', async ({
+  page,
+}) => {
+  const d = await setup(page);
+  const compare = d.getByRole('button', { name: 'Compare' });
+  await expect(compare).toBeDisabled();
+  await d.locator('canvas').click();
+  await expect.poll(() => pixels(page)).toMatchObject({ ops: ['heal'] });
+  await expect(compare).toBeEnabled();
+  const original = d.locator('img');
+  await expect(original).toHaveCSS('opacity', '0');
+  await compare.hover();
+  await page.mouse.down();
+  await expect(original).toHaveCSS('opacity', '1');
+  await page.mouse.up();
+  await expect(original).toHaveCSS('opacity', '0');
+  // One undo step only, even when focus has fallen back to the page.
+  await d.locator('canvas').click({ position: { x: 20, y: 20 } });
+  await expect
+    .poll(() => pixels(page))
+    .toMatchObject({ ops: ['heal', 'heal'] });
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => pixels(page)).toMatchObject({ ops: ['heal'] });
+  await d.getByText('Undo stroke').click();
+  await expect.poll(() => pixels(page)).toMatchObject({ ops: [] });
+  const size = d.getByLabel('Brush size');
+  await page.keyboard.press(']');
+  await expect(size).toHaveValue('37');
+  await page.keyboard.press('[');
+  await expect(size).toHaveValue('31');
+
+  await d.getByRole('radio', { name: 'Expand', exact: true }).click();
+  const edge = (await d.locator('[data-side="right"]').boundingBox())!;
+  const at = [edge.x + edge.width / 2, edge.y + edge.height / 2] as const;
+  await page.mouse.move(...at);
+  await page.mouse.down();
+  await page.mouse.move(at[0] + 60, at[1], { steps: 5 });
+  await page.mouse.up();
+  const right = d.getByLabel(/^Right/);
+  expect(Number(await right.inputValue())).toBeGreaterThan(5);
+  await expect(d.getByText(/New size: \d+ × 160 px/)).toBeVisible();
+});

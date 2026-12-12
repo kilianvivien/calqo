@@ -129,7 +129,32 @@
     "upscaleInvalid": "This photo is already too large or too narrow for this factor. Results are limited to 3840 px per side and 8.3 megapixels.",
     "upscaleDisclose": "Upscale sends the full photo (including cropped-out content) at full size to {{provider}}. API charges may apply.",
     "upscaleKey": "Optional API tool. No on-device model is available. Add a {{provider}} key in AI settings to use it.",
-    "applyUpscale": "Upscale photo"
+    "applyUpscale": "Upscale photo",
+    "tools": "Retouch tools",
+    "settings": "Tool settings",
+    "compare": "Compare",
+    "local": "On device",
+    "working": "Applying the edit…",
+    "about": {
+      "heal": "Blend small marks, dust and blemishes into what surrounds them.",
+      "clone": "Copy one part of the photo over another.",
+      "inpaint": "Remove an object and rebuild the background behind it.",
+      "generativeFill": "Replace an area with something you describe."
+    },
+    "expandDrag": "Drag an edge of the photo outwards, or pick a ratio.",
+    "upscaleTip": "Pick a factor. The photo changes only when you apply it.",
+    "describe": "Describe what you want in this area, then apply.",
+    "ready": "Area marked. Keep brushing to add to it, or apply.",
+    "steps": {
+      "title": "Steps",
+      "source": "Choose a source point",
+      "stamp": "Paint where the copy should go",
+      "brush": "Brush over the area",
+      "describe": "Describe the result",
+      "frame": "Add space around the photo",
+      "apply": "Apply"
+    },
+    "sizeKeys": "Press [ or ] to change the size."
   },
   "generate": {
     "title": "Generate image",
@@ -299,7 +324,9 @@
     "vintage": "Vintage",
     "crisp": "Crisp",
     "glow": "Glow",
-    "drama": "Drama"
+    "drama": "Drama",
+    "curveHint": "Drag a point. Double-click to reset it.",
+    "resetCurve": "Reset curve"
   },
   "panels": {
     "layers": "Layers",

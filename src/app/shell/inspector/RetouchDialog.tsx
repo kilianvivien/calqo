@@ -1,21 +1,36 @@
-import { Brush, Undo2, Redo2, RotateCcw } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
-  GlassButton,
-  GlassSegmentedControl,
-  ModalOverlay,
-} from '@/components/glass';
+  Brush,
+  Contrast,
+  Crosshair,
+  Download,
+  LoaderCircle,
+  MousePointerClick,
+  Redo2,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { GlassButton, ModalOverlay } from '@/components/glass';
+import { useProjectStore } from '@/lib/state/projectStore';
 import { useHistoryStore } from '@/lib/state/historyStore';
 import { findLayer } from '@/editor/utils/layers';
 import { assetStorage } from '@/lib/adapters';
-import type { ImageLayer, RetouchStroke, RetouchEdit } from '@/lib/schema';
+import type { ImageLayer, RetouchStroke } from '@/lib/schema';
 import {
   RETOUCH_LIMITS as limits,
   assertRasterBudget,
 } from '@/lib/schema/budgets';
+import { readImageEditState } from '@/editor/images/raster';
 import { paintRetouch } from '@/editor/images/raster/ops/retouch';
 import {
+  imageResizeBlocker,
   retouchImage,
   undoProject,
   redoProject,
@@ -33,12 +48,18 @@ import { findManifest } from '@/editor/ai/imaging/bundledManifests';
 import type { UpscaleFactor } from '@/editor/ai/imaging/imageSize';
 import type { Margins } from '@/editor/images/raster/imageGeometry';
 import { LicenseDialog } from '../ImageModelsPane';
+import { isEditableKeyboardTarget } from '@/app/keyboardGuards';
 import { ExpandPanel, UpscalePanel } from './ImageSizePanel';
+import {
+  ApiNote,
+  SliderRow,
+  Steps,
+  ToolRail,
+  type RetouchTool,
+} from './RetouchParts';
 
 type Point = [number, number];
-type Tool = RetouchEdit['kind'];
-const brushTools: Tool[] = ['heal', 'clone', 'inpaint', 'generativeFill'];
-const sizeTools: Tool[] = ['expand', 'upscale'];
+const EDGES = ['left', 'top', 'right', 'bottom'] as const;
 const noMargins: Margins = { left: 0, top: 0, right: 0, bottom: 0 };
 const manifest = findManifest('migan')!;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -68,8 +89,7 @@ export default function RetouchDialog({
       );
     });
   }
-  const tools = [...brushTools, ...sizeTools];
-  const [tool, setTool] = useState<Tool>('heal');
+  const [tool, setTool] = useState<RetouchTool>('heal');
   const [margins, setMargins] = useState(noMargins);
   const [expandText, setExpandText] = useState('');
   const [factor, setFactor] = useState<UpscaleFactor>(2);
@@ -92,6 +112,15 @@ export default function RetouchDialog({
     width: number;
     height: number;
   }>();
+  // Shows the brush on the photo while its size changes.
+  const [sizingBrush, setSizingBrush] = useState(false);
+  // Delayed, so that quick local edits do not flash a progress bar.
+  const [slow, setSlow] = useState(false);
+  const [ping, setPing] = useState<{ at: Point; size: number; id: number }>();
+  const [original, setOriginal] = useState<string>();
+  const [comparing, setComparing] = useState(false);
+  const edge = useRef<{ from: number; at: number; scale: number } | null>(null);
+  const project = useProjectStore((s) => s.projects[projectId]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<RetouchStroke | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -176,6 +205,34 @@ export default function RetouchDialog({
     };
   }, [layer.assetId]);
 
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const timer = window.setTimeout(() => setSlow(true), 300);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
+  const edited = !!layer.rasterEdits?.length || !!layer.backgroundRemoval;
+  const sourceId = readImageEditState(layer).sourceAssetId;
+  useEffect(() => {
+    if (!edited) return;
+    let url: string | undefined;
+    let stale = false;
+    void assetStorage
+      .getAssetBlob(sourceId)
+      .then((blob) => {
+        if (!blob || stale) return;
+        url = URL.createObjectURL(blob);
+        setOriginal(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+      setOriginal(undefined);
+      setComparing(false);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [edited, sourceId]);
+
   function draw(pointer?: Point) {
     const element = canvas.current;
     if (!element || !preview) return;
@@ -220,7 +277,7 @@ export default function RetouchDialog({
     ctx.restore();
   }
   useEffect(() => {
-    draw();
+    draw(sizingBrush && !sizing ? [0.5, 0.5] : undefined);
   });
   async function run(action: RetouchAction) {
     if (controller.current || !ready) return;
@@ -235,6 +292,14 @@ export default function RetouchDialog({
       });
       setStrokes([]);
       setMargins(noMargins);
+      if (action.kind === 'heal' || action.kind === 'clone') {
+        const { coordinates, diameter: size } = action.params;
+        setPing({
+          at: [coordinates.at(-2)!, coordinates.at(-1)!],
+          size,
+          id: Date.now(),
+        });
+      }
     } catch {
       if (!abort.signal.aborted) setError(true);
     } finally {
@@ -307,81 +372,325 @@ export default function RetouchDialog({
     controller.current?.abort();
     onClose();
   };
+  const openSettings = () => {
+    close();
+    window.dispatchEvent(new CustomEvent('calqo:open-ai-settings'));
+  };
+  function chooseTool(next: RetouchTool) {
+    setTool(next);
+    setError(false);
+    if (next !== 'inpaint' && next !== 'generativeFill') setStrokes([]);
+  }
+  const canUndo = !busy && (!!strokes.length || !!changesPhoto('past'));
+  const canRedo = !busy && !strokes.length && !!changesPhoto('future');
+  const undo = () =>
+    strokes.length ? setStrokes(strokes.slice(0, -1)) : undoProject(projectId);
+
+  // The modal guard keeps the editor's shortcuts out of this dialog.
+  const onKey = useRef<(event: KeyboardEvent) => void>(undefined);
+  useEffect(() => {
+    onKey.current = (event) => {
+      if (license || stroke.current || isEditableKeyboardTarget(event.target))
+        return;
+      const key = event.key.toLowerCase();
+      if (event.metaKey || event.ctrlKey) {
+        if (key !== 'z' && key !== 'y') return;
+        event.preventDefault();
+        if (key === 'y' || event.shiftKey) {
+          if (canRedo) redoProject(projectId);
+        } else if (canUndo) undo();
+      } else if ((key === '[' || key === ']') && !sizing && !busy) {
+        const step = Math.max(1, Math.round(diameter * 0.15));
+        setDiameter(
+          Math.max(
+            1,
+            Math.min(limits.diameter, diameter + (key === '[' ? -step : step)),
+          ),
+        );
+      }
+    };
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey.current?.(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+
+  const canExpand =
+    tool === 'expand' &&
+    ready &&
+    !busy &&
+    !imageResizeBlocker(project, layer, 'expand');
+  function dragEdge(
+    side: (typeof EDGES)[number],
+    e: PointerEvent<HTMLSpanElement>,
+  ) {
+    if (!edge.current || !preview) return;
+    const across = side === 'left' || side === 'right';
+    const outwards = side === 'left' || side === 'top' ? -1 : 1;
+    const moved = (across ? e.clientX : e.clientY) - edge.current.at;
+    const value = edge.current.from + outwards * moved * edge.current.scale;
+    setMargins({
+      ...margins,
+      [side]: Math.round(
+        Math.max(0, Math.min(across ? preview.width : preview.height, value)),
+      ),
+    });
+  }
+
+  const hint =
+    tool === 'heal'
+      ? 'healHint'
+      : tool === 'clone'
+        ? origin
+          ? 'stamp'
+          : 'pick'
+        : tool === 'expand'
+          ? 'expandDrag'
+          : tool === 'upscale'
+            ? 'upscaleTip'
+            : !strokes.length
+              ? 'paint'
+              : tool === 'generativeFill' && !prompt.trim()
+                ? 'describe'
+                : 'ready';
+  const HintIcon =
+    tool === 'clone' && !origin
+      ? Crosshair
+      : sizing
+        ? MousePointerClick
+        : Brush;
   return (
     <ModalOverlay
       open
       onClose={close}
       labelledBy="retouch-title"
-      className="tool-dialog tool-controls glass glass-strong calqo-scroll w-[min(960px,100%)] max-h-[92dvh] overflow-auto rounded-[22px] p-5 text-xs"
+      className="retouch tool-dialog tool-controls glass glass-strong calqo-scroll w-[min(1120px,100%)] max-h-[94dvh] overflow-auto p-4 text-xs"
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h2
-            className="mb-1 flex items-center gap-2 text-base font-semibold"
-            id="retouch-title"
-          >
-            <Brush
-              size={17}
-              className="text-[var(--calqo-accent)]"
-              aria-hidden="true"
-            />
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold" id="retouch-title">
             {t('retouch.title')}
           </h2>
-          <p className="text-[var(--calqo-text-2)]">{t('retouch.scope')}</p>
+          <p>{t('retouch.scope')}</p>
         </div>
-        <GlassButton onClick={close}>{t('retouch.done')}</GlassButton>
+        <GlassButton className="shrink-0 px-4" onClick={close}>
+          {t('retouch.done')}
+        </GlassButton>
       </div>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(272px,32%)]">
-        <div className="grid min-h-40 min-w-0 place-items-center overflow-hidden rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2">
-          <canvas
-            ref={canvas}
-            width={view.width}
-            height={view.height}
-            aria-label={t('retouch.canvas')}
-            className={`block h-auto max-h-[62dvh] w-auto max-w-full touch-none ${sizing ? '' : 'cursor-crosshair'}`}
-            style={{
-              width: preview
-                ? 'min(100%, ' + (62 * view.width) / view.height + 'dvh)'
-                : undefined,
-            }}
-            onPointerDown={start}
-            onPointerMove={move}
-            onPointerUp={finish}
-            onPointerLeave={() => draw()}
-            onPointerCancel={() => {
-              stroke.current = null;
-              draw();
-            }}
-          />
-        </div>
-        <div className="glass-thin flex min-w-0 flex-col gap-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3">
-          <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
-            <GlassSegmentedControl
-              className="grid grid-cols-2"
-              ariaLabel={t('retouch.title')}
-              options={tools.map((value) => ({
-                value,
-                label: t('retouch.' + value),
-              }))}
-              value={tool}
-              onChange={(v: Tool) => {
-                setTool(v);
-                setError(false);
-                if (v !== 'inpaint' && v !== 'generativeFill') setStrokes([]);
-              }}
-            />
-            {!sizing && (
-              <label>
-                {t('retouch.size')} · {diameter} px
-                <input
-                  className="block w-full"
-                  type="range"
-                  min={1}
-                  max={limits.diameter}
-                  value={diameter}
-                  onChange={(e) => setDiameter(+e.target.value)}
+      <div className="retouch-body">
+        <ToolRail value={tool} disabled={busy} onChange={chooseTool} />
+        <div className="retouch-stage">
+          <div className="retouch-view">
+            <div
+              className="retouch-photo"
+              data-loading={!preview || undefined}
+              style={
+                {
+                  '--ratio': preview ? view.width / view.height : 1.5,
+                } as CSSProperties
+              }
+            >
+              <canvas
+                ref={canvas}
+                width={view.width}
+                height={view.height}
+                aria-label={t('retouch.canvas')}
+                data-brush={!sizing || undefined}
+                onPointerDown={start}
+                onPointerMove={move}
+                onPointerUp={finish}
+                onPointerLeave={() => draw()}
+                onPointerCancel={() => {
+                  stroke.current = null;
+                  draw();
+                }}
+              />
+              {canExpand &&
+                EDGES.map((side) => (
+                  // Pointer shortcut for the labelled sliders in the panel.
+                  <span
+                    key={side}
+                    aria-hidden="true"
+                    className="retouch-edge"
+                    data-side={side}
+                    onPointerDown={(e) => {
+                      if (!e.isPrimary || e.button !== 0) return;
+                      e.preventDefault();
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      edge.current = {
+                        from: margins[side],
+                        at:
+                          side === 'left' || side === 'right'
+                            ? e.clientX
+                            : e.clientY,
+                        scale:
+                          view.width /
+                          ratio /
+                          canvas.current!.getBoundingClientRect().width,
+                      };
+                    }}
+                    onPointerMove={(e) => dragEdge(side, e)}
+                    onLostPointerCapture={() => {
+                      edge.current = null;
+                    }}
+                  />
+                ))}
+              {ping && preview && !sizing && (
+                <span
+                  key={ping.id}
+                  aria-hidden="true"
+                  className="retouch-ping"
+                  style={{
+                    left: `${ping.at[0] * 100}%`,
+                    top: `${ping.at[1] * 100}%`,
+                    width: `${(ping.size / preview.width) * 100}%`,
+                  }}
+                  onAnimationEnd={() => setPing(undefined)}
                 />
-              </label>
+              )}
+              {slow && <span aria-hidden="true" className="retouch-shimmer" />}
+              {original && (
+                <img
+                  src={original}
+                  alt=""
+                  className="retouch-original"
+                  data-visible={comparing || undefined}
+                />
+              )}
+            </div>
+          </div>
+          {slow ? (
+            <div className="retouch-hint" role="status">
+              <LoaderCircle
+                size={14}
+                className="animate-spin"
+                aria-hidden="true"
+              />
+              {t('retouch.working')}
+              <progress
+                className="min-w-0 max-w-40 flex-1"
+                value={progress || undefined}
+                max={1}
+              />
+              <GlassButton onClick={() => controller.current?.abort()}>
+                {t('cutout.cancel')}
+              </GlassButton>
+            </div>
+          ) : error ? (
+            <p className="retouch-hint" role="alert">
+              {t('retouch.error')}
+            </p>
+          ) : (
+            <p className="retouch-hint" aria-live="polite" key={hint}>
+              <HintIcon size={14} aria-hidden="true" />
+              {t('retouch.' + hint)}
+            </p>
+          )}
+          <div className="retouch-bar">
+            <GlassButton variant="ghost" disabled={!canUndo} onClick={undo}>
+              <Undo2 size={15} aria-hidden="true" />
+              {t('cutout.undo')}
+            </GlassButton>
+            <GlassButton
+              variant="ghost"
+              disabled={!canRedo}
+              onClick={() => redoProject(projectId)}
+            >
+              <Redo2 size={15} aria-hidden="true" />
+              {t('retouch.redo')}
+            </GlassButton>
+            <GlassButton
+              variant="ghost"
+              className="touch-none md:ml-auto"
+              title={t('photo.before')}
+              aria-pressed={comparing}
+              disabled={!original}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setComparing(true);
+              }}
+              onPointerUp={() => setComparing(false)}
+              onLostPointerCapture={() => setComparing(false)}
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') setComparing(true);
+              }}
+              onKeyUp={() => setComparing(false)}
+              onBlur={() => setComparing(false)}
+            >
+              <Contrast size={15} aria-hidden="true" />
+              {t('retouch.compare')}
+            </GlassButton>
+            <GlassButton
+              variant="ghost"
+              disabled={busy || (!edited && !strokes.length)}
+              onClick={() => {
+                setStrokes([]);
+                setMargins(noMargins);
+                setOffset(undefined);
+                if (edited) resetImageEdits(projectId, layer.id);
+              }}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+              {t('retouch.reset')}
+            </GlassButton>
+          </div>
+        </div>
+        <fieldset
+          disabled={busy}
+          aria-label={t('retouch.settings')}
+          className="retouch-panel glass-thin calqo-scroll"
+        >
+          <div className="retouch-panel-content panel-anim" key={tool}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">{t('retouch.' + tool)}</h3>
+              {!sizing && (!ai || engine.capabilities.local) && (
+                <span className="retouch-badge">{t('retouch.local')}</span>
+              )}
+            </div>
+            {!sizing && <p>{t('retouch.about.' + tool)}</p>}
+            {tool === 'clone' && (
+              <Steps
+                steps={[
+                  ['source', !!origin],
+                  ['stamp', false],
+                ]}
+              />
+            )}
+            {ai && (
+              <Steps
+                steps={[
+                  ['brush', !!strokes.length],
+                  ...(tool === 'generativeFill'
+                    ? [['describe', !!prompt.trim()] as [string, boolean]]
+                    : []),
+                  ['apply', false],
+                ]}
+              />
+            )}
+            {!sizing && (
+              <SliderRow
+                label={t('retouch.size')}
+                text={`${diameter} px`}
+                title={t('retouch.sizeKeys')}
+                adornment={
+                  <span className="retouch-dot" aria-hidden="true">
+                    <span
+                      style={{
+                        width: 3 + (19 * diameter) / limits.diameter,
+                      }}
+                    />
+                  </span>
+                }
+                min={1}
+                max={limits.diameter}
+                value={diameter}
+                onPointerDown={() => setSizingBrush(true)}
+                onPointerUp={() => setSizingBrush(false)}
+                onPointerCancel={() => setSizingBrush(false)}
+                onBlur={() => setSizingBrush(false)}
+                onChange={(e) => setDiameter(+e.target.value)}
+              />
             )}
             {tool === 'expand' && (
               <ExpandPanel
@@ -393,6 +702,7 @@ export default function RetouchDialog({
                 prompt={expandText}
                 onPrompt={setExpandText}
                 onRun={(action) => void run(action)}
+                onSettings={openSettings}
               />
             )}
             {tool === 'upscale' && (
@@ -405,12 +715,31 @@ export default function RetouchDialog({
                 choice={upscaler}
                 onChoice={setUpscaler}
                 onRun={(action) => void run(action)}
+                onSettings={openSettings}
               />
             )}
-            {tool === 'heal' && <p>{t('retouch.healHint')}</p>}
             {tool === 'clone' && (
               <>
-                <p>{t(origin ? 'retouch.stamp' : 'retouch.pick')}</p>
+                <SliderRow
+                  label={t('retouch.opacity')}
+                  text={`${opacity}%`}
+                  min={1}
+                  max={100}
+                  value={opacity}
+                  onChange={(e) => setOpacity(+e.target.value)}
+                />
+                <label className="flex items-center justify-between gap-2 font-medium">
+                  {t('retouch.aligned')}
+                  <input
+                    type="checkbox"
+                    className="tool-switch"
+                    checked={aligned}
+                    onChange={(e) => {
+                      setAligned(e.target.checked);
+                      setOffset(undefined);
+                    }}
+                  />
+                </label>
                 <GlassButton
                   disabled={!origin}
                   onClick={() => {
@@ -418,50 +747,37 @@ export default function RetouchDialog({
                     setOffset(undefined);
                   }}
                 >
+                  <Crosshair size={14} aria-hidden="true" />
                   {t('retouch.repick')}
                 </GlassButton>
-                <label className="flex gap-2">
-                  <input
-                    type="checkbox"
-                    checked={aligned}
-                    onChange={(e) => {
-                      setAligned(e.target.checked);
-                      setOffset(undefined);
-                    }}
-                  />
-                  {t('retouch.aligned')}
-                </label>
-                <label>
-                  {t('retouch.opacity')} · {opacity}%
-                  <input
-                    className="block w-full"
-                    type="range"
-                    min={1}
-                    max={100}
-                    value={opacity}
-                    onChange={(e) => setOpacity(+e.target.value)}
-                  />
-                </label>
               </>
             )}
             {ai && (
               <>
-                <p>{t('retouch.paint')}</p>
                 {tool === 'inpaint' ? (
-                  <select
-                    className="rounded-lg border border-[var(--calqo-divider)] p-2"
-                    aria-label={t('retouch.engine')}
-                    value={engine.id}
-                    onChange={(e) => setChoice(e.target.value)}
-                  >
-                    <option value={localErase.id}>
-                      {t('cutout.device')} · MI-GAN
-                    </option>
-                    <option value={apiErase.id}>{apiErase.label}</option>
-                  </select>
+                  <label className="grid gap-1.5 font-medium">
+                    {t('retouch.engine')}
+                    <select
+                      value={engine.id}
+                      onChange={(e) => setChoice(e.target.value)}
+                    >
+                      <option value={localErase.id}>
+                        {t('cutout.device')} · MI-GAN
+                      </option>
+                      <option value={apiErase.id}>{apiErase.label}</option>
+                    </select>
+                  </label>
                 ) : (
                   <>
-                    <label className="grid gap-1">
+                    <textarea
+                      rows={3}
+                      aria-label={t('retouch.prompt')}
+                      placeholder={t('retouch.prompt')}
+                      value={prompt}
+                      maxLength={limits.prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                    />
+                    <label className="grid gap-1.5 font-medium">
                       {t('generate.engine')}
                       <select
                         value={fill.id}
@@ -474,14 +790,6 @@ export default function RetouchDialog({
                         ))}
                       </select>
                     </label>
-                    <textarea
-                      className="rounded-lg border border-[var(--calqo-divider)] p-2"
-                      aria-label={t('retouch.prompt')}
-                      placeholder={t('retouch.prompt')}
-                      value={prompt}
-                      maxLength={limits.prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                    />
                   </>
                 )}
                 {engine.capabilities.local ? (
@@ -490,6 +798,7 @@ export default function RetouchDialog({
                       {pack?.status === 'downloading' ? (
                         <>
                           <progress
+                            className="w-full"
                             value={pack.progress?.receivedBytes ?? 0}
                             max={pack.progress?.totalBytes ?? 1}
                           />
@@ -503,6 +812,7 @@ export default function RetouchDialog({
                         <p>{t('cutout.unsupported')}</p>
                       ) : (
                         <GlassButton onClick={() => setLicense(true)}>
+                          <Download size={14} aria-hidden="true" />
                           {t('cutout.install', {
                             mb: (
                               manifest.artifacts[0].size /
@@ -518,16 +828,17 @@ export default function RetouchDialog({
                     </>
                   )
                 ) : (
-                  <p>
+                  <ApiNote ready={keyReady} onSettings={openSettings}>
                     {keyReady
                       ? t('retouch.disclose', {
                           provider: gemini ? 'Google Gemini' : 'OpenAI',
                         })
                       : t(gemini ? 'retouch.geminiKey' : 'retouch.key')}
-                  </p>
+                  </ApiNote>
                 )}
                 <GlassButton
                   variant="primary"
+                  className="retouch-apply"
                   disabled={
                     !ready ||
                     !strokes.length ||
@@ -547,60 +858,8 @@ export default function RetouchDialog({
                 </GlassButton>
               </>
             )}
-            <div className="grid grid-cols-2 gap-2 border-t border-[var(--calqo-divider)] pt-3">
-              <GlassButton
-                disabled={!strokes.length && !changesPhoto('past')}
-                onClick={() =>
-                  strokes.length
-                    ? setStrokes(strokes.slice(0, -1))
-                    : undoProject(projectId)
-                }
-              >
-                <Undo2 size={14} aria-hidden="true" />
-                {t('cutout.undo')}
-              </GlassButton>
-              <GlassButton
-                disabled={!!strokes.length || !changesPhoto('future')}
-                onClick={() => redoProject(projectId)}
-              >
-                <Redo2 size={14} aria-hidden="true" />
-                {t('retouch.redo')}
-              </GlassButton>
-              <GlassButton
-                variant="ghost"
-                className="col-span-2"
-                disabled={
-                  !layer.rasterEdits &&
-                  !layer.backgroundRemoval &&
-                  !strokes.length
-                }
-                onClick={() => {
-                  setStrokes([]);
-                  setMargins(noMargins);
-                  setOffset(undefined);
-                  if (layer.rasterEdits || layer.backgroundRemoval)
-                    resetImageEdits(projectId, layer.id);
-                }}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                {t('retouch.reset')}
-              </GlassButton>
-            </div>
-          </fieldset>
-          {busy && (
-            <>
-              <progress
-                className="w-full"
-                value={progress || undefined}
-                max={1}
-              />
-              <GlassButton onClick={() => controller.current?.abort()}>
-                {t('cutout.cancel')}
-              </GlassButton>
-            </>
-          )}
-          {error && <p role="alert">{t('retouch.error')}</p>}
-        </div>
+          </div>
+        </fieldset>
       </div>
       <LicenseDialog
         manifest={license ? manifest : null}
