@@ -1,3 +1,4 @@
+import { carouselView } from '@/editor/carousel';
 import { files, starterLibrary, storage } from '@/lib/adapters';
 import type { CalqoFile, StarterRecord } from '@/lib/adapters';
 import { type CalqoProject } from '@/lib/schema';
@@ -90,7 +91,8 @@ async function renderStarterThumbnail(
   if (!artboard) return undefined;
   try {
     const png = await exportArtboardRaster({
-      artboard,
+      // Resolves carousel page numbers and the shared background.
+      artboard: carouselView(project, artboard),
       locale: project.activeContentLocale,
       format: 'png',
       pixelRatio: 1,

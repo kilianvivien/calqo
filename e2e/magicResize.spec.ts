@@ -64,7 +64,7 @@ test('every starter fits square → story, landscape and portrait in EN and FR',
     const { loadCanvasFontFaces, collectCanvasFontFaces } = await load(
       'editor/canvas/canvasFonts',
     );
-    const { measureText, measureListHeight } = await load(
+    const { measureText, measureListHeight, detectTextOverflow } = await load(
       'editor/i18n-content/translationPipeline',
     );
     const { starters } = await (await fetch('/starters/index.json')).json();
@@ -103,7 +103,12 @@ test('every starter fits square → story, landscape and portrait in EN and FR',
                 errors.push(key + ' bounds');
               if (l.type === 'group') check(l.children, l.w, l.h);
               for (const locale of locales) {
-                if (l.type === 'text' && l.text[locale]?.trim()) {
+                // Shaped text wraps along its curve, so the plain paragraph
+                // metrics do not describe it.
+                if (l.type === 'text' && l.textEffects?.shape) {
+                  if (detectTextOverflow(l, locale))
+                    errors.push(key + ' shape ' + locale);
+                } else if (l.type === 'text' && l.text[locale]?.trim()) {
                   const box = measureText(l, l.text[locale]);
                   if (!box || box.height > l.h + 0.01 || box.width > l.w + 0.01)
                     errors.push(key + ' ' + locale);

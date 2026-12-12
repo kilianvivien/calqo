@@ -1,0 +1,605 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-flash-offer",
+    "name": "48-hour offer",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FF4D2E",
+      "#FFD60A",
+      "#111827",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-flash-offer",
+        "name": "Threads",
+        "preset": "threads",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "linear",
+          "angle": 60,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#FF6B35"
+            },
+            {
+              "offset": 1.0,
+              "color": "#F0283C"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "flash-rays",
+            "name": "Sun rays",
+            "type": "shape",
+            "x": -310,
+            "y": -230,
+            "w": 1700,
+            "h": 1700,
+            "rotation": 0,
+            "opacity": 0.22,
+            "visible": true,
+            "locked": false,
+            "blendMode": "screen",
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#FFD60A"
+            },
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.5
+              },
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.61126,
+                "y": 0.01254,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.71694,
+                "y": 0.04952
+              },
+              {
+                "x": 0.81175,
+                "y": 0.10908,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.89092,
+                "y": 0.18825
+              },
+              {
+                "x": 0.95048,
+                "y": 0.28306,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.98746,
+                "y": 0.38874
+              },
+              {
+                "x": 1.0,
+                "y": 0.5,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.98746,
+                "y": 0.61126
+              },
+              {
+                "x": 0.95048,
+                "y": 0.71694,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.89092,
+                "y": 0.81175
+              },
+              {
+                "x": 0.81175,
+                "y": 0.89092,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.71694,
+                "y": 0.95048
+              },
+              {
+                "x": 0.61126,
+                "y": 0.98746,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.5,
+                "y": 1.0
+              },
+              {
+                "x": 0.38874,
+                "y": 0.98746,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.28306,
+                "y": 0.95048
+              },
+              {
+                "x": 0.18825,
+                "y": 0.89092,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.10908,
+                "y": 0.81175
+              },
+              {
+                "x": 0.04952,
+                "y": 0.71694,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.01254,
+                "y": 0.61126
+              },
+              {
+                "x": 0.0,
+                "y": 0.5,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.01254,
+                "y": 0.38874
+              },
+              {
+                "x": 0.04952,
+                "y": 0.28306,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.10908,
+                "y": 0.18825
+              },
+              {
+                "x": 0.18825,
+                "y": 0.10908,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.28306,
+                "y": 0.04952
+              },
+              {
+                "x": 0.38874,
+                "y": 0.01254,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "flash-kick",
+            "name": "Kicker",
+            "type": "text",
+            "x": 90,
+            "y": 76,
+            "w": 900,
+            "h": 70,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "TWO DAYS ONLY",
+              "fr": "DEUX JOURS SEULEMENT"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 44,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 5
+            },
+            "textEffects": {
+              "highlight": {
+                "color": "#FFD60A",
+                "padding": 18,
+                "radius": 14,
+                "opacity": 1
+              }
+            }
+          },
+          {
+            "id": "flash-big",
+            "name": "48H",
+            "type": "text",
+            "x": 60,
+            "y": 260,
+            "w": 960,
+            "h": 480,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#111827",
+                  "opacity": 1,
+                  "blur": 0,
+                  "offsetX": 14,
+                  "offsetY": 16
+                }
+              ]
+            },
+            "text": {
+              "en": "48H",
+              "fr": "48 H"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 420,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.05,
+              "letterSpacing": 0
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "warp",
+                "preset": "bulge",
+                "bend": 0.4
+              },
+              "outlines": [
+                {
+                  "color": "#111827",
+                  "width": 14
+                }
+              ]
+            }
+          },
+          {
+            "id": "flash-head",
+            "name": "Headline",
+            "type": "text",
+            "x": 90,
+            "y": 770,
+            "w": 620,
+            "h": 200,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Everything\nin the shop",
+              "fr": "Toute la\nboutique"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 84,
+              "fontWeight": 800,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.12,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "flash-burst",
+            "name": "Discount burst",
+            "type": "shape",
+            "x": 680,
+            "y": 720,
+            "w": 330,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#7A0B14",
+                  "opacity": 0.5,
+                  "blur": 24,
+                  "offsetX": 0,
+                  "offsetY": 12
+                }
+              ]
+            },
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#FFD60A"
+            },
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.59345,
+                "y": 0.09052
+              },
+              {
+                "x": 0.71694,
+                "y": 0.04952
+              },
+              {
+                "x": 0.76188,
+                "y": 0.17164
+              },
+              {
+                "x": 0.89091,
+                "y": 0.18824
+              },
+              {
+                "x": 0.87839,
+                "y": 0.31776
+              },
+              {
+                "x": 0.98745,
+                "y": 0.38873
+              },
+              {
+                "x": 0.92,
+                "y": 0.5
+              },
+              {
+                "x": 0.98745,
+                "y": 0.61127
+              },
+              {
+                "x": 0.87839,
+                "y": 0.68224
+              },
+              {
+                "x": 0.89091,
+                "y": 0.81176
+              },
+              {
+                "x": 0.76188,
+                "y": 0.82836
+              },
+              {
+                "x": 0.71694,
+                "y": 0.95048
+              },
+              {
+                "x": 0.59345,
+                "y": 0.90948
+              },
+              {
+                "x": 0.5,
+                "y": 1.0
+              },
+              {
+                "x": 0.40655,
+                "y": 0.90948
+              },
+              {
+                "x": 0.28306,
+                "y": 0.95048
+              },
+              {
+                "x": 0.23812,
+                "y": 0.82836
+              },
+              {
+                "x": 0.10909,
+                "y": 0.81176
+              },
+              {
+                "x": 0.12161,
+                "y": 0.68224
+              },
+              {
+                "x": 0.01255,
+                "y": 0.61127
+              },
+              {
+                "x": 0.08,
+                "y": 0.5
+              },
+              {
+                "x": 0.01255,
+                "y": 0.38873
+              },
+              {
+                "x": 0.12161,
+                "y": 0.31776
+              },
+              {
+                "x": 0.10909,
+                "y": 0.18824
+              },
+              {
+                "x": 0.23812,
+                "y": 0.17164
+              },
+              {
+                "x": 0.28306,
+                "y": 0.04952
+              },
+              {
+                "x": 0.40655,
+                "y": 0.09052,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "flash-off",
+            "name": "Discount",
+            "type": "text",
+            "x": 680,
+            "y": 835,
+            "w": 330,
+            "h": 110,
+            "rotation": -8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "−25%"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 92,
+              "fontWeight": 800,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "flash-bar",
+            "name": "Code bar",
+            "type": "shape",
+            "x": 90,
+            "y": 1120,
+            "w": 900,
+            "h": 130,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "cornerRadius": 28
+          },
+          {
+            "id": "flash-code",
+            "name": "Code",
+            "type": "text",
+            "x": 90,
+            "y": 1158,
+            "w": 900,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "CODE  QUICK25",
+              "fr": "CODE  VITE25"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 46,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFD60A",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 5
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Short offer with warped outlined lettering, sun rays and a discount burst."
+    }
+  },
+  "assets": []
+}

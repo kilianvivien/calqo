@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-product-sale",
     "name": "Sale promo (IG square)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -43,7 +43,7 @@
             "id": "layer-starter-401",
             "name": "Kicker",
             "x": 90,
-            "y": 150,
+            "y": 66,
             "w": 900,
             "h": 70,
             "rotation": 0,
@@ -61,7 +61,7 @@
               "fontStyle": "normal",
               "textDecoration": "none",
               "color": "#FFFFFF",
-              "align": "left",
+              "align": "center",
               "lineHeight": 1.1,
               "letterSpacing": 12
             }
@@ -70,9 +70,9 @@
             "id": "layer-starter-402",
             "name": "Headline",
             "x": 60,
-            "y": 220,
+            "y": 150,
             "w": 960,
-            "h": 400,
+            "h": 420,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
@@ -91,41 +91,187 @@
               "align": "center",
               "lineHeight": 1,
               "letterSpacing": 8
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#FFE27A"
+                  }
+                ]
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#3A1060",
+                  "opacity": 0.9,
+                  "blur": 0,
+                  "offsetX": 10,
+                  "offsetY": 12
+                }
+              ]
             }
           },
           {
-            "id": "layer-starter-403",
-            "name": "Badge",
-            "x": 740,
-            "y": 500,
-            "w": 280,
-            "h": 280,
-            "rotation": -12,
+            "id": "sale-burst",
+            "name": "Discount burst",
+            "type": "shape",
+            "x": 715,
+            "y": 470,
+            "w": 320,
+            "h": 320,
+            "rotation": 0,
             "opacity": 1,
             "visible": true,
             "locked": false,
-            "type": "shape",
-            "shape": "ellipse",
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#3A1060",
+                  "opacity": 0.45,
+                  "blur": 24,
+                  "offsetX": 0,
+                  "offsetY": 10
+                }
+              ]
+            },
+            "shape": "path",
             "fill": {
               "type": "solid",
               "color": "#FFD23F"
             },
-            "effects": {
-              "shadow": {
-                "color": "#000000",
-                "blur": 30,
-                "offsetX": 0,
-                "offsetY": 12,
-                "opacity": 0.25
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.59347,
+                "y": 0.09053
+              },
+              {
+                "x": 0.71694,
+                "y": 0.0495
+              },
+              {
+                "x": 0.76188,
+                "y": 0.17162
+              },
+              {
+                "x": 0.89091,
+                "y": 0.18825
+              },
+              {
+                "x": 0.87841,
+                "y": 0.31778
+              },
+              {
+                "x": 0.98747,
+                "y": 0.38875
+              },
+              {
+                "x": 0.92,
+                "y": 0.5
+              },
+              {
+                "x": 0.98747,
+                "y": 0.61125
+              },
+              {
+                "x": 0.87841,
+                "y": 0.68222
+              },
+              {
+                "x": 0.89091,
+                "y": 0.81175
+              },
+              {
+                "x": 0.76188,
+                "y": 0.82837
+              },
+              {
+                "x": 0.71694,
+                "y": 0.9505
+              },
+              {
+                "x": 0.59347,
+                "y": 0.90947
+              },
+              {
+                "x": 0.5,
+                "y": 1.0
+              },
+              {
+                "x": 0.40653,
+                "y": 0.90947
+              },
+              {
+                "x": 0.28306,
+                "y": 0.9505
+              },
+              {
+                "x": 0.23813,
+                "y": 0.82837
+              },
+              {
+                "x": 0.10909,
+                "y": 0.81175
+              },
+              {
+                "x": 0.12159,
+                "y": 0.68222
+              },
+              {
+                "x": 0.01253,
+                "y": 0.61125
+              },
+              {
+                "x": 0.08,
+                "y": 0.5
+              },
+              {
+                "x": 0.01253,
+                "y": 0.38875
+              },
+              {
+                "x": 0.12159,
+                "y": 0.31778
+              },
+              {
+                "x": 0.10909,
+                "y": 0.18825
+              },
+              {
+                "x": 0.23813,
+                "y": 0.17162
+              },
+              {
+                "x": 0.28306,
+                "y": 0.0495
+              },
+              {
+                "x": 0.40653,
+                "y": 0.09053,
+                "close": true
               }
-            }
+            ]
           },
           {
             "id": "layer-starter-404",
             "name": "Badge text",
-            "x": 740,
-            "y": 594,
-            "w": 280,
+            "x": 726,
+            "y": 612,
+            "w": 320,
             "h": 100,
             "rotation": -12,
             "opacity": 1,
@@ -152,7 +298,7 @@
             "name": "Sub",
             "x": 90,
             "y": 700,
-            "w": 640,
+            "w": 600,
             "h": 110,
             "rotation": 0,
             "opacity": 1,
@@ -191,7 +337,19 @@
               "type": "solid",
               "color": "#FFFFFF"
             },
-            "cornerRadius": 50
+            "cornerRadius": 50,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#3A1060",
+                  "opacity": 0.35,
+                  "blur": 24,
+                  "offsetX": 0,
+                  "offsetY": 10
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-407",

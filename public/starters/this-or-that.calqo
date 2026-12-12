@@ -1,0 +1,349 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-this-or-that",
+    "name": "This or that",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FF5D8F",
+      "#3A86FF",
+      "#FFE45E",
+      "#1A1A2E"
+    ],
+    "artboards": [
+      {
+        "id": "ab-this-or-that",
+        "name": "Story",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "linear",
+          "angle": 60,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#FF8FB1"
+            },
+            {
+              "offset": 1.0,
+              "color": "#FF3D77"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "this-split",
+            "name": "Blue half",
+            "type": "shape",
+            "x": 0,
+            "y": 800,
+            "w": 1080,
+            "h": 1120,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#4CC9F0"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#3A46E0"
+                }
+              ]
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.23214
+              },
+              {
+                "x": 1.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "this-dots",
+            "name": "Dots",
+            "type": "shape",
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 700,
+            "rotation": 0,
+            "opacity": 0.35,
+            "visible": true,
+            "locked": false,
+            "layerMask": {
+              "kind": "linear",
+              "angle": 90
+            },
+            "shape": "rect",
+            "fill": {
+              "type": "pattern",
+              "pattern": "dots",
+              "color": "#FFFFFF",
+              "background": "transparent",
+              "scale": 2,
+              "angle": 0
+            }
+          },
+          {
+            "id": "this-kick",
+            "name": "Kicker",
+            "type": "text",
+            "x": 140,
+            "y": 170,
+            "w": 800,
+            "h": 70,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "PICK ONE. NO MAYBES.",
+              "fr": "UN SEUL CHOIX."
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 42,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#1A1A2E",
+              "align": "center",
+              "lineHeight": 1.15,
+              "letterSpacing": 3
+            },
+            "textEffects": {
+              "highlight": {
+                "color": "#FFE45E",
+                "padding": 18,
+                "radius": 16,
+                "opacity": 1
+              }
+            }
+          },
+          {
+            "id": "this-a",
+            "name": "Option one",
+            "type": "text",
+            "x": 70,
+            "y": 410,
+            "w": 940,
+            "h": 300,
+            "rotation": -13,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#1A1A2E",
+                  "opacity": 1,
+                  "blur": 0,
+                  "offsetX": 10,
+                  "offsetY": 12
+                }
+              ]
+            },
+            "text": {
+              "en": "MOUNTAINS",
+              "fr": "MONTAGNE"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 200,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 2
+            },
+            "textEffects": {
+              "outlines": [
+                {
+                  "color": "#1A1A2E",
+                  "width": 12
+                }
+              ]
+            }
+          },
+          {
+            "id": "this-b",
+            "name": "Option two",
+            "type": "text",
+            "x": 70,
+            "y": 1290,
+            "w": 940,
+            "h": 300,
+            "rotation": -13,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#1A1A2E",
+                  "opacity": 1,
+                  "blur": 0,
+                  "offsetX": 10,
+                  "offsetY": 12
+                }
+              ]
+            },
+            "text": {
+              "en": "SEASIDE",
+              "fr": "OCÉAN"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 200,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 2
+            },
+            "textEffects": {
+              "outlines": [
+                {
+                  "color": "#1A1A2E",
+                  "width": 12
+                }
+              ]
+            }
+          },
+          {
+            "id": "this-bolt",
+            "name": "Lightning bolt",
+            "type": "shape",
+            "x": 420,
+            "y": 700,
+            "w": 240,
+            "h": 430,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "sticker": {
+              "color": "#1A1A2E",
+              "width": 14
+            },
+            "shape": "path",
+            "fill": {
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#FFF3A0"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#FFD000"
+                }
+              ]
+            },
+            "pathSegments": [
+              {
+                "x": 0.625,
+                "y": 0.0
+              },
+              {
+                "x": 0.0,
+                "y": 0.53488
+              },
+              {
+                "x": 0.4375,
+                "y": 0.53488
+              },
+              {
+                "x": 0.25,
+                "y": 1.0
+              },
+              {
+                "x": 1.0,
+                "y": 0.38372
+              },
+              {
+                "x": 0.54167,
+                "y": 0.38372
+              },
+              {
+                "x": 0.85417,
+                "y": 0.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "this-foot",
+            "name": "Footer",
+            "type": "text",
+            "x": 140,
+            "y": 1740,
+            "w": 800,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "reply with your pick",
+              "fr": "répondez avec votre choix"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 40,
+              "fontWeight": 600,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Two-way poll split by a diagonal and a lightning bolt."
+    }
+  },
+  "assets": []
+}

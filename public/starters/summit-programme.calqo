@@ -1,0 +1,557 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-summit-programme",
+    "name": "Summit programme",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#14213D",
+      "#C9A227",
+      "#F7F3EA"
+    ],
+    "artboards": [
+      {
+        "id": "ab-summit-programme",
+        "name": "LinkedIn portrait",
+        "preset": "linkedin-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "radial",
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#22386B"
+            },
+            {
+              "offset": 1.0,
+              "color": "#101A33"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "sum-frame",
+            "name": "Frame",
+            "type": "shape",
+            "x": 44,
+            "y": 44,
+            "w": 992,
+            "h": 1262,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 3,
+              "look": "double"
+            }
+          },
+          {
+            "id": "sum-seal",
+            "name": "Seal",
+            "type": "shape",
+            "x": 435,
+            "y": 100,
+            "w": 210,
+            "h": 210,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 3
+            }
+          },
+          {
+            "id": "sum-seal2",
+            "name": "Inner seal",
+            "type": "shape",
+            "x": 485,
+            "y": 150,
+            "w": 110,
+            "h": 110,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 1.5
+            }
+          },
+          {
+            "id": "sum-ring",
+            "name": "Seal text",
+            "type": "text",
+            "x": 435,
+            "y": 100,
+            "w": 210,
+            "h": 210,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "FORUM OF CITIES · 2027 ·",
+              "fr": "FORUM DES VILLES · 2027 ·"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 20,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 3
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "circle",
+                "radius": 74,
+                "direction": "clockwise",
+                "startAngle": 0
+              }
+            }
+          },
+          {
+            "id": "sum-star",
+            "name": "Star",
+            "type": "text",
+            "x": 485,
+            "y": 174,
+            "w": 110,
+            "h": 66,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "★"
+            },
+            "style": {
+              "fontFamily": "Georgia",
+              "fontSize": 54,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-head",
+            "name": "Headline",
+            "type": "text",
+            "x": 90,
+            "y": 360,
+            "w": 900,
+            "h": 230,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Programme of\nthe ministerial day",
+              "fr": "Programme de la\njournée ministérielle"
+            },
+            "style": {
+              "fontFamily": "Playfair Display",
+              "fontSize": 86,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7F3EA",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-date",
+            "name": "Date",
+            "type": "text",
+            "x": 90,
+            "y": 610,
+            "w": 900,
+            "h": 50,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "14 MAY 2027 · CONFERENCE PALACE",
+              "fr": "14 MAI 2027 · PALAIS DES CONGRÈS"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 30,
+              "fontWeight": 600,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 3
+            }
+          },
+          {
+            "id": "sum-t1",
+            "name": "Time",
+            "type": "text",
+            "x": 96,
+            "y": 735,
+            "w": 180,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "09:00"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-s1",
+            "name": "Session",
+            "type": "text",
+            "x": 290,
+            "y": 735,
+            "w": 700,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Welcome and opening",
+              "fr": "Accueil et ouverture"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7F3EA",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-r1",
+            "name": "Rule",
+            "type": "shape",
+            "x": 96,
+            "y": 817,
+            "w": 888,
+            "h": 1.5,
+            "rotation": 0,
+            "opacity": 0.3,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#C9A227"
+            }
+          },
+          {
+            "id": "sum-t2",
+            "name": "Time",
+            "type": "text",
+            "x": 96,
+            "y": 845,
+            "w": 180,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "10:30"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-s2",
+            "name": "Session",
+            "type": "text",
+            "x": 290,
+            "y": 845,
+            "w": 700,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Plenary session",
+              "fr": "Séance plénière"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7F3EA",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-r2",
+            "name": "Rule",
+            "type": "shape",
+            "x": 96,
+            "y": 927,
+            "w": 888,
+            "h": 1.5,
+            "rotation": 0,
+            "opacity": 0.3,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#C9A227"
+            }
+          },
+          {
+            "id": "sum-t3",
+            "name": "Time",
+            "type": "text",
+            "x": 96,
+            "y": 955,
+            "w": 180,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "14:00"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-s3",
+            "name": "Session",
+            "type": "text",
+            "x": 290,
+            "y": 955,
+            "w": 700,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Working groups",
+              "fr": "Groupes de travail"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7F3EA",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-r3",
+            "name": "Rule",
+            "type": "shape",
+            "x": 96,
+            "y": 1037,
+            "w": 888,
+            "h": 1.5,
+            "rotation": 0,
+            "opacity": 0.3,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#C9A227"
+            }
+          },
+          {
+            "id": "sum-t4",
+            "name": "Time",
+            "type": "text",
+            "x": 96,
+            "y": 1065,
+            "w": 180,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "17:00"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C9A227",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-s4",
+            "name": "Session",
+            "type": "text",
+            "x": 290,
+            "y": 1065,
+            "w": 700,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Joint press statement",
+              "fr": "Déclaration conjointe"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7F3EA",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "sum-r4",
+            "name": "Rule",
+            "type": "shape",
+            "x": 96,
+            "y": 1147,
+            "w": 888,
+            "h": 1.5,
+            "rotation": 0,
+            "opacity": 0.3,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#C9A227"
+            }
+          },
+          {
+            "id": "sum-foot",
+            "name": "Footer",
+            "type": "text",
+            "x": 90,
+            "y": 1210,
+            "w": 900,
+            "h": 44,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Simultaneous interpretation available",
+              "fr": "Interprétation simultanée assurée"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 30,
+              "fontWeight": 400,
+              "fontStyle": "italic",
+              "textDecoration": "none",
+              "color": "#B9C6D8",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Formal bilingual programme with a circular seal."
+    }
+  },
+  "assets": []
+}

@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-podcast-episode",
     "name": "Podcast episode card (IG square)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -140,6 +140,22 @@
               "align": "left",
               "lineHeight": 1.15,
               "letterSpacing": 0
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 60,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#CDBBFF"
+                  }
+                ]
+              }
             }
           },
           {
@@ -148,7 +164,7 @@
             "x": 90,
             "y": 550,
             "w": 900,
-            "h": 50,
+            "h": 60,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
@@ -183,10 +199,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-602",
@@ -202,10 +238,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-603",
@@ -221,10 +277,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-604",
@@ -240,10 +316,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-605",
@@ -259,10 +355,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-606",
@@ -278,10 +394,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-607",
@@ -297,10 +433,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#4FD1C5"
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7CF5E6"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#8B5CF6"
+                }
+              ]
             },
-            "cornerRadius": 13
+            "cornerRadius": 13,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#4FD1C5",
+                  "opacity": 0.45,
+                  "blur": 26
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-613",

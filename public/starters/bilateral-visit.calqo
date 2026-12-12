@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-bilateral-visit",
     "name": "Official visit (X post)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -25,10 +25,196 @@
         "width": 1600,
         "height": 900,
         "background": {
-          "type": "solid",
-          "color": "#1C2B3A"
+          "type": "linear",
+          "angle": 30,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#1C2B3A"
+            },
+            {
+              "offset": 1.0,
+              "color": "#2B4258"
+            }
+          ]
         },
         "layers": [
+          {
+            "id": "rosette-0",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 1100,
+            "y": 350,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-1",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 1065,
+            "y": 435,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-2",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 980,
+            "y": 470,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-3",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 895,
+            "y": 435,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-4",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 860,
+            "y": 350,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-5",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 895,
+            "y": 265,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-6",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 980,
+            "y": 230,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
+          {
+            "id": "rosette-7",
+            "name": "Rosette ring",
+            "type": "shape",
+            "x": 1065,
+            "y": 265,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.28,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#C9A227",
+              "width": 2
+            }
+          },
           {
             "id": "layer-starter-1501",
             "name": "Flag band A",

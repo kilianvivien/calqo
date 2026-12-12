@@ -1,0 +1,349 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-mindful-morning",
+    "name": "Morning ritual",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFE8D6",
+      "#F4A88E",
+      "#CDB4DB",
+      "#4A3F55"
+    ],
+    "artboards": [
+      {
+        "id": "ab-mindful-morning",
+        "name": "Story",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "linear",
+          "angle": 90,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#CDB4DB"
+            },
+            {
+              "offset": 0.5,
+              "color": "#FFD3C2"
+            },
+            {
+              "offset": 1.0,
+              "color": "#FFF3E6"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "mind-sun",
+            "name": "Sun",
+            "type": "shape",
+            "x": 290,
+            "y": 460,
+            "w": 500,
+            "h": 500,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#FFE0A3",
+                  "opacity": 0.9,
+                  "blur": 90
+                }
+              ]
+            },
+            "shape": "ellipse",
+            "fill": {
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#FFF1C9"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#F7A072"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mind-h1",
+            "name": "Far hill",
+            "type": "shape",
+            "x": 0,
+            "y": 760,
+            "w": 1080,
+            "h": 420,
+            "rotation": 0,
+            "opacity": 0.8,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#E8A79B"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.0,
+                "outX": 0.21
+              },
+              {
+                "x": 0.5,
+                "y": 0.33333,
+                "inX": -0.21,
+                "outX": 0.21,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.0,
+                "inX": -0.21
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "mind-h2",
+            "name": "Middle hill",
+            "type": "shape",
+            "x": 0,
+            "y": 860,
+            "w": 1080,
+            "h": 420,
+            "rotation": 0,
+            "opacity": 0.85,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#C88EA7"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.2619,
+                "outX": 0.21
+              },
+              {
+                "x": 0.5,
+                "y": 0.0,
+                "inX": -0.21,
+                "outX": 0.21,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.2619,
+                "inX": -0.21
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "mind-h3",
+            "name": "Near hill",
+            "type": "shape",
+            "x": 0,
+            "y": 980,
+            "w": 1080,
+            "h": 940,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF8F1"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.0,
+                "outX": 0.21
+              },
+              {
+                "x": 0.5,
+                "y": 0.09574,
+                "inX": -0.21,
+                "outX": 0.21,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.0,
+                "inX": -0.21
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "mind-arc",
+            "name": "Arched title",
+            "type": "text",
+            "x": 90,
+            "y": 170,
+            "w": 900,
+            "h": 460,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "a softer morning",
+              "fr": "un matin plus doux"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 96,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A3F55",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "arc",
+                "radius": 400,
+                "direction": "up"
+              }
+            }
+          },
+          {
+            "id": "mind-list",
+            "name": "Ritual",
+            "type": "list",
+            "x": 130,
+            "y": 1190,
+            "w": 820,
+            "h": 360,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "items": [
+              {
+                "id": "mind-list-1",
+                "text": {
+                  "en": "Open the window",
+                  "fr": "Ouvrir la fenêtre"
+                }
+              },
+              {
+                "id": "mind-list-2",
+                "text": {
+                  "en": "Ten slow breaths",
+                  "fr": "Dix respirations lentes"
+                }
+              },
+              {
+                "id": "mind-list-3",
+                "text": {
+                  "en": "One page, no phone",
+                  "fr": "Une page, sans téléphone"
+                }
+              }
+            ],
+            "marker": {
+              "kind": "character",
+              "character": "✦",
+              "color": "#F08A6C"
+            },
+            "markerGap": 26,
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 54,
+              "fontWeight": 500,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A3F55",
+              "align": "left",
+              "lineHeight": 1.9,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "mind-foot",
+            "name": "Footer",
+            "type": "text",
+            "x": 90,
+            "y": 1690,
+            "w": 900,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "save it for tomorrow",
+              "fr": "à garder pour demain"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 44,
+              "fontWeight": 600,
+              "fontStyle": "italic",
+              "textDecoration": "none",
+              "color": "#B06A7E",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Soft gradient story with an arched title and a three-step list."
+    }
+  },
+  "assets": []
+}

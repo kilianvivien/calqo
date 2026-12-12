@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-youtube-thumbnail",
     "name": "YouTube thumbnail",
     "createdAt": "2026-07-07T00:00:00.000Z",
@@ -42,8 +42,28 @@
             "type": "shape",
             "shape": "ellipse",
             "fill": {
-              "type": "solid",
-              "color": "#E8383A"
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#FF7A59"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#E8383A"
+                }
+              ]
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#E8383A",
+                  "opacity": 0.55,
+                  "blur": 70
+                }
+              ]
             }
           },
           {
@@ -96,9 +116,9 @@
             "id": "layer-starter-033",
             "name": "Title",
             "x": 70,
-            "y": 210,
-            "w": 860,
-            "h": 330,
+            "y": 215,
+            "w": 1110,
+            "h": 300,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
@@ -109,7 +129,7 @@
             },
             "style": {
               "fontFamily": "Inter",
-              "fontSize": 120,
+              "fontSize": 128,
               "fontWeight": 800,
               "fontStyle": "normal",
               "textDecoration": "none",
@@ -121,6 +141,14 @@
                 "color": "#101014",
                 "width": 10
               }
+            },
+            "textEffects": {
+              "outlines": [
+                {
+                  "color": "#101014",
+                  "width": 12
+                }
+              ]
             }
           },
           {
@@ -128,7 +156,7 @@
             "name": "Duration",
             "x": 70,
             "y": 580,
-            "w": 500,
+            "w": 700,
             "h": 60,
             "rotation": 0,
             "opacity": 1,

@@ -1,1 +1,379 @@
-{"kind":"calqo.project","formatVersion":1,"project":{"schemaVersion":1,"id":"proj-starter-app-launch","name":"App launch","createdAt":"2026-07-15T00:00:00.000Z","updatedAt":"2026-07-15T00:00:00.000Z","contentLocales":["en"],"activeContentLocale":"en","palette":["#0B1020","#725CFF","#B9FF66","#FFFFFF","#AAB4D0"],"artboards":[{"id":"ab-app-launch","name":"Instagram portrait","preset":"ig-portrait","width":1080,"height":1350,"background":{"type":"linear","angle":150,"stops":[{"offset":0,"color":"#0B1020"},{"offset":1,"color":"#26205C"}]},"layers":[{"id":"app-01","name":"Glow","type":"shape","shape":"ellipse","x":600,"y":-140,"w":620,"h":620,"rotation":0,"opacity":0.65,"visible":true,"locked":false,"fill":{"type":"radial","stops":[{"offset":0,"color":"#725CFF"},{"offset":1,"color":"transparent"}]}},{"id":"app-02","name":"Phone frame","type":"shape","shape":"rect","x":565,"y":340,"w":390,"h":760,"rotation":8,"opacity":1,"visible":true,"locked":false,"fill":{"type":"solid","color":"#12182B"},"stroke":{"color":"#AAB4D0","width":5,"style":"solid"},"cornerRadius":58},{"id":"app-03","name":"Phone screen","type":"shape","shape":"rect","x":596,"y":390,"w":328,"h":650,"rotation":8,"opacity":1,"visible":true,"locked":false,"fill":{"type":"linear","angle":135,"stops":[{"offset":0,"color":"#725CFF"},{"offset":1,"color":"#B9FF66"}]},"cornerRadius":38},{"id":"app-04","name":"Kicker","type":"text","x":80,"y":90,"w":650,"h":46,"rotation":0,"opacity":1,"visible":true,"locked":false,"text":{"en":"INTRODUCING · VERSION 1.0"},"style":{"fontFamily":"Space Grotesk","fontSize":27,"fontWeight":700,"fontStyle":"normal","textDecoration":"none","color":"#B9FF66","align":"left","lineHeight":1.1,"letterSpacing":4}},{"id":"app-05","name":"Headline","type":"text","x":76,"y":190,"w":760,"h":260,"rotation":0,"opacity":1,"visible":true,"locked":false,"text":{"en":"Your day,\nfinally in flow."},"style":{"fontFamily":"Space Grotesk","fontSize":91,"fontWeight":700,"fontStyle":"normal","textDecoration":"none","color":"#FFFFFF","align":"left","lineHeight":0.98,"letterSpacing":-2}},{"id":"app-06","name":"Feature pill","type":"shape","shape":"rect","x":82,"y":760,"w":390,"h":78,"rotation":0,"opacity":1,"visible":true,"locked":false,"fill":{"type":"solid","color":"#B9FF66"},"cornerRadius":39},{"id":"app-07","name":"Feature","type":"text","x":82,"y":783,"w":390,"h":40,"rotation":0,"opacity":1,"visible":true,"locked":false,"text":{"en":"PLAN · FOCUS · FINISH"},"style":{"fontFamily":"Space Grotesk","fontSize":24,"fontWeight":800,"fontStyle":"normal","textDecoration":"none","color":"#0B1020","align":"center","lineHeight":1.1,"letterSpacing":2}},{"id":"app-08","name":"CTA","type":"text","x":82,"y":1165,"w":830,"h":70,"rotation":0,"opacity":1,"visible":true,"locked":false,"text":{"en":"Available now  →  getluma.app"},"style":{"fontFamily":"Inter","fontSize":34,"fontWeight":600,"fontStyle":"normal","textDecoration":"none","color":"#FFFFFF","align":"left","lineHeight":1.2,"letterSpacing":0}}]}],"assets":[],"glossary":[],"metadata":{"description":"High-impact app launch announcement with an editable phone mockup."}},"assets":[]}
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-app-launch",
+    "name": "App launch",
+    "createdAt": "2026-07-15T00:00:00.000Z",
+    "updatedAt": "2026-07-15T00:00:00.000Z",
+    "contentLocales": [
+      "en"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0B1020",
+      "#725CFF",
+      "#B9FF66",
+      "#FFFFFF",
+      "#AAB4D0"
+    ],
+    "artboards": [
+      {
+        "id": "ab-app-launch",
+        "name": "Instagram portrait",
+        "preset": "ig-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "linear",
+          "angle": 150,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#0B1020"
+            },
+            {
+              "offset": 1,
+              "color": "#26205C"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "app-01",
+            "name": "Glow",
+            "type": "shape",
+            "shape": "ellipse",
+            "x": 440,
+            "y": 260,
+            "w": 900,
+            "h": 900,
+            "rotation": 0,
+            "opacity": 0.8,
+            "visible": true,
+            "locked": false,
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#8F7CFF"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "rgba(114,92,255,0)"
+                }
+              ]
+            },
+            "blendMode": "screen"
+          },
+          {
+            "id": "app-02",
+            "name": "Phone frame",
+            "type": "shape",
+            "shape": "rect",
+            "x": 575,
+            "y": 470,
+            "w": 390,
+            "h": 680,
+            "rotation": 8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "fill": {
+              "type": "solid",
+              "color": "#12182B"
+            },
+            "stroke": {
+              "color": "#AAB4D0",
+              "width": 5,
+              "style": "solid"
+            },
+            "cornerRadius": 58,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#000000",
+                  "opacity": 0.55,
+                  "blur": 60,
+                  "offsetX": 0,
+                  "offsetY": 30
+                }
+              ]
+            }
+          },
+          {
+            "id": "app-03",
+            "name": "Phone screen",
+            "type": "shape",
+            "shape": "rect",
+            "x": 600,
+            "y": 512,
+            "w": 340,
+            "h": 588,
+            "rotation": 8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#8B7BFF"
+                },
+                {
+                  "offset": 0.5,
+                  "color": "#5B45F0"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#B9FF66"
+                }
+              ]
+            },
+            "cornerRadius": 38
+          },
+          {
+            "id": "app-04",
+            "name": "Kicker",
+            "type": "text",
+            "x": 80,
+            "y": 90,
+            "w": 650,
+            "h": 46,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "INTRODUCING · VERSION 1.0"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 27,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B9FF66",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 4
+            }
+          },
+          {
+            "id": "app-05",
+            "name": "Headline",
+            "type": "text",
+            "x": 76,
+            "y": 190,
+            "w": 900,
+            "h": 200,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Your day,\nfinally in flow."
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 98,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 0.98,
+              "letterSpacing": -2
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 0,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#C9C0FF"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "app-06",
+            "name": "Feature pill",
+            "type": "shape",
+            "shape": "rect",
+            "x": 82,
+            "y": 640,
+            "w": 390,
+            "h": 78,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "fill": {
+              "type": "solid",
+              "color": "#B9FF66"
+            },
+            "cornerRadius": 39,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#B9FF66",
+                  "opacity": 0.35,
+                  "blur": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "app-07",
+            "name": "Feature",
+            "type": "text",
+            "x": 82,
+            "y": 663,
+            "w": 390,
+            "h": 40,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "PLAN · FOCUS · FINISH"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 24,
+              "fontWeight": 800,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0B1020",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 2
+            }
+          },
+          {
+            "id": "app-08",
+            "name": "CTA",
+            "type": "text",
+            "x": 82,
+            "y": 1230,
+            "w": 830,
+            "h": 70,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Available now  →  getluma.app"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 600,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "flow-ring",
+            "name": "Progress ring",
+            "type": "shape",
+            "x": 612,
+            "y": 660,
+            "w": 232,
+            "h": 232,
+            "rotation": 8,
+            "opacity": 0.95,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#FFFFFF",
+              "width": 16
+            }
+          },
+          {
+            "id": "flow-time",
+            "name": "Focus timer",
+            "type": "text",
+            "x": 598,
+            "y": 728,
+            "w": 250,
+            "h": 90,
+            "rotation": 8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "25:00"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 60,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "flow-label",
+            "name": "Focus label",
+            "type": "text",
+            "x": 552,
+            "y": 960,
+            "w": 260,
+            "h": 44,
+            "rotation": 8,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Deep focus"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 32,
+              "fontWeight": 600,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "High-impact app launch announcement with an editable phone mockup."
+    }
+  },
+  "assets": []
+}

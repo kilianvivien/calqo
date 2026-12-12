@@ -1,0 +1,353 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-cultural-season",
+    "name": "Cultural season",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFF8EC",
+      "#E4572E",
+      "#2E86AB",
+      "#F6AE2D",
+      "#1D2B3A"
+    ],
+    "artboards": [
+      {
+        "id": "ab-cultural-season",
+        "name": "Bluesky",
+        "preset": "bluesky",
+        "width": 1200,
+        "height": 675,
+        "background": {
+          "type": "solid",
+          "color": "#FFF8EC"
+        },
+        "layers": [
+          {
+            "id": "sea-a",
+            "name": "Ochre wave",
+            "type": "shape",
+            "x": 0,
+            "y": 330,
+            "w": 1200,
+            "h": 345,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#F6AE2D"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.34783,
+                "outX": 0.105
+              },
+              {
+                "x": 0.25,
+                "y": 0.0,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.34783,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.75,
+                "y": 0.0,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.34783,
+                "inX": -0.105
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "sea-b",
+            "name": "Coral wave",
+            "type": "shape",
+            "x": 0,
+            "y": 410,
+            "w": 1200,
+            "h": 265,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#F0876A"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.0,
+                "outX": 0.105
+              },
+              {
+                "x": 0.25,
+                "y": 0.41509,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.0,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.75,
+                "y": 0.41509,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.0,
+                "inX": -0.105
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "sea-c",
+            "name": "Blue wave",
+            "type": "shape",
+            "x": 0,
+            "y": 490,
+            "w": 1200,
+            "h": 185,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#2E86AB"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.48649,
+                "outX": 0.07
+              },
+              {
+                "x": 0.16667,
+                "y": 0.0,
+                "inX": -0.07,
+                "outX": 0.07,
+                "smooth": true
+              },
+              {
+                "x": 0.33333,
+                "y": 0.48649,
+                "inX": -0.07,
+                "outX": 0.07,
+                "smooth": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.0,
+                "inX": -0.07,
+                "outX": 0.07,
+                "smooth": true
+              },
+              {
+                "x": 0.66667,
+                "y": 0.48649,
+                "inX": -0.07,
+                "outX": 0.07,
+                "smooth": true
+              },
+              {
+                "x": 0.83333,
+                "y": 0.0,
+                "inX": -0.07,
+                "outX": 0.07,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.48649,
+                "inX": -0.07
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "sea-sun",
+            "name": "Sun",
+            "type": "shape",
+            "x": 870,
+            "y": 70,
+            "w": 230,
+            "h": 230,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#F6AE2D"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#E4572E"
+                }
+              ]
+            }
+          },
+          {
+            "id": "sea-kick",
+            "name": "Kicker",
+            "type": "text",
+            "x": 76,
+            "y": 66,
+            "w": 760,
+            "h": 44,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "SEASON OF CULTURE 2027",
+              "fr": "SAISON CULTURELLE 2027"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 28,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#E4572E",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 4
+            }
+          },
+          {
+            "id": "sea-head",
+            "name": "Headline",
+            "type": "text",
+            "x": 74,
+            "y": 124,
+            "w": 790,
+            "h": 210,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Two shores,\none stage",
+              "fr": "Deux rives,\nune scène"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 96,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#1D2B3A",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": -2
+            }
+          },
+          {
+            "id": "sea-foot",
+            "name": "Information",
+            "type": "text",
+            "x": 76,
+            "y": 590,
+            "w": 1050,
+            "h": 44,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "60 events · 12 cities · March to October",
+              "fr": "60 événements · 12 villes · de mars à octobre"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 32,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Bilingual season announcement with overprinted colour waves."
+    }
+  },
+  "assets": []
+}

@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-ig-announcement",
     "name": "Announcement (IG square)",
     "createdAt": "2026-07-07T00:00:00.000Z",
@@ -24,10 +24,70 @@
         "width": 1080,
         "height": 1080,
         "background": {
-          "type": "solid",
-          "color": "#0A2540"
+          "type": "linear",
+          "angle": 60,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#0A2540"
+            },
+            {
+              "offset": 1.0,
+              "color": "#123A63"
+            }
+          ]
         },
         "layers": [
+          {
+            "id": "ann-glow",
+            "name": "Glow",
+            "type": "shape",
+            "x": 520,
+            "y": -220,
+            "w": 820,
+            "h": 820,
+            "rotation": 0,
+            "opacity": 0.55,
+            "visible": true,
+            "locked": false,
+            "blendMode": "screen",
+            "shape": "ellipse",
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#E8B339"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "rgba(232,179,57,0)"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ann-ring",
+            "name": "Ring",
+            "type": "shape",
+            "x": 690,
+            "y": -60,
+            "w": 470,
+            "h": 470,
+            "rotation": 0,
+            "opacity": 0.6,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#E8B339",
+              "width": 3
+            }
+          },
           {
             "id": "layer-starter-001",
             "name": "Accent bar",
@@ -98,6 +158,22 @@
               "align": "left",
               "lineHeight": 1.08,
               "letterSpacing": 0
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#FFD98A"
+                  }
+                ]
+              }
             }
           },
           {
@@ -106,7 +182,7 @@
             "x": 90,
             "y": 660,
             "w": 820,
-            "h": 120,
+            "h": 130,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
@@ -144,7 +220,19 @@
               "type": "solid",
               "color": "#E8B339"
             },
-            "cornerRadius": 48
+            "cornerRadius": 48,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#000000",
+                  "opacity": 0.35,
+                  "blur": 30,
+                  "offsetX": 0,
+                  "offsetY": 12
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-006",

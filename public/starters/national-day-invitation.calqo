@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-national-day-invitation",
     "name": "Reception invitation (IG portrait)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -48,9 +48,8 @@
             },
             "stroke": {
               "color": "#C9A227",
-              "width": 3,
-              "look": "double",
-              "altColor": "#C9A227"
+              "width": 4,
+              "look": "double"
             }
           },
           {
@@ -105,6 +104,26 @@
               "align": "center",
               "lineHeight": 1.1,
               "letterSpacing": 0
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 0,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#8F6B12"
+                  },
+                  {
+                    "offset": 0.5,
+                    "color": "#D9B74A"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#8F6B12"
+                  }
+                ]
+              }
             }
           },
           {
@@ -223,7 +242,7 @@
             },
             "style": {
               "fontFamily": "DM Sans",
-              "fontSize": 27,
+              "fontSize": 29,
               "fontWeight": 500,
               "fontStyle": "normal",
               "textDecoration": "none",
@@ -250,7 +269,7 @@
             },
             "style": {
               "fontFamily": "Lora",
-              "fontSize": 27,
+              "fontSize": 30,
               "fontWeight": 400,
               "fontStyle": "italic",
               "textDecoration": "none",

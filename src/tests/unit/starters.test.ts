@@ -179,13 +179,13 @@ describe('bundled starter gallery', () => {
     ]);
   });
 
-  it('keeps every gallery category balanced at six starters', () => {
+  it('keeps every gallery category balanced at eight starters', () => {
     const count = (category: string) =>
       index.starters.filter((entry) => entry.category === category).length;
     for (const category of STARTER_CATEGORIES) {
-      expect(count(category), category).toBe(6);
+      expect(count(category), category).toBe(8);
     }
-    expect(index.starters).toHaveLength(STARTER_CATEGORIES.length * 6);
+    expect(index.starters).toHaveLength(STARTER_CATEGORIES.length * 8);
   });
 
   it('offers at least three output formats in every category', () => {

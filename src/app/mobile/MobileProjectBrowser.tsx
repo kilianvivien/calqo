@@ -412,11 +412,11 @@ export function MobileProjectBrowser({
                       onClick={() => void openStarter(entry)}
                       className="glass min-w-0 overflow-hidden rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-2 text-left active:scale-[0.98] disabled:opacity-60"
                     >
-                      <span className="grid h-28 place-items-center overflow-hidden rounded-[10px] bg-[var(--calqo-glass-thin)]">
+                      <span className="grid h-28 grid-rows-1 place-items-center overflow-hidden rounded-[10px] bg-[var(--calqo-glass-thin)]">
                         <img
                           src={entry.thumbnail}
                           alt=""
-                          className="max-h-full max-w-full object-contain"
+                          className="h-full w-full object-contain"
                         />
                       </span>
                       <span className="mt-2 block truncate text-[12px] font-semibold text-[var(--calqo-text)]">

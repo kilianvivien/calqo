@@ -1,0 +1,413 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-good-vibes",
+    "name": "Retro lettering",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F9C74F",
+      "#F3722C",
+      "#F94144",
+      "#43AA8B",
+      "#3D1F1F"
+    ],
+    "artboards": [
+      {
+        "id": "ab-good-vibes",
+        "name": "Instagram square",
+        "preset": "ig-square",
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#F9C74F"
+        },
+        "layers": [
+          {
+            "id": "vibe-rays",
+            "name": "Sun rays",
+            "type": "shape",
+            "x": -240,
+            "y": -240,
+            "w": 1560,
+            "h": 1560,
+            "rotation": 0,
+            "opacity": 0.75,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#F8961E"
+            },
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.5
+              },
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.59754,
+                "y": 0.00961,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.69134,
+                "y": 0.03806
+              },
+              {
+                "x": 0.77778,
+                "y": 0.08426,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.85355,
+                "y": 0.14645
+              },
+              {
+                "x": 0.91574,
+                "y": 0.22222,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.96194,
+                "y": 0.30866
+              },
+              {
+                "x": 0.99039,
+                "y": 0.40246,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.5
+              },
+              {
+                "x": 0.99039,
+                "y": 0.59754,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.96194,
+                "y": 0.69134
+              },
+              {
+                "x": 0.91574,
+                "y": 0.77778,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.85355,
+                "y": 0.85355
+              },
+              {
+                "x": 0.77778,
+                "y": 0.91574,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.69134,
+                "y": 0.96194
+              },
+              {
+                "x": 0.59754,
+                "y": 0.99039,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.5,
+                "y": 1.0
+              },
+              {
+                "x": 0.40246,
+                "y": 0.99039,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.30866,
+                "y": 0.96194
+              },
+              {
+                "x": 0.22222,
+                "y": 0.91574,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.14645,
+                "y": 0.85355
+              },
+              {
+                "x": 0.08426,
+                "y": 0.77778,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.03806,
+                "y": 0.69134
+              },
+              {
+                "x": 0.00961,
+                "y": 0.59754,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.0,
+                "y": 0.5
+              },
+              {
+                "x": 0.00961,
+                "y": 0.40246,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.03806,
+                "y": 0.30866
+              },
+              {
+                "x": 0.08426,
+                "y": 0.22222,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.14645,
+                "y": 0.14645
+              },
+              {
+                "x": 0.22222,
+                "y": 0.08426,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.30866,
+                "y": 0.03806
+              },
+              {
+                "x": 0.40246,
+                "y": 0.00961,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "vibe-1",
+            "name": "Line one",
+            "type": "text",
+            "x": 60,
+            "y": 190,
+            "w": 960,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "GOOD",
+              "fr": "BONNES"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 270,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF3D6",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 4
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "warp",
+                "preset": "arch",
+                "bend": 0.45
+              },
+              "outlines": [
+                {
+                  "color": "#F94144",
+                  "width": 12
+                },
+                {
+                  "color": "#F3722C",
+                  "width": 14
+                },
+                {
+                  "color": "#3D1F1F",
+                  "width": 12
+                }
+              ]
+            }
+          },
+          {
+            "id": "vibe-2",
+            "name": "Line two",
+            "type": "text",
+            "x": 60,
+            "y": 520,
+            "w": 960,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "VIBES",
+              "fr": "ONDES"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 270,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF3D6",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 4
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "warp",
+                "preset": "arch",
+                "bend": -0.45
+              },
+              "outlines": [
+                {
+                  "color": "#43AA8B",
+                  "width": 12
+                },
+                {
+                  "color": "#277DA1",
+                  "width": 14
+                },
+                {
+                  "color": "#3D1F1F",
+                  "width": 12
+                }
+              ]
+            }
+          },
+          {
+            "id": "vibe-foot",
+            "name": "Tagline",
+            "type": "text",
+            "x": 140,
+            "y": 920,
+            "w": 800,
+            "h": 80,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "only, all day long",
+              "fr": "seulement, toute la journée"
+            },
+            "style": {
+              "fontFamily": "Pacifico",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3D1F1F",
+              "align": "center",
+              "lineHeight": 1.5,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Seventies lettering with stacked outlines, warp and sun rays."
+    }
+  },
+  "assets": []
+}

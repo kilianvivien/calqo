@@ -57,7 +57,7 @@ export function Workspace() {
               </span>
               <span className="starter-fan" aria-hidden="true">
                 {FEATURED_STARTERS.map((id) => (
-                  <img key={id} src={`/starters/thumbnails/${id}.svg`} alt="" />
+                  <img key={id} src={`/starters/thumbnails/${id}.webp`} alt="" />
                 ))}
               </span>
             </button>

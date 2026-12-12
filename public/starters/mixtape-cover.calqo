@@ -1,0 +1,349 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-mixtape-cover",
+    "name": "Playlist cover",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F2E8CF",
+      "#BC4749",
+      "#386641",
+      "#A7C957",
+      "#2B2118"
+    ],
+    "artboards": [
+      {
+        "id": "ab-mixtape-cover",
+        "name": "Instagram square",
+        "preset": "ig-square",
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#F2E8CF"
+        },
+        "layers": [
+          {
+            "id": "mix-s0",
+            "name": "Stripe 1",
+            "type": "shape",
+            "x": 0,
+            "y": 640,
+            "w": 1080,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A7C957"
+            }
+          },
+          {
+            "id": "mix-s1",
+            "name": "Stripe 2",
+            "type": "shape",
+            "x": 0,
+            "y": 728,
+            "w": 1080,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#6A994E"
+            }
+          },
+          {
+            "id": "mix-s2",
+            "name": "Stripe 3",
+            "type": "shape",
+            "x": 0,
+            "y": 816,
+            "w": 1080,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#386641"
+            }
+          },
+          {
+            "id": "mix-s3",
+            "name": "Stripe 4",
+            "type": "shape",
+            "x": 0,
+            "y": 904,
+            "w": 1080,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#BC4749"
+            }
+          },
+          {
+            "id": "mix-s4",
+            "name": "Stripe 5",
+            "type": "shape",
+            "x": 0,
+            "y": 992,
+            "w": 1080,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#7F2F31"
+            }
+          },
+          {
+            "id": "mix-disc",
+            "name": "Disc",
+            "type": "shape",
+            "x": 320,
+            "y": 280,
+            "w": 740,
+            "h": 740,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#1B140E",
+                  "opacity": 0.5,
+                  "blur": 50,
+                  "offsetX": 0,
+                  "offsetY": 22
+                }
+              ]
+            },
+            "shape": "ellipse",
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#3A2D22"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#1B140E"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mix-g0",
+            "name": "Groove",
+            "type": "shape",
+            "x": 345.0,
+            "y": 305.0,
+            "w": 690,
+            "h": 690,
+            "rotation": 0,
+            "opacity": 0.8,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#5A4838",
+              "width": 2
+            }
+          },
+          {
+            "id": "mix-g1",
+            "name": "Groove",
+            "type": "shape",
+            "x": 370.0,
+            "y": 330.0,
+            "w": 640,
+            "h": 640,
+            "rotation": 0,
+            "opacity": 0.8,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#5A4838",
+              "width": 2
+            }
+          },
+          {
+            "id": "mix-g2",
+            "name": "Groove",
+            "type": "shape",
+            "x": 470.0,
+            "y": 430.0,
+            "w": 440,
+            "h": 440,
+            "rotation": 0,
+            "opacity": 0.8,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#5A4838",
+              "width": 2
+            }
+          },
+          {
+            "id": "mix-ring",
+            "name": "Ring text",
+            "type": "text",
+            "x": 400,
+            "y": 360,
+            "w": 580,
+            "h": 580,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "SUNDAY DRIVES · VOLUME FOUR · WINDOWS DOWN ·",
+              "fr": "ROUTES DU DIMANCHE · VOLUME QUATRE · VITRES OUVERTES ·"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 38,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F2E8CF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 6
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "circle",
+                "radius": 250,
+                "direction": "clockwise",
+                "startAngle": 0
+              }
+            }
+          },
+          {
+            "id": "mix-label",
+            "name": "Label",
+            "type": "shape",
+            "x": 550,
+            "y": 510,
+            "w": 280,
+            "h": 280,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#F2A65A"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#BC4749"
+                }
+              ]
+            }
+          },
+          {
+            "id": "mix-hole",
+            "name": "Centre hole",
+            "type": "shape",
+            "x": 675,
+            "y": 635,
+            "w": 30,
+            "h": 30,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#F2E8CF"
+            }
+          },
+          {
+            "id": "mix-title",
+            "name": "Title",
+            "type": "text",
+            "x": 60,
+            "y": 50,
+            "w": 640,
+            "h": 250,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Sunday\ndrives",
+              "fr": "Routes du\ndimanche"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 116,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#2B2118",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": -2
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Record-sleeve cover with text set around a disc."
+    }
+  },
+  "assets": []
+}

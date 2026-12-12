@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-event-poster",
     "name": "Event poster (story)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -40,6 +40,34 @@
         },
         "layers": [
           {
+            "id": "poster-aura",
+            "name": "Aura",
+            "type": "shape",
+            "x": 380,
+            "y": -60,
+            "w": 900,
+            "h": 900,
+            "rotation": 0,
+            "opacity": 0.75,
+            "visible": true,
+            "locked": false,
+            "blendMode": "screen",
+            "shape": "ellipse",
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#7C3AED"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "rgba(124,58,237,0)"
+                }
+              ]
+            }
+          },
+          {
             "id": "layer-starter-301",
             "name": "Neon ring",
             "x": 620,
@@ -62,6 +90,16 @@
               "look": "neon",
               "altColor": "#B388FF",
               "intensity": 0.8
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#B388FF",
+                  "opacity": 0.95,
+                  "blur": 50
+                }
+              ]
             }
           },
           {
@@ -116,27 +154,63 @@
               "align": "left",
               "lineHeight": 1.05,
               "letterSpacing": 2
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 90,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#D9C2FF"
+                  }
+                ]
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#8B5CF6",
+                  "opacity": 0.45,
+                  "blur": 50
+                }
+              ]
             }
           },
           {
             "id": "layer-starter-304",
             "name": "Dots strip",
             "x": 96,
-            "y": 1080,
+            "y": 1120,
             "w": 888,
-            "h": 90,
+            "h": 6,
             "rotation": 0,
-            "opacity": 0.5,
+            "opacity": 1,
             "visible": true,
             "locked": false,
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "pattern",
-              "pattern": "dots",
-              "color": "#B388FF",
-              "background": "transparent",
-              "scale": 1.4,
+              "type": "linear",
+              "angle": 0,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#B388FF"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#FF5FA2"
+                }
+              ]
+            },
+            "layerMask": {
+              "kind": "linear",
               "angle": 0
             }
           },
@@ -208,10 +282,30 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#B388FF"
+              "type": "linear",
+              "angle": 0,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#B388FF"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#FF8AC4"
+                }
+              ]
             },
-            "cornerRadius": 55
+            "cornerRadius": 55,
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#B388FF",
+                  "opacity": 0.4,
+                  "blur": 40
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-308",
@@ -261,7 +355,7 @@
               "fontWeight": 500,
               "fontStyle": "normal",
               "textDecoration": "none",
-              "color": "#6F6390",
+              "color": "#A898CC",
               "align": "left",
               "lineHeight": 1.1,
               "letterSpacing": 6

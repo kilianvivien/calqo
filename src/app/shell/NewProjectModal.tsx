@@ -58,9 +58,8 @@ interface BundledStarter {
   project: CalqoProject | null;
 }
 
-/** Card preview: user starters carry a pre-rendered thumbnail; bundled starters
- * render live through the shared ArtboardThumbnail (they ship without raster
- * assets, so the preview matches the canvas exactly). */
+/** Card preview: bundled and user starters carry a pre-rendered thumbnail; one
+ * without it renders live through the shared ArtboardThumbnail. */
 function StarterPreview({
   project,
   thumbnail,
@@ -69,12 +68,12 @@ function StarterPreview({
   thumbnail?: string;
 }) {
   return (
-    <span className="mb-2 grid h-24 w-full place-items-center overflow-hidden rounded-[10px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]">
+    <span className="mb-2 grid h-24 w-full grid-rows-1 place-items-center overflow-hidden rounded-[10px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]">
       {thumbnail ? (
         <img
           src={thumbnail}
           alt=""
-          className="max-h-full max-w-full object-contain"
+          className="h-full w-full object-contain"
         />
       ) : project && project.artboards[0] ? (
         <ArtboardThumbnail

@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-pinterest-recipe",
     "name": "Recipe pin (Pinterest)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -43,9 +43,232 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#C4572E"
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#D9663A"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#B8461F"
+                }
+              ]
             }
+          },
+          {
+            "id": "lemon-rind",
+            "name": "Lemon rind",
+            "type": "shape",
+            "x": 720,
+            "y": 250,
+            "w": 400,
+            "h": 400,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#5E1F08",
+                  "opacity": 0.35,
+                  "blur": 30,
+                  "offsetX": 0,
+                  "offsetY": 14
+                }
+              ]
+            },
+            "shape": "ellipse",
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#FFD84D"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#F2B21B"
+                }
+              ]
+            }
+          },
+          {
+            "id": "lemon-pith",
+            "name": "Lemon pith",
+            "type": "shape",
+            "x": 742,
+            "y": 272,
+            "w": 356,
+            "h": 356,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF7D6"
+            }
+          },
+          {
+            "id": "lemon-flesh",
+            "name": "Lemon segments",
+            "type": "shape",
+            "x": 765,
+            "y": 295,
+            "w": 310,
+            "h": 310,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#FFE57A"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#FFC93C"
+                }
+              ]
+            },
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.5
+              },
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.671,
+                "y": 0.03016,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.82139,
+                "y": 0.11697
+              },
+              {
+                "x": 0.933,
+                "y": 0.25,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.99242,
+                "y": 0.41316
+              },
+              {
+                "x": 0.99242,
+                "y": 0.58684,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.933,
+                "y": 0.75
+              },
+              {
+                "x": 0.82139,
+                "y": 0.88303,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.671,
+                "y": 0.96984
+              },
+              {
+                "x": 0.5,
+                "y": 1.0,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.329,
+                "y": 0.96984
+              },
+              {
+                "x": 0.17861,
+                "y": 0.88303,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.067,
+                "y": 0.75
+              },
+              {
+                "x": 0.00758,
+                "y": 0.58684,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.00758,
+                "y": 0.41316
+              },
+              {
+                "x": 0.067,
+                "y": 0.25,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.17861,
+                "y": 0.11697
+              },
+              {
+                "x": 0.329,
+                "y": 0.03016,
+                "close": true
+              }
+            ]
           },
           {
             "id": "layer-starter-202",
@@ -188,7 +411,7 @@
             "id": "layer-starter-206",
             "name": "Divider",
             "x": 80,
-            "y": 1156,
+            "y": 1185,
             "w": 840,
             "h": 3,
             "rotation": 0,
@@ -206,7 +429,7 @@
             "id": "layer-starter-207",
             "name": "Tip",
             "x": 80,
-            "y": 1204,
+            "y": 1230,
             "w": 840,
             "h": 60,
             "rotation": 0,

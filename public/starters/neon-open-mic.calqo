@@ -1,0 +1,360 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-neon-open-mic",
+    "name": "Open mic night",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0A0614",
+      "#FF3EA5",
+      "#22E1FF",
+      "#FFE66D",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-neon-open-mic",
+        "name": "TikTok cover",
+        "preset": "tiktok-cover",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "radial",
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#2A1245"
+            },
+            {
+              "offset": 1.0,
+              "color": "#0A0614"
+            }
+          ]
+        },
+        "layers": [
+          {
+            "id": "mic-wall",
+            "name": "Brick wall",
+            "type": "shape",
+            "x": 0,
+            "y": 0,
+            "w": 1080,
+            "h": 1920,
+            "rotation": 0,
+            "opacity": 0.25,
+            "visible": true,
+            "locked": false,
+            "layerMask": {
+              "kind": "radial",
+              "radius": 0.9
+            },
+            "shape": "rect",
+            "fill": {
+              "type": "pattern",
+              "pattern": "grid",
+              "color": "#6B3FA0",
+              "background": "transparent",
+              "scale": 2,
+              "angle": 0
+            }
+          },
+          {
+            "id": "mic-frame",
+            "name": "Neon frame",
+            "type": "shape",
+            "x": 100,
+            "y": 330,
+            "w": 880,
+            "h": 1010,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 500,
+                "delay": 0
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#22E1FF",
+                  "opacity": 0.95,
+                  "blur": 46
+                }
+              ]
+            },
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#22E1FF",
+              "width": 10
+            },
+            "cornerRadius": 70
+          },
+          {
+            "id": "mic-open",
+            "name": "Open",
+            "type": "text",
+            "x": 140,
+            "y": 420,
+            "w": 800,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 600,
+                "delay": 400
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#FF3EA5",
+                  "opacity": 0.95,
+                  "blur": 46
+                }
+              ]
+            },
+            "text": {
+              "en": "OPEN",
+              "fr": "SCÈNE"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 290,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.08,
+              "letterSpacing": 4
+            },
+            "textEffects": {
+              "outlines": [
+                {
+                  "color": "#FF3EA5",
+                  "width": 5
+                }
+              ]
+            }
+          },
+          {
+            "id": "mic-mic",
+            "name": "Mic",
+            "type": "text",
+            "x": 140,
+            "y": 760,
+            "w": 800,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 600,
+                "delay": 800
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#FF3EA5",
+                  "opacity": 0.95,
+                  "blur": 46
+                }
+              ]
+            },
+            "text": {
+              "en": "MIC",
+              "fr": "LIBRE"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 290,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.08,
+              "letterSpacing": 4
+            },
+            "textEffects": {
+              "outlines": [
+                {
+                  "color": "#FF3EA5",
+                  "width": 5
+                }
+              ]
+            }
+          },
+          {
+            "id": "mic-sub",
+            "name": "Day",
+            "type": "text",
+            "x": 140,
+            "y": 1140,
+            "w": 800,
+            "h": 120,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "duration": 700,
+                "delay": 1300,
+                "direction": "left"
+              }
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#FFE66D",
+                  "opacity": 0.8,
+                  "blur": 30
+                }
+              ]
+            },
+            "text": {
+              "en": "every Thursday",
+              "fr": "tous les jeudis"
+            },
+            "style": {
+              "fontFamily": "Pacifico",
+              "fontSize": 76,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFE66D",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "mic-info",
+            "name": "Information",
+            "type": "text",
+            "x": 90,
+            "y": 1470,
+            "w": 900,
+            "h": 150,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "duration": 600,
+                "delay": 1800,
+                "direction": "up",
+                "distance": 60
+              }
+            },
+            "text": {
+              "en": "Doors 7 PM · First song 8 PM\nThe Cellar, 12 Canal Street",
+              "fr": "Portes 19 h · Premier titre 20 h\nLa Cave, 12 rue du Canal"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 42,
+              "fontWeight": 600,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.5,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "mic-cta",
+            "name": "Call to action",
+            "type": "text",
+            "x": 190,
+            "y": 1690,
+            "w": 700,
+            "h": 80,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 500,
+                "delay": 2300
+              }
+            },
+            "text": {
+              "en": "SIGN UP AT THE BAR",
+              "fr": "INSCRIPTION AU BAR"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 36,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0A0614",
+              "align": "center",
+              "lineHeight": 2.1,
+              "letterSpacing": 3
+            },
+            "textEffects": {
+              "highlight": {
+                "color": "#22E1FF",
+                "padding": 22,
+                "radius": 30,
+                "opacity": 1
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5000
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Neon sign that lights up in Animate mode and exports as video."
+    }
+  },
+  "assets": []
+}

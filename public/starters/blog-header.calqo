@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-blog-header",
     "name": "Blog link header (Facebook)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -45,36 +45,40 @@
             "fill": {
               "type": "pattern",
               "pattern": "grid",
-              "color": "#22304F",
+              "color": "#3C5488",
               "background": "#10182B",
-              "scale": 1.6,
+              "scale": 1,
+              "angle": 0
+            },
+            "layerMask": {
+              "kind": "linear",
               "angle": 0
             }
           },
           {
-            "id": "layer-starter-502",
-            "name": "Panel fade",
-            "x": 780,
-            "y": 0,
-            "w": 120,
-            "h": 630,
+            "id": "blog-glow",
+            "name": "Glow",
+            "type": "shape",
+            "x": 720,
+            "y": 120,
+            "w": 620,
+            "h": 620,
             "rotation": 0,
-            "opacity": 1,
+            "opacity": 0.55,
             "visible": true,
             "locked": false,
-            "type": "shape",
-            "shape": "rect",
+            "blendMode": "screen",
+            "shape": "ellipse",
             "fill": {
-              "type": "linear",
-              "angle": 0,
+              "type": "radial",
               "stops": [
                 {
-                  "offset": 0,
-                  "color": "#10182B"
+                  "offset": 0.0,
+                  "color": "#3E7BFA"
                 },
                 {
-                  "offset": 1,
-                  "color": "rgba(16,24,43,0)"
+                  "offset": 1.0,
+                  "color": "rgba(62,123,250,0)"
                 }
               ]
             }
@@ -130,8 +134,8 @@
             "name": "Headline",
             "x": 72,
             "y": 196,
-            "w": 760,
-            "h": 220,
+            "w": 900,
+            "h": 190,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
@@ -142,7 +146,7 @@
             },
             "style": {
               "fontFamily": "Space Grotesk",
-              "fontSize": 76,
+              "fontSize": 74,
               "fontWeight": 700,
               "fontStyle": "normal",
               "textDecoration": "none",
@@ -150,6 +154,22 @@
               "align": "left",
               "lineHeight": 1.18,
               "letterSpacing": 0
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 0,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#FFFFFF"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#9CC2FF"
+                  }
+                ]
+              }
             }
           },
           {

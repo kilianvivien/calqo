@@ -1,0 +1,556 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-summer-festival",
+    "name": "Festival line-up",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFF4DC",
+      "#FF5C39",
+      "#1FB5A8",
+      "#FFC233",
+      "#22223B"
+    ],
+    "artboards": [
+      {
+        "id": "ab-summer-festival",
+        "name": "Instagram portrait",
+        "preset": "ig-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#FFF4DC"
+        },
+        "layers": [
+          {
+            "id": "fest-rays",
+            "name": "Sun rays",
+            "type": "shape",
+            "x": 90,
+            "y": 60,
+            "w": 900,
+            "h": 900,
+            "rotation": 0,
+            "opacity": 0.55,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#FFC233"
+            },
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 0.5
+              },
+              {
+                "x": 0.5,
+                "y": 0.0
+              },
+              {
+                "x": 0.58682,
+                "y": 0.0076,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.67101,
+                "y": 0.03016
+              },
+              {
+                "x": 0.75,
+                "y": 0.06699,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.82139,
+                "y": 0.11698
+              },
+              {
+                "x": 0.88302,
+                "y": 0.17861,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.93301,
+                "y": 0.25
+              },
+              {
+                "x": 0.96984,
+                "y": 0.32899,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.9924,
+                "y": 0.41318
+              },
+              {
+                "x": 1.0,
+                "y": 0.5,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.9924,
+                "y": 0.58682
+              },
+              {
+                "x": 0.96984,
+                "y": 0.67101,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.93301,
+                "y": 0.75
+              },
+              {
+                "x": 0.88302,
+                "y": 0.82139,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.82139,
+                "y": 0.88302
+              },
+              {
+                "x": 0.75,
+                "y": 0.93301,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.67101,
+                "y": 0.96984
+              },
+              {
+                "x": 0.58682,
+                "y": 0.9924,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.5,
+                "y": 1.0
+              },
+              {
+                "x": 0.41318,
+                "y": 0.9924,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.32899,
+                "y": 0.96984
+              },
+              {
+                "x": 0.25,
+                "y": 0.93301,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.17861,
+                "y": 0.88302
+              },
+              {
+                "x": 0.11698,
+                "y": 0.82139,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.06699,
+                "y": 0.75
+              },
+              {
+                "x": 0.03016,
+                "y": 0.67101,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.0076,
+                "y": 0.58682
+              },
+              {
+                "x": 0.0,
+                "y": 0.5,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.0076,
+                "y": 0.41318
+              },
+              {
+                "x": 0.03016,
+                "y": 0.32899,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.06699,
+                "y": 0.25
+              },
+              {
+                "x": 0.11698,
+                "y": 0.17861,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.17861,
+                "y": 0.11698
+              },
+              {
+                "x": 0.25,
+                "y": 0.06699,
+                "close": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.5,
+                "move": true
+              },
+              {
+                "x": 0.32899,
+                "y": 0.03016
+              },
+              {
+                "x": 0.41318,
+                "y": 0.0076,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "fest-a",
+            "name": "Coral disc",
+            "type": "shape",
+            "x": 270,
+            "y": 240,
+            "w": 460,
+            "h": 460,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FF5C39"
+            }
+          },
+          {
+            "id": "fest-b",
+            "name": "Teal disc",
+            "type": "shape",
+            "x": 400,
+            "y": 340,
+            "w": 460,
+            "h": 460,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#1FB5A8"
+            }
+          },
+          {
+            "id": "fest-hill",
+            "name": "Hills",
+            "type": "shape",
+            "x": 0,
+            "y": 760,
+            "w": 1080,
+            "h": 590,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#22223B"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.20339,
+                "outX": 0.21
+              },
+              {
+                "x": 0.5,
+                "y": 0.0,
+                "inX": -0.21,
+                "outX": 0.21,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.20339,
+                "inX": -0.21
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "fest-arc",
+            "name": "Arched title",
+            "type": "text",
+            "x": 90,
+            "y": 70,
+            "w": 900,
+            "h": 330,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "SOLSTICE SOUNDS",
+              "fr": "SONS DU SOLSTICE"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 124,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#22223B",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 5
+            },
+            "textEffects": {
+              "shape": {
+                "kind": "arc",
+                "radius": 520,
+                "direction": "up"
+              }
+            }
+          },
+          {
+            "id": "fest-date",
+            "name": "Dates",
+            "type": "text",
+            "x": 190,
+            "y": 470,
+            "w": 700,
+            "h": 180,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#22223B",
+                  "opacity": 1,
+                  "blur": 0,
+                  "offsetX": 6,
+                  "offsetY": 7
+                }
+              ]
+            },
+            "text": {
+              "en": "20–21 JUNE",
+              "fr": "20–21 JUIN"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 128,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF4DC",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 3
+            }
+          },
+          {
+            "id": "fest-l1",
+            "name": "Headliners",
+            "type": "text",
+            "x": 70,
+            "y": 925,
+            "w": 940,
+            "h": 90,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "MAREA  ·  LOW TIDE"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 74,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFC233",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 3
+            }
+          },
+          {
+            "id": "fest-l2",
+            "name": "Line-up",
+            "type": "text",
+            "x": 70,
+            "y": 1030,
+            "w": 940,
+            "h": 120,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "JUNO PARK · THE ORCHARDS · NILS & AYA\nPAPER BOATS · SOLÈNE K · DJ HARBOUR"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF4DC",
+              "align": "center",
+              "lineHeight": 1.5,
+              "letterSpacing": 2
+            }
+          },
+          {
+            "id": "fest-info",
+            "name": "Information",
+            "type": "text",
+            "x": 70,
+            "y": 1215,
+            "w": 940,
+            "h": 50,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "OLD QUARRY PARK  ·  FREE ENTRY",
+              "fr": "PARC DE LA CARRIÈRE  ·  ENTRÉE LIBRE"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 30,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#7FE0D6",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 3
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Overprinted festival poster with arched lettering and multiply blending."
+    }
+  },
+  "assets": []
+}

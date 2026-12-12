@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-webinar-invite",
     "name": "Webinar invite (LinkedIn)",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -25,10 +25,76 @@
         "width": 1200,
         "height": 627,
         "background": {
-          "type": "solid",
-          "color": "#F4F7FB"
+          "type": "linear",
+          "angle": 30,
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#F4F7FB"
+            },
+            {
+              "offset": 1.0,
+              "color": "#E3E9FF"
+            }
+          ]
         },
         "layers": [
+          {
+            "id": "web-a",
+            "name": "Blue light",
+            "type": "shape",
+            "x": 820,
+            "y": -180,
+            "w": 520,
+            "h": 520,
+            "rotation": 0,
+            "opacity": 0.55,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "ellipse",
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#60A5FA"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "rgba(96,165,250,0)"
+                }
+              ]
+            }
+          },
+          {
+            "id": "web-b",
+            "name": "Violet light",
+            "type": "shape",
+            "x": 860,
+            "y": 240,
+            "w": 480,
+            "h": 480,
+            "rotation": 0,
+            "opacity": 0.55,
+            "visible": true,
+            "locked": false,
+            "blendMode": "multiply",
+            "shape": "ellipse",
+            "fill": {
+              "type": "radial",
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#A78BFA"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "rgba(167,139,250,0)"
+                }
+              ]
+            }
+          },
           {
             "id": "layer-starter-701",
             "name": "Accent edge",
@@ -109,6 +175,22 @@
               "align": "left",
               "lineHeight": 1.18,
               "letterSpacing": 0
+            },
+            "textEffects": {
+              "fill": {
+                "type": "linear",
+                "angle": 0,
+                "stops": [
+                  {
+                    "offset": 0.0,
+                    "color": "#0F172A"
+                  },
+                  {
+                    "offset": 1.0,
+                    "color": "#3730A3"
+                  }
+                ]
+              }
             }
           },
           {
@@ -252,10 +334,32 @@
             "type": "shape",
             "shape": "rect",
             "fill": {
-              "type": "solid",
-              "color": "#2563EB"
+              "type": "linear",
+              "angle": 0,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#2563EB"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#7C3AED"
+                }
+              ]
             },
-            "cornerRadius": 31
+            "cornerRadius": 31,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#2563EB",
+                  "opacity": 0.35,
+                  "blur": 24,
+                  "offsetX": 0,
+                  "offsetY": 8
+                }
+              ]
+            }
           },
           {
             "id": "layer-starter-710",

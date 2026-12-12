@@ -1,0 +1,363 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-packing-list",
+    "name": "Weekend packing list",
+    "createdAt": "2026-12-12T00:00:00.000Z",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FDF6EC",
+      "#2A6F6B",
+      "#F2A541",
+      "#E4572E"
+    ],
+    "artboards": [
+      {
+        "id": "ab-packing-list",
+        "name": "Pinterest pin",
+        "preset": "pinterest-pin",
+        "width": 1000,
+        "height": 1500,
+        "background": {
+          "type": "solid",
+          "color": "#FDF6EC"
+        },
+        "layers": [
+          {
+            "id": "pack-top",
+            "name": "Teal header",
+            "type": "shape",
+            "x": 0,
+            "y": 0,
+            "w": 1000,
+            "h": 560,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "linear",
+              "angle": 60,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#348A84"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#1F5552"
+                }
+              ]
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0,
+                "y": 0.83929,
+                "outX": -0.26,
+                "outY": 0.23214
+              },
+              {
+                "x": 0.0,
+                "y": 0.83929,
+                "inX": 0.26,
+                "inY": 0.23214,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "pack-handle",
+            "name": "Handle",
+            "type": "shape",
+            "x": 735,
+            "y": 90,
+            "w": 110,
+            "h": 90,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "transparent"
+            },
+            "stroke": {
+              "color": "#F2A541",
+              "width": 16
+            },
+            "cornerRadius": 20
+          },
+          {
+            "id": "pack-case",
+            "name": "Suitcase",
+            "type": "shape",
+            "x": 660,
+            "y": 160,
+            "w": 260,
+            "h": 300,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#0E2F2D",
+                  "opacity": 0.4,
+                  "blur": 30,
+                  "offsetX": 0,
+                  "offsetY": 14
+                }
+              ]
+            },
+            "shape": "rect",
+            "fill": {
+              "type": "linear",
+              "angle": 90,
+              "stops": [
+                {
+                  "offset": 0.0,
+                  "color": "#F7B955"
+                },
+                {
+                  "offset": 1.0,
+                  "color": "#E4862E"
+                }
+              ]
+            },
+            "cornerRadius": 32
+          },
+          {
+            "id": "pack-b1",
+            "name": "Strap",
+            "type": "shape",
+            "x": 715,
+            "y": 160,
+            "w": 26,
+            "h": 300,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E4572E"
+            }
+          },
+          {
+            "id": "pack-b2",
+            "name": "Strap",
+            "type": "shape",
+            "x": 839,
+            "y": 160,
+            "w": 26,
+            "h": 300,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E4572E"
+            }
+          },
+          {
+            "id": "pack-kick",
+            "name": "Kicker",
+            "type": "text",
+            "x": 76,
+            "y": 90,
+            "w": 560,
+            "h": 44,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "48 HOURS AWAY",
+              "fr": "48 HEURES AILLEURS"
+            },
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 30,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFE2B3",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 4
+            }
+          },
+          {
+            "id": "pack-head",
+            "name": "Headline",
+            "type": "text",
+            "x": 76,
+            "y": 160,
+            "w": 570,
+            "h": 280,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "One bag,\nno stress",
+              "fr": "Un seul sac,\nzéro stress"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 98,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "pack-list",
+            "name": "Checklist",
+            "type": "list",
+            "x": 90,
+            "y": 650,
+            "w": 820,
+            "h": 600,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "items": [
+              {
+                "id": "pack-list-1",
+                "text": {
+                  "en": "Two tops, one layer",
+                  "fr": "Deux hauts, une veste"
+                }
+              },
+              {
+                "id": "pack-list-2",
+                "text": {
+                  "en": "Comfortable shoes",
+                  "fr": "Des chaussures confortables"
+                }
+              },
+              {
+                "id": "pack-list-3",
+                "text": {
+                  "en": "Charger and cable",
+                  "fr": "Chargeur et câble"
+                }
+              },
+              {
+                "id": "pack-list-4",
+                "text": {
+                  "en": "Refillable bottle",
+                  "fr": "Une gourde"
+                }
+              },
+              {
+                "id": "pack-list-5",
+                "text": {
+                  "en": "A book you will finish",
+                  "fr": "Un livre à finir"
+                }
+              }
+            ],
+            "marker": {
+              "kind": "character",
+              "character": "☐",
+              "color": "#E4572E"
+            },
+            "markerGap": 26,
+            "style": {
+              "fontFamily": "DM Sans",
+              "fontSize": 48,
+              "fontWeight": 500,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#23413F",
+              "align": "left",
+              "lineHeight": 2.1,
+              "letterSpacing": 0
+            }
+          },
+          {
+            "id": "pack-rule",
+            "name": "Rule",
+            "type": "shape",
+            "x": 90,
+            "y": 1300,
+            "w": 820,
+            "h": 4,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E8D9C1"
+            }
+          },
+          {
+            "id": "pack-foot",
+            "name": "Footer",
+            "type": "text",
+            "x": 90,
+            "y": 1350,
+            "w": 820,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "text": {
+              "en": "Pin it before you pack",
+              "fr": "À épingler avant de partir"
+            },
+            "style": {
+              "fontFamily": "Fraunces",
+              "fontSize": 42,
+              "fontWeight": 600,
+              "fontStyle": "italic",
+              "textDecoration": "none",
+              "color": "#2A6F6B",
+              "align": "left",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            }
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Printable checklist with a vector suitcase."
+    }
+  },
+  "assets": []
+}

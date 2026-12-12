@@ -2,7 +2,7 @@
   "kind": "calqo.project",
   "formatVersion": 1,
   "project": {
-    "schemaVersion": 1,
+    "schemaVersion": 3,
     "id": "proj-starter-travel-story",
     "name": "Travel story",
     "createdAt": "2026-07-15T00:00:00.000Z",
@@ -51,7 +51,7 @@
             "w": 280,
             "h": 280,
             "rotation": 0,
-            "opacity": 0.9,
+            "opacity": 1,
             "visible": true,
             "locked": false,
             "type": "shape",
@@ -66,6 +66,16 @@
                 {
                   "offset": 1,
                   "color": "#FFD98A"
+                }
+              ]
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "outerGlow",
+                  "color": "#FFE7A8",
+                  "opacity": 0.9,
+                  "blur": 90
                 }
               ]
             }
@@ -140,6 +150,18 @@
               "align": "center",
               "lineHeight": 1.1,
               "letterSpacing": 0
+            },
+            "effects": {
+              "stack": [
+                {
+                  "type": "dropShadow",
+                  "color": "#6C1F4B",
+                  "opacity": 0.35,
+                  "blur": 30,
+                  "offsetX": 0,
+                  "offsetY": 10
+                }
+              ]
             }
           },
           {
@@ -168,6 +190,112 @@
               "lineHeight": 1.4,
               "letterSpacing": 0
             }
+          },
+          {
+            "id": "hill-back",
+            "name": "Far hills",
+            "type": "shape",
+            "x": 0,
+            "y": 1320,
+            "w": 1080,
+            "h": 600,
+            "rotation": 0,
+            "opacity": 0.55,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#8E4A9E"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.18333,
+                "outX": 0.105
+              },
+              {
+                "x": 0.25,
+                "y": 0.0,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.5,
+                "y": 0.18333,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 0.75,
+                "y": 0.0,
+                "inX": -0.105,
+                "outX": 0.105,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.18333,
+                "inX": -0.105
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
+          },
+          {
+            "id": "hill-mid",
+            "name": "Near hills",
+            "type": "shape",
+            "x": 0,
+            "y": 1480,
+            "w": 1080,
+            "h": 440,
+            "rotation": 0,
+            "opacity": 0.75,
+            "visible": true,
+            "locked": false,
+            "shape": "path",
+            "fill": {
+              "type": "solid",
+              "color": "#5B2F86"
+            },
+            "pathSegments": [
+              {
+                "x": 0.0,
+                "y": 0.0,
+                "outX": 0.21
+              },
+              {
+                "x": 0.5,
+                "y": 0.20455,
+                "inX": -0.21,
+                "outX": 0.21,
+                "smooth": true
+              },
+              {
+                "x": 1.0,
+                "y": 0.0,
+                "inX": -0.21
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "close": true
+              }
+            ]
           },
           {
             "id": "layer-starter-806",
