@@ -79,7 +79,17 @@
     "order": "Move layer order",
     "delete": "Delete selection",
     "nudge": "Nudge 1px",
-    "nudgeLarge": "Nudge 10px"
+    "nudgeLarge": "Nudge 10px",
+    "navigation": "Navigation",
+    "holdHand": "Hold for the hand",
+    "twoFingers": "Two fingers",
+    "scrollPan": "Move the canvas",
+    "pinchOrWheel": "Pinch / wheel",
+    "zoomAtPointer": "Zoom at the pointer",
+    "doubleClick": "Double-click",
+    "zoomToggle": "Empty canvas: zoom in or fit",
+    "zoomStep": "Zoom in or out",
+    "zoomFit": "Fit to screen"
   },
   "settings": {
     "open": "Open settings",

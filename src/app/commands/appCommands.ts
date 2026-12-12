@@ -1,6 +1,7 @@
 import i18n from '@/lib/i18n';
 import { clipboard, files } from '@/lib/adapters';
 import { isTauri } from '@/lib/platform/runtime';
+import { ZOOM_STEP } from '@/editor/canvas/viewport';
 import { useUiStore, type EditorTool } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
@@ -659,10 +660,10 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       if (projectId) shiftSelectionZOrder(projectId, 'back');
       return;
     case 'view.zoomIn':
-      ui.setZoom(ui.zoom * 1.1);
+      ui.setZoom(ui.zoom * ZOOM_STEP);
       return;
     case 'view.zoomOut':
-      ui.setZoom(ui.zoom / 1.1);
+      ui.setZoom(ui.zoom / ZOOM_STEP);
       return;
     case 'view.fit':
       ui.requestFit();

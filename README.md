@@ -35,7 +35,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 | | What you can do |
 | --- | --- |
-| **Design** | Start with one of 42 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
+| **Design** | Start with one of 56 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
 | **Edit photos** | Remove a background, heal a blemish, adjust curves and color, or apply one of 20 looks. The original stays intact. |
 | **Draw and style type** | Use a Bézier pen, combine shapes, curve text, and fill a headline with a photo or gradient. |
 | **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
@@ -47,13 +47,21 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 ## Starter gallery
 
 <p align="center">
-  <a href="public/starters/weekly-mood.calqo"><img width="32%" src="public/starters/thumbnails/weekly-mood.svg" alt="Weekly mood poll in lime, purple and pink" /></a>
-  <a href="public/starters/music-release.calqo"><img width="32%" src="public/starters/thumbnails/music-release.svg" alt="Neon River single announcement with a vinyl record" /></a>
-  <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.svg" alt="Cream and navy editorial reading list" /></a>
+  <a href="public/starters/weekly-mood.calqo"><img width="32%" src="public/starters/thumbnails/weekly-mood.webp" alt="Weekly mood poll in lime, purple and pink" /></a>
+  <a href="public/starters/music-release.calqo"><img width="32%" src="public/starters/thumbnails/music-release.webp" alt="Neon River single announcement with a vinyl record" /></a>
+  <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.webp" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-Pick a preview to inspect its project file, or [browse all 42 starters](public/starters/).
+Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
+
+## What's new in 1.0.1
+
+- **Canvas navigation:** only the select tool picks and moves layers. The hand
+  tool, or holding <kbd>Space</kbd>, moves the canvas exactly with the pointer.
+- **Zoom:** use the mouse wheel, a trackpad pinch or a double-click on empty
+  canvas. Two fingers pan.
+- **Templates:** 14 new starters, refreshed designs and full-page previews.
 
 ## What's new in 1.0.0
 

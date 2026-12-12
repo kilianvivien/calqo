@@ -1,6 +1,6 @@
 [package]
 name = "calqo"
-version = "1.0.0"
+version = "1.0.1"
 description = "A simple, glass-native social visual maker"
 authors = ["Calqo contributors"]
 edition = "2021"
@@ -68,6 +68,14 @@ futures-util = "0.3"
 # unchanged. The encoder itself is additionally `#[cfg(target_os = "macos")]`.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3.7"
+# Trackpad smart zoom (`gestures.rs`). Both crates are already in Tauri's graph.
+block2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "block2",
+    "NSEvent",
+    "NSResponder",
+] }
 objc2 = { version = "0.6", optional = true }
 objc2-foundation = { version = "0.3", optional = true, features = [
     "NSString",

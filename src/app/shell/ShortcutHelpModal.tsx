@@ -35,6 +35,17 @@ export function ShortcutHelpModal({
         ],
       },
       {
+        title: t('shortcuts.navigation'),
+        items: [
+          ['Space', t('shortcuts.holdHand')],
+          [t('shortcuts.twoFingers'), t('shortcuts.scrollPan')],
+          [t('shortcuts.pinchOrWheel'), t('shortcuts.zoomAtPointer')],
+          [t('shortcuts.doubleClick'), t('shortcuts.zoomToggle')],
+          ['⌘+ / ⌘−', t('shortcuts.zoomStep')],
+          ['⌘0', t('shortcuts.zoomFit')],
+        ],
+      },
+      {
         title: t('shortcuts.layers'),
         items: [
           ['⌘A', t('shortcuts.selectAll')],
@@ -74,7 +85,7 @@ export function ShortcutHelpModal({
           </GlassIconButton>
         </header>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {groups.map((group) => (
             <section
               key={group.title}
@@ -90,7 +101,7 @@ export function ShortcutHelpModal({
                       {label}
                     </dt>
                     <dd>
-                      <kbd className="mono rounded-[6px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--calqo-text-2)]">
+                      <kbd className="mono whitespace-nowrap rounded-[6px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--calqo-text-2)]">
                         {shortcut}
                       </kbd>
                     </dd>

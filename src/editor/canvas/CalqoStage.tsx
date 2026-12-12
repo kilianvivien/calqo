@@ -3,7 +3,13 @@ import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Arrow, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +60,20 @@ import {
   applyWrapperOverride,
   resetWrapper,
 } from '@/editor/animation/wrapperNode';
+import {
+  isEditableKeyboardTarget,
+  isKeyboardEventInsideModal,
+} from '@/app/keyboardGuards';
+import { cn } from '@/lib/utils/cn';
+import {
+  createWheelClassifier,
+  wheelZoomFactor,
+  zoomAround,
+  type Point,
+  type Viewport,
+} from './viewport';
+import { appWindow } from '@/lib/adapters';
+import { createViewportCamera } from './viewportCamera';
 import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
 import { isSvgFile } from '@/lib/utils/svg';
@@ -140,10 +160,19 @@ const CROP_HANDLE_SIZE_TOUCH = 22;
  * right-click. Movement beyond the tolerance means a drag, not a hold. */
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_MOVE_TOLERANCE = 12;
-/** Zoom bounds during a pinch — mirrors the clamp in `uiStore.setZoom` so the
- * pan computed alongside the scale stays consistent with what the store keeps. */
-const PINCH_MIN_ZOOM = 0.05;
-const PINCH_MAX_ZOOM = 4;
+/** Two taps closer than this (time, distance) are a double tap. */
+const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_DISTANCE = 24;
+/** Pointer travel below which a hand-tool press is a tap, not a drag. */
+const TAP_SLOP = 4;
+
+/** WebKit's trackpad pinch event (Safari and the macOS app). Chromium reports
+ * the same gesture as a wheel event with `ctrlKey`. */
+type WebKitGestureEvent = UIEvent & {
+  scale: number;
+  clientX: number;
+  clientY: number;
+};
 
 function touchDistance(a: Touch, b: Touch): number {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -204,14 +233,6 @@ function isLineLikeSelection(layers: CalqoLayer[]): boolean {
   return only.type === 'shape' && (only.shape === 'line' || only.shape === 'arrow');
 }
 
-function fitZoom(size: StageSize, width: number, height: number): number {
-  return Math.min(
-    (size.width - 96) / width,
-    (size.height - 96) / height,
-    1,
-  );
-}
-
 function clampPoint(point: { x: number; y: number }, artboard: CalqoArtboard) {
   return {
     x: Math.min(artboard.width, Math.max(0, point.x)),
@@ -260,6 +281,20 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const [pinching, setPinching] = useState(false);
   // Armed long-press (touch): fires the context menu if the finger stays put.
   const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
+  // Hand navigation: the hand tool, Space held over any tool, or a middle-button
+  // drag. `panning` is true only while the canvas is being dragged.
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
+  const panDrag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
+  const pointerPressed = useRef(false);
   const coarsePointer = useCoarsePointer();
   const stageWidth = size.width;
   const stageHeight = size.height;
@@ -281,8 +316,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const guides = useUiStore((s) => s.guides);
   const shapeDefaults = useUiStore((s) => s.shapeDefaults);
   const fitRequest = useUiStore((s) => s.fitRequest);
-  const setZoom = useUiStore((s) => s.setZoom);
-  const setPan = useUiStore((s) => s.setPan);
   const setGuides = useUiStore((s) => s.setGuides);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
   const selectedLayerIds = useSelectionStore((s) => s.selectedLayerIds);
@@ -462,14 +495,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const canUngroup = selectedLayers.length === 1 && isGroupLayer(selectedLayers[0]);
 
   useEffect(() => {
-    setActiveArtboard(artboard.id);
-    setZoom(
-      fitZoom({ width: stageWidth, height: stageHeight }, artboard.width, artboard.height),
-    );
-    setPan({ x: 0, y: 0 });
-  }, [artboard.id, artboard.height, artboard.width, setActiveArtboard, setPan, setZoom, stageHeight, stageWidth]);
-
-  useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
     const observer = new ResizeObserver(([entry]) => {
@@ -483,7 +508,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Live values for the imperative pinch handlers below, which bind once.
+  // Live values for the camera and the imperative gesture handlers, which bind
+  // once.
   const pinchState = useRef({
     zoom,
     pan,
@@ -511,28 +537,114 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     cropIh,
   };
 
-  // Two-finger pinch-zoom + pan (iPad / touch screens). One finger stays with
-  // Konva for selecting, dragging, and the drawing tools, so the gestures never
-  // fight. Bound natively so we can preventDefault (React touch listeners are
-  // passive). While cropping, the pinch zooms the image inside the crop frame.
+  const [camera] = useState(() =>
+    createViewportCamera(() => {
+      const s = pinchState.current;
+      return {
+        stage: { width: s.stageWidth, height: s.stageHeight },
+        artboard: { width: s.artW, height: s.artH },
+      };
+    }),
+  );
+  useEffect(() => () => camera.stop(), [camera]);
+
+  useEffect(() => {
+    setActiveArtboard(artboard.id);
+    camera.fit(false);
+  }, [artboard.id, artboard.height, artboard.width, setActiveArtboard, camera]);
+
+  // Resizing the window or a panel reframes a fitted artboard, but never takes
+  // away a view the user has zoomed or moved.
+  useEffect(() => {
+    const { viewFitted, zoom: z, pan: p } = useUiStore.getState();
+    if (viewFitted) camera.fit(false);
+    else camera.set({ zoom: z, pan: p });
+  }, [stageWidth, stageHeight, camera]);
+
+  const handledFit = useRef(fitRequest);
+  useEffect(() => {
+    if (handledFit.current === fitRequest) return;
+    handledFit.current = fitRequest;
+    camera.fit(true);
+  }, [fitRequest, camera]);
+
+  // Wheel and pinch navigation. Bound natively on the container so it also
+  // works above the path, mask and text overlays, and so we can preventDefault
+  // (React's wheel and touch listeners are passive).
+  //
+  // - mouse wheel: zoom at the pointer
+  // - trackpad scroll: pan
+  // - trackpad pinch, or Cmd/Ctrl + scroll: zoom at the pointer
+  // - two fingers on a touch screen: pinch-zoom and pan together
+  //
+  // One finger stays with Konva for selecting, dragging, and the drawing tools,
+  // so the gestures never fight. While cropping, zoom gestures scale the image
+  // inside the crop frame instead.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return undefined;
-    let gesture: {
-      dist: number;
-      cx: number;
-      cy: number;
-      zoom: number;
-      pan: { x: number; y: number };
-    } | null = null;
+    let gesture: { dist: number; center: Point; view: Viewport } | null = null;
     let cropDist = 0;
+    let gestureScale = 1;
+    const wheelIntent = createWheelClassifier();
 
-    const localCenter = (a: Touch, b: Touch) => {
+    const localPoint = (clientX: number, clientY: number): Point => {
       const rect = el.getBoundingClientRect();
-      return {
-        x: (a.clientX + b.clientX) / 2 - rect.left,
-        y: (a.clientY + b.clientY) / 2 - rect.top,
-      };
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+    const localCenter = (a: Touch, b: Touch) =>
+      localPoint((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    const isCropping = () => Boolean(pinchState.current.croppingLayerId);
+    const zoomCrop = (factor: number) => {
+      const s = pinchState.current;
+      if (!s.cropView || !s.cropFrame) return;
+      setCropView(
+        zoomCropView(s.cropView, s.cropFrame, factor, s.cropIw, s.cropIh),
+      );
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const intent = wheelIntent(event, performance.now());
+      if (isCropping()) {
+        zoomCrop(
+          intent === 'zoom'
+            ? wheelZoomFactor(event)
+            : Math.exp(-event.deltaY * 0.004),
+        );
+        return;
+      }
+      const modified = event.ctrlKey || event.metaKey;
+      if (intent === 'pan' || (event.shiftKey && !modified)) {
+        // Shift turns a vertical mouse wheel into horizontal scrolling. macOS
+        // already swaps the axes itself.
+        const swap = event.shiftKey && event.deltaX === 0;
+        camera.panBy(
+          -(swap ? event.deltaY : event.deltaX),
+          swap ? 0 : -event.deltaY,
+        );
+        return;
+      }
+      const anchor = localPoint(event.clientX, event.clientY);
+      const factor = wheelZoomFactor(event);
+      if (modified) camera.zoomBy(factor, anchor);
+      else camera.stepBy(factor, anchor);
+    };
+
+    // WebKit trackpad pinch. Touch screens fire these alongside touch events,
+    // which own the gesture there.
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureScale = 1;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const { scale, clientX, clientY } = event as WebKitGestureEvent;
+      if (gesture || !(scale > 0)) return;
+      const factor = scale / gestureScale;
+      gestureScale = scale;
+      if (isCropping()) zoomCrop(factor);
+      else camera.zoomBy(factor, localPoint(clientX, clientY));
     };
 
     const onStart = (event: TouchEvent) => {
@@ -540,8 +652,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       event.preventDefault();
       const [a, b] = [event.touches[0], event.touches[1]];
       const s = pinchState.current;
-      const c = localCenter(a, b);
-      gesture = { dist: touchDistance(a, b), cx: c.x, cy: c.y, zoom: s.zoom, pan: s.pan };
+      camera.stop();
+      gesture = {
+        dist: touchDistance(a, b),
+        center: localCenter(a, b),
+        view: { zoom: s.zoom, pan: s.pan },
+      };
       cropDist = gesture.dist;
       // A second finger means a gesture, never tool input — drop in-progress
       // drafts and the armed long-press so nothing half-drawn commits.
@@ -549,6 +665,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         window.clearTimeout(longPress.current.timer);
         longPress.current = null;
       }
+      panDrag.current = null;
+      lastTap.current = null;
+      setPanning(false);
       setDraftShape(null);
       setMarquee(null);
       setDrawPoints(null);
@@ -561,30 +680,27 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       event.preventDefault();
       const [a, b] = [event.touches[0], event.touches[1]];
       const s = pinchState.current;
-      if (s.croppingLayerId && s.cropView && s.cropFrame) {
+      if (isCropping()) {
         const dist = touchDistance(a, b);
-        const factor = dist / (cropDist || dist);
+        zoomCrop(dist / (cropDist || dist));
         cropDist = dist;
-        setCropView(zoomCropView(s.cropView, s.cropFrame, factor, s.cropIw, s.cropIh));
         return;
       }
-      const ratio = touchDistance(a, b) / gesture.dist;
-      const scale = Math.min(
-        PINCH_MAX_ZOOM,
-        Math.max(PINCH_MIN_ZOOM, gesture.zoom * ratio),
-      );
-      // Anchor the zoom on the artboard point under the initial midpoint, and
-      // pan with the midpoint so a two-finger drag also moves the canvas. The
-      // origin mirrors the artboardX/artboardY layout math.
-      const ox = (s.stageWidth - s.artW * gesture.zoom) / 2 + gesture.pan.x;
-      const oy = (s.stageHeight - s.artH * gesture.zoom) / 2 + gesture.pan.y;
-      const wx = (gesture.cx - ox) / gesture.zoom;
-      const wy = (gesture.cy - oy) / gesture.zoom;
+      // Anchor on the spot under the initial midpoint, then follow the midpoint
+      // so a two-finger drag also moves the canvas.
       const c = localCenter(a, b);
-      setZoom(scale);
-      setPan({
-        x: c.x - wx * scale - (s.stageWidth - s.artW * scale) / 2,
-        y: c.y - wy * scale - (s.stageHeight - s.artH * scale) / 2,
+      const next = zoomAround(
+        gesture.view,
+        (gesture.view.zoom * touchDistance(a, b)) / gesture.dist,
+        gesture.center,
+        { width: s.stageWidth, height: s.stageHeight },
+      );
+      camera.set({
+        zoom: next.zoom,
+        pan: {
+          x: next.pan.x + c.x - gesture.center.x,
+          y: next.pan.y + c.y - gesture.center.y,
+        },
       });
     };
 
@@ -595,30 +711,185 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       }
     };
 
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('gesturestart', onGestureStart);
+    el.addEventListener('gesturechange', onGestureChange);
+    el.addEventListener('gestureend', onGestureStart);
     el.addEventListener('touchstart', onStart, { passive: false });
     el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd);
     el.addEventListener('touchcancel', onEnd);
     return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturechange', onGestureChange);
+      el.removeEventListener('gestureend', onGestureStart);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
     };
-  }, [setGuides, setPan, setZoom]);
+  }, [camera, setGuides]);
 
+  // Trackpad smart zoom (desktop app). The native event carries no page
+  // position, so use the last hover point and ignore taps outside the canvas.
   useEffect(() => {
-    if (fitRequest === 0) return;
-    setZoom(
-      fitZoom({ width: stageWidth, height: stageHeight }, artboard.width, artboard.height),
-    );
-    setPan({ x: 0, y: 0 });
-  }, [fitRequest, artboard.width, artboard.height, setPan, setZoom, stageHeight, stageWidth]);
+    const el = containerRef.current;
+    if (!el) return undefined;
+    let hover: Point | null = null;
+    const onMove = (event: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      hover = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    const onLeave = () => {
+      hover = null;
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    const dispose = appWindow.onSmartZoom(() => {
+      if (hover && !pinchState.current.croppingLayerId) camera.toggleZoom(hover);
+    });
+    return () => {
+      dispose();
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+    };
+  }, [camera]);
 
-  // While a drawing tool is active, existing layers stop capturing the pointer
-  // (their hit areas would otherwise swallow strokes/drafts started on top of
-  // them — crossing a "t" with the brush must not drag the previous stroke)
-  // and the transformer shows no handles over freshly committed strokes.
+  // Holding Space borrows the hand from any tool. Animate mode keeps Space for
+  // play/pause.
+  useEffect(() => {
+    if (animateMode || croppingLayerId) return undefined;
+    // Space must still press a control reached with Tab, but not the tool button
+    // that was just clicked. `:focus-visible` turns on for both once a key goes
+    // down, so remember how focus arrived.
+    let tabbedTo: EventTarget | null = null;
+    const onFocus = (event: FocusEvent) => {
+      const target = event.target;
+      tabbedTo =
+        target instanceof Element && target.matches(':focus-visible')
+          ? target
+          : null;
+    };
+    const onDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== 'Space' ||
+        isEditableKeyboardTarget(event.target) ||
+        isKeyboardEventInsideModal(event) ||
+        (tabbedTo !== null && tabbedTo === event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (!event.repeat && !pointerPressed.current) setSpaceHeld(true);
+    };
+    const release = () => setSpaceHeld(false);
+    const onUp = (event: KeyboardEvent) => {
+      if (event.code !== 'Space') return;
+      release();
+      // Buttons click on key-up.
+      if (
+        !isEditableKeyboardTarget(event.target) &&
+        !isKeyboardEventInsideModal(event) &&
+        tabbedTo !== event.target
+      ) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('focusin', onFocus);
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', release);
+    return () => {
+      release();
+      window.removeEventListener('focusin', onFocus);
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', release);
+    };
+  }, [animateMode, croppingLayerId]);
+
+  const beginPan = (event: ReactPointerEvent<HTMLElement>) => {
+    if (panDrag.current || pinching) return;
+    const { pointerId: id, clientX: x, clientY: y } = event;
+    camera.stop();
+    setContextMenu(null);
+    panDrag.current = { id, x, y, startX: x, startY: y, moved: false };
+    setPanning(true);
+  };
+
+  // Follow the pointer one to one, even when it leaves the canvas.
+  useEffect(() => {
+    if (!panning) return undefined;
+    const onMove = (event: PointerEvent) => {
+      const drag = panDrag.current;
+      if (!drag || drag.id !== event.pointerId) return;
+      if (!drag.moved) {
+        drag.moved =
+          Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >=
+          TAP_SLOP;
+        if (!drag.moved) return;
+      }
+      camera.panBy(event.clientX - drag.x, event.clientY - drag.y);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    };
+    const onUp = (event: PointerEvent) => {
+      const drag = panDrag.current;
+      if (drag && drag.id !== event.pointerId) return;
+      panDrag.current = null;
+      setPanning(false);
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!drag || drag.moved || event.type === 'pointercancel' || !rect) {
+        lastTap.current = null;
+        return;
+      }
+      if (event.button !== 0) return;
+      const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+      const previous = lastTap.current;
+      if (
+        previous &&
+        tap.time - previous.time < DOUBLE_TAP_MS &&
+        Math.hypot(tap.x - previous.x, tap.y - previous.y) < DOUBLE_TAP_DISTANCE
+      ) {
+        lastTap.current = null;
+        camera.toggleZoom({ x: tap.x - rect.left, y: tap.y - rect.top });
+      } else {
+        lastTap.current = tap;
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [panning, camera]);
+
+  /** Double click or double tap on empty canvas with the select tool. On a
+   * layer the same gesture edits text or crops an image. */
+  const handleStageDoubleTap = (
+    event: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
+  ) => {
+    const stage = event.target.getStage();
+    const pointer = stage?.getPointerPosition();
+    if (activeTool !== 'select' || croppingLayerId || sampling) return;
+    if (event.target !== stage || !pointer) return;
+    if ('button' in event.evt && event.evt.button !== 0) return;
+    camera.toggleZoom(pointer);
+  };
+
+  // Only the select tool picks, drags and transforms layers; every other tool
+  // sees through them. The crop editor draws its own handles in the same Konva
+  // layer, so it stays interactive too.
+  const layersInteractive = activeTool === 'select' || Boolean(croppingLayerId);
+  const handActive = activeTool === 'pan' || spaceHeld || panning;
+
+  // Drawing tools also drop the selection outline (layer hit areas would
+  // otherwise swallow strokes started on top of them, and the transformer must
+  // not cover freshly committed strokes).
   const drawingToolActive =
     activeTool === 'brush' || activeTool === 'pen' || SHAPE_TOOLS.has(activeTool);
 
@@ -919,6 +1190,15 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setDrawPoints([point.x, point.y]);
       return;
     }
+    if (activeTool === 'text' || activeTool === 'list') {
+      // Clicking existing text edits it instead of stacking a new layer on top.
+      const existing = textLayerUnderPointer(activeTool);
+      if (existing) {
+        startTextEdit(existing);
+        setActiveTool('select');
+        return;
+      }
+    }
     if (activeTool === 'text') {
       const layer = createTextLayer(project, point.x, point.y);
       addLayerToActiveArtboard(project.id, layer);
@@ -940,6 +1220,37 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     clearSelection();
+  };
+
+  /** Topmost editable text or list layer under the pointer. Hit testing is by
+   * box because layers do not listen while another tool is active. */
+  const textLayerUnderPointer = (type: 'text' | 'list') => {
+    const stage = stageRef.current;
+    const pointer = stage?.getPointerPosition();
+    if (!stage || !pointer) return null;
+    return (
+      flattenLayers(artboard.layers)
+        .filter((layer) => layer.type === type && !layer.locked && layer.visible)
+        .reverse()
+        .find((layer) => {
+          const box = nodeRefs.current
+            .get(layer.id)
+            ?.getClientRect({ relativeTo: stage });
+          return (
+            box &&
+            pointer.x >= box.x &&
+            pointer.x <= box.x + box.width &&
+            pointer.y >= box.y &&
+            pointer.y <= box.y + box.height
+          );
+        }) ?? null
+    );
+  };
+
+  const startTextEdit = (layer: CalqoLayer) => {
+    haltPlaybackForEdit();
+    setSelection([layer.id]);
+    setEditingTextId(layer.id);
   };
 
   const selectLayer = (layer: CalqoLayer, additive: boolean) => {
@@ -1092,6 +1403,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         layer.y + layer.h > y1,
     );
     setSelection(hits.map((layer) => layer.id));
+    // Hand over to the select tool so the result can be moved straight away.
+    if (hits.length > 0) setActiveTool('select');
   };
 
   /** Map a Konva node to the id of the top-level artboard layer it belongs to
@@ -1253,6 +1566,24 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         userSelect: 'none',
         ...(sampling || activeTool === 'marquee' ? { cursor: 'crosshair' } : undefined),
       }}
+      onPointerDownCapture={(event) => {
+        // Middle-button drags pan with any tool. Cancelling the pointer event
+        // also suppresses the mouse events Konva would start a layer drag from.
+        if (event.button === 1 && !croppingLayerId) {
+          event.preventDefault();
+          event.stopPropagation();
+          beginPan(event);
+          return;
+        }
+        pointerPressed.current = true;
+        const release = () => {
+          pointerPressed.current = false;
+          window.removeEventListener('pointerup', release);
+          window.removeEventListener('pointercancel', release);
+        };
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+      }}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
@@ -1283,7 +1614,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         ref={stageRef}
         width={size.width}
         height={size.height}
-        draggable={activeTool === 'pan'}
         onMouseDown={handleStagePointerDown}
         onTouchStart={handleStagePointerDown}
         onContextMenu={handleContextMenu}
@@ -1293,21 +1623,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         onTouchEnd={handleStagePointerUp}
         // Layer/crop drags bubble here; a drag is never a long-press hold.
         onDragStart={cancelLongPress}
-        onDragEnd={(event) => {
-          if (activeTool !== 'pan') return;
-          setPan({ x: pan.x + event.target.x(), y: pan.y + event.target.y() });
-          event.target.position({ x: 0, y: 0 });
-        }}
-        onWheel={(event) => {
-          event.evt.preventDefault();
-          if (croppingLayerId && cropView && cropFrame) {
-            const factor = event.evt.deltaY > 0 ? 0.94 : 1.06;
-            setCropView(zoomCropView(cropView, cropFrame, factor, cropIw, cropIh));
-            return;
-          }
-          const direction = event.evt.deltaY > 0 ? -1 : 1;
-          setZoom(zoom * (direction > 0 ? 1.08 : 0.92));
-        }}
+        onDblClick={handleStageDoubleTap}
+        onDblTap={handleStageDoubleTap}
       >
         <Layer>
           <Rect width={size.width} height={size.height} fill="transparent" listening={false} />
@@ -1324,10 +1641,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             strokeWidth={1}
           />
         </Layer>
-        {/* While pinching or drawing, the content stops listening so the
-            gesture never doubles as a layer drag or transform, and strokes and
-            drafts can start on top of existing layers. */}
-        <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && !drawingToolActive}>
+        {/* While pinching, or with any tool but select, the content stops
+            listening so the gesture never doubles as a layer drag or transform,
+            and strokes and drafts can start on top of existing layers. */}
+        <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && layersInteractive}>
           {/* Blend modes sample only pixels in the same canvas. */}
           <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
           {renderedLayers.filter((l) => !pathMode || l.id !== editingPath?.id).map((layer) => (
@@ -1382,9 +1699,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                     (layerToEdit.type === 'text' || layerToEdit.type === 'list') &&
                     !layerToEdit.locked
                   ) {
-                    haltPlaybackForEdit();
-                    setSelection([layerToEdit.id]);
-                    setEditingTextId(layerToEdit.id);
+                    startTextEdit(layerToEdit);
                   }
                 }}
                 onImageCrop={(layerToCrop) => {
@@ -1673,7 +1988,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           <Transformer
             key={animateMode ? 'animate-transformer' : 'design-transformer'}
             ref={transformerRef}
-            rotateEnabled
+            // Other tools keep the outline but not handles they cannot use.
+            rotateEnabled={layersInteractive}
+            resizeEnabled={layersInteractive}
             ignoreStroke
             useSingleNodeRotation
             // Lines/arrows have a near-flat bounding box; pad it and push the
@@ -1724,6 +2041,19 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           zoom={zoom}
         />
       )}
+      {handActive && !croppingLayerId && (
+        <div
+          data-testid="hand-surface"
+          className={cn(
+            'absolute inset-0 z-10 touch-none',
+            panning ? 'cursor-grabbing' : 'cursor-grab',
+          )}
+          onPointerDown={(event) => {
+            if (event.button === 0) beginPan(event);
+          }}
+          onContextMenu={(event) => event.preventDefault()}
+        />
+      )}
       {editingLayer && (
         <TextEditOverlay
           initialValue={
@@ -1749,6 +2079,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           }
           node={nodeRefs.current.get(editingLayer.id) ?? null}
           stageScale={zoom}
+          stageX={artboardX}
+          stageY={artboardY}
           onCommit={(value) => {
             if (editingLayer.type === 'list') {
               commitListInlineEdit(

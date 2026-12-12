@@ -1,7 +1,7 @@
 {
   "name": "calqo",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "An open-source, simple, glass-native social visual maker",
   "license": "MIT",
@@ -18,6 +18,7 @@
     "release:check": "pnpm version:check && pnpm typecheck && pnpm lint && pnpm test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "starters:thumbnails": "node scripts/render-starter-thumbnails.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",

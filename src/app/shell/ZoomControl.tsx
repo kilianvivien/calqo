@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minus, Plus } from 'lucide-react';
+import { ZOOM_STEP } from '@/editor/canvas/viewport';
 import { useUiStore } from '@/lib/state/uiStore';
 
 /** Floating zoom pill over the canvas (GeoCarto §canvas chrome): − {pct} + ⤢. */
@@ -14,7 +15,7 @@ export function ZoomControl() {
       <button
         type="button"
         aria-label={t('status.zoomOut')}
-        onClick={() => setZoom(zoom * 0.9)}
+        onClick={() => setZoom(zoom / ZOOM_STEP)}
         className="touch-hitarea flex h-7 w-7 items-center justify-center rounded-[var(--calqo-radius-xs)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
       >
         <Minus size={15} />
@@ -25,7 +26,7 @@ export function ZoomControl() {
       <button
         type="button"
         aria-label={t('status.zoomIn')}
-        onClick={() => setZoom(zoom * 1.1)}
+        onClick={() => setZoom(zoom * ZOOM_STEP)}
         className="touch-hitarea flex h-7 w-7 items-center justify-center rounded-[var(--calqo-radius-xs)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
       >
         <Plus size={15} />

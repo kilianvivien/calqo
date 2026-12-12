@@ -11,6 +11,9 @@ interface TextEditOverlayProps {
   insetLeft?: number;
   node: Konva.Node | null;
   stageScale: number;
+  /** Canvas position of the artboard; moves the editor along when panning. */
+  stageX: number;
+  stageY: number;
   onCommit: (value: string) => void;
   onCancel: () => void;
 }
@@ -22,6 +25,8 @@ export function TextEditOverlay({
   insetLeft = 0,
   node,
   stageScale,
+  stageX,
+  stageY,
   onCommit,
   onCancel,
 }: TextEditOverlayProps) {
@@ -64,7 +69,7 @@ export function TextEditOverlay({
       textAlign: textStyle.align === 'justify' ? 'left' : textStyle.align,
       overflow: 'hidden',
     });
-  }, [node, stageScale, insetLeft, textStyle, rotation]);
+  }, [node, stageScale, stageX, stageY, insetLeft, textStyle, rotation]);
 
   // Auto-grow the textarea so every line is visible while editing. Without this
   // pressing Enter (which adds a row for lists) scrolls the new line out of view

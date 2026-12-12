@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
 import {
   DEFAULT_VIDEO_ENCODER_PREFERENCE,
   type VideoEncoderPreference,
@@ -150,7 +151,10 @@ interface UiState {
   editingPathId: string | null;
   editPath: (id: string) => void;
   zoom: number;
+  /** Offset (screen px) of the artboard centre from the canvas centre. */
   pan: { x: number; y: number };
+  /** The whole artboard is framed, so a resized canvas should reframe it. */
+  viewFitted: boolean;
   snapEnabled: boolean;
   guides: CanvasGuide[];
   shapeDefaults: ShapeDefaults;
@@ -189,8 +193,10 @@ interface UiState {
   toggleTheme: () => void;
   setTransparency: (mode: TransparencyMode) => void;
   setActiveTool: (tool: EditorTool) => void;
+  /** Zoom about the centre of the canvas. */
   setZoom: (zoom: number) => void;
-  setPan: (pan: { x: number; y: number }) => void;
+  /** Move the camera in one update; `fitted` marks a framed artboard. */
+  setViewport: (view: Viewport, fitted?: boolean) => void;
   setSnapEnabled: (enabled: boolean) => void;
   setGuides: (guides: CanvasGuide[]) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
@@ -219,6 +225,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   editPath: (editingPathId) => set({ editingPathId, activeTool: 'pen' }),
   zoom: 1,
   pan: { x: 0, y: 0 },
+  viewFitted: true,
   snapEnabled: true,
   guides: [],
   shapeDefaults: {
@@ -259,8 +266,18 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ transparency });
   },
   setActiveTool: (activeTool) => set({ activeTool, editingPathId: null }),
-  setZoom: (zoom) => set({ zoom: Math.min(4, Math.max(0.05, zoom)) }),
-  setPan: (pan) => set({ pan }),
+  setZoom: (next) =>
+    set(({ zoom: current, pan }) => {
+      const zoom = clampZoom(next);
+      const ratio = zoom / current;
+      return {
+        zoom,
+        pan: { x: pan.x * ratio, y: pan.y * ratio },
+        viewFitted: false,
+      };
+    }),
+  setViewport: ({ zoom, pan }, viewFitted = false) =>
+    set({ zoom: clampZoom(zoom), pan, viewFitted }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
   setGuides: (guides) => set({ guides }),
   setShapeDefaults: (patch) =>

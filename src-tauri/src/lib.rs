@@ -5,6 +5,7 @@ mod secrets;
 // up the native macOS menu bar (so it has the standard App/Edit/Window submenus,
 // predefined items, and a native About) and system-font discovery. Menu
 // selections are emitted into the webview so React still owns command behavior.
+mod gestures;
 mod mcp;
 mod models;
 mod video;
@@ -609,6 +610,7 @@ pub fn run() {
             let menu = build_menu(app.handle(), "en")?;
             app.set_menu(menu)?;
             mcp::init(app.handle());
+            gestures::forward_smart_zoom(app.handle());
             Ok(())
         })
         .on_menu_event(|app, event| {

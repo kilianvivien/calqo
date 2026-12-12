@@ -20,7 +20,7 @@ no application version or release status changed.
 
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-12
-**Current working-tree version:** `1.0.0` in package and Tauri metadata
+**Current working-tree version:** `1.0.1` in package and Tauri metadata
 **Release status:** [`v1.0.0`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0)
 was published on 2026-12-12 from a local Apple Silicon build. The native
 encoder, SDK and DMG checks passed. The updater signature and checksums
@@ -48,6 +48,24 @@ repeatable.
 ---
 
 ## 1. Current Snapshot
+
+### 1.0.1 — Canvas navigation and starters (in progress, not released)
+
+- [x] Coherent canvas navigation. A mouse wheel, a trackpad pinch and
+  Cmd/Ctrl + scroll zoom at the pointer; a two-finger scroll pans. Double-click
+  empty canvas, or anywhere with the hand, to zoom in or return to fit. The
+  desktop app also maps the trackpad's two-finger double tap (smart zoom).
+- [x] Only the select tool picks, drags and transforms layers. The hand tool,
+  Space or a middle-button drag moves the canvas one to one.
+- [x] A resized window keeps a chosen view; a fitted artboard is reframed.
+- [x] 56 starters, up from 42: two more per category, all in English and
+  French, adding LinkedIn, Threads, Bluesky and TikTok formats, two more
+  carousels and two animated covers. Nearly all existing starters were
+  refreshed with 1.0 tools, and clipped or overlapping text was fixed.
+- [x] Starter thumbnails are rendered by the app (`pnpm starters:thumbnails`).
+- [ ] Check wheel, pinch and smart zoom on real hardware in the macOS app.
+  Browsers do not name the input device, so wheel detection is a heuristic
+  (`src/editor/canvas/viewport.ts`).
 
 ### 0.9.4 — Editable SVG lettering (released 2026-12-10)
 
@@ -487,7 +505,7 @@ predictable.
 ### Deliverables
 
 - [x] Add a small local starter gallery.
-  - 42 license-clean `.calqo` samples under `public/starters/` (self-made
+  - 56 license-clean `.calqo` samples under `public/starters/` (self-made
     text/shape content, no binary assets), with exactly 6 varied starting
     points in each of marketing, editorial, event, media, lifestyle,
     diplomacy, and playful;

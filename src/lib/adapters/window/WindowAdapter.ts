@@ -7,4 +7,7 @@ export interface WindowAdapter {
    * vanish against a light title bar and leave them looking squashed.
    */
   setTheme(theme: 'light' | 'dark'): Promise<void>;
+  /** Listen for the trackpad's two-finger double tap (macOS smart zoom), which
+   * WebKit never reports to the page. Returns an unsubscribe function. */
+  onSmartZoom(listener: () => void): () => void;
 }
