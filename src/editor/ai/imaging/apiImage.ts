@@ -1,12 +1,16 @@
 import { DOCUMENT_LIMITS, assertRasterBudget } from '@/lib/schema/budgets';
-import { aiSettingsStore, type AiProviderId } from '../aiSettings';
+import {
+  aiSettingsStore,
+  PROVIDER_PRESETS,
+  type AiProviderId,
+} from '../aiSettings';
 import { createDeadline } from '../completion';
 
 /** Shared by every OpenAI image engine (B5 and B10). */
-export const OPENAI_IMAGE_MODEL = 'gpt-image-2';
-export const OPENAI_IMAGE_LABEL = 'OpenAI · GPT Image 2';
-export const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-2.1';
-export const GEMINI_IMAGE_LABEL = 'Google Gemini · Nano Banana 2.1';
+export const OPENAI_IMAGE_MODEL = 'gpt-image-2.6-sunburst';
+export const OPENAI_IMAGE_LABEL = 'OpenAI · GPT Image 2.6 Sunburst';
+export const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-3';
+export const GEMINI_IMAGE_LABEL = 'Gemini · Nano Banana 3';
 
 /** A provider image with its decoded size. */
 export interface ApiImage {
@@ -96,4 +100,32 @@ export async function blobToBase64(blob: Blob): Promise<string> {
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
+}
+
+export async function requestGeminiImage(
+  parts: unknown[],
+  imageConfig: {
+    imageSize?: string;
+    aspectRatio?: string;
+    imageOutputOptions?: { mimeType: string };
+  },
+  signal?: AbortSignal,
+): Promise<ApiImage> {
+  const key = imagingKey('gemini');
+  if (!key) throw Error('Missing key');
+  const reply = await requestImage(
+    `${PROVIDER_PRESETS.gemini.baseUrl}/models/${GEMINI_IMAGE_MODEL}:generateContent`,
+    {
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          responseModalities: ['TEXT', 'IMAGE'],
+          imageConfig,
+        },
+      }),
+    },
+    signal,
+  );
+  return decodeApiImage(geminiPayload(reply));
 }

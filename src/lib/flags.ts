@@ -73,27 +73,43 @@ interface FlagsState {
   setFlag: (flag: FeatureFlag, enabled: boolean) => void;
 }
 
-export const useFlagsStore = create<FlagsState>((set, get) => ({
-  flags: DEFAULT_FEATURE_FLAGS,
-  loaded: false,
-
-  load: async () => {
-    if (get().loaded) return;
+export const useFlagsStore = create<FlagsState>((set, get) => {
+  let loading: Promise<void> | undefined;
+  // A fast click during startup must survive a late settings read without
+  // overwriting saved choices for the other tools.
+  let pending: Partial<FeatureFlags> = {};
+  async function hydrate() {
+    let stored: unknown;
     try {
-      const stored = await appSettings.get<unknown>(FLAGS_SETTINGS_KEY);
-      set({ flags: normalizeFeatureFlags(stored), loaded: true });
+      stored = await appSettings.get<unknown>(FLAGS_SETTINGS_KEY);
     } catch (err) {
       console.error('[Calqo] failed to load feature flags', err);
-      set({ loaded: true });
     }
-  },
-
-  setFlag: (flag, enabled) => {
-    const next = { ...get().flags, [flag]: enabled };
-    set({ flags: next });
-    persist(next);
-  },
-}));
+    const flags = { ...normalizeFeatureFlags(stored), ...pending };
+    if (Object.keys(pending).length) persist(flags);
+    pending = {};
+    set({ flags, loaded: true });
+  }
+  return {
+    flags: DEFAULT_FEATURE_FLAGS,
+    loaded: false,
+    load: () => {
+      if (get().loaded) return Promise.resolve();
+      return (loading ??= hydrate().finally(() => {
+        loading = undefined;
+      }));
+    },
+    setFlag: (flag, enabled) => {
+      const flags = { ...get().flags, [flag]: enabled };
+      set({ flags });
+      if (get().loaded) persist(flags);
+      else {
+        pending[flag] = enabled;
+        void get().load();
+      }
+    },
+  };
+});
 
 /** React hook: whether a flagged editing UI should be shown. */
 export function useFeatureFlag(flag: FeatureFlag): boolean {

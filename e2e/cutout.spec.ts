@@ -68,9 +68,11 @@ async function setup(page: import('@playwright/test').Page, mobile = false) {
     await page.getByRole('checkbox', { name: /Smart cutout/ }).check();
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'New project' }).click();
-    await page.getByRole('radio', { name: 'Blank' }).click();
+    const blank = page.getByRole('radio', { name: 'Blank' });
+    await blank.press('Space');
+    await expect(blank).toBeChecked();
   }
-  await page.getByRole('button', { name: /Instagram square/i }).click();
+  await page.getByRole('button', { name: /^Instagram square/i }).click();
   const data = await page.evaluate(async () => {
     const load = (p: string) => import('/src/' + p + '.ts');
     (await load('lib/flags')).useFlagsStore

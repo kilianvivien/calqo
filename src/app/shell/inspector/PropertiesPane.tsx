@@ -1151,7 +1151,7 @@ export function PropertiesPane({
     return (
       <div className="flex flex-col gap-4">
         <IdentityCard
-          icon={LAYER_TYPE_ICON[layer.type]}
+          icon={layer.type === 'shape' && layer.shape === 'path' ? PenTool : LAYER_TYPE_ICON[layer.type]}
           title={layer.name}
           subtitle={layerSubtitle(t, layer)}
         />
@@ -1186,7 +1186,7 @@ function layerSubtitle(
   layer: CalqoLayer,
 ): string {
   if (layer.type === 'shape') {
-    if (layer.shape === 'path') return t('paths.name');
+    if (layer.shape === 'path') return t('paths.nodes', { count: layer.pathSegments?.length ?? 0 });
     if (layer.shape === 'freehand') return t('properties.brush');
     if (layer.shape === 'polygon') {
       const normalized = layer.name.toLowerCase().split(' ')[0];

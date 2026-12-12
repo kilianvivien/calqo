@@ -47,6 +47,7 @@
     "create_other": "Create {{count}} copies"
   },
   "paths": {
+    "nodes": "{{count}} anchors",
     "redo": "Redo",
     "name": "Path",
     "edit": "Edit nodes",
@@ -63,8 +64,8 @@
     "exclude": "Exclude",
     "join": "Join paths",
     "canvas": "Path editor",
-    "drawHint": "Click for corners, drag for curves. Click the first point to close.",
-    "editHint": "Drag anchors or handles. Shift constrains angles. Alt separates handles.",
+    "drawHint": "Click for corners · Drag for curves · Click first point to close",
+    "editHint": "Drag anchors or handles · Shift locks angles · Alt splits handles",
     "insert": "Add anchor",
     "delete": "Delete anchor",
     "corner": "Corner",
@@ -96,7 +97,8 @@
     "paint": "Brush over the area to replace, leaving some surroundings visible.",
     "engine": "Erase engine",
     "prompt": "Describe what to add",
-    "disclose": "Apply sends a resized area of the full photo (possibly including cropped-out content), the mask and your prompt or removal instruction to OpenAI. API charges may apply.",
+    "disclose": "Apply sends a resized area of the full photo (possibly including cropped-out content), the mask and your prompt or removal instruction to {{provider}}. API charges may apply.",
+    "geminiKey": "Add a Gemini key in AI settings to use this tool.",
     "key": "Optional API tool. Add an OpenAI key in AI settings to use it.",
     "apply": "Apply selection",
     "redo": "Redo",

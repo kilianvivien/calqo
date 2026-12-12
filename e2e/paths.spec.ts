@@ -336,3 +336,45 @@ test.describe('tablet pen', () => {
     ).toBeVisible();
   });
 });
+
+test('French pen controls stay grouped and the fill rule fits the inspector', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await setup(page);
+  await page.evaluate(async () => {
+    const path = '/src/lib/i18n/index.ts';
+    await (await import(path)).default.changeLanguage('fr');
+  });
+  await page.locator('[data-tool="pen"]').click();
+  const svg = page.getByLabel('Éditeur de tracé', { exact: true });
+  const box = (await svg.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.click(x - 100, y + 80);
+  await page.mouse.click(x, y - 90);
+  await page.mouse.click(x + 110, y + 80);
+  const add = page.getByRole('button', { name: 'Ajouter un nœud' });
+  const done = page.getByRole('button', { name: 'Terminé', exact: true });
+  const centerY = async (button: typeof add) =>
+    button.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    });
+  expect(Math.abs((await centerY(add)) - (await centerY(done)))).toBeLessThan(
+    2,
+  );
+  await done.click();
+  const rule = page.getByRole('radiogroup', { name: 'Règle de remplissage' });
+  const edit = page.getByRole('button', { name: 'Modifier les nœuds' });
+  await expect(rule).toBeVisible();
+  expect((await rule.boundingBox())!.y).toBeGreaterThan(
+    (await edit.boundingBox())!.y,
+  );
+  const option = rule.getByRole('radio', { name: 'Pair-impair' });
+  await option.click();
+  await expect(option).toBeChecked();
+  expect(await option.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});

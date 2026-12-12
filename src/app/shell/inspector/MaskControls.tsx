@@ -96,12 +96,12 @@ export function MaskControls({
   return (
     <fieldset
       disabled={busy}
-      className="tool-controls glass-thin flex min-w-0 flex-col gap-2 rounded-[var(--calqo-radius-sm)] p-2"
+      className="tool-controls flex min-w-0 flex-col gap-2"
     >
-      <legend className="eyebrow -ml-2 mb-1">{t('lm.title')}</legend>
+      <legend className="eyebrow mb-2">{t('lm.title')}</legend>
       {clip}
       {!mask ? (
-        <div className="grid grid-cols-4 gap-1">
+        <div className="glass-thin grid grid-cols-4 gap-0.5 rounded-[var(--calqo-radius-sm)] p-1">
           {(
             [
               ['shape', Scan],
@@ -111,7 +111,8 @@ export function MaskControls({
             ] as const
           ).map(([kind, Icon]) => (
             <GlassButton
-              className="flex-col gap-1 !px-0.5 !text-[11px]"
+              variant="ghost"
+              className="h-auto min-h-12 flex-col gap-1 px-0.5 text-[11px] text-[var(--calqo-text)]"
               key={kind}
               onClick={() =>
                 update(

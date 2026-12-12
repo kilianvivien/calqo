@@ -188,12 +188,15 @@ html[data-theme='dark'] .tool-controls [role='alert'] {
 .tool-switch:checked::before {
   transform: translateX(14px);
 }
+.path-palette,
 .tool-dialog {
   background: color-mix(
     in srgb,
     var(--calqo-glass-strong) 45%,
     var(--calqo-solid-surface-strong)
   );
+}
+.tool-dialog {
   border-radius: var(--calqo-radius-lg);
 }
 .tool-dialog p {

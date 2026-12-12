@@ -516,7 +516,8 @@ result is a non-destructive op that can be reset.
 
 > Implemented behind Labs → Retouch & erase. Select a photo and open
 > Retouch image. Heal and clone use local pixels. Object erase offers
-> MI-GAN (28,079,181 bytes, MIT) or OpenAI. Fill uses OpenAI only.
+> MI-GAN (28,079,181 bytes, MIT) or OpenAI. Fill offers GPT Image 2.6
+> Sunburst and Gemini Nano Banana 3 with provider-specific mask encoding.
 > The preview is capped at 1600 px, inference at 1024² and compositing
 > uses 512 px tiles within the existing raster budget. Each manual stroke
 > is undoable. AI mask strokes can be undone individually before submission,
@@ -737,8 +738,9 @@ accepts, with selectable text, in EN and FR.
 ### Batch 10 — AI imaging: generation, upscale, AI/MCP coverage (M)
 
 > **2026-12-12** — API imaging is enabled by default. **Generate image**
-> in the title bar sends a description and a size to OpenAI, Gemini or the
-> user's own OpenAI-compatible endpoint, and adds one image layer. **Expand**
+> in the title bar sends a description and a size to GPT Image 2.6 Sunburst,
+> Gemini Nano Banana 3 or a custom OpenAI-compatible endpoint. It adds one
+> image layer. **Expand**
 > and **Upscale** share the retouch dialog. Both save the provider's result as
 > a patch, so they replay, export and reset offline without a provider.
 > Expand keeps every photo pixel and only fills the new margins.
@@ -787,7 +789,7 @@ local packs, with size and licence information. Disclose all API uploads.
 
 **2026-12-12 — Local candidate.** The version is 1.0.0 in the web and
 native manifests and Cargo lockfile. No release has been published.
-The local run passed 851 unit tests, 27 Rust tests and 55 scenarios in
+The local run passed 852 unit tests, 27 Rust tests and 57 scenarios in
 each of Chrome and Playwright WebKit. The Apple Silicon build passed
 ad-hoc signature, SDK 27.2, macOS 11 deployment target, AVFoundation,
 DMG integrity and SHA-256 checks.

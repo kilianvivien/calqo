@@ -1,7 +1,20 @@
+import {
+  PlusCircle,
+  MinusCircle,
+  Spline,
+  CornerDownRight,
+  Scissors,
+  Link2,
+  Pentagon,
+  PenTool,
+  Undo2,
+  Redo2,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
-import { GlassButton } from '@/components/glass';
+import { GlassButton, GlassIconButton } from '@/components/glass';
 import { useUiStore, type CanvasGuide } from '@/lib/state/uiStore';
 import type { CalqoArtboard, PathSegment, ShapeLayer } from '@/lib/schema';
 import { COLLECTION_LIMITS } from '@/lib/schema/budgets';
@@ -16,6 +29,16 @@ import {
   type Point,
 } from '../paths/geometry';
 import { computeSnap, SNAP_DISTANCE } from './snapping';
+
+const nodeIcons = {
+  insert: PlusCircle,
+  delete: MinusCircle,
+  smooth: Spline,
+  corner: CornerDownRight,
+  break: Scissors,
+  join: Link2,
+  close: Pentagon,
+};
 
 function constrained(p: Point, base: Point) {
   const angle =
@@ -375,52 +398,86 @@ export function PathOverlay({
           ))}
         </g>
       </svg>
-      <div className="tool-controls glass glass-strong absolute inset-x-3 bottom-14 z-20 mx-auto flex w-fit max-w-[95%] flex-wrap items-center justify-center gap-1 rounded-2xl p-2 text-xs">
-        <span
-          className="px-2 text-center text-[var(--calqo-text-2)]"
+      <div className="path-palette tool-controls glass glass-strong absolute inset-x-3 bottom-14 z-20 mx-auto w-fit max-w-[calc(100%-24px)] rounded-2xl p-1.5">
+        <p
+          className="px-2 py-1 text-center text-[11.5px] text-[var(--calqo-text-2)]"
           role={error ? 'alert' : 'status'}
         >
           {error
             ? t('paths.error')
             : t(drawing ? 'paths.drawHint' : 'paths.editHint')}
-        </span>
-        {active &&
-          active.length >= 2 &&
-          actions.map((a) => (
-            <GlassButton
-              key={a}
-              onClick={() => change(a)}
-              disabled={a === 'delete' && nodes.length <= 2}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-1">
+          {active && active.length >= 2 && (
+            <div className="flex flex-wrap justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-hover)]">
+              {actions.map((a) => {
+                const Icon = nodeIcons[a];
+                return (
+                  <GlassIconButton
+                    key={a}
+                    label={t('paths.' + a)}
+                    size={coarse ? 44 : 34}
+                    tooltipPlacement="top"
+                    onClick={() => change(a)}
+                    softDisabled={a === 'delete' && nodes.length <= 2}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                  </GlassIconButton>
+                );
+              })}
+              {!drawing && nodes.length > 1 && !nodes.at(-1)?.close && (
+                <GlassIconButton
+                  size={coarse ? 44 : 34}
+                  tooltipPlacement="top"
+                  label={t('paths.continue')}
+                  onClick={() => {
+                    select(nodes.length - 1);
+                    setDrawing(true);
+                  }}
+                >
+                  <PenTool size={16} aria-hidden="true" />
+                </GlassIconButton>
+              )}
+            </div>
+          )}
+          <div className="flex items-center gap-0.5">
+            <GlassIconButton
+              size={coarse ? 44 : 34}
+              tooltipPlacement="top"
+              softDisabled={!past.current.length}
+              label={t('paths.undo')}
+              onClick={() => undo()}
             >
-              {t('paths.' + a)}
+              <Undo2 size={16} aria-hidden="true" />
+            </GlassIconButton>
+            <GlassIconButton
+              size={coarse ? 44 : 34}
+              tooltipPlacement="top"
+              softDisabled={!future.current.length}
+              label={t('paths.redo')}
+              onClick={() => undo(true)}
+            >
+              <Redo2 size={16} aria-hidden="true" />
+            </GlassIconButton>
+            <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
+            <GlassIconButton
+              size={coarse ? 44 : 34}
+              tooltipPlacement="top"
+              label={t('paths.cancel')}
+              onClick={exit}
+            >
+              <X size={16} aria-hidden="true" />
+            </GlassIconButton>
+            <GlassButton
+              className="ml-1 pointer-coarse:h-11"
+              variant="primary"
+              disabled={nodes.length < 2}
+              onClick={() => finish()}
+            >
+              {t('paths.done')}
             </GlassButton>
-          ))}
-        {!drawing && nodes.length > 1 && !nodes.at(-1)?.close && (
-          <GlassButton
-            onClick={() => {
-              select(nodes.length - 1);
-              setDrawing(true);
-            }}
-          >
-            {t('paths.continue')}
-          </GlassButton>
-        )}
-        <GlassButton disabled={!past.current.length} onClick={() => undo()}>
-          {t('paths.undo')}
-        </GlassButton>
-        {future.current.length > 0 && (
-          <GlassButton onClick={() => undo(true)}>
-            {t('paths.redo')}
-          </GlassButton>
-        )}
-        <GlassButton onClick={exit}>{t('paths.cancel')}</GlassButton>
-        <GlassButton
-          variant="primary"
-          disabled={nodes.length < 2}
-          onClick={() => finish()}
-        >
-          {t('paths.done')}
-        </GlassButton>
+          </div>
+        </div>
       </div>
     </>
   );

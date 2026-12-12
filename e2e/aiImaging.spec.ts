@@ -174,7 +174,11 @@ test('generation adds one private, undoable image layer', async ({ page }) => {
   fail = false;
   await run.click();
   await expect(dialog).toBeHidden();
-  expect(body).toMatchObject({ prompt: PROMPT, n: 1 });
+  expect(body).toMatchObject({
+    model: 'gpt-image-2.6-sunburst',
+    prompt: PROMPT,
+    n: 1,
+  });
   const result = await state(page, [[400, 700]]);
   expect(result).toMatchObject({
     layers: 1,

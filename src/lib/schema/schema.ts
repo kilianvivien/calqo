@@ -607,7 +607,7 @@ const patchParams = z
       .string()
       .regex(/^[a-f0-9]{40}$/)
       .optional(),
-    provider: z.literal('openai').optional(),
+    provider: z.enum(['openai', 'gemini']).optional(),
   })
   .refine((value) => !!value.revision !== !!value.provider);
 const rasterSide = z.number().int().positive().max(DOCUMENT_LIMITS.dimension);

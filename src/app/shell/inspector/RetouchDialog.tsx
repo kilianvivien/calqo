@@ -24,7 +24,7 @@ import {
 } from '@/editor/commands/projectCommands';
 import {
   apiErase,
-  apiFill,
+  FILL_ENGINES,
   localErase,
 } from '@/editor/ai/imaging/retouchEngines';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
@@ -83,6 +83,7 @@ export default function RetouchDialog({
   const [offset, setOffset] = useState<Point>();
   const [strokes, setStrokes] = useState<RetouchStroke[]>([]);
   const [prompt, setPrompt] = useState('');
+  const [fillChoice, setFillChoice] = useState<string>();
   const [choice, setChoice] = useState<string>();
   const [license, setLicense] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -97,9 +98,15 @@ export default function RetouchDialog({
   const stroke = useRef<RetouchStroke | null>(null);
   const controller = useRef<AbortController | null>(null);
   const store = useImagingStore();
-  const keyReady = useAiSettingsStore(
-    (s) => !!s.settings.providers.openai.apiKey.trim(),
-  );
+  const providers = useAiSettingsStore((s) => s.settings.providers);
+  const fill =
+    FILL_ENGINES.find(
+      (e) => e.id === (fillChoice ?? store.apiEngines.generativeFill),
+    ) ??
+    FILL_ENGINES.find((e) =>
+      providers[e.capabilities.provider!].apiKey.trim(),
+    ) ??
+    FILL_ENGINES[0];
   const pack = store.packs[manifest.id],
     installed = pack?.status === 'installed';
   const erase =
@@ -107,10 +114,12 @@ export default function RetouchDialog({
     (installed ? localErase.id : (store.apiEngines.inpaint ?? localErase.id));
   const engine =
     tool === 'generativeFill'
-      ? apiFill
+      ? fill
       : erase === apiErase.id
         ? apiErase
         : localErase;
+  const gemini = engine.capabilities.provider === 'gemini';
+  const keyReady = !!providers[gemini ? 'gemini' : 'openai'].apiKey.trim();
   const sizing = tool === 'expand' || tool === 'upscale';
   const ai = tool === 'generativeFill' || tool === 'inpaint';
   const busy = progress !== null,
@@ -453,14 +462,29 @@ export default function RetouchDialog({
                     <option value={apiErase.id}>{apiErase.label}</option>
                   </select>
                 ) : (
-                  <textarea
-                    className="rounded-lg border border-[var(--calqo-divider)] p-2"
-                    aria-label={t('retouch.prompt')}
-                    placeholder={t('retouch.prompt')}
-                    value={prompt}
-                    maxLength={limits.prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                  />
+                  <>
+                    <label className="grid gap-1">
+                      {t('generate.engine')}
+                      <select
+                        value={fill.id}
+                        onChange={(e) => setFillChoice(e.target.value)}
+                      >
+                        {FILL_ENGINES.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <textarea
+                      className="rounded-lg border border-[var(--calqo-divider)] p-2"
+                      aria-label={t('retouch.prompt')}
+                      placeholder={t('retouch.prompt')}
+                      value={prompt}
+                      maxLength={limits.prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                    />
+                  </>
                 )}
                 {engine.capabilities.local ? (
                   !installed && (
@@ -496,7 +520,13 @@ export default function RetouchDialog({
                     </>
                   )
                 ) : (
-                  <p>{t(keyReady ? 'retouch.disclose' : 'retouch.key')}</p>
+                  <p>
+                    {keyReady
+                      ? t('retouch.disclose', {
+                          provider: gemini ? 'Google Gemini' : 'OpenAI',
+                        })
+                      : t(gemini ? 'retouch.geminiKey' : 'retouch.key')}
+                  </p>
                 )}
                 <GlassButton
                   variant="primary"

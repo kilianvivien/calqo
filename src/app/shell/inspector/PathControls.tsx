@@ -82,27 +82,14 @@ export function PathControls({
   return (
     <fieldset
       disabled={busy}
-      className="tool-controls flex flex-wrap items-center gap-1.5 [&>button]:grow [&>button]:basis-[45%]"
+      className="tool-controls flex flex-wrap items-stretch gap-1.5 [&>button]:gap-1 [&>button]:!px-1 [&>button]:grow [&>button]:basis-[45%] [&>button>svg]:shrink-0"
     >
       <legend className="eyebrow mb-2">{t('paths.name')}</legend>
       {path && (
-        <>
-          <GlassButton onClick={() => edit(path.id)}>
-            <PenTool size={14} aria-hidden="true" />
-            {t('paths.edit')}
-          </GlassButton>
-          <GlassSegmentedControl
-            ariaLabel={t('paths.rule')}
-            value={path.fillRule ?? 'nonzero'}
-            onChange={(fillRule) =>
-              updateLayerInActiveArtboard(projectId, path.id, { fillRule })
-            }
-            options={(['nonzero', 'evenodd'] as const).map((value) => ({
-              value,
-              label: t('paths.' + value),
-            }))}
-          />
-        </>
+        <GlassButton onClick={() => edit(path.id)}>
+          <PenTool size={14} aria-hidden="true" />
+          {t('paths.edit')}
+        </GlassButton>
       )}
       {layer.type === 'text' &&
         (!warning ? (
@@ -129,6 +116,23 @@ export function PathControls({
           {t('paths.' + a)}
         </GlassButton>
       ))}
+      {path && (
+        <div className="mt-1 grid w-full min-w-0 gap-1.5">
+          <span className="text-[var(--calqo-text-2)]">{t('paths.rule')}</span>
+          <GlassSegmentedControl
+            className="grid w-full min-w-0 grid-cols-2"
+            ariaLabel={t('paths.rule')}
+            value={path.fillRule ?? 'nonzero'}
+            onChange={(fillRule) =>
+              updateLayerInActiveArtboard(projectId, path.id, { fillRule })
+            }
+            options={(['nonzero', 'evenodd'] as const).map((value) => ({
+              value,
+              label: t('paths.' + value),
+            }))}
+          />
+        </div>
+      )}
       {error && <p role="alert">{t('paths.error')}</p>}
     </fieldset>
   );

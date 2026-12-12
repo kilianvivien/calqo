@@ -40,18 +40,23 @@ Live model quality, service availability, billing and retention remain
 unverified.
 
 [OpenAI image edits](https://developers.openai.com/api/reference/resources/images/methods/edit)
-uses a multipart POST to `/v1/images/edits` with `gpt-image-2`, a 1024² PNG
+uses a multipart POST to `/v1/images/edits` with `gpt-image-2.6-sunburst`, a 1024² PNG
 context crop, an equal-sized PNG mask with transparent edit pixels and a
 removal instruction or fill prompt. Calqo decodes the base64 PNG and limits
 the result to the selection. Chrome used intercepted requests and fixture
 replies. Live access, CORS, billing and output quality remain unverified.
 
-B10 reuses `gpt-image-2` for every OpenAI image call:
+[Gemini binary masks](https://docs.cloud.google.com/gemini/platform/models/capabilities/mask-edit-images)
+use two inline 1024² PNGs tagged `BASE_IMAGE` and `MASK`. The base image is
+opaque. White pixels mark the editable area and black pixels preserve the
+surroundings. Calqo composites the result through the original brush strokes.
+
+B10 reuses `gpt-image-2.6-sunburst` for every OpenAI image call:
 
 | Tool | Provider | Endpoint | What is sent |
 | --- | --- | --- | --- |
 | Generate | OpenAI | `/v1/images/generations` | Description, size |
-| Generate | Gemini `gemini-nano-banana-2.1` | `:generateContent` | Description, ratio, 1K/2K/4K |
+| Generate | Gemini `gemini-nano-banana-3` | `:generateContent` | Description, ratio, 1K/2K/4K |
 | Generate | Custom endpoint | `/images/generations` | Description, size, model name |
 | Expand | OpenAI | `/v1/images/edits` | Resized full photo with empty margins, mask, optional description |
 | Upscale | OpenAI | `/v1/images/edits` | Full photo, fixed instruction |

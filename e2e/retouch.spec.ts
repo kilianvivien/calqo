@@ -164,6 +164,7 @@ test('API erase and fill require explicit submission, persist patches and export
     const req = route.request();
     expect(req.headers().authorization).toBe('Bearer fixture-only');
     const body = req.postDataBuffer()!.toString('latin1');
+    expect(body).toContain('gpt-image-2.6-sunburst');
     expect(body).toContain('name="mask"');
     expect(body).toContain('name="image"');
     expect(body).toContain(
@@ -345,5 +346,99 @@ test('failed and cancelled API requests keep the draft and original photo', asyn
     ops: [],
     center: [255, 255, 255],
     assets: 1,
+  });
+});
+
+test('Gemini fill sends an opaque binary selection only on Apply and saves a portable patch', async ({
+  page,
+}) => {
+  const d = await setup(page);
+  await d.getByText('Generative fill').click();
+  const select = d.getByRole('combobox');
+  await select.selectOption('gemini-fill');
+  await expect(d.getByText(/Add a Gemini key/)).toBeVisible();
+  const response = await page.evaluate(async () => {
+    const path = '/src/editor/ai/aiSettings.ts';
+    (await import(path)).aiSettingsStore
+      .getState()
+      .updateProviderConfig('gemini', { apiKey: 'fixture-only' });
+    const c = document.createElement('canvas');
+    c.width = c.height = 1024;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = 'lime';
+    ctx.fillRect(0, 0, 1024, 1024);
+    return c.toDataURL().split(',')[1];
+  });
+  let calls = 0;
+  let mask = '';
+  await page.route(
+    /generativelanguage\.googleapis\.com|api\.openai\.com/,
+    (route) => {
+      const req = route.request();
+      expect(req.url()).toBe(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent',
+      );
+      expect(req.headers()['x-goog-api-key']).toBe('fixture-only');
+      const parts = req.postDataJSON().contents[0].parts;
+      expect(parts).toMatchObject([
+        {
+          inlineData: { mimeType: 'image/png' },
+          imageMetadata: { referenceType: 'BASE_IMAGE' },
+        },
+        {
+          inlineData: { mimeType: 'image/png' },
+          imageMetadata: { referenceType: 'MASK' },
+        },
+        { text: 'test prompt' },
+      ]);
+      mask = parts[1].inlineData.data;
+      calls++;
+      return route.fulfill({
+        json: {
+          candidates: [
+            { content: { parts: [{ inlineData: { data: response } }] } },
+          ],
+        },
+      });
+    },
+  );
+  await d.locator('canvas').click();
+  await d.getByRole('textbox').fill('test prompt');
+  await expect(d.getByText(/Apply sends.*Google Gemini/)).toBeVisible();
+  expect(calls).toBe(0);
+  await d.getByText('Apply selection').click();
+  await expect
+    .poll(() => pixels(page))
+    .toMatchObject({ center: [0, 255, 0], ops: ['generativeFill'] });
+  expect(calls).toBe(1);
+  const check = await page.evaluate(async (data) => {
+    const load = (p: string) => import('/src/' + p + '.ts');
+    const { projectStore } = await load('lib/state/projectStore');
+    const project = Object.values(
+      projectStore.getState().projects,
+    )[0] as import('../src/lib/schema').CalqoProject;
+    const { buildCalqoFileText, importProjectText } = await load(
+      'editor/export/calqoFile',
+    );
+    const file = await buildCalqoFileText(project);
+    const id = await importProjectText(file);
+    const layer = projectStore.getState().projects[id].artboards[0].layers[0];
+    const { blobToImageData } = await load('editor/images/raster/rasterCodec');
+    const image = await blobToImageData(
+      await (await fetch('data:image/png;base64,' + data)).blob(),
+    );
+    const middle = 4 * (512 * 1024 + 512);
+    return {
+      edge: Array.from(image.data.slice(0, 4)),
+      center: Array.from(image.data.slice(middle, middle + 4)),
+      provider: layer.rasterEdits[0].params.provider,
+      leaks: /fixture-only|test prompt/.test(file),
+    };
+  }, mask);
+  expect(check).toEqual({
+    edge: [0, 0, 0, 255],
+    center: [255, 255, 255, 255],
+    provider: 'gemini',
+    leaks: false,
   });
 });

@@ -56,7 +56,8 @@ describe('feature flags', () => {
   it('normalizes stored values, dropping unknown keys and non-booleans', () => {
     const flags = normalizeFeatureFlags({
       adjustments: true,
-      effects: 'yes', paths: true,
+      effects: 'yes',
+      paths: true,
       notARealFlag: true,
     });
     expect(flags.adjustments).toBe(true);
@@ -77,6 +78,21 @@ describe('feature flags', () => {
         FLAGS_SETTINGS_KEY,
         expect.objectContaining({ carousel: true, effects: true }),
       ),
+    );
+  });
+
+  it('preserves changes made while saved tool choices are loading', async () => {
+    settingsMock.get.mockResolvedValue({ carousel: true, effects: true });
+    const store = useFlagsStore.getState();
+    const loading = store.load();
+    store.setFlag('retouch', true);
+    store.setFlag('effects', false);
+    await loading;
+    expect(settingsMock.get).toHaveBeenCalledTimes(1);
+    const merged = { ...DEFAULT_FEATURE_FLAGS, carousel: true, retouch: true };
+    expect(useFlagsStore.getState().flags).toEqual(merged);
+    await waitFor(() =>
+      expect(settingsMock.set).toHaveBeenCalledWith(FLAGS_SETTINGS_KEY, merged),
     );
   });
 

@@ -160,8 +160,8 @@ function GenerateImageDialogInner() {
           }}
           className={`${field} min-h-24 resize-y`}
         />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <label className="min-w-0 space-y-1">
             <span>{t('generate.aspect')}</span>
             <select
               className={field}
@@ -180,7 +180,7 @@ function GenerateImageDialogInner() {
               ))}
             </select>
           </label>
-          <label className="space-y-1">
+          <label className="min-w-0 space-y-1">
             <span>{t('generate.engine')}</span>
             <select
               className={field}

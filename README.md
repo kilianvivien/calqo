@@ -1,124 +1,220 @@
 <p align="center">
-  <img src="public/calqo-icon.png" alt="Calqo app icon" width="128" height="128" />
+  <img src="public/calqo-icon.png" alt="" width="96" />
 </p>
 
 <h1 align="center">Calqo</h1>
 
 <p align="center">
-  <strong>Make polished social graphics. Keep every layer editable.</strong>
+  <strong>Design once. Publish in every size and language.</strong><br />
+  An open-source editor for social graphics and short animations.<br />
+  Work offline in your browser or on macOS. No account required.
 </p>
 
 <p align="center">
-  The open-source, local-first visual maker for social content —<br />
-  the focused 20% of Canva, without the cloud-suite weight.
+  <a href="https://github.com/kilianvivien/calqo/releases/latest"><img src="https://img.shields.io/github/v/release/kilianvivien/calqo?display_name=tag&amp;style=flat-square&amp;color=007AFF" alt="Latest release" /></a>
+  <a href="#download"><img src="https://img.shields.io/badge/macOS-Apple%20Silicon-24262F?style=flat-square&amp;logo=apple" alt="macOS for Apple Silicon" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kilianvivien/calqo?style=flat-square&amp;color=16835D" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Download Calqo for macOS</strong></a>
-  ·
-  <a href="#animate-mode">Animate mode</a>
-  ·
-  <a href="#run-from-source">Run from source</a>
-  ·
-  <a href="#agent-drawing">Connect an AI agent</a>
+  <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Download for Mac ↓</strong></a>
+  &nbsp; · &nbsp; <a href="#run-from-source">Run in your browser</a>
+  &nbsp; · &nbsp; <a href="#starter-gallery">Explore templates</a>
+  &nbsp; · &nbsp; <a href="docs/roadmap-1.0.md">Roadmap</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/kilianvivien/calqo?display_name=tag&style=flat-square" alt="Latest release" />
-  <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-111827?style=flat-square" alt="macOS Apple Silicon" />
-  <img src="https://img.shields.io/github/license/kilianvivien/calqo?style=flat-square" alt="MIT license" />
+  <img src="public/screen.png" alt="Calqo editor showing a social graphic on the canvas alongside its layers and editing controls" width="100%" />
 </p>
+
+## One project, a whole campaign
+
+Make a square event announcement, adapt it to a story, then switch between
+English and French to check the headline. Keep the layouts and translations
+together in one editable `.calqo` file. Export a ZIP with a folder for each language.
+
+| | What you can do |
+| --- | --- |
+| **Design** | Start with one of 42 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
+| **Localize** | Write several versions of each text layer. Change the content language independently of the editor interface. |
+| **Animate** | Reveal a headline word by word, add a transition between artboards and preview the result on the canvas. |
+| **Export** | Save PNG, JPEG, WebP, SVG, editable HTML, MP4 or GIF. [Compare export formats →](docs/export-fidelity.md) |
+| **Keep your work** | Store projects on your device, move them as open JSON files with embedded assets, or back up your whole library. |
+
+## Starter gallery
 
 <p align="center">
-  <img src="public/screen.png" alt="Calqo editor with a social graphic open" width="1392" height="952" />
+  <a href="public/starters/weekly-mood.calqo"><img width="32%" src="public/starters/thumbnails/weekly-mood.svg" alt="Weekly mood poll in lime, purple and pink" /></a>
+  <a href="public/starters/music-release.calqo"><img width="32%" src="public/starters/thumbnails/music-release.svg" alt="Neon River single announcement with a vinyl record" /></a>
+  <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.svg" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-## Design fast. Own the result.
+Pick a preview to inspect its project file, or [browse all 42 starters](public/starters/).
+In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
-Calqo is built for the graphics people make every week: Instagram posts and
-stories, YouTube thumbnails, LinkedIn banners, event cards, announcements,
-quote cards, campaign variants, and multilingual public information.
+## Download
 
-- **A real canvas, not a form.** Arrange text, images, shapes, SVGs, lists, and
-  freehand marks with layers, snapping, transforms, grouping, and undo/redo.
-- **Editable all the way down.** AI templates and agent-made designs remain
-  normal Calqo layers. Text stays text. Images stay replaceable. Nothing is
-  flattened unless you export it that way.
-- **Local by default.** Projects live on your device. The `.calqo` format is
-  open JSON, validated by a versioned schema, and easy to back up or move.
-- **One design, many outputs.** Keep multiple artboards and content languages
-  in one project, then export individual files or organized ZIP bundles.
-- **Now it moves.** Switch a finished design into Animate mode, apply
-  enter/emphasis/exit presets, and export MP4, GIF, or animated HTML — rendered
-  locally, no cloud renderer.
-- **Focused on social work.** No publishing calendar, stock-media upsell, or
-  enterprise suite to navigate around.
+**[Get the latest macOS release for Apple Silicon](https://github.com/kilianvivien/calqo/releases/latest)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
-## What Calqo can do
+The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
+ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
+Check for signed updates under **Settings → Updates**.
 
-| Area                 | Capabilities                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Canvas**           | Multi-select, resize, rotate, snap, align, distribute, stack, group, lock, hide, reorder, crop, and undo/redo                                    |
-| **Content**          | Text, images, rectangles, ellipses, lines, arrows, polygons, pressure-sensitive brushes, lists, emoji, and reusable SVGs                         |
-| **Styling**          | Gradients, patterns, masks, filters, image frames, typography presets, shadows, blend modes, stroke looks, and sticker outlines                  |
-| **Formats**          | Square and portrait posts, stories, thumbnails, banners, custom sizes, and multi-artboard projects                                               |
-| **Starters & brand** | 42 categorized starter models, saved personal models, palettes, fonts, logos, and glossary-aware brand profiles                                  |
-| **Languages**        | Per-locale text variants inside one design, in-place AI translation, and locale-grouped exports                                                  |
-| **Animation**        | Animate mode with effects or simple transform keyframes, text reveals, multi-scene clips, transitions, and live playback                         |
-| **Export**           | PNG, JPEG, WebP, SVG, editable HTML, raster fallback, clipboard/share paths, batch export, and ZIP bundles                                       |
-| **Video export**     | Local MP4 (H.264/H.265) and capped GIF, hardware-encoded on Apple Silicon, plus self-contained animated HTML                                     |
-| **Asset safety**     | Missing-asset detection and repair, oversized-image notices, one-step downscale/relink, project backup and restore                               |
-| **AI templates**     | Prompt-to-template generation that produces validated, editable Calqo project JSON instead of a flat picture                                     |
-| **Agent drawing**    | A local MCP server lets Codex, Claude Code, Antigravity, OpenCode, and other agents draw directly in the live desktop app                        |
-| **Touch & stylus**   | Responsive phone quick-edit UI, tablet gestures, coarse-pointer controls, long-press menus, and pressure-aware brush strokes                     |
-| **Desktop**          | Native macOS menus, `.calqo` open/save, image drop and clipboard support, local font discovery, secure AI-key storage, and signed in-app updates |
+> [!NOTE]
+> This source tree contains the **1.0.0 release candidate**. The download above
+> points to the latest published build. To try the candidate, [run from source](#run-from-source)
+> and keep a backup of your projects.
 
-## Trying the 1.0.0 candidate
+## Try the 1.0 candidate
 
-Start from a template or blank artboard and drop in a photo. To fill a
-headline with the photo, put the photo immediately above the text, select
-the photo and choose **Clip to layer below**. Switch content languages to
-check the fit. Use **P** to draw a path, drag for curves and press Enter to
-finish. **Layers → Resize to…** creates several sizes in one undo step.
-On a phone, find Resize in Workspace.
+1. **Fill a headline with a photo.** Place the photo immediately above a text layer, select the photo and choose **Clip to layer below**. Switch languages to see the mask follow the words.
+2. **Draw a custom shape.** Press <kbd>P</kbd> for the pen. Click for corners, drag for curves and press <kbd>Enter</kbd> to finish.
+3. **Resize the design.** Open **Layers → Resize to…** and choose several formats. One undo reverses the whole batch. On a phone, find Resize in **Workspace**.
+4. **Take it with you.** Choose **Save .calqo file** to keep the original photos, masks and saved edits together.
 
-**Settings → Labs** still offers pro adjustments, blend modes and effects,
-smart cutout, retouch, text effects, carousels and PDF. Saved edits render
-with their switches off. For offline cutout and erase, install U²-Netp and
-MI-GAN under **Settings → AI → Image models** before disconnecting.
-Generation, generative fill, expansion and upscale require your own provider
-key and send the indicated content when you submit. Review the
-[AI and privacy guide](docs/ai-providers.md) and
-[third-party notices](public/THIRD-PARTY-NOTICES.txt).
+**Settings → Labs** unlocks pro adjustments, blend modes and effects, smart
+cutout, retouching, text effects, carousels and PDF export. Existing edits
+still render when you turn the tools off. For offline cutout and object
+removal, install U²-Netp and MI-GAN under **Settings → AI → Image models**
+before disconnecting.
 
-Use **Save .calqo file** to move an editable project. Allow space for the
-original photos, masks and saved patches. The [export guide](docs/export-fidelity.md)
-covers schema v3 recovery, screen PDFs and phone limits.
+See the [1.0 roadmap](docs/roadmap-1.0.md) for remaining device and release
+checks. The installed web app is experimental.
 
-Run `pnpm verify` for the Chrome gate. The [1.0 roadmap](docs/roadmap-1.0.md)
-tracks Safari, physical devices and the downloaded macOS build. The installed
-PWA is experimental. See [GitHub Releases](https://github.com/kilianvivien/calqo/releases/latest)
-for the current public version.
+## Animate mode
 
-## Calqo 0.9.4 — Editable SVG lettering
+On desktop, switch from **Design** to **Animate** and select a layer.
+Combine an entrance, an emphasis and an exit, or use pose keyframes for
+more control. Scrub the preview, then export locally to MP4, GIF or
+self-contained animated HTML.
+
+<details>
+<summary><strong>Motion presets, limits and video encoding</strong></summary>
+
+| Slot | Presets |
+| --- | --- |
+| Enter | Fade, slide, pop, rise, wipe, blur, typewriter, word rise |
+| Emphasis | Pulse, wiggle, float |
+| Exit | Fade, slide, pop, wipe, blur |
+
+Adjust timing, direction, distance and easing without changing the static layout.
+Clips run up to 60 seconds. GIF has additional size, duration and frame-rate
+limits. The export dialog shows any adjustments.
+
+On Apple Silicon, Calqo uses VideoToolbox for hardware encoding and falls
+back to WebCodecs when needed. Choose a preference in **Settings → Video encoder**.
+Phone editing is limited to static designs.
+
+</details>
+
+## Optional AI tools
+
+Start with a prompt, rewrite a caption or translate several languages at once.
+Generated templates arrive as validated, editable layers. An AI edit to the
+artboard can be undone in one step.
+
+AI is off by default. Choose Apple Intelligence on Mac, Ollama, or a supported
+API provider. Image generation, generative fill, expansion and upscaling use
+your own API key and send the indicated content when you submit.
+
+The Mac app stores keys in Keychain. Browser storage requires your consent.
+Keys stay out of project files and backups. [Read the provider and privacy guide →](docs/ai-providers.md)
+
+## Agent drawing
+
+Connect Codex, Claude Code, Antigravity, OpenCode or another Streamable HTTP
+MCP client under **Settings → Agent drawing** in the Mac app. An agent can
+inspect the open artboard, arrange editable layers, insert local images and
+prepare language variants.
+
+The experimental server is off by default. It listens on `127.0.0.1`, requires
+a pairing token and asks for in-app write approval. Keep the token private.
+[Review the MCP limitations →](docs/mcp-known-limitations.md)
+
+## Run from source
+
+With Node.js and pnpm installed, clone the repository and start the browser editor.
+
+```bash
+git clone https://github.com/kilianvivien/calqo.git
+cd calqo
+pnpm install
+pnpm dev
+```
+
+Open [localhost:5173](http://localhost:5173). For the macOS app, install Rust
+and the Apple development tools, then run `pnpm tauri:dev`.
+
+<details>
+<summary><strong>Testing, builds and release checks</strong></summary>
+
+```bash
+pnpm release:check   # Version consistency, typecheck, lint and unit tests
+pnpm build           # Production web build
+pnpm e2e             # Browser tests
+pnpm verify          # All three checks above
+pnpm tauri:build     # macOS app and DMG with VideoToolbox
+```
+
+Browser tests use stable Google Chrome 156.0.8078.73 or later. If needed,
+install it with `pnpm exec playwright install chrome`. Set `CALQO_WEBKIT=1`
+to include Playwright WebKit.
+
+The Release workflow builds a draft and checks the native encoder and
+signed updater artifacts. See the [release guide](docs/releasing.md).
+
+</details>
+
+<details>
+<summary><strong>Architecture and project structure</strong></summary>
+
+Calqo is a React 19 + TypeScript editor rendered with Konva and packaged with
+Tauri. Zustand + Immer manage editor state, Dexie stores browser projects and
+blobs, Zod defines the project contract, Tailwind v4 provides the UI system,
+and react-i18next keeps the app chrome localized in English and French.
+
+The important boundaries are deliberate:
+
+- `src/lib/schema/` is the project contract for persistence, imports, and AI.
+- `src/editor/commands/` owns project mutations, history, and autosave behavior.
+- `src/lib/adapters/` separates browser storage and APIs from native Tauri
+  implementations.
+- `src/editor/mcp/` validates and executes agent operations through the same
+  command path as manual edits.
+- `src/editor/export/` owns raster, SVG, HTML, ZIP, and multi-locale export.
+- `src/editor/animation/` compiles animation presets to the keyframe IR that
+  live playback and every animated exporter share.
+
+</details>
+
+## Contributing
+
+[Issues](https://github.com/kilianvivien/calqo/issues) and pull requests are welcome.
+Check the [roadmap](docs/roadmap-1.0.md) for current priorities and run
+`pnpm typecheck` and `pnpm test` before committing.
+
+<details>
+<summary><strong>Release history · 0.5.0 through 0.9.4</strong></summary>
+
+### Calqo 0.9.4 — Editable SVG lettering
 
 - Edit live SVG text in the layer inspector or mobile editor. Lettering on a
   curve stays on its original path, with its font settings and spacing intact.
 
-## Calqo 0.9.3 — Layered SVG import
+### Calqo 0.9.3 — Layered SVG import
 
 - Import embedded photos and separable vector groups as individual layers,
   preserving placement and stacking. Undo the whole import in one step.
 - SVG tints carry through from the canvas to PNG, SVG, and editable HTML
   exports.
 
-## Calqo 0.9.2 — Crisper window controls
+### Calqo 0.9.2 — Crisper window controls
 
 - **Traffic lights:** in Light theme on a Mac set to Dark Mode, the window's
   close, minimise and zoom buttons now use their light-mode look instead of
   dark-mode rims that faded into the title bar.
 
-## Calqo 0.9.1 — Newer AI models
+### Calqo 0.9.1 — Newer AI models
 
 - **New default models:** Gemini `gemini-4-hydrogen`, OpenAI `gpt-6.2-sol` and
   Mistral `mistral-large-4`. Settings you never changed move to the new
@@ -128,7 +224,7 @@ for the current public version.
 - **Claude:** refusal fallbacks cover Fable 5.2 and Mythos 5.2.
 - **Dependencies refreshed**, including the Anthropic SDK 1.x and i18next 27.
 
-## Calqo 0.9.0 — AI that edits, not just drafts
+### Calqo 0.9.0 — AI that edits, not just drafts
 
 - **Edit with AI:** describe a change and the model adjusts the current
   artboard. The result is one undo step, and nothing is applied if any part of
@@ -147,7 +243,7 @@ for the current public version.
 
 See [AI providers: setup and privacy](docs/ai-providers.md).
 
-## Calqo 0.8.0 — Apple Intelligence on device
+### Calqo 0.8.0 — Apple Intelligence on device
 
 - Use Apple Intelligence as an AI provider in the macOS app: prompt-a-template,
   translation, and AI graphics run on the local AFM 3 system model, with no API
@@ -163,19 +259,19 @@ See [AI providers: setup and privacy](docs/ai-providers.md).
 Apple Intelligence is macOS-only; the browser build and other providers are
 unchanged.
 
-## Calqo 0.7.2 — macOS SDK refresh
+### Calqo 0.7.2 — macOS SDK refresh
 
 - Build with the selected Xcode's macOS SDK, requiring SDK 27 or newer.
 - Keep minimum macOS 11.0 and the native window controls.
 - Verify the linked SDK and deployment target in release artifacts.
 
-## Calqo 0.7.1 — Titlebar alignment and AI provider cleanup
+### Calqo 0.7.1 — Titlebar alignment and AI provider cleanup
 
 - Center the macOS window traffic lights with the toolbar icons.
 - Remove the offline demo AI provider; saved demo selections fall back to AI off
   without losing other provider settings.
 
-## Calqo 0.7.0 — Safer saves and portable projects
+### Calqo 0.7.0 — Safer saves and portable projects
 
 - Serialized browser and native saves protect newer edits; failed saves keep
   the project open with retry and portable-copy recovery.
@@ -193,7 +289,7 @@ macOS distribution remains Apple Silicon only and ad-hoc signed, without
 notarization. Outstanding platform checks and beta gates remain documented in
 [the roadmap](docs/plan.md).
 
-## Calqo 0.6.5 — Faster, calmer agent drawing
+### Calqo 0.6.5 — Faster, calmer agent drawing
 
 Agent drawing now gets to the canvas sooner and wraps up more decisively.
 
@@ -208,7 +304,7 @@ Agent drawing now gets to the canvas sooner and wraps up more decisively.
   protocol details in the background, and stop when the requested design is
   complete instead of polishing indefinitely.
 
-## Calqo 0.6.4 — Updates that come to you
+### Calqo 0.6.4 — Updates that come to you
 
 The desktop app now keeps itself current instead of asking you to notice a new
 release on GitHub.
@@ -227,7 +323,7 @@ release on GitHub.
 
 The browser app is unaffected: it still refreshes through its service worker.
 
-## Calqo 0.6.3 — Your own models, findable again
+### Calqo 0.6.3 — Your own models, findable again
 
 Models you save from your own projects now have a home of their own instead of
 disappearing into local storage.
@@ -244,7 +340,7 @@ disappearing into local storage.
 - Project backups now carry the saved-model library and restore it additively,
   so moving to another machine keeps your own models.
 
-## Calqo 0.6.2 — Smoother text reveals
+### Calqo 0.6.2 — Smoother text reveals
 
 Long-form animated text is now practical, and its canvas preview stays stable
 from the first character to the last.
@@ -258,7 +354,7 @@ from the first character to the last.
 - Animation previews no longer flash fully rendered text between frames.
 - Invalid timing edits now surface an error instead of failing silently.
 
-## Calqo 0.6.1 — Agents animate too
+### Calqo 0.6.1 — Agents animate too
 
 The keyframe lane is now a first-class part of the agent surface, so a
 connected agent animates the same way you do.
@@ -273,7 +369,7 @@ connected agent animates the same way you do.
   windows, matching the in-app command.
 - Text-reveal presets are documented for agents now that they ship.
 
-## Calqo 0.6.0 — Simple motion, your way
+### Calqo 0.6.0 — Simple motion, your way
 
 Calqo's Animate mode now includes a deliberately compact keyframe editor. Pick
 **Keyframes** for a layer, move the playhead, then drag, resize, or rotate the
@@ -291,7 +387,7 @@ editor, or second timeline.
 - Effects and keyframes stay explicit alternatives per layer, keeping the UI
   and the saved animation source of truth unambiguous.
 
-## Calqo 0.5.0 — Calqo moves
+### Calqo 0.5.0 — Calqo moves
 
 The biggest release since the editor itself: static designs can now become
 short animated clips, without leaving the app or touching a cloud renderer.
@@ -323,203 +419,8 @@ projects migrate to schema v2 automatically.
 See the complete history on the
 [Releases page](https://github.com/kilianvivien/calqo/releases).
 
-## Download
-
-Download **Calqo for macOS on Apple Silicon** from the
-[latest GitHub release](https://github.com/kilianvivien/calqo/releases/latest).
-
-From 0.6.4 the app updates itself: it checks for a new signed release in the
-background and offers it under **Calqo ▸ Check for Updates…** and
-**Settings ▸ Updates**. Nothing installs without your confirmation.
-
-The current desktop build is ad-hoc signed, not Developer ID signed or
-notarized. On first launch, macOS Gatekeeper may require you to approve Calqo
-in **System Settings → Privacy & Security → Open Anyway**.
-
-This source tree contains the 1.0.0 release candidate. The download link
-points to the latest published build. Keep a backup before trying the candidate.
-
-## Animate mode
-
-Animation is an extra layer on top of a finished design, not a separate
-document. Switch the editor from **Design** to **Animate**, select a layer, and
-give it up to three preset slots:
-
-| Slot         | Presets                                                   |
-| ------------ | --------------------------------------------------------- |
-| **Enter**    | Fade, slide, pop, rise, wipe, blur, typewriter, word rise |
-| **Emphasis** | Pulse, wiggle, float                                      |
-| **Exit**     | Fade, slide, pop, wipe, blur                              |
-
-Each slot takes a duration, delay, direction, distance, and easing (including
-overshoot and bounce). The transport bar plays and scrubs the result on the
-real canvas.
-
-A few properties worth knowing:
-
-- **Your design is never rewritten.** Animation runs on a transient wrapper
-  node: offsets are additive, scale is multiplicative, and document geometry
-  stays exactly as you left it. Turning animation off restores the static
-  design bit-for-bit.
-- **Presets are the document.** Calqo stores the preset, not baked keyframes,
-  and compiles it to a keyframe IR on demand — so files stay small, portable,
-  and re-editable.
-- **One renderer.** Live playback, MP4, and GIF all render through the same
-  Konva path, so the preview matches the export. Animated HTML is a separate
-  target and reports its own fidelity limits.
-
-Export from the same dialog as everything else. MP4 and GIF appear once the
-active artboard has animation; GIF is capped in duration, size, and frame rate
-to keep files and memory sane, and the dialog explains any adjustment it makes.
-
-The macOS app encodes MP4 with a native VideoToolbox (Apple Silicon hardware)
-encoder, and falls back to the in-WebView WebCodecs encoder when that is
-unavailable. **Settings → Video encoder** lets you pin the choice — _Automatic_
-(default), _Hardware_, or _WebCodecs_ — which is useful for comparing output or
-working around a driver issue. A preference never causes a failed export; if the
-preferred backend can't start, Calqo falls back.
-
-## Agent drawing
-
-Calqo's desktop app can expose an opt-in MCP server on loopback so a coding
-agent can work on the document you have open.
-
-An agent can:
-
-- inspect the active project, artboard, layers, palette, selection, and revision;
-- add, update, delete, reorder, group, and ungroup editable layers;
-- manage content locales and create multi-language variants;
-- apply a batch as one undo step and receive a fresh preview immediately;
-- generate or download a raster image, save it locally, and insert it with
-  `calqo_insert_image` using its absolute file path.
-
-Enable it under **Settings → Agent drawing**. Calqo includes one-click setup for
-Codex, Claude Code, Antigravity, and OpenCode, plus connection details for any
-Streamable HTTP MCP client.
-
-The server is off by default, bound to `127.0.0.1`, protected by a pairing
-token, and gated by in-app write approval. The token grants access to local
-processes that possess it, so treat it as a local secret and regenerate it if
-it is ever exposed.
-
-## AI without lock-in
-
-Calqo uses AI for jobs where the result stays editable:
-
-1. **Prompt to editable template:** the provider returns Calqo project JSON,
-   which is validated before it reaches the editor.
-2. **Edit with AI:** describe a change and the model proposes command-level
-   operations on the current artboard, applied as one undo step or not at all.
-3. **Rewrite copy:** shorten, rephrase or proofread a text layer in place.
-4. **Translate content in place:** one or several languages per pass, while
-   the design, geometry, and source language remain intact.
-
-AI is off until you configure a provider. Apple Intelligence (macOS app),
-Ollama/local models, Google Gemini, Anthropic Claude, OpenAI, Mistral,
-OpenRouter, and custom OpenAI-compatible endpoints are supported. The model
-field can load the provider's live model list, so newer models work without a
-Calqo update, and replies are streamed so slower reasoning models are not cut
-off.
-
-Browser keys are persisted only after explicit opt-in. The macOS app stores
-provider keys in the Keychain. Keys are never written into `.calqo` projects or
-app backups. See [AI providers: setup and privacy](docs/ai-providers.md) for
-what each feature sends and where.
-
-## Run from source
-
-Calqo uses Node.js, Rust, and `pnpm`.
-
-```bash
-pnpm install
-pnpm dev         # browser app at http://localhost:5173
-pnpm tauri:dev   # macOS desktop shell
-```
-
-Useful checks and builds:
-
-```bash
-pnpm typecheck
-pnpm test
-pnpm lint
-pnpm build
-pnpm e2e
-pnpm tauri:build     # macOS .app and .dmg, with the native VideoToolbox encoder
-pnpm tauri:build:mac # alias of the same release build
-pnpm version:check   # package.json, tauri.conf.json, and Cargo.toml agree
-pnpm release:check   # the pre-tag gate: version + typecheck + lint + test
-```
-
-Both build scripts pass `--features video-toolbox`, so a plain `pnpm tauri:build`
-now produces a release-quality macOS bundle with the native encoder compiled in.
-The Cargo feature itself stays off by default: its AVFoundation FFI is
-`#[cfg(target_os = "macos")]` and its dependencies are target-gated, so the crate
-still builds on non-macOS hosts, where that FFI cannot compile. Use
-`pnpm tauri -- build` if you ever want a bundle without the native encoder.
-
-Releases are cut by the **Release** GitHub Actions workflow on an Apple Silicon
-runner: it builds, signs the updater artifacts, publishes a draft release, and
-refuses to finish if the native encoder or the update signature is missing. The
-test suite deliberately stays out of CI — run `pnpm release:check` before
-tagging instead.
-`pnpm tauri:build:release` does the same signed build locally (it needs the
-signing key in the environment). See
-[docs/releasing.md](docs/releasing.md) for the signing-key setup and the
-release routine.
-
-## Architecture
-
-Calqo is a React 19 + TypeScript editor rendered with Konva and packaged with
-Tauri. Zustand + Immer manage editor state, Dexie stores browser projects and
-blobs, Zod defines the project contract, Tailwind v4 provides the UI system,
-and react-i18next keeps the app chrome localized in English and French.
-
-The important boundaries are deliberate:
-
-- `src/lib/schema/` is the project contract for persistence, imports, and AI.
-- `src/editor/commands/` owns project mutations, history, and autosave behavior.
-- `src/lib/adapters/` separates browser storage and APIs from native Tauri
-  implementations.
-- `src/editor/mcp/` validates and executes agent operations through the same
-  command path as manual edits.
-- `src/editor/export/` owns raster, SVG, HTML, ZIP, and multi-locale export.
-- `src/editor/animation/` compiles animation presets to the keyframe IR that
-  live playback and every animated exporter share.
-
-## Current scope
-
-Calqo deliberately focuses on RGB social graphics. It does not currently offer
-print/CMYK production, realtime multiplayer, a hosted publishing calendar, or a
-template marketplace.
-
-Animation is motion applied to a static design, not a video editor. Calqo offers
-presets and one compact whole-pose keyframe lane for the selected layer; there
-is no property timeline or graph editor, audio track, or imported video/GIF
-footage. Clips are capped at 60 seconds. Animate mode is desktop-only — the
-phone layout stays a static quick-editor.
-
-The packaged release is currently Apple Silicon only. SVG and editable HTML
-exports report fidelity limits for effects that cannot be represented exactly;
-use raster export when pixel-perfect rendering matters.
-
-## Contributing
-
-Issues and pull requests are welcome. Before committing, run:
-
-```bash
-pnpm typecheck
-pnpm test
-```
-
-Product direction and implementation status live under [`docs/`](docs/).
+</details>
 
 ## License
 
-[MIT](LICENSE) © Kilian Vivien
-
-## Playwright browser requirement
-
-Browser tests use the installed stable Google Chrome (`channel: "chrome"`),
-version **156.0.8078.73 or later**, instead of Playwright's older bundled Chromium.
-Keep Chrome up to date. On a new machine, install stable Google Chrome before
-running the tests. Install command: `pnpm exec playwright install chrome`.
+[MIT](LICENSE) © Kilian Vivien · [Third-party notices](public/THIRD-PARTY-NOTICES.txt) · [Starter credits](public/starters/CREDITS.md)

@@ -4,8 +4,7 @@ import {
   blobToBase64,
   decodeApiImage,
   GEMINI_IMAGE_LABEL,
-  GEMINI_IMAGE_MODEL,
-  geminiPayload,
+  requestGeminiImage,
   imagingKey,
   OPENAI_IMAGE_LABEL,
   OPENAI_IMAGE_MODEL,
@@ -62,30 +61,6 @@ function cleanPrompt(prompt: string): string {
   return text;
 }
 
-async function gemini(
-  parts: unknown[],
-  imageConfig: Record<string, string>,
-  signal?: AbortSignal,
-): Promise<ApiImage> {
-  const key = imagingKey('gemini');
-  if (!key) throw Error('Missing key');
-  const reply = await requestImage(
-    `${PROVIDER_PRESETS.gemini.baseUrl}/models/${GEMINI_IMAGE_MODEL}:generateContent`,
-    {
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          responseModalities: ['TEXT', 'IMAGE'],
-          imageConfig,
-        },
-      }),
-    },
-    signal,
-  );
-  return decodeApiImage(geminiPayload(reply));
-}
-
 export const openAiGeneration: GenerationEngine = {
   id: 'openai-generate',
   capability: 'imageGeneration',
@@ -124,7 +99,7 @@ export const geminiGeneration: GenerationEngine = {
   capabilities: { ...generation, provider: 'gemini' },
   availability: keyed('gemini'),
   async run({ prompt, ...wanted }, { signal } = {}) {
-    return gemini(
+    return requestGeminiImage(
       [{ text: cleanPrompt(prompt) }],
       { aspectRatio: geminiRatio(wanted), imageSize: geminiImageSize(wanted) },
       signal,
@@ -227,7 +202,7 @@ export const geminiUpscale: UpscaleEngine = {
   async run({ blob, source, target }, { signal } = {}) {
     checkUpscale(source, target);
     // Without an aspect ratio, Gemini keeps the shape of the input image.
-    const image = await gemini(
+    const image = await requestGeminiImage(
       [
         { inlineData: { mimeType: blob.type, data: await blobToBase64(blob) } },
         { text: UPSCALE_PROMPT },

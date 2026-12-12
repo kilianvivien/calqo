@@ -47,6 +47,7 @@
     "create_other": "Créer {{count}} copies"
   },
   "paths": {
+    "nodes": "{{count}} nœuds",
     "redo": "Rétablir",
     "name": "Tracé",
     "edit": "Modifier les nœuds",
@@ -63,8 +64,8 @@
     "exclude": "Exclusion",
     "join": "Joindre les tracés",
     "canvas": "Éditeur de tracé",
-    "drawHint": "Cliquez pour un angle, glissez pour une courbe. Cliquez sur le premier point pour fermer.",
-    "editHint": "Déplacez les nœuds ou poignées. Maj contraint les angles. Alt dissocie les poignées.",
+    "drawHint": "Cliquez pour un angle · Glissez pour une courbe · Cliquez au départ pour fermer",
+    "editHint": "Déplacez les nœuds · Maj fixe l’angle · Alt sépare les poignées",
     "insert": "Ajouter un nœud",
     "delete": "Supprimer le nœud",
     "corner": "Angle",
@@ -96,7 +97,8 @@
     "paint": "Peignez la zone à remplacer en laissant une partie du contexte visible.",
     "engine": "Moteur d’effacement",
     "prompt": "Décrivez ce que vous souhaitez ajouter",
-    "disclose": "Appliquer envoie à OpenAI une zone redimensionnée de la photo (y compris les parties éventuellement recadrées), le masque et votre consigne ou la demande d’effacement. Des frais d’API peuvent s’appliquer.",
+    "disclose": "Appliquer envoie à {{provider}} une zone redimensionnée de la photo (y compris les parties éventuellement recadrées), le masque et votre consigne ou la demande d’effacement. Des frais d’API peuvent s’appliquer.",
+    "geminiKey": "Ajoutez une clé Gemini dans les réglages IA pour utiliser cet outil.",
     "key": "Outil facultatif par API. Ajoutez une clé OpenAI dans les réglages IA pour l’utiliser.",
     "apply": "Appliquer la sélection",
     "redo": "Rétablir",

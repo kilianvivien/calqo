@@ -6,6 +6,9 @@ import {
 } from '@/editor/images/raster/rasterCodec';
 import { PROVIDER_PRESETS } from '../aiSettings';
 import {
+  blobToBase64,
+  GEMINI_IMAGE_LABEL,
+  requestGeminiImage,
   decodeApiImage,
   imagingKey,
   OPENAI_IMAGE_LABEL,
@@ -124,7 +127,65 @@ function apiEngine(fill: boolean): RetouchEngine {
 }
 export const apiErase = apiEngine(false);
 export const apiFill = apiEngine(true);
-for (const engine of [localErase, apiErase, apiFill])
+export const geminiFill: RetouchEngine = {
+  id: 'gemini-fill',
+  label: GEMINI_IMAGE_LABEL,
+  capability: 'generativeFill',
+  capabilities: { ...common, local: false, provider: 'gemini', prompt: true },
+  async availability() {
+    return imagingKey('gemini')
+      ? { ready: true }
+      : { ready: false, reason: 'noKey' };
+  },
+  async run({ pixels, mask, prompt }, { signal, onProgress } = {}) {
+    const { width, height } = pixels;
+    if (
+      !imagingKey('gemini') ||
+      !prompt?.trim() ||
+      width !== side ||
+      height !== side ||
+      mask.length !== width * height
+    )
+      throw Error('Image edit unavailable');
+    signal?.throwIfAborted();
+    const { flattenPhoto } = await import('../../images/raster/ops/wholeImage');
+    // Calqo stores zero for paint. Gemini edits white on an opaque black mask.
+    const binary = new ImageData(width, height);
+    for (let i = 0; i < mask.length; i++) {
+      const value = mask[i] ? 0 : 255;
+      const j = i * 4;
+      binary.data[j] = binary.data[j + 1] = binary.data[j + 2] = value;
+      binary.data[j + 3] = 255;
+    }
+    const part = async (
+      data: ImageData,
+      referenceType: 'BASE_IMAGE' | 'MASK',
+    ) => ({
+      inlineData: {
+        mimeType: 'image/png',
+        data: await blobToBase64(await imageDataToPngBlob(data)),
+      },
+      imageMetadata: { referenceType },
+    });
+    const parts = [
+      await part(flattenPhoto(pixels), 'BASE_IMAGE'),
+      await part(binary, 'MASK'),
+      { text: prompt.trim().slice(0, RETOUCH_LIMITS.prompt) },
+    ];
+    signal?.throwIfAborted();
+    onProgress?.(0.25);
+    const image = await requestGeminiImage(
+      parts,
+      { imageOutputOptions: { mimeType: 'image/png' } },
+      signal,
+    );
+    if (image.width !== width || image.height !== height)
+      throw Error('Unexpected image size');
+    return blobToImageData(image.blob);
+  },
+};
+export const FILL_ENGINES = [apiFill, geminiFill];
+for (const engine of [localErase, apiErase, ...FILL_ENGINES])
   registerImagingEngine(engine);
 
 const EXPAND_PROMPT =
@@ -132,9 +193,10 @@ const EXPAND_PROMPT =
 /** The fixed instruction always leads. User text only describes the new area. */
 export function expandPrompt(text = ''): string {
   const extra = text.trim();
-  return (
-    EXPAND_PROMPT + (extra ? '\nIn the new area: ' + extra : '')
-  ).slice(0, RETOUCH_LIMITS.prompt);
+  return (EXPAND_PROMPT + (extra ? '\nIn the new area: ' + extra : '')).slice(
+    0,
+    RETOUCH_LIMITS.prompt,
+  );
 }
 /** Room left for the user once the fixed instruction is added. */
 export const EXPAND_PROMPT_LIMIT =
