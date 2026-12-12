@@ -35,6 +35,10 @@
 > phone generation, undo and EN/FR fit checks across all bundled starters.
 > Live AI, Safari and packaged desktop remain open.
 
+> Batch 10 is available in Labs → AI imaging. Images can be generated, expanded
+> and upscaled with the user's own API key, and Edit Design and MCP cover the
+> new layer features. Live provider checks remain open.
+>
 > Batch 9 is available in Labs → Carousel and PDF export. Ten-page EN/FR
 > exports passed local Chrome and PDF checks. LinkedIn acceptance, native
 > sharing, Safari and packaged desktop remain open.

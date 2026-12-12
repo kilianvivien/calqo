@@ -5,7 +5,7 @@ import { blobToImageData } from '../rasterCodec';
 type Clone = Extract<RetouchEdit, { kind: 'clone' }>['params'];
 type Patch = Extract<RetouchEdit, { kind: 'inpaint' }>['params'];
 
-function surface(width: number, height: number) {
+export function surface(width: number, height: number) {
   const canvas =
     typeof OffscreenCanvas === 'undefined'
       ? document.createElement('canvas')

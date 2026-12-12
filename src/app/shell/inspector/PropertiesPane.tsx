@@ -1980,6 +1980,7 @@ function ImageControls({
 }) {
   const { t } = useTranslation('editor');
   const retouch = useFeatureFlag('retouch');
+  const aiImaging = useFeatureFlag('aiImaging');
   const [retouching, setRetouching] = useState(false);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
   const focal = layer.focalPoint ?? { x: 0.5, y: 0.5 };
@@ -2043,10 +2044,10 @@ function ImageControls({
           />
         )}
         <ReplaceAssetButton projectId={projectId} layer={layer} />
-        {retouch && !layer.locked && (
+        {(retouch || aiImaging) && !layer.locked && (
           <>
             <InlineButton
-              label={t('retouch.title')}
+              label={t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
               onClick={() => setRetouching(true)}
             />
             {retouching && (

@@ -8,6 +8,7 @@ import {
   FilePlus2,
   Files,
   FolderOpen,
+  ImagePlus,
   Languages,
   Moon,
   PenTool,
@@ -24,6 +25,7 @@ import { isTauri } from '@/lib/platform/runtime';
 import { invokeAppCommandSync } from '@/app/commands/appCommands';
 import { useHistoryStore } from '@/lib/state/historyStore';
 import { useProjectStore } from '@/lib/state/projectStore';
+import { useFeatureFlag } from '@/lib/flags';
 import { useUiStore } from '@/lib/state/uiStore';
 import {
   useWorkspaceStore,
@@ -53,6 +55,8 @@ export function TitleBar() {
     activeProjectId ? (s.modeByProject[activeProjectId] ?? 'design') : 'design',
   );
   const setMode = useWorkspaceStore((s) => s.setMode);
+  const imagingEnabled = useFeatureFlag('aiImaging');
+  const setAiDialog = useUiStore((s) => s.setAiDialog);
   const aiEnabled = useAiSettingsStore((s) => isAiEnabled(s.settings));
   const activeProjectName = useProjectStore((s) =>
     activeProjectId ? s.projects[activeProjectId]?.name : null,
@@ -243,6 +247,15 @@ export function TitleBar() {
             onClick={() => invokeAppCommandSync('ai.editDesign')}
           >
             <Wand2 size={16} />
+          </GlassIconButton>
+        )}
+        {imagingEnabled && (
+          <GlassIconButton
+            label={t('editor:generate.title')}
+            disabled={!activeProjectId}
+            onClick={() => setAiDialog('generate')}
+          >
+            <ImagePlus size={16} />
           </GlassIconButton>
         )}
         <GlassIconButton

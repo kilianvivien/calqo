@@ -29,11 +29,17 @@ import {
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { findManifest } from '@/editor/ai/imaging/bundledManifests';
+import type { UpscaleFactor } from '@/editor/ai/imaging/imageSize';
+import type { Margins } from '@/editor/images/raster/imageGeometry';
+import { useFeatureFlag } from '@/lib/flags';
 import { LicenseDialog } from '../ImageModelsPane';
+import { ExpandPanel, UpscalePanel } from './ImageSizePanel';
 
 type Point = [number, number];
 type Tool = RetouchEdit['kind'];
-const tools: Tool[] = ['heal', 'clone', 'inpaint', 'generativeFill'];
+const brushTools: Tool[] = ['heal', 'clone', 'inpaint', 'generativeFill'];
+const sizeTools: Tool[] = ['expand', 'upscale'];
+const noMargins: Margins = { left: 0, top: 0, right: 0, bottom: 0 };
 const manifest = findManifest('migan')!;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -62,7 +68,17 @@ export default function RetouchDialog({
       );
     });
   }
-  const [tool, setTool] = useState<Tool>('heal');
+  const retouch = useFeatureFlag('retouch');
+  const aiImaging = useFeatureFlag('aiImaging');
+  const tools = [
+    ...(retouch ? brushTools : []),
+    ...(aiImaging ? sizeTools : []),
+  ];
+  const [tool, setTool] = useState<Tool>(retouch ? 'heal' : 'expand');
+  const [margins, setMargins] = useState(noMargins);
+  const [expandText, setExpandText] = useState('');
+  const [factor, setFactor] = useState<UpscaleFactor>(2);
+  const [upscaler, setUpscaler] = useState<string>();
   const [diameter, setDiameter] = useState(32);
   const [opacity, setOpacity] = useState(100);
   const [aligned, setAligned] = useState(true);
@@ -98,9 +114,29 @@ export default function RetouchDialog({
       : erase === apiErase.id
         ? apiErase
         : localErase;
+  const sizing = tool === 'expand' || tool === 'upscale';
   const ai = tool === 'generativeFill' || tool === 'inpaint';
   const busy = progress !== null,
     ready = preview?.id === layer.assetId;
+  const photoSize =
+    ready && preview
+      ? { width: preview.width, height: preview.height }
+      : undefined;
+  // Show the new margins around the photo while expanding.
+  const ratio = preview ? preview.photo.width / preview.width : 1;
+  const frame = tool === 'expand' ? margins : noMargins;
+  const view = {
+    left: Math.round(frame.left * ratio),
+    top: Math.round(frame.top * ratio),
+    width:
+      (preview?.photo.width ?? 1) +
+      Math.round(frame.left * ratio) +
+      Math.round(frame.right * ratio),
+    height:
+      (preview?.photo.height ?? 1) +
+      Math.round(frame.top * ratio) +
+      Math.round(frame.bottom * ratio),
+  };
   useEffect(() => {
     void useImagingStore.getState().load();
     return () => controller.current?.abort();
@@ -137,11 +173,18 @@ export default function RetouchDialog({
   }, [layer.assetId]);
 
   function draw(pointer?: Point) {
-    const view = canvas.current;
-    if (!view || !preview) return;
+    const element = canvas.current;
+    if (!element || !preview) return;
     const { photo, width, height } = preview;
-    const ctx = view.getContext('2d')!;
-    ctx.clearRect(0, 0, view.width, view.height);
+    const ctx = element.getContext('2d')!;
+    ctx.clearRect(0, 0, element.width, element.height);
+    if (sizing) {
+      ctx.fillStyle = 'rgba(236,65,112,.18)';
+      ctx.fillRect(0, 0, element.width, element.height);
+      ctx.clearRect(view.left, view.top, photo.width, photo.height);
+      ctx.drawImage(photo, view.left, view.top);
+      return;
+    }
     ctx.drawImage(photo, 0, 0);
     ctx.save();
     ctx.scale(photo.width / width, photo.height / height);
@@ -187,6 +230,7 @@ export default function RetouchDialog({
         onProgress: setProgress,
       });
       setStrokes([]);
+      setMargins(noMargins);
     } catch {
       if (!abort.signal.aborted) setError(true);
     } finally {
@@ -203,6 +247,7 @@ export default function RetouchDialog({
   }
   function start(e: PointerEvent<HTMLCanvasElement>) {
     if (
+      sizing ||
       !ready ||
       busy ||
       !e.isPrimary ||
@@ -224,7 +269,7 @@ export default function RetouchDialog({
     draw(p);
   }
   function move(e: PointerEvent<HTMLCanvasElement>) {
-    if (!e.isPrimary || busy) return;
+    if (!e.isPrimary || busy || sizing) return;
     const p = point(e),
       coords = stroke.current?.coordinates;
     if (
@@ -268,7 +313,7 @@ export default function RetouchDialog({
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold" id="retouch-title">
-            {t('retouch.title')}
+            {t(retouch ? 'retouch.title' : 'retouch.sizeTitle')}
           </h2>
           <p className="text-[var(--calqo-text-2)]">{t('retouch.scope')}</p>
         </div>
@@ -278,13 +323,13 @@ export default function RetouchDialog({
         <div className="grid min-h-40 place-items-center overflow-hidden rounded-xl bg-[var(--calqo-glass-thin)]">
           <canvas
             ref={canvas}
-            width={preview?.photo.width ?? 1}
-            height={preview?.photo.height ?? 1}
+            width={view.width}
+            height={view.height}
             aria-label={t('retouch.canvas')}
-            className="block h-auto max-h-[62dvh] w-auto max-w-full touch-none cursor-crosshair"
+            className={`block h-auto max-h-[62dvh] w-auto max-w-full touch-none ${sizing ? '' : 'cursor-crosshair'}`}
             style={{
               width: preview
-                ? 'min(100%, ' + (62 * preview.width) / preview.height + 'dvh)'
+                ? 'min(100%, ' + (62 * view.width) / view.height + 'dvh)'
                 : undefined,
             }}
             onPointerDown={start}
@@ -310,20 +355,46 @@ export default function RetouchDialog({
               onChange={(v: Tool) => {
                 setTool(v);
                 setError(false);
-                if (v === 'heal' || v === 'clone') setStrokes([]);
+                if (v !== 'inpaint' && v !== 'generativeFill') setStrokes([]);
               }}
             />
-            <label>
-              {t('retouch.size')} · {diameter} px
-              <input
-                className="block w-full"
-                type="range"
-                min={1}
-                max={limits.diameter}
-                value={diameter}
-                onChange={(e) => setDiameter(+e.target.value)}
+            {!sizing && (
+              <label>
+                {t('retouch.size')} · {diameter} px
+                <input
+                  className="block w-full"
+                  type="range"
+                  min={1}
+                  max={limits.diameter}
+                  value={diameter}
+                  onChange={(e) => setDiameter(+e.target.value)}
+                />
+              </label>
+            )}
+            {tool === 'expand' && (
+              <ExpandPanel
+                projectId={projectId}
+                layer={layer}
+                photo={photoSize}
+                margins={margins}
+                onMargins={setMargins}
+                prompt={expandText}
+                onPrompt={setExpandText}
+                onRun={(action) => void run(action)}
               />
-            </label>
+            )}
+            {tool === 'upscale' && (
+              <UpscalePanel
+                projectId={projectId}
+                layer={layer}
+                photo={photoSize}
+                factor={factor}
+                onFactor={setFactor}
+                choice={upscaler}
+                onChoice={setUpscaler}
+                onRun={(action) => void run(action)}
+              />
+            )}
             {tool === 'heal' && <p>{t('retouch.healHint')}</p>}
             {tool === 'clone' && (
               <>
@@ -468,6 +539,7 @@ export default function RetouchDialog({
                 }
                 onClick={() => {
                   setStrokes([]);
+                  setMargins(noMargins);
                   setOffset(undefined);
                   if (layer.rasterEdits || layer.backgroundRemoval)
                     resetImageEdits(projectId, layer.id);

@@ -1,4 +1,9 @@
-import { COLLECTION_LIMITS, RETOUCH_LIMITS } from './budgets';
+import {
+  COLLECTION_LIMITS,
+  DOCUMENT_LIMITS,
+  RETOUCH_LIMITS,
+  rasterBudgetError,
+} from './budgets';
 import { z } from 'zod';
 
 /** The project document is the single contract shared by the editor, Dexie
@@ -605,7 +610,50 @@ const patchParams = z
     provider: z.literal('openai').optional(),
   })
   .refine((value) => !!value.revision !== !!value.provider);
+const rasterSide = z.number().int().positive().max(DOCUMENT_LIMITS.dimension);
+const margin = z.number().int().min(0).max(DOCUMENT_LIMITS.dimension);
+/** Whole-image API results (1.0 B10). The saved patch replays offline, and the
+ * source size lets a reset restore the layer's crop and box. */
+const apiPatch = {
+  patch: z.object({ assetId: z.string().min(1) }),
+  engine: z.string().min(1).max(80),
+  provider: z.enum(['openai', 'gemini']),
+  sourceWidth: rasterSide,
+  sourceHeight: rasterSide,
+};
 export const retouchEditSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...editBase,
+    kind: z.literal('expand'),
+    params: z
+      .object({
+        ...apiPatch,
+        left: margin,
+        top: margin,
+        right: margin,
+        bottom: margin,
+      })
+      .refine((m) => m.left + m.top + m.right + m.bottom > 0, 'No margin.')
+      .refine(
+        (m) =>
+          !rasterBudgetError(
+            m.sourceWidth + m.left + m.right,
+            m.sourceHeight + m.top + m.bottom,
+            1,
+          ),
+        'Expanded image is too large.',
+      ),
+  }),
+  z.object({
+    ...editBase,
+    kind: z.literal('upscale'),
+    params: z
+      .object({ ...apiPatch, width: rasterSide, height: rasterSide })
+      .refine(
+        (p) => !rasterBudgetError(p.width, p.height, 1),
+        'Upscaled image is too large.',
+      ),
+  }),
   z.object({
     ...editBase,
     kind: z.literal('heal'),

@@ -5,7 +5,7 @@
 **Target:** `1.0.0`, shipped as **one release** built on `main` behind feature
 flags and segmented into implementation batches (§5)
 **Status:** In progress on branch `roadmap-1.0.0` — Batch 0 partly landed
-and Batches 1–9 implemented behind Labs with verification in progress (2026-12-12).
+and Batches 1–10 implemented behind Labs with verification in progress (2026-12-12).
 See §5 for remaining checks and §9 for open decisions.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
@@ -736,20 +736,44 @@ accepts, with selectable text, in EN and FR.
 
 ### Batch 10 — AI imaging: generation, upscale, AI/MCP coverage (M)
 
+> **2026-12-12** — Implemented behind AI imaging in Labs. **Generate image**
+> in the title bar sends a description and a size to OpenAI, Gemini or the
+> user's own OpenAI-compatible endpoint, and adds one image layer. **Expand**
+> and **Upscale** share the retouch dialog. Both save the provider's result as
+> a patch, so they replay, export and reset offline, also with the flag off.
+> Expand keeps every photo pixel and only fills the new margins.
+>
+> Upscale is API-only (OpenAI or Gemini, 2× or 4×, up to 3840 px per side).
+> These models redraw the photo, so fine details can change, and the dialog
+> says so. No local upscale pack was downloaded or measured, so none is offered.
+>
+> Expand refuses photos inside groups or with a painted mask. Results are
+> limited to 3:1. After moving or resizing an expanded layer, reset derives the
+> new box from what is visible. Undo restores the exact earlier one.
+>
+> Edit Design and MCP now read and write adjustments, masks, paths, text effects
+> and blend modes. MCP gains `resizeArtboard` and `setCarousel`. Batches that
+> name a missing asset or a broken clip mask are refused. No operation can start
+> a provider call. Boolean path operations stay user-only.
+>
+> Chrome tests used intercepted requests and fixture replies. Live access, CORS,
+> billing and output quality for all three providers remain open, as do Safari
+> and packaged desktop. See [API variants](spikes/api-variants.md).
+
 Everything here is opt-in and goes through the engine registry (§4.3).
 Generation and canvas expansion require the user's own API key.
 
-- [ ] Image generation into an image layer through `imageGeneration` engines
+- [x] Image generation into an image layer through `imageGeneration` engines
   (API only), with aspect presets
   matching the artboard.
-- [ ] Expand canvas (outpainting) through `generativeFill`, sharing UI with B5.
-- [ ] Upscale via API. Add a local pack only if small, fast and good enough (§4.3).
-- [ ] Prompt-to-template and Edit Design learn the new schema features
+- [x] Expand canvas (outpainting) through `generativeFill`, sharing UI with B5.
+- [x] Upscale via API. Add a local pack only if small, fast and good enough (§4.3).
+- [x] Prompt-to-template and Edit Design learn the new schema features
   (adjustments, masks, paths, text effects, blend modes), and validation
   covers them.
-- [ ] MCP operations cover the new features, with the same safety requirements
+- [x] MCP operations cover the new features, with the same safety requirements
   as Milestone E.
-- [ ] Privacy: every API call shows what is sent. Nothing is sent without a
+- [x] Privacy: every API call shows what is sent. Nothing is sent without a
   user action. Keys never reach projects, backups, diagnostics or MCP
   resources.
 

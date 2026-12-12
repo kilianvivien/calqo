@@ -652,6 +652,40 @@ mod tests {
     }
 
     #[test]
+    fn operation_tool_schema_covers_the_webview_contract() {
+        let schema = schemars::schema_for!(ApplyOperationsParams);
+        let json = serde_json::to_string(&schema).expect("schema serializes");
+        for name in [
+            "resizeArtboard",
+            "setCarousel",
+            "setLayerPreset",
+            "setLayerMotionKeyframe",
+            "setSceneTransition",
+            "layerMask",
+            "maskStrokes",
+            "sourceId",
+            "textEffects",
+            "startAngle",
+            "pathSegments",
+            "\"move\"",
+            "fillRule",
+            "filters",
+            "vibrance",
+            "resizeHints",
+            "keepAspect",
+            "isolated",
+            "soft-light",
+            "luminosity",
+        ] {
+            assert!(json.contains(name), "missing {name}");
+        }
+        // Provider calls and saved image edits are never offered to agents.
+        for name in ["rasterEdits", "apiKey", "prompt", "subject"] {
+            assert!(!json.contains(name), "unexpected {name}");
+        }
+    }
+
+    #[test]
     fn image_tool_schema_exposes_preferred_file_path_and_data_url_fallback() {
         let schema = schemars::schema_for!(InsertImageParams);
         let json = serde_json::to_string(&schema).expect("schema serializes");

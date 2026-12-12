@@ -137,6 +137,7 @@ function anyLayerV3Features(layers: CalqoLayer[]): boolean {
     (layer) =>
       !!layer.resizeHints || !!layer.resizeLink ||
       (layer.type === 'text' && !!layer.textEffects) ||
+      (layer.type === 'image' && !!layer.rasterEdits) ||
       (layer.type === 'group' && anyLayerV3Features(layer.children)),
   );
 }

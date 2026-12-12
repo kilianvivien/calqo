@@ -1,3 +1,4 @@
+import { replayExpand, replayUpscale } from './ops/wholeImage';
 import { applyClone, applyHeal, replayPatch } from './ops/retouch';
 import { registerRasterOp } from './rasterPipeline';
 import { cutoutOp } from './ops/cutout';
@@ -11,6 +12,8 @@ registerRasterOp({ kind: 'heal', apply: applyHeal });
 registerRasterOp({ kind: 'clone', apply: applyClone });
 registerRasterOp({ kind: 'inpaint', apply: replayPatch });
 registerRasterOp({ kind: 'generativeFill', apply: replayPatch });
+registerRasterOp({ kind: 'expand', apply: replayExpand });
+registerRasterOp({ kind: 'upscale', apply: replayUpscale });
 
 export * from './rasterPipeline';
 export * from './imageEditState';

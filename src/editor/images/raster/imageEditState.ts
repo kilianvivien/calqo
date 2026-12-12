@@ -1,4 +1,5 @@
 import { retouchEditSchema, cutoutSchema, type ImageLayer } from '@/lib/schema';
+import { revertGeometry } from './imageGeometry';
 import type { RasterEditOp } from './rasterPipeline';
 import {
   COLOR_KEY_OP,
@@ -30,6 +31,8 @@ export const STORABLE_IMAGE_OP_KINDS: readonly string[] = [
   'clone',
   'inpaint',
   'generativeFill',
+  'expand',
+  'upscale',
 ];
 
 export function readImageEditState(layer: ImageLayer): ImageEditState {
@@ -101,6 +104,18 @@ export function writeImageEditState(
 
 /** Restore the original raster and drop every recorded edit. */
 export function resetImageEditState(layer: ImageLayer): void {
+  // A mask painted on the larger photo would no longer line up.
+  const mask = layer.layerMask;
+  if (
+    mask?.kind === 'brush' &&
+    layer.rasterEdits?.some(
+      ({ kind }) =>
+        kind === 'expand' || (kind === 'upscale' && Boolean(mask.subject)),
+    )
+  )
+    delete layer.layerMask;
+  for (const edit of [...(layer.rasterEdits ?? [])].reverse())
+    revertGeometry(layer, edit);
   layer.assetId =
     layer.backgroundRemoval?.source.assetId ??
     layer.rasterEdits?.[0]?.source.assetId ??

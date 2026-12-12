@@ -27,6 +27,7 @@ import { PromptTemplateDialog } from './PromptTemplateDialog';
 import { SvgLibraryDialog } from './SvgLibraryDialog';
 import { EmojiPickerDialog } from './EmojiPickerDialog';
 import { ShortcutHelpModal } from './ShortcutHelpModal';
+import { GenerateImageDialog } from './GenerateImageDialog';
 import { TranslateDialog } from './TranslateDialog';
 import { EditDesignDialog } from './EditDesignDialog';
 import { TitleBar } from './TitleBar';
@@ -196,6 +197,7 @@ export function AppShell() {
         onClose={() => setShortcutsOpen(false)}
       />
       <TranslateDialog />
+      <GenerateImageDialog />
       <EditDesignDialog
         onOpenAgentSettings={() => {
           setSettingsTab('agent');

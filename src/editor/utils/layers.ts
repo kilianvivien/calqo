@@ -352,3 +352,30 @@ export function scaleTextEffects(fx: TextEffects, scale: number): void {
   if (fx.shape && (fx.shape.kind === 'arc' || fx.shape.kind === 'circle'))
     fx.shape = { ...fx.shape, radius: clamp(fx.shape.radius * scale, 8, 20_000) };
 }
+
+/** Why a clip mask would have no effect, or null when it works. The renderer
+ * resolves the source among siblings and never follows a chain. */
+export function clipMaskProblem(
+  layer: CalqoLayer,
+  siblings: readonly CalqoLayer[],
+): string | null {
+  const mask = layer.layerMask;
+  if (mask?.kind !== 'clip') return null;
+  if (mask.sourceId === layer.id) return 'a layer cannot clip itself';
+  const source = siblings.find((item) => item.id === mask.sourceId);
+  if (!source)
+    return `clip source "${mask.sourceId}" is not a sibling of this layer`;
+  if (source.layerMask?.kind === 'clip') return 'clip masks cannot be chained';
+  return null;
+}
+
+/** Visit every layer together with the list it belongs to. */
+export function walkSiblings(
+  layers: CalqoLayer[],
+  visit: (layer: CalqoLayer, siblings: CalqoLayer[]) => void,
+): void {
+  for (const layer of layers) {
+    visit(layer, layers);
+    if (isGroupLayer(layer)) walkSiblings(layer.children, visit);
+  }
+}

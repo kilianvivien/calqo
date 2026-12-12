@@ -89,6 +89,8 @@ editable.
     { "type": "groupLayers", "layerIds": ["…", "…"], "name": "Header" },
     { "type": "ungroupLayer", "layerId": "…" },
     { "type": "addArtboard", "preset": "story", "name": "Story variant" },
+    { "type": "resizeArtboard", "presets": ["story", "x-post"] },
+    { "type": "setCarousel", "artboardIds": ["…", "…"], "carousel": { "continuous": true, "safe": true } },
     { "type": "setActiveArtboard", "artboardId": "…" },
     { "type": "setArtboardBackground", "background": { "type": "solid", "color": "#0A2540" } },
     { "type": "addContentLocale", "locale": "fr", "copyFrom": "en" },
@@ -101,6 +103,13 @@ Limits: at most ${MAX_OPERATIONS_PER_BATCH} operations per batch and
 ${MAX_LAYERS_PER_ARTBOARD} layers per artboard. You may provide your own layer
 ids; if one collides, Calqo mints a replacement and returns it in \`idMap\`.
 Later operations in the same batch may reference layers added earlier in it.
+
+\`resizeArtboard\` copies a finished design to other formats and leaves the source
+alone. Layers reflow from their position, or from \`resizeHints\` when you patch
+them first: {horizontal,vertical: "start"|"center"|"end"|"scale",keepAspect}.
+\`setCarousel\` groups artboards of one size into a carousel (\`null\` ungroups).
+Write {{page}} and {{pages}} in text layers for page numbers.
+Both return new artboard ids in \`createdArtboardIds\` where they create any.
 
 Use \`setArtboardBackground\` for the artboard itself. It accepts solid, linear
 gradient, radial gradient, and image backgrounds and defaults to the batch's
@@ -305,7 +314,8 @@ so size the box to hold them: for an arc use a radius near the text width and
 a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
 radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
-Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
 Preserve existing edits and local asset references, including saved patches.
 Only the user can submit a photo, selection or prompt to an imaging provider.
 Never invent these fields, request credentials or initiate a model download.
@@ -315,12 +325,29 @@ opacity (0–1). Add blur (0–100) for innerGlow or outerGlow. For dropShadow
 and innerShadow add blur, offsetX and offsetY (−200…200). Use colorOverlay,
 gradientOverlay (endColor and angle 0–360) or image-only duotone (endColor).
 
+## Reading existing features
+
+Layer summaries list only what is set: opacity, blendMode, layerMask, effects,
+sticker, filters, textEffects, pathSegments, fillRule, isolated, resizeHints and
+imageEdits. Painted masks and long paths appear as counts. Updating one of
+these fields replaces it whole, so include the parts you want to keep.
+
+## What only the user can do
+
+Generating, expanding, upscaling, erasing, filling or cutting out an image with
+Calqo's own tools, importing a LUT, combining paths with boolean operations and
+exporting files (PNG, PDF, video) and changing Labs or AI settings. No operation
+starts them. Ask the user, or use
+your own image capability with \`calqo_insert_image\`.
+
 ## Photo adjustments
 
 On an image, updateLayer accepts a complete filters object or null to reset.
 Preserve existing channels when adjusting just one. Exposure uses −4…4 EV,
 temperature, tint, highlights, shadows, whites, blacks, vibrance and clarity
-use −100…100, and sharpen, grain and vignette use 0…100. Never invent LUT ids.
+use −100…100, and sharpen, grain and vignette use 0…100. curves holds five
+outputs (0…100) per rgb, r, g or b. hsl holds eight {hue,saturation,lightness}
+objects, red to magenta. Repeat the summary's lut entry to keep the user's LUT. Never invent LUT ids.
 
 ## Generated and web images
 

@@ -1,5 +1,6 @@
 import '@/editor/ai/imaging/cutoutEngines';
 import '@/editor/ai/imaging/retouchEngines';
+import '@/editor/ai/imaging/generationEngines';
 import { isApiOnly } from '@/lib/models/modelPackManifest';
 import { useEffect, useMemo, useState } from 'react';
 import { Cpu, Download, ExternalLink, Trash2, X } from 'lucide-react';

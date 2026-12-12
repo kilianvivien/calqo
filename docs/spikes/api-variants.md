@@ -1,6 +1,6 @@
 # Spike: API variants per capability
 
-**Status:** Cutout and retouch selected 2026-12-11, live verification open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
+**Status:** Cutout and retouch selected 2026-12-11, generation, expand and upscale 2026-12-12, live verification open · **Feeds:** B4, B5, B10 · **Roadmap:** §4.3 engine registry
 
 ## Question
 
@@ -46,7 +46,31 @@ removal instruction or fill prompt. Calqo decodes the base64 PNG and limits
 the result to the selection. Chrome used intercepted requests and fixture
 replies. Live access, CORS, billing and output quality remain unverified.
 
+B10 reuses `gpt-image-2` for every OpenAI image call:
+
+| Tool | Provider | Endpoint | What is sent |
+| --- | --- | --- | --- |
+| Generate | OpenAI | `/v1/images/generations` | Description, size |
+| Generate | Gemini `gemini-nano-banana-2.1` | `:generateContent` | Description, ratio, 1K/2K/4K |
+| Generate | Custom endpoint | `/images/generations` | Description, size, model name |
+| Expand | OpenAI | `/v1/images/edits` | Resized full photo with empty margins, mask, optional description |
+| Upscale | OpenAI | `/v1/images/edits` | Full photo, fixed instruction |
+| Upscale | Gemini | `:generateContent` | Full photo, fixed instruction |
+
+OpenAI sizes use multiples of 16, at most 3:1 and 655,360–8,294,400 pixels.
+Calqo stays below 2560×1440 except for upscaling, because larger sizes are
+documented as experimental. Gemini takes the closest listed ratio. Replies must
+be inline PNG, JPEG or WebP data. Calqo never fetches a returned URL, and errors
+never show the provider's reply. A custom endpoint needs its own image model
+name, stored with the engine choice.
+
+These calls were checked against the providers' documentation and intercepted
+in Chrome. Live access, CORS, billing, retention and quality are unverified.
+
 ## Decision
+
+Offer OpenAI, Gemini and the custom endpoint for generation, OpenAI for expand,
+and OpenAI or Gemini for upscale.
 
 Offer OpenAI as an explicit erase option and the only fill engine in B5.
 Generation and fill are API-only for 1.0.

@@ -4,6 +4,7 @@ import { resolveLocaleValue } from '@/editor/i18n-content/translationPipeline';
 import { executeApplyOperations, projectRevision } from '@/editor/mcp/executor';
 import { McpOperationError } from '@/editor/mcp/operationSchemas';
 import { flattenLayers, isGroupLayer } from '@/editor/utils/layers';
+import { describeLayerFeatures } from '@/editor/mcp/layerFeatures';
 import { createId } from '@/lib/utils/ids';
 import type { AIProvider, AIProviderDiagnostics } from './AIProvider';
 import type { CompletionImage, CompletionProgress } from './completion';
@@ -100,22 +101,12 @@ function describeLayer(
   if (layer.opacity !== 1) out.opacity = layer.opacity;
   if (!layer.visible) out.visible = false;
   if (layer.locked) out.locked = true;
-  if (detailed) {
-    if (layer.blendMode && layer.blendMode !== 'normal')
-      out.blendMode = layer.blendMode;
-    if (layer.effects) out.effects = layer.effects;
-    if (layer.sticker) out.sticker = layer.sticker;
-  }
+  if (detailed) Object.assign(out, describeLayerFeatures(layer, false));
 
   if (layer.type === 'text') {
     out.text = resolveLocaleValue(layer.text, locale);
-    if (detailed) {
-      out.style = layer.style;
-      const fx = layer.textEffects;
-      if (fx)
-        out.textEffects =
-          fx.fill?.type === 'image' ? { ...fx, fill: { type: 'image' } } : fx;
-    } else out.fontSize = layer.style.fontSize;
+    if (detailed) out.style = layer.style;
+    else out.fontSize = layer.style.fontSize;
   } else if (layer.type === 'list') {
     out.items = layer.items.map((item) =>
       resolveLocaleValue(item.text, locale),
@@ -159,6 +150,58 @@ export function describeArtboardForEdit(
   return JSON.stringify(detailed).length <= MAX_ARTBOARD_JSON_CHARS
     ? detailed
     : build(false);
+}
+
+/** The model sees image fills, saved paths and LUTs as short placeholders. Put
+ * the stored value back when it echoes one, and refuse anything that would
+ * point at an asset it cannot know. Returns an issue, or null. */
+function restorePlaceholders(
+  patch: Record<string, unknown>,
+  target: CalqoLayer | undefined,
+): string | null {
+  if (isRecord(patch.fill) && patch.fill.type === 'image') {
+    if (target?.type !== 'shape' || target.fill.type !== 'image')
+      return 'image fills cannot be set.';
+    delete patch.fill;
+  }
+  if (isRecord(patch.textEffects)) {
+    const effects = { ...patch.textEffects };
+    const stored = target?.type === 'text' ? target.textEffects : undefined;
+    if (isRecord(effects.fill) && effects.fill.type === 'image') {
+      if (stored?.fill?.type !== 'image') return 'image fills cannot be set.';
+      effects.fill = stored.fill;
+    }
+    if (
+      isRecord(effects.shape) &&
+      effects.shape.kind === 'path' &&
+      !Array.isArray(effects.shape.segments)
+    ) {
+      if (stored?.shape?.kind !== 'path')
+        return 'text on a path needs "segments".';
+      effects.shape = stored.shape;
+    }
+    patch.textEffects = effects;
+  }
+  if (isRecord(patch.marker) && patch.marker.kind === 'asset')
+    return 'asset list markers cannot be set.';
+  if (
+    isRecord(patch.layerMask) &&
+    patch.layerMask.kind === 'brush' &&
+    !Array.isArray(patch.layerMask.maskStrokes)
+  ) {
+    const stored = target?.layerMask;
+    if (stored?.kind !== 'brush' || stored.subject)
+      return 'painted subject masks can only be edited by the user.';
+    const { strokeCount: _count, ...options } = patch.layerMask;
+    patch.layerMask = { ...options, maskStrokes: stored.maskStrokes };
+  }
+  if (isRecord(patch.filters)) {
+    // Only the named channels change. The user's LUT stays in place.
+    const { lut: _lut, ...channels } = patch.filters;
+    patch.filters =
+      target?.type === 'image' ? { ...target.filters, ...channels } : channels;
+  }
+  return null;
 }
 
 interface Normalized {
@@ -246,6 +289,11 @@ export function normalizeDesignEditOperations(
             : { id: createId('item'), text: { [locale]: value } };
         });
       }
+      const problem = restorePlaceholders(patch, target);
+      if (problem) {
+        issues.push(`operations[${index}]: ${problem}`);
+        return;
+      }
       operations.push({ type, layerId: entry.layerId, patch });
       return;
     }
@@ -324,6 +372,8 @@ function collectKinds(
     isRecord(layer.textEffects.fill) &&
     layer.textEffects.fill.type === 'image'
   )
+    kinds.add('image');
+  if (isRecord(layer.marker) && layer.marker.kind === 'asset')
     kinds.add('image');
   if (Array.isArray(layer.children)) {
     for (const child of layer.children) {

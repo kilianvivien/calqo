@@ -4,8 +4,16 @@ import {
   blobToImageData,
   imageDataToPngBlob,
 } from '@/editor/images/raster/rasterCodec';
-import { aiSettingsStore, PROVIDER_PRESETS } from '../aiSettings';
-import { createDeadline } from '../completion';
+import { PROVIDER_PRESETS } from '../aiSettings';
+import {
+  decodeApiImage,
+  imagingKey,
+  OPENAI_IMAGE_LABEL,
+  OPENAI_IMAGE_MODEL,
+  openAiPayload,
+  requestImage,
+} from './apiImage';
+import { isOpenAiSize, OPENAI_SIZE } from './imageSize';
 import { findManifest } from './bundledManifests';
 import { registerImagingEngine, type ImagingEngine } from './engineRegistry';
 
@@ -59,31 +67,38 @@ export const localErase: RetouchEngine = {
     );
   },
 };
-const key = () =>
-  aiSettingsStore.getState().settings.providers.openai.apiKey.trim();
+const key = () => imagingKey('openai');
 function apiEngine(fill: boolean): RetouchEngine {
   return {
     id: fill ? 'openai-fill' : 'openai-erase',
-    label: 'OpenAI · GPT Image 2',
+    label: OPENAI_IMAGE_LABEL,
     capability: fill ? 'generativeFill' : 'inpaint',
-    capabilities: { ...common, local: false, provider: 'openai', prompt: fill },
+    capabilities: {
+      ...common,
+      // Brush edits send a square patch. Expanding a photo sends its own shape.
+      maxInputPixels: fill ? OPENAI_SIZE.standardPixels : common.maxInputPixels,
+      local: false,
+      provider: 'openai',
+      prompt: fill,
+    },
     async availability() {
       return key() ? { ready: true } : { ready: false, reason: 'noKey' };
     },
     async run({ pixels, mask, prompt }, { signal, onProgress } = {}) {
       const apiKey = key();
+      const { width, height } = pixels;
       if (
         !apiKey ||
-        pixels.width !== side ||
-        pixels.height !== side ||
-        mask.length !== side * side ||
+        !isOpenAiSize(pixels) ||
+        width * height > this.capabilities.maxInputPixels ||
+        mask.length !== width * height ||
         (fill && !prompt?.trim())
       )
         throw Error('Image edit unavailable');
-      const alpha = new ImageData(side, side);
+      const alpha = new ImageData(width, height);
       for (let i = 0; i < mask.length; i++) alpha.data[i * 4 + 3] = mask[i];
       const form = new FormData();
-      form.append('model', 'gpt-image-2');
+      form.append('model', OPENAI_IMAGE_MODEL);
       form.append('image', await imageDataToPngBlob(pixels), 'photo.png');
       form.append('mask', await imageDataToPngBlob(alpha), 'mask.png');
       form.append(
@@ -92,37 +107,18 @@ function apiEngine(fill: boolean): RetouchEngine {
           ? prompt!.trim().slice(0, RETOUCH_LIMITS.prompt)
           : 'Remove the masked object and seamlessly reconstruct the surrounding background. Keep everything else unchanged.',
       );
-      form.append('size', '1024x1024');
+      form.append('size', `${width}x${height}`);
       form.append('output_format', 'png');
-      const deadline = createDeadline(signal, 180000, 180000);
-      try {
-        onProgress?.(0.25);
-        const response = await fetch(
-          PROVIDER_PRESETS.openai.baseUrl + '/images/edits',
-          {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + apiKey },
-            body: form,
-            signal: deadline.signal,
-            redirect: 'error',
-          },
-        );
-        if (!response.ok) throw Error('Image edit failed');
-        const encoded = (await response.json()).data?.[0]?.b64_json;
-        if (typeof encoded !== 'string' || encoded.length > 16 * 1024 * 1024)
-          throw Error('Invalid image');
-        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-        const header = new DataView(bytes.buffer);
-        if (
-          header.getUint32(0) !== 0x89504e47 ||
-          header.getUint32(16) !== side ||
-          header.getUint32(20) !== side
-        )
-          throw Error('Invalid PNG');
-        return await blobToImageData(new Blob([bytes], { type: 'image/png' }));
-      } finally {
-        deadline.dispose();
-      }
+      onProgress?.(0.25);
+      const reply = await requestImage(
+        PROVIDER_PRESETS.openai.baseUrl + '/images/edits',
+        { headers: { Authorization: 'Bearer ' + apiKey }, body: form },
+        signal,
+      );
+      const image = await decodeApiImage(openAiPayload(reply));
+      if (image.width !== width || image.height !== height)
+        throw Error('Unexpected image size');
+      return blobToImageData(image.blob);
     },
   };
 }
@@ -130,3 +126,16 @@ export const apiErase = apiEngine(false);
 export const apiFill = apiEngine(true);
 for (const engine of [localErase, apiErase, apiFill])
   registerImagingEngine(engine);
+
+const EXPAND_PROMPT =
+  'Extend this photo beyond its edges into the transparent area. Continue the scene, perspective, lighting, grain and colors so no seam shows. Keep the existing photo unchanged. Do not add borders, frames or text.';
+/** The fixed instruction always leads. User text only describes the new area. */
+export function expandPrompt(text = ''): string {
+  const extra = text.trim();
+  return (
+    EXPAND_PROMPT + (extra ? '\nIn the new area: ' + extra : '')
+  ).slice(0, RETOUCH_LIMITS.prompt);
+}
+/** Room left for the user once the fixed instruction is added. */
+export const EXPAND_PROMPT_LIMIT =
+  RETOUCH_LIMITS.prompt - EXPAND_PROMPT.length - 32;

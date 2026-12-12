@@ -214,7 +214,8 @@ so size the box to hold them: for an arc use a radius near the text width and
 a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
 radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
-Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
 Preserve existing edits and local asset references, including saved patches.
 Only the user can submit a photo, selection or prompt to an imaging provider.
 Never invent these fields, request credentials or initiate a model download.

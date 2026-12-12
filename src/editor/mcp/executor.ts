@@ -1,5 +1,7 @@
-import { produce, type Draft } from 'immer';
+import { current, isDraft, produce, type Draft } from 'immer';
 import {
+  ARTBOARD_PRESETS,
+  artboardSchema,
   createArtboard,
   layerAnimationSchema,
   DEFAULT_SCENE_DURATION_MS,
@@ -9,14 +11,19 @@ import {
   type GroupLayer,
   type LayerAnimation,
 } from '@/lib/schema';
+import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { collectAssetUsage } from '@/editor/assets/missingAssets';
+import { resizeCopy } from '@/editor/resize/magicResize';
 import {
   applyLayerPatch,
   boundingBox,
+  clipMaskProblem,
   flattenLayers,
   isGroupLayer,
   moveInArray,
   removeLayer,
   updateLayer,
+  walkSiblings,
   type LayerPatch,
 } from '@/editor/utils/layers';
 import {
@@ -36,6 +43,7 @@ import {
 } from '@/editor/animation/keyframes';
 import {
   applyAddContentLocale,
+  applyCarousel,
   applySetActiveContentLocale,
   editProject,
 } from '@/editor/commands/projectCommands';
@@ -191,6 +199,31 @@ function normalizeBatch(
     }
     return operation;
   });
+  // A clip that names a re-minted layer has to follow it. This needs the final
+  // map, because the source may come later in the batch.
+  for (const [index, operation] of normalized.entries()) {
+    if (operation.type === 'addLayer') {
+      for (const layer of flattenLayers([operation.layer])) {
+        if (layer.layerMask?.kind === 'clip')
+          layer.layerMask.sourceId = mappedId(layer.layerMask.sourceId, idMap);
+      }
+    } else if (
+      operation.type === 'updateLayer' &&
+      operation.patch.layerMask?.kind === 'clip'
+    ) {
+      const { layerMask } = operation.patch;
+      normalized[index] = {
+        ...operation,
+        patch: {
+          ...operation.patch,
+          layerMask: {
+            ...layerMask,
+            sourceId: mappedId(layerMask.sourceId, idMap),
+          },
+        },
+      };
+    }
+  }
   return { operations: normalized, idMap, artboardIds };
 }
 
@@ -203,6 +236,7 @@ function mappedId(id: string, idMap: Record<string, string>): string {
 interface ApplyOutcome {
   changedLayerIds: string[];
   addedTopLevelIds: string[];
+  createdArtboardIds: string[];
   warnings: string[];
   /** Artboard to focus after commit (setActiveArtboard op). */
   focusArtboardId: string | null;
@@ -305,6 +339,7 @@ export function applyBatchToProject(
   const outcome: ApplyOutcome = {
     changedLayerIds: [],
     addedTopLevelIds: [],
+    createdArtboardIds: [],
     warnings: [],
     focusArtboardId: null,
   };
@@ -477,9 +512,81 @@ export function applyBatchToProject(
         break;
       }
       case 'addArtboard': {
+        if (project.artboards.length >= DOCUMENT_LIMITS.artboards) {
+          opFail(
+            'VALIDATION_FAILED',
+            `The project already has ${DOCUMENT_LIMITS.artboards} artboards.`,
+          );
+        }
         const created = createArtboard(operation.preset, operation.name);
         created.id = batch.artboardIds[artboardCursor++] ?? created.id;
         project.artboards.push(created);
+        outcome.createdArtboardIds.push(created.id);
+        break;
+      }
+      case 'resizeArtboard': {
+        const abId = operation.artboardId ?? artboard.id;
+        const at = project.artboards.findIndex((item) => item.id === abId);
+        if (at < 0) {
+          opFail('ARTBOARD_NOT_FOUND', `Artboard "${abId}" does not exist.`);
+        }
+        if (
+          project.artboards.length + operation.presets.length >
+          DOCUMENT_LIMITS.artboards
+        ) {
+          opFail(
+            'VALIDATION_FAILED',
+            `A project holds at most ${DOCUMENT_LIMITS.artboards} artboards.`,
+          );
+        }
+        const draft = project.artboards[at];
+        const source = (
+          isDraft(draft) ? current(draft) : draft
+        ) as CalqoArtboard;
+        const copies = operation.presets.map((preset) => {
+          const parsed = artboardSchema.safeParse(
+            resizeCopy(source, ARTBOARD_PRESETS[preset], [
+              ...project.contentLocales,
+            ]),
+          );
+          if (!parsed.success) {
+            opFail(
+              'VALIDATION_FAILED',
+              `This artboard cannot be resized to "${preset}": ${parsed.error.issues[0]?.message ?? 'schema error'}.`,
+            );
+          }
+          return parsed.data;
+        });
+        project.artboards.splice(at + 1, 0, ...copies);
+        for (const copy of copies) {
+          outcome.createdArtboardIds.push(copy.id);
+          for (const layer of flattenLayers(copy.layers))
+            warnIfTextOverflows(
+              layer,
+              project.activeContentLocale,
+              outcome.warnings,
+            );
+        }
+        break;
+      }
+      case 'setCarousel': {
+        const missing = operation.artboardIds.filter(
+          (id) => !project.artboards.some((item) => item.id === id),
+        );
+        if (missing.length) {
+          opFail(
+            'ARTBOARD_NOT_FOUND',
+            `Artboard "${missing[0]}" does not exist.`,
+          );
+        }
+        if (
+          !applyCarousel(project, operation.artboardIds, operation.carousel)
+        ) {
+          opFail(
+            'VALIDATION_FAILED',
+            'A carousel needs at least two artboards of the same size that are not part of another carousel.',
+          );
+        }
         break;
       }
       case 'setActiveArtboard': {
@@ -841,6 +948,69 @@ function parseInput(raw: unknown): ApplyOperationsInput {
   return parsed.data;
 }
 
+const clipTargets = (project: CalqoProject) => {
+  const problems = new Map<string, string>();
+  for (const artboard of project.artboards)
+    walkSiblings(artboard.layers, (layer, siblings) => {
+      const problem = clipMaskProblem(layer, siblings);
+      if (problem) problems.set(layer.id, `"${layer.name}": ${problem}`);
+    });
+  return problems;
+};
+
+/** The schema cannot see across layers, so check here that a batch leaves no
+ * new dangling reference. Problems that were already in the project stay the
+ * user's: they never block an unrelated edit. */
+function checkReferences(
+  before: CalqoProject,
+  after: CalqoProject,
+  batch: NormalizedBatch,
+  outcome: ApplyOutcome,
+): void {
+  const usedBefore = collectAssetUsage(before);
+  const roles = new Map(after.assets.map((asset) => [asset.id, asset.role]));
+  const missing = [...collectAssetUsage(after).keys()].filter(
+    (id) => !roles.has(id) && !usedBefore.has(id),
+  );
+  if (missing.length) {
+    fail(
+      'VALIDATION_FAILED',
+      `No project asset has the id "${missing[0]}". Use an id from the project's assets, or add an image with calqo_insert_image.`,
+      true,
+      { missingAssetIds: missing },
+    );
+  }
+  const lutBefore = new Set<string>();
+  const luts = (project: CalqoProject, visit: (id: string) => void) => {
+    for (const artboard of project.artboards)
+      for (const layer of flattenLayers(artboard.layers))
+        if (layer.type === 'image' && layer.filters?.lut)
+          visit(layer.filters.lut.assetId);
+  };
+  luts(before, (id) => lutBefore.add(id));
+  luts(after, (id) => {
+    if (!lutBefore.has(id) && roles.get(id) !== 'lut')
+      fail('VALIDATION_FAILED', `Asset "${id}" is not a LUT.`);
+  });
+
+  // A clip the batch wrote must work. One it merely orphaned gets a warning.
+  const written = new Set<string>();
+  for (const operation of batch.operations) {
+    if (operation.type === 'addLayer')
+      for (const layer of flattenLayers([operation.layer]))
+        written.add(layer.id);
+    else if (operation.type === 'updateLayer' && operation.patch.layerMask)
+      written.add(mappedId(operation.layerId, batch.idMap));
+  }
+  const known = clipTargets(before);
+  for (const [id, problem] of clipTargets(after)) {
+    if (written.has(id))
+      fail('VALIDATION_FAILED', `Clip mask on layer ${problem}.`);
+    if (!known.has(id))
+      outcome.warnings.push(`Clip mask on layer ${problem}, so it is ignored.`);
+  }
+}
+
 interface PreparedBatch {
   project: CalqoProject;
   artboard: CalqoArtboard;
@@ -873,6 +1043,7 @@ export function prepareApplyOperations(raw: unknown): PreparedBatch {
   const simulatedProject = produce(project, (draft) => {
     simulated = applyBatchToProject(draft, artboard.id, batch);
   });
+  checkReferences(project, simulatedProject, batch, simulated);
   return { project, artboard, batch, simulatedProject, simulated };
 }
 
@@ -915,6 +1086,9 @@ export function executeApplyOperations(raw: unknown): ApplyOperationsResult {
     revision: committed ? projectRevision(committed) : projectRevision(project),
     changedLayerIds: [...new Set(simulated.changedLayerIds)],
     idMap: batch.idMap,
+    ...(simulated.createdArtboardIds.length
+      ? { createdArtboardIds: simulated.createdArtboardIds }
+      : {}),
     warnings: simulated.warnings,
   };
 }

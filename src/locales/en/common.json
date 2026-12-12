@@ -286,7 +286,7 @@
         },
         "aiImaging": {
           "title": "AI imaging",
-          "hint": "Generate and expand images by API. Upscale locally or with your API key."
+          "hint": "Generate, expand and upscale images with your own API key."
         }
       }
     },

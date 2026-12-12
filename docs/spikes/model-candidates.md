@@ -1,6 +1,6 @@
 # Spike: open-source model candidates per capability
 
-**Status:** Cutout and erase selected 2026-12-11, upscale open · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
+**Status:** Cutout and erase selected 2026-12-11, upscale API-only for now (2026-12-12) · **Feeds:** B4, B5, B10, open decisions §9-1 and §9-6
 
 ## Question
 
@@ -61,7 +61,9 @@ test route and the inference check blocks external requests.
 ## Decision
 
 Use MI-GAN for object erase in Labs, pending real-photo and device checks.
-Evaluate upscale under the same small-download and speed requirements.
+Upscale ships API-only in B10. No upscale candidate has been downloaded or
+measured. Evaluate one under the same small-download and speed requirements
+before offering a local pack.
 
 Use U²-Netp for the initial optional cutout pack. Its 320 px input makes
 the download and inference practical for mobile testing. Fine detail such

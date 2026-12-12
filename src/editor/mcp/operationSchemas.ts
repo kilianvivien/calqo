@@ -130,6 +130,13 @@ export const addLayerOperationSchema = z
           (item) => item.type === 'image' && item.rasterEdits?.length,
         ),
       'Create raster edits in the image inspector.',
+    ).refine(
+      (layer) =>
+        !flattenLayers([layer]).some(
+          (item) =>
+            item.layerMask?.kind === 'brush' && item.layerMask.subject,
+        ),
+      'Create subject masks in the cutout panel.',
     ),
     /** Insertion index in the artboard's top-level z-order (append if omitted). */
     index: z.number().int().nonnegative().optional(),
@@ -187,6 +194,35 @@ export const setActiveArtboardOperationSchema = z
   .object({
     type: z.literal('setActiveArtboard'),
     artboardId: z.string().min(1),
+  })
+  .strict();
+
+/** Magic resize: copy an artboard to other formats. Layers reflow with their
+ * `resizeHints`, and the source artboard is left as it is. */
+export const resizeArtboardOperationSchema = z
+  .object({
+    type: z.literal('resizeArtboard'),
+    /** Formats to create, one new artboard each, after the source. */
+    presets: z.array(presetIdSchema).min(1).max(12),
+    /** Defaults to the batch artboard. */
+    artboardId: z.string().min(1).optional(),
+  })
+  .strict();
+
+/** Group same-size artboards into one carousel, or ungroup with null. */
+export const setCarouselOperationSchema = z
+  .object({
+    type: z.literal('setCarousel'),
+    artboardIds: z.array(z.string().min(1)).min(1).max(100),
+    carousel: z
+      .object({
+        /** Stretch the first page's background across all pages. */
+        continuous: z.boolean(),
+        /** Show the safe margin next to page edges while editing. */
+        safe: z.boolean(),
+      })
+      .strict()
+      .nullable(),
   })
   .strict();
 
@@ -355,6 +391,8 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   groupLayersOperationSchema,
   ungroupLayerOperationSchema,
   addArtboardOperationSchema,
+  resizeArtboardOperationSchema,
+  setCarouselOperationSchema,
   setActiveArtboardOperationSchema,
   setArtboardBackgroundOperationSchema,
   addContentLocaleOperationSchema,
@@ -469,5 +507,7 @@ export interface ApplyOperationsResult {
   changedLayerIds: string[];
   /** Agent-supplied id → id Calqo actually minted (collisions only). */
   idMap: Record<string, string>;
+  /** Artboards this batch created, in order. Absent when there are none. */
+  createdArtboardIds?: string[];
   warnings: string[];
 }

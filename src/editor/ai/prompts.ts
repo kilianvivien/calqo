@@ -60,7 +60,8 @@ so size the box to hold them: for an arc use a radius near the text width and
 a height of at least 2 × (fontSize + 0.15 × text width); for a circle use a
 radius of at least text width ÷ 6 and a box of 2 × (radius + fontSize).
 Smart cutout creates image.rasterEdits or a brush mask with layerMask.subject.
-Retouch adds heal, clone, inpaint and generativeFill to rasterEdits.
+Retouch adds heal, clone, inpaint and generativeFill to rasterEdits, and the
+image tools add expand and upscale.
 Preserve existing edits and local asset references, including saved patches.
 Only the user can submit a photo, selection or prompt to an imaging provider.
 Never invent these fields, request credentials or initiate a model download.
@@ -77,6 +78,11 @@ Layer types:
 - group: "children": [Layer]   // child x/y are relative to the group's own x/y
 TextStyle: { "fontFamily":string, "fontSize":num, "fontWeight":400|500|600|700|800, "color":hex, "align":"left|center|right", "verticalAlign":"top|middle|bottom", "lineHeight":num, "letterSpacing":num }
 All coordinates are logical pixels inside the artboard box.`;
+
+const FILTER_REFERENCE = `"filters" (image layers only): photo adjustments. brightness and saturation -1..1; contrast -100..100; blur 0..40;
+exposure -4..4 EV; temperature, tint, highlights, shadows, whites, blacks, vibrance, clarity -100..100; sharpen, vignette, grain 0..100;
+"curves": { "rgb"|"r"|"g"|"b": [5 outputs 0..100 for inputs 0,25,50,75,100] } where [0,25,50,75,100] is neutral;
+"hsl": 8 objects { "hue","saturation","lightness" } -100..100 in the order red, orange, yellow, green, aqua, blue, purple, magenta.`;
 
 /** The richer contract for capable models: gradients, groups, effects and
  * plain-string copy (the importer keys it under the requested locale). */
@@ -263,8 +269,9 @@ export function buildDesignEditPrompt(input: DesignEditPromptInput): {
     '"summary" is one short sentence, in the language of the request, saying what changed on the canvas. If the request cannot be done with these operations, return no operations and say why.',
     'Operations are applied in order as one undoable step; if any is invalid, none apply:',
     '- { "type":"updateLayer", "layerId":id, "patch":{ ... } }   // only the fields you list change',
-    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode, isolated (groups), effects, sticker;',
-    '    text layers: "text": string, "style": partial TextStyle; lists: "items": [string], "marker", "markerGap", "style"; shapes: "fill": Fill, "stroke", "cornerRadius".',
+    '    patch fields: name, x, y, w, h, rotation, opacity, visible, blendMode, isolated (groups), effects, sticker, layerMask (null removes effects, sticker or layerMask);',
+    '    text layers: "text": string, "style": partial TextStyle; lists: "items": [string], "marker", "markerGap", "style"; shapes: "fill": Fill, "stroke", "cornerRadius", "pathSegments", "fillRule" (path shapes only).',
+    '    text layers also take "textEffects" and images take "filters". textEffects is replaced as a whole, so repeat the parts to keep; filters merges with the current values. Set either to null to clear it.',
     '- { "type":"addLayer", "layer": Layer, "index"?: number }   // index in the top-level stack, 0 = back; omit to place in front',
     '- { "type":"deleteLayers", "layerIds":[id, ...] }',
     '- { "type":"reorderLayer", "layerId":id, "toIndex":number }   // top-level layers only',
@@ -273,10 +280,12 @@ export function buildDesignEditPrompt(input: DesignEditPromptInput): {
     '- { "type":"setArtboardBackground", "background": Fill }',
     FILL_REFERENCE,
     LAYER_REFERENCE,
+    FILTER_REFERENCE,
     'Rules:',
     '- Make the smallest set of changes that fulfils the request and leave everything else exactly as it is.',
     '- Refer to existing layers by their "id". Never change or delete a layer marked "locked": true.',
-    '- Image and svg layers can be moved, resized, restacked or deleted, but you cannot create them or change what they show.',
+    '- Image and svg layers can be moved, resized, restacked or deleted, but you cannot create them or change what they show. Images also accept filters, masks, effects and blend modes.',
+    '- Counts such as "strokeCount" or "segmentCount", "lut": true, { "type":"image" } fills and "imageEdits" describe content that is kept but not shown to you. Never invent asset ids.',
     `- The artboard is ${input.width}x${input.height}. Keep layers inside it and keep text legible (at least 4.5:1 contrast).`,
     '- Text must fit its box: when you lengthen copy or raise fontSize, enlarge the box or reduce the size to match.',
     `- Copy is written for locale "${input.locale}"; write any new or changed text in that language.`,

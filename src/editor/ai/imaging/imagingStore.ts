@@ -25,6 +25,13 @@ export type ApiEnginePreferences = Partial<
   Record<ImagingCapability, string | null>
 >;
 
+/** Image model served by the custom OpenAI-compatible endpoint. It is separate
+ * from that endpoint's chat model. */
+function normalizeCustomModel(stored: unknown): string {
+  const value = (stored as { customModel?: unknown } | null)?.customModel;
+  return typeof value === 'string' ? value.slice(0, 200) : '';
+}
+
 function normalizePreferences(stored: unknown): ApiEnginePreferences {
   const next: ApiEnginePreferences = {};
   if (!stored || typeof stored !== 'object') return next;
@@ -38,6 +45,7 @@ function normalizePreferences(stored: unknown): ApiEnginePreferences {
 interface ImagingState {
   packs: Record<string, PackState>;
   apiEngines: ApiEnginePreferences;
+  customModel: string;
   loaded: boolean;
   load: () => Promise<void>;
   refresh: (manifests?: readonly ModelPackManifest[]) => Promise<void>;
@@ -51,6 +59,7 @@ interface ImagingState {
     capability: ImagingCapability,
     engineId: string | null,
   ) => void;
+  setCustomModel: (model: string) => void;
 }
 
 const controllers = new Map<string, AbortController>();
@@ -59,9 +68,22 @@ export const useImagingStore = create<ImagingState>((set, get) => {
   const setPack = (packId: string, state: PackState) =>
     set((current) => ({ packs: { ...current.packs, [packId]: state } }));
 
+  const persist = () => {
+    const { apiEngines, customModel } = get();
+    void appSettings
+      .set(IMAGING_SETTINGS_KEY, {
+        ...apiEngines,
+        ...(customModel ? { customModel } : {}),
+      })
+      .catch((err) => {
+        console.error('[Calqo] failed to persist imaging engine choice', err);
+      });
+  };
+
   return {
     packs: {},
     apiEngines: {},
+    customModel: '',
     loaded: false,
 
     load: async () => {
@@ -69,7 +91,11 @@ export const useImagingStore = create<ImagingState>((set, get) => {
       const stored = await appSettings
         .get<unknown>(IMAGING_SETTINGS_KEY)
         .catch(() => null);
-      set({ apiEngines: normalizePreferences(stored), loaded: true });
+      set({
+        apiEngines: normalizePreferences(stored),
+        customModel: normalizeCustomModel(stored),
+        loaded: true,
+      });
       await get().refresh();
     },
 
@@ -126,11 +152,13 @@ export const useImagingStore = create<ImagingState>((set, get) => {
     },
 
     setApiEngine: (capability, engineId) => {
-      const next = { ...get().apiEngines, [capability]: engineId };
-      set({ apiEngines: next });
-      void appSettings.set(IMAGING_SETTINGS_KEY, next).catch((err) => {
-        console.error('[Calqo] failed to persist imaging engine choice', err);
-      });
+      set({ apiEngines: { ...get().apiEngines, [capability]: engineId } });
+      persist();
+    },
+
+    setCustomModel: (model) => {
+      set({ customModel: model.slice(0, 200) });
+      persist();
     },
   };
 });

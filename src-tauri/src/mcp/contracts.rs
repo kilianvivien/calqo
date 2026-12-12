@@ -32,6 +32,12 @@ pub struct LayerCommon {
     pub locked: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blend_mode: Option<BlendMode>,
+    /// Non-destructive mask. Keep it separate from an image's own `mask`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer_mask: Option<LayerMaskParam>,
+    /// How the layer reflows when its artboard is resized.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resize_hints: Option<ResizeHintsParam>,
     /// Optional shadow/blur object; see `calqo_get_guide` for advanced effects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effects: Option<Value>,
@@ -41,12 +47,316 @@ pub struct LayerCommon {
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum BlendMode {
     Normal,
     Multiply,
     Screen,
     Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(
+    tag = "kind",
+    rename_all = "lowercase",
+    rename_all_fields = "camelCase"
+)]
+pub enum LayerMaskParam {
+    Shape {
+        shape: MaskShape,
+        /// Corner radius in px, for `rounded`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        radius: Option<f64>,
+        #[serde(flatten)]
+        options: MaskOptions,
+    },
+    Linear {
+        /// Degrees.
+        angle: f64,
+        #[serde(flatten)]
+        options: MaskOptions,
+    },
+    Radial {
+        /// Fraction of the larger side, 0.01 to 2.
+        radius: f64,
+        #[serde(flatten)]
+        options: MaskOptions,
+    },
+    Brush {
+        mask_strokes: Vec<MaskStrokeParam>,
+        #[serde(flatten)]
+        options: MaskOptions,
+    },
+    /// Clip to the alpha of a sibling layer. Clips cannot be chained.
+    Clip {
+        source_id: String,
+        #[serde(flatten)]
+        options: MaskOptions,
+    },
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct MaskOptions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invert: Option<bool>,
+    /// Integer from 0 to 100.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feather: Option<u32>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum MaskShape {
+    Rounded,
+    Circle,
+    Ellipse,
+    Triangle,
+    Star,
+    Hexagon,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct MaskStrokeParam {
+    pub mode: MaskStrokeMode,
+    /// Brush size in px.
+    pub size: f64,
+    pub hardness: f64,
+    pub opacity: f64,
+    /// Flat x,y pairs from 0 to 1.
+    pub points: Vec<f64>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum MaskStrokeMode {
+    Erase,
+    Restore,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ResizeHintsParam {
+    pub horizontal: ResizeAnchor,
+    pub vertical: ResizeAnchor,
+    pub keep_aspect: bool,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ResizeAnchor {
+    Start,
+    Center,
+    End,
+    Scale,
+}
+
+/// One cubic anchor. Positions are fractions of the layer box and handles are
+/// relative to the anchor.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PathSegmentParam {
+    pub x: f64,
+    pub y: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_y: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out_x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out_y: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smooth: Option<bool>,
+    /// Starts a new contour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#move: Option<bool>,
+    /// Closes the contour on its last anchor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub close: Option<bool>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum FillRule {
+    Nonzero,
+    Evenodd,
+}
+
+/// Editable text effects. Sending this replaces all of them.
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct TextEffectsParam {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<FillParam>,
+    /// Up to 4 outlines behind the glyphs, innermost first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outlines: Option<Vec<TextOutlineParam>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<TextHighlightParam>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<TextShapeParam>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct TextOutlineParam {
+    pub color: String,
+    pub width: f64,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct TextHighlightParam {
+    pub color: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub padding: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(
+    tag = "kind",
+    rename_all = "lowercase",
+    rename_all_fields = "camelCase"
+)]
+pub enum TextShapeParam {
+    Arc {
+        radius: f64,
+        direction: ArcDirection,
+    },
+    Circle {
+        radius: f64,
+        direction: CircleDirection,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start_angle: Option<f64>,
+    },
+    Path {
+        segments: Vec<PathSegmentParam>,
+    },
+    Warp {
+        preset: WarpPreset,
+        /// From -1 to 1.
+        bend: f64,
+    },
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ArcDirection {
+    Up,
+    Down,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum CircleDirection {
+    Clockwise,
+    Counterclockwise,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum WarpPreset {
+    Arch,
+    Bulge,
+    Wave,
+    Flag,
+    Rise,
+}
+
+/// Photo adjustments. Sending this replaces all of them.
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ImageFiltersParam {
+    /// -1 to 1, like `saturation`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saturation: Option<f64>,
+    /// -100 to 100.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contrast: Option<f64>,
+    /// 0 to 40.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blur: Option<f64>,
+    /// -4 to 4 EV.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exposure: Option<f64>,
+    /// -100 to 100, like the channels down to `clarity`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tint: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadows: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub whites: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blacks: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vibrance: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clarity: Option<f64>,
+    /// 0 to 100, like `vignette` and `grain`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sharpen: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vignette: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curves: Option<CurvesParam>,
+    /// Eight entries: red, orange, yellow, green, aqua, blue, purple, magenta.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hsl: Option<Vec<HslParam>>,
+    /// A LUT the user already imported into this project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lut: Option<LutParam>,
+}
+
+/// Five outputs (0 to 100) per channel, at 0, 25, 50, 75 and 100 percent.
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct CurvesParam {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rgb: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub g: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub b: Option<Vec<f64>>,
+}
+
+/// Each value from -100 to 100.
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct HslParam {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hue: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saturation: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lightness: Option<f64>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LutParam {
+    pub asset_id: String,
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]
@@ -244,6 +554,8 @@ pub enum LayerParam {
         style: TextStyleParam,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_fit: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        text_effects: Option<TextEffectsParam>,
     },
     Shape {
         #[serde(flatten)]
@@ -263,6 +575,11 @@ pub enum LayerParam {
         tension: Option<f64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         arrow: Option<Value>,
+        /// 2 to 20000 anchors, for `shape: "path"`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        path_segments: Option<Vec<PathSegmentParam>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fill_rule: Option<FillRule>,
     },
     Image {
         #[serde(flatten)]
@@ -277,7 +594,7 @@ pub enum LayerParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         mask: Option<Value>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        filters: Option<Value>,
+        filters: Option<ImageFiltersParam>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         frame: Option<Value>,
     },
@@ -304,6 +621,9 @@ pub enum LayerParam {
         common: LayerCommon,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         expanded: Option<bool>,
+        /// Blend children only with each other.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        isolated: Option<bool>,
         children: Vec<LayerParam>,
     },
 }
@@ -317,6 +637,7 @@ pub enum ShapeKind {
     Polygon,
     Arrow,
     Freehand,
+    Path,
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]
@@ -382,6 +703,24 @@ pub struct LayerPatchParam {
     pub locked: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blend_mode: Option<BlendMode>,
+    /// `null` removes the mask.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer_mask: Option<LayerMaskParam>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resize_hints: Option<ResizeHintsParam>,
+    /// Groups only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub isolated: Option<bool>,
+    /// Images only. `null` resets the photo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filters: Option<ImageFiltersParam>,
+    /// Text only. `null` removes the effects.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_effects: Option<TextEffectsParam>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path_segments: Option<Vec<PathSegmentParam>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_rule: Option<FillRule>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -445,6 +784,19 @@ pub enum McpOperationParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<String>,
     },
+    /// Copy an artboard to other formats, reflowing its layers.
+    #[serde(rename = "resizeArtboard")]
+    ResizeArtboard {
+        presets: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_id: Option<String>,
+    },
+    /// Group same-size artboards into a carousel; `null` ungroups them.
+    #[serde(rename = "setCarousel")]
+    SetCarousel {
+        artboard_ids: Vec<String>,
+        carousel: Option<CarouselParam>,
+    },
     #[serde(rename = "setActiveArtboard")]
     SetActiveArtboard { artboard_id: String },
     #[serde(rename = "setArtboardBackground")]
@@ -462,4 +814,84 @@ pub enum McpOperationParam {
     },
     #[serde(rename = "setActiveContentLocale")]
     SetActiveContentLocale { locale: String },
+    #[serde(rename = "setLayerPreset")]
+    SetLayerPreset {
+        layer_id: String,
+        slot: PresetSlotParam,
+        /// `{ kind, duration, delay, easing?, direction?, distance? }`, or `null`.
+        preset: Option<Value>,
+    },
+    #[serde(rename = "setLayerCustomWindows")]
+    SetLayerCustomWindows {
+        layer_id: String,
+        windows: Vec<BTreeMap<String, Value>>,
+    },
+    #[serde(rename = "setLayerMotionKeyframe")]
+    SetLayerMotionKeyframe {
+        layer_id: String,
+        time_ms: f64,
+        /// Any of dx, dy, scaleX, scaleY, rotation and opacity.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pose: Option<BTreeMap<String, f64>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        easing: Option<String>,
+    },
+    #[serde(rename = "deleteLayerMotionKeyframe")]
+    DeleteLayerMotionKeyframe { layer_id: String, time_ms: f64 },
+    #[serde(rename = "clearLayerAnimation")]
+    ClearLayerAnimation { layer_id: String },
+    #[serde(rename = "setSceneDuration")]
+    SetSceneDuration {
+        duration_ms: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_id: Option<String>,
+    },
+    /// 24, 30 or 60.
+    #[serde(rename = "setClipFps")]
+    SetClipFps { fps: u32 },
+    #[serde(rename = "setClipScenes")]
+    SetClipScenes { scenes: Vec<SceneParam> },
+    #[serde(rename = "reorderScene")]
+    ReorderScene { from: u32, to: u32 },
+    #[serde(rename = "setSceneTransition")]
+    SetSceneTransition {
+        index: u32,
+        transition: SceneTransition,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        transition_duration_ms: Option<f64>,
+    },
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct CarouselParam {
+    /// Stretch the first page's background across all pages.
+    pub continuous: bool,
+    /// Show the safe margin while editing.
+    pub safe: bool,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum PresetSlotParam {
+    Enter,
+    Emphasis,
+    Exit,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneParam {
+    pub artboard_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition: Option<SceneTransition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_duration_ms: Option<f64>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SceneTransition {
+    Cut,
+    Fade,
+    Slide,
 }

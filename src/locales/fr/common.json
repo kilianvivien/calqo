@@ -286,7 +286,7 @@
         },
         "aiImaging": {
           "title": "Imagerie IA",
-          "hint": "Générez et étendez vos images par API. Agrandissez-les en local ou avec votre clé API."
+          "hint": "Générez, étendez et agrandissez vos images avec votre propre clé API."
         }
       }
     },

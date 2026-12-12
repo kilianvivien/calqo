@@ -976,6 +976,78 @@ export function createAssetLayer(
   };
 }
 
+/** Place one generated picture, centered and filling as much of the artboard as
+ * its shape allows. Names stay generic: a prompt may be private, and projects
+ * are shared (roadmap-1.0 B10). */
+export async function addGeneratedImage(
+  projectId: string,
+  artboardId: string,
+  image: import('../ai/imaging/apiImage').ApiImage,
+  shape: { width: number; height: number },
+  name: string,
+): Promise<string> {
+  const current = () => {
+    const project = projectStore.getState().projects[projectId];
+    const artboard = project?.artboards.find((ab) => ab.id === artboardId);
+    if (!project || !artboard)
+      throw new Error('The target artboard is no longer open.');
+    return { project, artboard };
+  };
+  if (current().project.assets.length >= DOCUMENT_LIMITS.assets)
+    throw new Error('Project limit');
+  if (image.blob.size > DOCUMENT_LIMITS.assetBytes)
+    throw new Error('Image too large');
+  const asset = await assetStorage.saveAsset(projectId, image.blob, {
+    name: `${name}.${image.blob.type.split('/')[1]}`,
+    mimeType: image.blob.type,
+    kind: 'raster',
+    width: image.width,
+    height: image.height,
+  });
+  try {
+    const { project, artboard } = current();
+    const scale = Math.min(
+      artboard.width / shape.width,
+      artboard.height / shape.height,
+    );
+    const w = Math.round(shape.width * scale),
+      h = Math.round(shape.height * scale);
+    const layer = createAssetLayer(asset, 0, 0) as ImageLayer;
+    Object.assign(layer, {
+      name,
+      x: Math.round((artboard.width - w) / 2),
+      y: Math.round((artboard.height - h) / 2),
+      w,
+      h,
+      fit: 'cover',
+    });
+    if (
+      documentBudgetError({
+        ...project,
+        assets: [...project.assets, asset],
+        artboards: project.artboards.map((ab) =>
+          ab === artboard ? { ...ab, layers: [...ab.layers, layer] } : ab,
+        ),
+      })
+    )
+      throw new Error('Project limit');
+    editProject(
+      projectId,
+      (draft) => {
+        draft.assets.push(asset);
+        getArtboard(draft, artboardId)!.layers.push(layer);
+      },
+      { undoable: true },
+    );
+    if (activeArtboardId(project) === artboardId)
+      selectionStore.getState().selectOne(layer.id);
+    return layer.id;
+  } catch (error) {
+    await assetStorage.deleteAsset(asset.id);
+    throw error;
+  }
+}
+
 export function addImportedAssetLayer(
   projectId: string,
   asset: CalqoAssetRef,
@@ -2467,13 +2539,19 @@ export function reorderArtboard(
   );
 }
 
-export function configureCarousel(
-  projectId: string,
+export interface CarouselSettings {
+  continuous: boolean;
+  safe: boolean;
+}
+
+/** Group artboards into one carousel, or ungroup them with `null`. Shared by
+ * the command and the MCP executor. Returns false, changing nothing, when the
+ * pages differ in size or belong to another carousel. */
+export function applyCarousel(
+  project: CalqoProject | Draft<CalqoProject>,
   ids: string[],
-  settings: { continuous: boolean; safe: boolean } | null,
-) {
-  const project = projectStore.getState().projects[projectId];
-  if (!project) return false;
+  settings: CarouselSettings | null,
+): boolean {
   const pages = project.artboards.filter((b) => ids.includes(b.id));
   const first = pages[0];
   if (
@@ -2492,14 +2570,30 @@ export function configureCarousel(
       ? current.backgroundId
       : first.id;
   if (pages.some((b) => b.carousel && b.carousel.id !== id)) return false;
+  for (const board of project.artboards) {
+    if (settings && ids.includes(board.id))
+      board.carousel = { id, backgroundId, ...settings };
+    else if (board.carousel?.id === id) delete board.carousel;
+  }
+  return true;
+}
+
+export function configureCarousel(
+  projectId: string,
+  ids: string[],
+  settings: CarouselSettings | null,
+) {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return false;
+  let applied = false;
+  const next = produce(project, (draft) => {
+    applied = applyCarousel(draft, ids, settings);
+  });
+  if (!applied) return false;
   editProject(
     projectId,
     (draft) => {
-      for (const board of draft.artboards) {
-        if (settings && ids.includes(board.id))
-          board.carousel = { id, backgroundId, ...settings };
-        else if (board.carousel?.id === id) delete board.carousel;
-      }
+      draft.artboards = next.artboards;
     },
     { undoable: true },
   );
@@ -3570,7 +3664,39 @@ export type RetouchAction =
       engine: import('../ai/imaging/retouchEngines').RetouchEngine;
       strokes: RetouchStroke[];
       prompt?: string;
+    }
+  | {
+      kind: 'expand';
+      engine: import('../ai/imaging/retouchEngines').RetouchEngine;
+      margins: import('../images/raster/imageGeometry').Margins;
+      prompt?: string;
+    }
+  | {
+      kind: 'upscale';
+      engine: import('../ai/imaging/generationEngines').UpscaleEngine;
+      factor: import('../ai/imaging/imageSize').UpscaleFactor;
     };
+
+/** Why a photo cannot change size. Its mask is drawn in photo or box units, and
+ * a group child shares the bounds of its group. */
+export function imageResizeBlocker(
+  project: CalqoProject | undefined,
+  layer: ImageLayer,
+  kind: 'expand' | 'upscale',
+): 'mask' | 'group' | null {
+  const { layerMask } = layer;
+  if (
+    layerMask?.kind === 'brush' &&
+    (layerMask.subject || kind === 'expand')
+  )
+    return 'mask';
+  if (
+    kind === 'expand' &&
+    !project?.artboards.some((b) => b.layers.some((l) => l.id === layer.id))
+  )
+    return 'group';
+  return null;
+}
 
 /** One pointer stroke or one explicitly submitted AI selection per undo step.
  * The current derivative is the only full-size cache needed for consecutive
@@ -3589,6 +3715,11 @@ export async function retouchImage(
   if (!board || layer?.type !== 'image' || layer.locked)
     throw Error('Unavailable image');
   const name = layer.name;
+  if (
+    (action.kind === 'expand' || action.kind === 'upscale') &&
+    imageResizeBlocker(project, layer, action.kind)
+  )
+    throw Error('Unavailable for this layer');
   const edits = layer.rasterEdits ?? [],
     last = edits.at(-1);
   const consecutive = last && last.kind !== 'cutout';
@@ -3605,15 +3736,24 @@ export async function retouchImage(
   const { blobToImageData, imageDataToPngBlob } =
     await import('../images/raster/rasterCodec');
   async function save(pixels: ImageData, patch = false) {
-    const blob = await imageDataToPngBlob(pixels);
+    return saveBlob(await imageDataToPngBlob(pixels), pixels, patch);
+  }
+  async function saveBlob(
+    blob: Blob,
+    { width, height }: { width: number; height: number },
+    patch: boolean,
+  ) {
     check();
     if (blob.size > DOCUMENT_LIMITS.assetBytes) throw Error('Image too large');
     const ref = await assetStorage.saveAsset(projectId, blob, {
-      name: name + (patch ? ' patch.png' : ' retouch.png'),
-      mimeType: 'image/png',
+      name:
+        name +
+        (patch ? ' patch.' : ' retouch.') +
+        (blob.type.split('/')[1] || 'png'),
+      mimeType: blob.type || 'image/png',
       kind: 'raster',
-      width: pixels.width,
-      height: pixels.height,
+      width,
+      height,
     });
     staged.push(patch ? { ...ref, role: 'retouchPatch' } : ref);
     return ref.id;
@@ -3624,8 +3764,72 @@ export async function retouchImage(
     if (!blob) throw Error('Missing photo');
     const image = await blobToImageData(blob);
     let op: RetouchEdit, output: ImageData;
+    const { width, height } = image;
     check();
-    if ('engine' in action) {
+    if (action.kind === 'expand' || action.kind === 'upscale') {
+      const { engine, kind } = action;
+      const whole = await import('../images/raster/ops/wholeImage');
+      const { aspectRatio, OPENAI_SIZE, openAiSize, upscaleSize } =
+        await import('../ai/imaging/imageSize');
+      const target = kind === 'upscale' && upscaleSize(image, action.factor);
+      if (kind === 'upscale' && !target) throw Error('Image too large');
+      const pending = retouchEditSchema.parse({
+        ...base,
+        kind,
+        params: {
+          patch: { assetId: 'pending' },
+          engine: engine.id,
+          provider: engine.capabilities.provider,
+          sourceWidth: width,
+          sourceHeight: height,
+          ...(kind === 'expand' ? action.margins : target),
+        },
+      });
+      if (
+        documentBudgetError({ ...project, pending }) ||
+        edits.length >= COLLECTION_LIMITS.rasterEdits ||
+        project.assets.length + (consecutive ? 1 : 2) > DOCUMENT_LIMITS.assets
+      )
+        throw Error('Project limit');
+      check();
+      if (pending.kind === 'expand' && action.kind === 'expand') {
+        if (action.engine.capability !== 'generativeFill')
+          throw Error('Wrong engine');
+        const size = {
+          width: width + pending.params.left + pending.params.right,
+          height: height + pending.params.top + pending.params.bottom,
+        };
+        if (aspectRatio(size) > OPENAI_SIZE.ratio) throw Error('Too narrow');
+        const { expandPrompt } = await import('../ai/imaging/retouchEngines');
+        const patch = await action.engine.run(
+          {
+            ...whole.prepareExpand(image, pending.params, openAiSize(size)),
+            prompt: expandPrompt(action.prompt),
+          },
+          options,
+        );
+        check();
+        pending.params.patch.assetId = await save(patch, true);
+        output = whole.compositeExpand(image, pending.params, patch);
+      } else if (pending.kind === 'upscale' && action.kind === 'upscale') {
+        if (action.engine.capability !== 'upscale') throw Error('Wrong engine');
+        options.onProgress?.(0.1);
+        const photo = await imageDataToPngBlob(whole.flattenPhoto(image));
+        check();
+        const patch = await action.engine.run(
+          { blob: photo, source: { width, height }, target: pending.params },
+          options,
+        );
+        check();
+        pending.params.patch.assetId = await saveBlob(patch.blob, patch, true);
+        output = whole.compositeUpscale(
+          image,
+          pending.params,
+          await blobToImageData(patch.blob),
+        );
+      } else throw Error('Wrong edit');
+      op = pending;
+    } else if ('engine' in action) {
       const { engine, kind } = action;
       if (engine.capability !== kind) throw Error('Wrong engine');
       const { findManifest } = await import('../ai/imaging/bundledManifests');
@@ -3679,11 +3883,17 @@ export async function retouchImage(
     check();
     const assetId = await save(output);
     check();
+    const geometry = await import('../images/raster/imageGeometry');
+    check();
     const next = produce(project, (draft) => {
       const target = findLayer(
         getArtboard(draft, board.id)!.layers,
         layerId,
       ) as ImageLayer;
+      if (op.kind === 'expand')
+        geometry.expandGeometry(target, { width, height }, op.params);
+      else if (op.kind === 'upscale')
+        geometry.scaleCrop(target, { width, height }, op.params);
       writeImageEditState(target, {
         sourceAssetId: base.source.assetId,
         resultAssetId: assetId,

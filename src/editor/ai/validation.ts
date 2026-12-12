@@ -5,6 +5,7 @@ import {
   type CalqoLayer,
   type CalqoProject,
 } from '@/lib/schema';
+import { clipMaskProblem, walkSiblings } from '@/editor/utils/layers';
 import { createId } from '@/lib/utils/ids';
 import type { AIProviderDiagnostics, TemplatePromptInput } from './AIProvider';
 
@@ -394,6 +395,11 @@ export function checkTemplateQuality(
     if (bgColors.length === 0 || !bgColors.every(isHexColor)) {
       warnings.push(`${artboard.name}: background should use hex colors for reliable export.`);
     }
+
+    walkSiblings(artboard.layers, (layer, siblings) => {
+      const problem = clipMaskProblem(layer, siblings);
+      if (problem) issues.push(`${layer.name}: ${problem}.`);
+    });
 
     walkLayers(artboard.layers, (layer, parentX, parentY) => {
       const x = parentX + layer.x;
