@@ -1,7 +1,8 @@
 # Calqo Beta And 1.0 Roadmap
 
-> **2026-12-12 — [1.0.1 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1)**, after
-> **[1.0.0](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0).** The active plan is
+> **2026-12-12 — [1.0.2 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)**, after
+> **[1.0.1](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1) and
+> [1.0.0](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0).** The active plan is
 > [the 1.0 roadmap](roadmap-1.0.md). Batch 11 records the flag decisions,
 > compatibility and memory checks, and shared UI pass for Batches 1–10.
 > All 1.0 editing tools are available by default. Agent drawing stays opt-in.
@@ -22,12 +23,12 @@ no application version or release status changed.
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-12
 **Current working-tree version:** `1.0.2` in package and Tauri metadata
-**Release status:** [`v1.0.1`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1)
+**Release status:** [`v1.0.2`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)
 was published on 2026-12-12 from a local Apple Silicon build. The native
 encoder, SDK and DMG checks passed. The updater signature and checksums
-verified on the uploaded files, and the public updater endpoint serves the
-1.0.1 manifest. `pnpm release:check` passed with 876 unit tests. The packaged
-app's first launch, trackpad and mouse navigation, and the update from 1.0.0
+verified, and the public updater endpoint serves the 1.0.2 manifest.
+`pnpm release:check` passed with 876 unit tests, and the packaged app
+launched. The new photo tools in the packaged app and the update from 1.0.1
 were not tested before publication. See
 [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
@@ -50,7 +51,7 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### 1.0.2 — Photo editing polish (in progress, not released)
+### 1.0.2 — Photo editing polish (released 2026-12-12)
 
 - [x] Curves are edited on the graph: five draggable handles per channel,
   arrow keys, double-click to reset a point, and one undo step per drag. The
