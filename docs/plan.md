@@ -51,6 +51,11 @@ repeatable.
 
 ## 1. Current Snapshot
 
+### Unreleased
+
+- [x] The Mistral model picker suggests `mistral-5-flash` and `mistral-5-nano`
+  (public preview). The default stays `mistral-large-4`.
+
 ### 1.0.2 — Photo editing polish (released 2026-12-12)
 
 - [x] Curves are edited on the graph: five draggable handles per channel,

@@ -351,6 +351,18 @@ describe('phase H — provider settings', () => {
     expect(PROVIDER_PRESETS.mistral.defaultModel).toBe('mistral-large-4');
   });
 
+  it('offers Mistral 5 Flash and Nano and keeps them when selected', () => {
+    for (const model of ['mistral-5-flash', 'mistral-5-nano']) {
+      expect(PROVIDER_PRESETS.mistral.suggestedModels).toContain(model);
+      const settings = normalizeAiSettings({
+        providers: {
+          mistral: { model, apiKey: '', baseUrl: 'https://api.mistral.ai/v1' },
+        } as never,
+      });
+      expect(settings.providers.mistral.model).toBe(model);
+    }
+  });
+
   it('normalizes Gemini to the official GenAI endpoint and registry adapter', () => {
     const settings = normalizeAiSettings({
       providerId: 'gemini',
