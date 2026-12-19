@@ -5,6 +5,10 @@
 <h1 align="center">Calqo</h1>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.fr.md">Français</a>
+</p>
+
+<p align="center">
   <strong>Design once. Publish in every size and language.</strong><br />
   An open-source editor for social graphics and short animations.<br />
   Work offline in your browser or on macOS. No account required.
