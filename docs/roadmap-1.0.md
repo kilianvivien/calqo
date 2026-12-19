@@ -9,8 +9,9 @@ All of their tools are available by default, and a hands-on welcome tour
 introduces them. The full §8 acceptance run was not completed before release;
 Batch 11 lists the checks still open.
 
-**[1.1.0 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)** —
-Calqo ships a Mistral Vibe preview on Mac. See the
+**[1.1.1 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** —
+Calqo ships a Mistral Vibe preview on Mac (1.1.0), and 1.1.1 adds agent SVG
+insertion, generated-image import in the chat and clearer agent errors. See the
 [agent chat plan](calqo-in-app-agent-chat-plan.md#13-implementation-and-verification-2026-12-19)
 for the remaining checks.
 

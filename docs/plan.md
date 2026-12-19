@@ -27,14 +27,17 @@ no application version or release status changed.
 
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-19
-**Current working-tree version:** `1.1.0` in package and Tauri metadata
-**Release status:** [`v1.1.0`](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)
-was published on 2026-12-19 from the [Release workflow](https://github.com/kilianvivien/calqo/actions/runs/50498529070).
-The Apple Silicon DMG, macOS SDK, native encoder linkage, updater signature
-and release checksums passed verification. The public updater endpoint serves
-the 1.1.0 manifest. All 885 JavaScript unit tests, 29 Rust unit tests and 66
-Chrome smoke tests passed. Packaged launch, Keychain and scoped file access,
-an authenticated Vibe prompt and an in-app update from 1.0.2 remain unverified.
+**Current working-tree version:** `1.1.1` in package and Tauri metadata
+**Release status:** [`v1.1.1`](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)
+was published on 2026-12-19 from a local Apple Silicon build. AVFoundation
+linkage, VideoToolbox symbols, the minisign signature against the app's public
+key and the release checksums passed verification. The public updater endpoint
+serves the 1.1.1 manifest. All 894 JavaScript unit tests and 32 Rust unit tests
+passed; the Chrome smoke tests were not rerun for this release. Agent SVG
+insertion, chat image paths (including Antigravity's image folder) and an
+in-app update from 1.1.0 remain unverified in the packaged app.
+[`v1.1.0`](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0) was
+published the same day from the [Release workflow](https://github.com/kilianvivien/calqo/actions/runs/50498529070).
 See [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
@@ -731,7 +734,7 @@ is complete, disabled by default, and well tested.
   - Local MCP sessions stay alive for 24 hours instead of rmcp's five-minute
     idle default, covering image-generation and troubleshooting pauses while
     still collecting abandoned sessions.
-- [x] Act on Codex's in-app chat feedback (unreleased, after 1.1.0).
+- [x] Act on Codex's in-app chat feedback (released in 1.1.1).
   - `calqo_insert_svg` takes SVG markup (or a `.svg` path) and adds one
     sanitized, editable SVG layer in one undo step, with an aspect-preserving
     default size and optional tint.
