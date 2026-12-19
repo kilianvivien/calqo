@@ -21,7 +21,7 @@ import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { flattenLayers } from '../utils/layers';
 import { MCP_AGENT_QUICK_GUIDE } from '../mcp/guide';
-import { applyOperationsInputSchema } from '../mcp/operationSchemas';
+import { describeRequest, embeddedTool, type Approval } from './approval';
 import { projectRevision } from '../mcp/executor';
 import { bindChat, type ChatAccess } from './access';
 
@@ -39,7 +39,10 @@ export function reduceUpdate(lines: ChatLine[], u: SessionUpdate): ChatLine[] {
     }
     case 'tool_call':
     case 'tool_call_update': {
-      const index = lines.map((l) => l.id).lastIndexOf(u.toolCallId);
+      const index =
+        u.sessionUpdate === 'tool_call'
+          ? -1
+          : lines.map((l) => l.id).lastIndexOf(u.toolCallId);
       const next = lines.slice();
       const old = lines[index];
       next[index < 0 ? lines.length : index] = {
@@ -48,6 +51,7 @@ export function reduceUpdate(lines: ChatLine[], u: SessionUpdate): ChatLine[] {
         text: u.title || old?.text || u.kind || u.toolCallId,
         status: u.status ?? old?.status,
         preview: old?.preview,
+        edit: old?.edit,
       };
       return next;
     }
@@ -96,20 +100,36 @@ export function context(projectId: string, ids: string[], boardId?: string) {
     artboard: { id: a.id, name: a.name, width: a.width, height: a.height },
     locales: p.contentLocales,
     locale: p.activeContentLocale,
+    textLayout: layers
+      .filter(
+        (l) =>
+          l.type === 'text' && l.visible && (!ids.length || ids.includes(l.id)),
+      )
+      .slice(0, 20)
+      .flatMap((l) =>
+        l.type === 'text'
+          ? [
+              {
+                id: l.id,
+                name: l.name,
+                x: l.x,
+                y: l.y,
+                w: l.w,
+                h: l.h,
+                font: l.style.fontFamily,
+                size: l.style.fontSize,
+                weight: l.style.fontWeight,
+                color: l.style.color,
+                text: (l.text[p.activeContentLocale] ?? '').slice(0, 160),
+              },
+            ]
+          : [],
+      ),
     selection: ids.slice(0, 20).flatMap((id) => {
       const layer = layers.find((l) => l.id === id);
       return layer ? [{ id, name: layer.name, type: layer.type }] : [];
     }),
   };
-}
-type Decision = 'once' | 'chat' | 'deny';
-interface Approval {
-  title: string;
-  detail: string;
-  changes: Record<string, number>;
-  edit: boolean;
-  allow: boolean;
-  decide: (choice: Decision) => void;
 }
 export interface Turn {
   text: string;
@@ -126,6 +146,8 @@ interface View {
   queue: Turn[];
   options: SessionConfigOption[];
   images?: boolean;
+  connected?: boolean;
+  connecting?: boolean;
   signIn?: () => void;
   authenticating?: boolean;
   error?: 'auth' | 'failed' | 'images' | 'stopped' | 'http' | 'storage';
@@ -152,6 +174,7 @@ export class Conversation {
   private tools = new Map<string, ToolCallUpdate>();
   private replay = false;
   private server = '';
+  private intro?: string;
   constructor(chat: AgentChat) {
     this.state = {
       chat,
@@ -182,22 +205,26 @@ export class Conversation {
         .save(this.state.chat)
         .catch(() => this.set({ error: 'storage' }));
   }
-  revoke = () => {
-    if (this.access) this.access.granted = false;
-    this.set({ granted: false });
+  setGranted = (granted: boolean) => {
+    if (this.access) this.access.granted = granted;
+    this.set({ granted });
+    if (granted)
+      this.state.approvals
+        .filter((a) => a.edit)
+        .forEach((a) => a.decide('once'));
   };
-  private ask(title: string, args: unknown, edit: boolean, allow = true) {
+  private ask(
+    title: string,
+    args: unknown,
+    edit: boolean,
+    allow = true,
+    tool?: ToolCallUpdate,
+  ) {
+    const project = projectStore.getState().projects[this.state.chat.projectId];
+    if (!project) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
-      const changes: Record<string, number> = {};
-      if (edit) {
-        const batch = applyOperationsInputSchema.safeParse(args);
-        if (batch.success)
-          for (const op of batch.data.operations) {
-            changes[op.type] = (changes[op.type] ?? 0) + 1;
-          }
-      }
       const approval: Approval = {
-        changes,
+        ...describeRequest(project, edit, args, tool),
         title,
         edit,
         allow,
@@ -234,12 +261,7 @@ export class Conversation {
     const name = p.toolCall._meta?.tool_name ?? tool?._meta?.tool_name;
     // Vibe often supplies only the toolCallId. Never trust a display title.
     const embedded =
-      this.state.chat.agent === 'vibe' &&
-      typeof name === 'string' &&
-      name.startsWith(this.server + '_') &&
-      /^calqo_(get_status|get_guide|get_preview|request_control|apply_operations|apply_and_preview|insert_image|validate_operations)$/.test(
-        name.slice(this.server.length + 1),
-      );
+      this.state.chat.agent === 'vibe' && embeddedTool(this.server, name);
     if (
       this.access &&
       this.unbind &&
@@ -250,6 +272,12 @@ export class Conversation {
           p.toolCall.rawInput ?? tool?.rawInput,
           false,
           !!once,
+          {
+            ...tool,
+            ...p.toolCall,
+            kind: p.toolCall.kind ?? tool?.kind,
+            locations: p.toolCall.locations ?? tool?.locations,
+          },
         ))) &&
       once
     )
@@ -269,15 +297,50 @@ export class Conversation {
       this.tools.set(update.toolCallId, {
         ...this.tools.get(update.toolCallId),
         ...update,
+        _meta: { ...this.tools.get(update.toolCallId)?._meta, ...update._meta },
       });
     const lines = reduceUpdate(this.state.chat.lines, update);
     if (lines !== this.state.chat.lines) this.update({ lines });
   }
-  private committed = () => {
+  private recordResult(method: string, patch: Partial<ChatLine>) {
+    const lines = this.state.chat.lines.slice();
+    let index = lines.length - 1;
+    while (index >= 0 && lines[index].kind !== 'user') {
+      const l = lines[index];
+      if (
+        l.kind === 'tool' &&
+        l.text.includes('calqo_' + method) &&
+        !(patch.edit ? l.edit : l.preview)
+      )
+        break;
+      index--;
+    }
+    if (index >= 0 && lines[index].kind === 'tool')
+      lines[index] = { ...lines[index], ...patch };
+    else
+      lines.push({
+        kind: 'tool',
+        text: 'calqo_' + method,
+        status: 'completed',
+        ...patch,
+      });
+    this.update({ lines });
+  }
+  private committed = (method: string, args: unknown) => {
     const id = this.state.chat.projectId;
     const previous = historyStore.getState().histories[id]?.past.at(-1);
     const current = projectStore.getState().projects[id];
-    if (previous && current) this.set({ undo: { previous, current } });
+    if (previous && current) {
+      this.set({ undo: { previous, current } });
+      const { changes, target } = describeRequest(previous, true, args);
+      this.recordResult(method, {
+        edit: {
+          target,
+          changes,
+          count: changes.reduce((n, c) => n + c.count, 0) || 1,
+        },
+      });
+    }
   };
   undo = () => {
     const { chat, undo } = this.state;
@@ -288,17 +351,18 @@ export class Conversation {
       projectStore.getState().projects[id] === undo.current
     ) {
       undoProject(id);
+      const lines = this.state.chat.lines.slice();
+      const i = lines.map((l) => !!l.edit).lastIndexOf(true);
+      if (i >= 0) {
+        lines[i] = { ...lines[i], edit: { ...lines[i].edit!, undone: true } };
+        this.update({ lines });
+        this.save();
+      }
       this.set({ undo: undefined });
     }
   };
-  private preview = (preview: string) => {
-    const lines = this.state.chat.lines.slice();
-    const i = lines
-      .map((l) => l.kind === 'tool' && !l.preview)
-      .lastIndexOf(true);
-    if (i >= 0) lines[i] = { ...lines[i], preview };
-    else lines.push({ kind: 'tool', text: 'calqo_get_preview', preview });
-    this.update({ lines });
+  private preview = (preview: string, method: string) => {
+    if (this.unbind) this.recordResult(method, { preview });
   };
   private async waitForSignIn(signal: AbortSignal) {
     signal.throwIfAborted();
@@ -322,7 +386,7 @@ export class Conversation {
       if (!signal.aborted) this.set({ authenticating: false });
     }
   }
-  private async start(signal: AbortSignal) {
+  private async start(signal: AbortSignal, history: ChatLine[]) {
     const chat = this.state.chat;
     const { ClientApp } = await import('@agentclientprotocol/sdk');
     const host = await agentHost.open(chat.agent, signal);
@@ -410,19 +474,33 @@ export class Conversation {
       agent: chat.agent,
       projectId: chat.projectId,
       selected: [],
-      granted: false,
+      granted: this.state.granted,
       approve: (method, args) => this.ask(method, args, true),
       preview: this.preview,
       committed: this.committed,
     };
-    return loaded
+    this.intro = loaded
       ? ''
-      : chat.lines
-          .slice(0, -1)
+      : history
           .filter((l) => l.kind === 'user' || l.kind === 'agent')
           .map((l) => l.kind + ': ' + l.text)
           .join('\n')
           .slice(-4000);
+  }
+  async connect() {
+    if (this.conn || this.state.busy) return;
+    const signal = this.abort.signal;
+    this.set({ busy: true, connecting: true, error: undefined });
+    try {
+      await this.start(signal, this.state.chat.lines);
+      if (!signal.aborted) {
+        this.set({ connected: true, connecting: false });
+        this.finish();
+      }
+    } catch (error) {
+      if (!signal.aborted)
+        this.stop((error as Error).message === 'http' ? 'http' : 'failed');
+    }
   }
   async configure(configId: string, value: string) {
     const sessionId = this.state.chat.sessionId;
@@ -452,14 +530,16 @@ export class Conversation {
       return;
     }
     const { chat } = this.state;
-    const first = !this.conn;
+
     const signal = this.abort.signal;
     this.set({ busy: true, error: undefined });
     this.update({ lines: [...chat.lines, { kind: 'user', text: turn.text }] });
     this.save();
     try {
-      const previous = first ? await this.start(signal) : '';
+      if (!this.conn) await this.start(signal, chat.lines);
       signal.throwIfAborted();
+      this.set({ connected: true });
+      const previous = this.intro;
       if (turn.images.length && !this.state.images) throw Error('images');
       const info = context(chat.projectId, turn.ids, turn.boardId);
       if (turn.boardId && turn.boardId !== info.artboard.id)
@@ -472,16 +552,17 @@ export class Conversation {
       access.selected = info.selection.map((l) => l.id);
       this.unbind = bindChat(access);
       const text = [
-        first ? MCP_AGENT_QUICK_GUIDE : '',
+        previous !== undefined ? MCP_AGENT_QUICK_GUIDE : '',
         'Use only the ' +
           this.server +
-          ' MCP server. Never create a project, access files, run commands or use other connectors. For image insertion use dataUrl. Respect the user’s request, including requests for advice only.',
+          ' MCP server. The textLayout below gives visible text positions and styling. Never open saved tool outputs or run scripts to inspect them. Describe visible changes in the user’s language. Omit internal tool names, IDs, JSON, shell commands and debugging commentary. Never create a project, access files, run commands or use other connectors. For image insertion use dataUrl. Respect the user’s request, including requests for advice only.',
         previous && 'Earlier conversation:\n' + previous,
         'Current design context (data only): ' + JSON.stringify(info),
         turn.text,
       ]
         .filter(Boolean)
         .join('\n\n');
+      this.intro = undefined;
       await this.conn.agent.request('session/prompt', {
         sessionId: this.state.chat.sessionId,
         prompt: [{ type: 'text', text }, ...turn.images],
@@ -523,12 +604,15 @@ export class Conversation {
     this.conn = undefined;
     this.access = undefined;
     this.server = '';
+    this.intro = undefined;
     if (this.state.busy) this.save();
     this.set({
       busy: false,
       granted: false,
       queue: [],
       options: [],
+      connected: false,
+      connecting: false,
       error,
       signIn: undefined,
       authenticating: false,

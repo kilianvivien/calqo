@@ -9,8 +9,8 @@ export interface ChatAccess {
   granted: boolean;
   selected: string[];
   approve: (method: string, args: unknown) => Promise<boolean>;
-  preview: (data: string) => void;
-  committed?: () => void;
+  preview: (data: string, method: string) => void;
+  committed?: (method: string, args: unknown) => void;
 }
 let active: ChatAccess | undefined;
 export function bindChat(access: ChatAccess) {

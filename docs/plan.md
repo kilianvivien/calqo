@@ -1,8 +1,9 @@
 # Calqo Beta And 1.0 Roadmap
 
-> **2026-12-19 · Unreleased** — [In-app agent chat](calqo-in-app-agent-chat-plan.md)
+> **2026-12-19 · 1.1.0 unreleased** — [In-app agent chat](calqo-in-app-agent-chat-plan.md)
 > is available for macOS testing with Mistral Vibe. The local MCP handshake
-> passed. Packaged, authenticated and additional agent checks remain open.
+> passed. The inspector now shows the active model and effort, canvas approval
+> mode and grouped activity. Packaged and additional agent checks remain open.
 
 > **2026-12-12 — [1.0.2 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)**, after
 > **[1.0.1](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1) and
@@ -25,8 +26,8 @@ Typecheck and all 9 browser tests passed. This is a development-tooling update;
 no application version or release status changed.
 
 **Planning date:** 2026-06-27  
-**Status refreshed:** 2026-12-12
-**Current working-tree version:** `1.0.2` in package and Tauri metadata
+**Status refreshed:** 2026-12-19
+**Current working-tree version:** `1.1.0` in package and Tauri metadata
 **Release status:** [`v1.0.2`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)
 was published on 2026-12-12 from a local Apple Silicon build. The native
 encoder, SDK and DMG checks passed. The updater signature and checksums

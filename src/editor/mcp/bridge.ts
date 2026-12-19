@@ -253,7 +253,7 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
         applying(true);
         try {
           const apply = executeApplyOperations(request.args);
-          chat?.committed?.();
+          chat?.committed?.(request.method, request.args);
           return apply;
         } finally {
           applying(false);
@@ -265,13 +265,13 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
         applying(true);
         try {
           const apply = executeApplyOperations(request.args);
-          chat?.committed?.();
+          chat?.committed?.(request.method, request.args);
           try {
             const preview = await renderMcpPreview({
               projectId: apply.projectId,
               artboardId: apply.artboardId,
             });
-            chat?.preview(preview.data);
+            chat?.preview(preview.data, request.method);
             return { apply, preview };
           } catch (error) {
             // The edit is already committed. Report preview failure alongside
@@ -295,13 +295,13 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
             request.args,
             () => chat && checkChat(chat),
           );
-          chat?.committed?.();
+          chat?.committed?.(request.method, request.args);
           try {
             const preview = await renderMcpPreview({
               projectId: insert.projectId,
               artboardId: insert.artboardId,
             });
-            chat?.preview(preview.data);
+            chat?.preview(preview.data, request.method);
             return { insert, preview };
           } catch (error) {
             return {
@@ -318,7 +318,7 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
       return executeValidateOperations(request.args);
     case 'get_preview': {
       const preview = await renderMcpPreview(request.args);
-      chat?.preview(preview.data);
+      chat?.preview(preview.data, request.method);
       return preview;
     }
     default:

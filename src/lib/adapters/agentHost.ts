@@ -10,6 +10,12 @@ export interface ChatLine {
   id?: string;
   status?: string;
   preview?: string;
+  edit?: {
+    count: number;
+    target?: string;
+    changes: { type: string; count: number; labels: string[] }[];
+    undone?: boolean;
+  };
 }
 export interface AgentChat {
   id: string;

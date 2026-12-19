@@ -16,12 +16,10 @@ import {
   Palette,
   Plus,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Square,
   Trash2,
   Undo2,
-  WandSparkles,
   X,
 } from 'lucide-react';
 import {
@@ -40,6 +38,10 @@ import { useProjectStore } from '@/lib/state/projectStore';
 import { flattenLayers } from '@/editor/utils/layers';
 import { Conversation, fresh } from '@/editor/agents/chat';
 import { SkillDownloads } from './SkillDownloads';
+import { ApprovalCard, ApprovalMode } from './Approvals';
+import { ModelControls } from './ModelControls';
+import { Activity } from './Activity';
+import { groupActivity } from './groupActivity';
 import './agent.css';
 
 const names = {
@@ -105,31 +107,6 @@ function Message({ line }: { line: ChatLine }) {
         {line.text}
       </details>
     );
-  if (line.kind === 'tool') {
-    const tool = line.text.match(
-      /calqo_(apply_and_preview|apply_operations|get_preview|get_status|get_guide|insert_image|validate_operations|request_control)\b/,
-    )?.[1];
-    return (
-      <div className="agent-tool">
-        <div className="flex items-center gap-2">
-          {line.status === 'failed' ? (
-            <X size={14} />
-          ) : line.status === 'completed' || line.preview ? (
-            <Check size={14} />
-          ) : (
-            <WandSparkles size={14} />
-          )}
-          <span>{tool ? t('chat.' + tool) : line.text}</span>
-        </div>
-        {line.preview && (
-          <img
-            alt={t('chat.get_preview')}
-            src={'data:image/png;base64,' + line.preview}
-          />
-        )}
-      </div>
-    );
-  }
   return (
     <div className={'agent-line ' + line.kind}>
       {line.kind === 'agent'
@@ -224,7 +201,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
     busy,
     approvals,
     granted,
-    options,
+    connecting,
     error,
     images,
     queue,
@@ -397,7 +374,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                 el.scrollHeight - el.scrollTop - el.clientHeight < 60;
             }}
           >
-            {!chat.lines.length && (
+            {!chat.lines.length && !signIn && !connecting && (
               <>
                 <div className="agent-welcome">
                   <Mark />
@@ -427,9 +404,17 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                 <p className="agent-muted">{t('chat.disclosure')}</p>
               </>
             )}
-            {chat.lines.map((line, i) => (
-              <Message key={i} line={line} />
-            ))}
+            {groupActivity(chat.lines).map((group, i) =>
+              group[0].kind === 'tool' ? (
+                <Activity
+                  key={i}
+                  lines={group}
+                  busy={busy && group.at(-1) === chat.lines.at(-1)}
+                />
+              ) : (
+                <Message key={i} line={group[0]} />
+              ),
+            )}
             {undo &&
               !busy &&
               top === undo.previous &&
@@ -443,7 +428,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
               )}
             {signIn && (
               <div className="agent-card space-y-2">
-                <p>{t('chat.loginHint')}</p>
+                <p>{t(connecting ? 'chat.loginModels' : 'chat.loginHint')}</p>
                 <GlassButton variant="primary" onClick={signIn}>
                   {t('chat.login')}
                 </GlassButton>
@@ -457,7 +442,9 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                 <LoaderCircle size={13} className="animate-spin" />
                 {authenticating
                   ? t('chat.waiting')
-                  : t('chat.working', { agent: names[agent] })}
+                  : connecting
+                    ? t('chat.connecting')
+                    : t('chat.working', { agent: names[agent] })}
               </div>
             )}
             {error === 'auth' ? (
@@ -485,50 +472,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
             )}
           </div>
           {approval && (
-            <div className="agent-card mx-3 mb-2 overflow-auto max-h-[45%] space-y-2">
-              <strong>
-                {approval.edit ? t('chat.edit') : t('chat.permission')}
-              </strong>
-              <p>
-                {approval.edit ? t('chat.' + approval.title) : approval.title}
-              </p>
-              {approval.edit ? (
-                <>
-                  <ul className="agent-changes">
-                    {Object.entries(approval.changes).map(([op, n]) => (
-                      <li key={op}>
-                        <span>{t('chat.changes.' + op)}</span>
-                        <b>× {n}</b>
-                      </li>
-                    ))}
-                  </ul>
-                  <details className="agent-muted">
-                    <summary>{t('chat.details')}</summary>
-                    <pre>{approval.detail}</pre>
-                  </details>
-                </>
-              ) : (
-                <pre>{approval.detail}</pre>
-              )}
-              <div className="flex flex-wrap gap-1">
-                {approval.edit && (
-                  <GlassButton
-                    variant="primary"
-                    onClick={() => approval.decide('chat')}
-                  >
-                    {t('chat.grant')}
-                  </GlassButton>
-                )}
-                {approval.allow && (
-                  <GlassButton onClick={() => approval.decide('once')}>
-                    {t('chat.once')}
-                  </GlassButton>
-                )}
-                <GlassButton onClick={() => approval.decide('deny')}>
-                  {t('chat.deny')}
-                </GlassButton>
-              </div>
-            </div>
+            <ApprovalCard approval={approval} agent={names[agent]} />
           )}
           {ready && (
             <div
@@ -539,6 +483,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                 if (images !== false) files([...e.dataTransfer.files]);
               }}
             >
+              <ModelControls session={session} />
               {queue.map((q, i) => (
                 <div className="truncate agent-muted" key={i}>
                   {t('chat.queued')} · {q.text}
@@ -608,15 +553,7 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                   action(<ImagePlus size={16} />, 'attach', () =>
                     file.current?.click(),
                   )}
-                <button
-                  className="agent-mode"
-                  disabled={!granted}
-                  title={t(granted ? 'chat.revoke' : 'chat.ask')}
-                  onClick={session.revoke}
-                >
-                  <ShieldCheck size={14} />
-                  {t(granted ? 'chat.revoke' : 'chat.ask')}
-                </button>
+                <ApprovalMode granted={granted} change={session.setGranted} />
                 <div className="flex-1" />
                 {busy && (
                   <button
@@ -638,31 +575,6 @@ function DesktopChat({ projectId, visible, wide, toggle, attention }: Props) {
                   </button>
                 )}
               </footer>
-              {options.map(
-                (o) =>
-                  o.type === 'select' &&
-                  o.options.length > 0 &&
-                  ['model', 'thought_level'].includes(o.category ?? '') && (
-                    <select
-                      className="agent-model"
-                      key={o.id}
-                      aria-label={o.name}
-                      disabled={busy}
-                      value={o.currentValue}
-                      onChange={(e) =>
-                        void session.configure(o.id, e.target.value)
-                      }
-                    >
-                      {o.options
-                        .flatMap((v) => ('options' in v ? v.options : [v]))
-                        .map((v) => (
-                          <option key={v.value} value={v.value}>
-                            {v.name}
-                          </option>
-                        ))}
-                    </select>
-                  ),
-              )}
             </div>
           )}
         </>

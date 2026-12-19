@@ -895,8 +895,11 @@ browser sign-in flow. The native host discards stderr.
 
 The Agent tab works in both inspector modes. It queues follow-ups, renders
 streaming replies and tool updates, and offers undo while both the project and
-top history entry match the committed edit. Session options appear after the
-first handshake. Local history stores text and session identifiers in Dexie,
+top history entry match the committed edit. The model and effort picker can start the handshake before the first
+message. The shield menu controls edit approval independently of other tools.
+The transcript groups repeated checks and shows committed edits with previews.
+Vibe’s scoped MCP name is matched from tool metadata. Shell command requests
+keep the exact command in a disclosure and always require a separate decision. Local history stores text and session identifiers in Dexie,
 with short conversation context on failed or unavailable session load. Working
 folders are temporary per process. Project creation and filePath image imports
 are disabled for the private listener. The external tools retain their behavior.

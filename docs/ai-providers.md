@@ -8,15 +8,20 @@ Creating, editing, saving and exporting never need AI or a network connection.
 
 Open a project, choose **Agent** in the right inspector and select **Mistral
 Vibe**. If needed, install Vibe with the command shown in the panel. Calqo
-looks for `vibe-acp` again when the window regains focus. Send a message to
-start the agent. If Vibe requests authentication, choose **Sign in with
+looks for `vibe-acp` again when the window regains focus. Select **Choose model and effort** to connect and see the available
+settings before sending a message. Sending directly uses the agent defaults. If Vibe requests authentication, choose **Sign in with
 Mistral** and complete its browser flow. The message proceeds after sign-in.
-You can leave external Agent drawing off.
+You can leave external Agent drawing off. Each prompt includes layout information
+for up to 20 visible text layers, including short text excerpts in the active
+language, positions and styling. Selecting layers limits this summary to the selection.
 
 Select up to 20 layers and attach up to four PNG, JPEG or WebP images (4 MB
 each). Enter sends, Shift+Enter adds a line. Follow-ups wait for the current
 turn. Review edit details and allow once, grant editing for the current chat
-session or deny. Revoke the grant from the composer. Stop ends the session
+session or deny. Use the shield menu to switch between **Ask first** and **Auto-edit**.
+Auto-edit only grants canvas edits. Shell commands still require separate
+approval when the agent asks. Expand **Review the exact command** to inspect
+what would run on your Mac. Stop ends the session
 and clears queued messages. Completed edits stay undoable.
 
 Your agent can send prompts, design data, attachments and tool results to its

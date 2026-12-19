@@ -86,7 +86,10 @@ export function Inspector() {
       <div
         role="tablist"
         aria-label={t('panels.inspector')}
-        className="flex gap-1 border-b border-[var(--calqo-divider)] p-2"
+        className={cn(
+          'grid shrink-0 gap-1 border-b border-[var(--calqo-divider)] p-1.5',
+          animate ? 'grid-cols-3' : 'grid-cols-4',
+        )}
       >
         {tabs.map(({ id, icon: Icon, label }) => {
           const active = id === pane;
@@ -102,18 +105,18 @@ export function Inspector() {
                 setPane(id);
               }}
               className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] py-1.5 text-[12px]',
+                'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--calqo-radius-sm)] py-1.5 text-[11.5px] leading-tight font-medium',
                 'transition-colors duration-[var(--calqo-t-fast)]',
                 active
                   ? 'bg-[var(--calqo-accent-soft)] font-semibold text-[var(--calqo-accent)] outline outline-[0.5px] outline-[var(--calqo-accent-ring)]'
                   : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
               )}
             >
-              {(active || id === 'agent' || animate) && <Icon size={13} />}
+              <Icon size={15} strokeWidth={active ? 2.2 : 1.8} />
               {id === 'agent' && attention && (
-                <span className="size-1.5 rounded-full bg-orange-500" />
+                <span className="absolute right-2 top-2 size-1.5 rounded-full bg-orange-500" />
               )}
-              {label}
+              <span className="max-w-full truncate">{label}</span>
             </button>
           );
         })}

@@ -1,5 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ApprovalCard } from '@/app/shell/agent/Approvals';
+import { groupActivity } from '@/app/shell/agent/groupActivity';
+import { embeddedTool, describeRequest } from '@/editor/agents/approval';
 import { AgentPane } from '@/app/shell/agent/AgentPane';
 import { Conversation, fresh, reduceUpdate } from '@/editor/agents/chat';
 import { bindChat } from '@/editor/agents/access';
@@ -95,6 +98,12 @@ describe('Agent chat', () => {
       },
     });
     try {
+      await chat.connect();
+      expect(chat.snapshot().connected).toBe(true);
+      expect(frames.map((f) => f.method)).toEqual([
+        'initialize',
+        'session/new',
+      ]);
       const pending = chat.send({ text: 'Add a heading', images: [], ids: [] });
       await vi.waitFor(() =>
         expect(chat.snapshot().chat.lines.at(-1)?.text).toBe('Draft ready'),
@@ -110,15 +119,55 @@ describe('Agent chat', () => {
         },
       });
       expect(JSON.stringify(frames[2])).not.toContain('fake-token');
+      expect(JSON.stringify(frames[2])).toContain('Calqo MCP quick start');
+      const name = 'mcp_calqo_chat_test.calqo_get_guide';
+      reply!({
+        method: 'session/update',
+        params: {
+          sessionId: 'session',
+          update: {
+            sessionUpdate: 'tool_call',
+            toolCallId: 'guide',
+            title: name,
+            _meta: { tool_name: name },
+            rawInput: {},
+          },
+        },
+      });
+      reply!({
+        id: 42,
+        method: 'session/request_permission',
+        params: {
+          sessionId: 'session',
+          toolCall: { toolCallId: 'guide' },
+          options: [
+            { optionId: 'allow', kind: 'allow_once', name: 'Allow once' },
+          ],
+        },
+      });
+      await vi.waitFor(() =>
+        expect(frames).toContainEqual(
+          expect.objectContaining({
+            id: 42,
+            result: { outcome: { outcome: 'selected', optionId: 'allow' } },
+          }),
+        ),
+      );
+      expect(chat.snapshot().approvals).toHaveLength(0);
       const result = dispatch(edit);
       await vi.waitFor(() => expect(chat.snapshot().approvals).toHaveLength(1));
+      expect(chat.snapshot().approvals[0].changes[0].labels).toEqual([
+        'Headline',
+      ]);
       chat.snapshot().approvals[0].decide('chat');
       await result;
       expect(
         projectStore.getState().projects[p.id].artboards[0].layers.at(-1)?.id,
       ).toBe('heading');
       expect(mcpStore.getState().sessionWriteGranted).toBe(false);
+      expect(chat.snapshot().chat.lines.at(-1)?.edit?.count).toBe(1);
       chat.undo();
+      expect(chat.snapshot().chat.lines.at(-1)?.edit?.undone).toBe(true);
       expect(
         projectStore.getState().projects[p.id].artboards[0].layers,
       ).toEqual(p.artboards[0].layers);
@@ -292,6 +341,52 @@ describe('Agent chat', () => {
     await storage.deleteProject(p.id);
     expect(await agentHost.history(p.id)).toEqual([]);
   });
+  it('only recognizes approved tools belonging to this exact private listener', () => {
+    const alias = 'calqo_chat_7010988e586c';
+    expect(embeddedTool(alias, 'mcp_' + alias + '.calqo_get_guide')).toBe(
+      'calqo_get_guide',
+    );
+    expect(
+      embeddedTool(alias, 'mcp_calqo_chat_other.calqo_get_guide'),
+    ).toBeUndefined();
+    expect(embeddedTool(alias, 'mcp_' + alias + '.bash')).toBeUndefined();
+    expect(
+      embeddedTool(alias, 'mcp_' + alias + '.calqo_get_guide.more'),
+    ).toBeUndefined();
+  });
+  it('groups routine Vibe chatter and shows the command only once on demand', () => {
+    const lines = [
+      'Searching for relevant tools',
+      'Searching for relevant tools',
+      'calqo_get_status',
+      'bash: example',
+    ].map((text) => ({ kind: 'tool' as const, text }));
+    expect(groupActivity(lines).map((g) => g.length)).toEqual([3, 1]);
+    const command =
+      'cat /Users/example/.vibe/logs/session/sample/tool-results/text.json | python3 -c "print(activeArtboard, layers, text)"';
+    const approve = vi.fn();
+    render(
+      <ApprovalCard
+        agent="Mistral Vibe"
+        approval={{
+          ...describeRequest(open(), false, { command }),
+          title: 'bash: ' + command,
+          edit: false,
+          detail: JSON.stringify({ command }),
+          allow: true,
+          decide: approve,
+        }}
+      />,
+    );
+    expect(screen.getByText(/position and style of text/)).toBeVisible();
+    expect(screen.getAllByText(command)).toHaveLength(1);
+    expect(screen.getByText(command).closest('details')).not.toHaveAttribute(
+      'open',
+    );
+    expect(screen.queryByText('Allow edits for this chat')).toBeNull();
+    fireEvent.click(screen.getByText('Deny'));
+    expect(approve).toHaveBeenCalledWith('deny');
+  });
   it('defaults to Vibe and fills a draft without launching the CLI', async () => {
     agentHost.available = true;
     vi.spyOn(agentHost, 'list').mockResolvedValue({
@@ -314,6 +409,12 @@ describe('Agent chat', () => {
     expect(
       (screen.getByRole('textbox') as HTMLTextAreaElement).value,
     ).toContain('cohesive');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask first' }));
+    fireEvent.click(screen.getByRole('button', { name: /Auto-edit/ }));
+    expect(screen.getByRole('button', { name: 'Auto-edit' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     expect(launch).not.toHaveBeenCalled();
   });
 });
