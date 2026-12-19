@@ -4,8 +4,7 @@
 Phases 0–5 are partially complete. See §13 for the implemented scope, evidence
 and remaining release checks. The original targets below describe the plan.
 **Target agents:** Claude Code, Codex, Antigravity and Mistral Vibe (§5.2.1).
-All four are required for the first release. Claude follows stricter rules,
-set by Anthropic's terms (§5.2.2).
+Claude remains external while we evaluate the installed CLI (§5.2.2).
 **Starting point:** `1.0.2`, with Agent drawing (the embedded MCP server) shipped
 and opt-in on macOS.
 **Related docs:** [`mcp-known-limitations.md`](mcp-known-limitations.md),
@@ -23,9 +22,9 @@ Calqo through MCP. Can the conversation move **inside Calqo**, as Kite does,
 while staying *bring your own agent*: no Calqo AI account, no API key, the
 user's own installed agent and subscription?
 
-**Short answer: yes, and Calqo is well placed for it,** with one exception:
-Anthropic's terms mean in-app Claude needs the user's own API key. Claude
-subscribers keep using Claude Code in its own window (§5.2.2). It is a medium-sized
+**Short answer: yes.** The preferred Claude experiment uses the installed
+CLI and its own sign-in, subject to Anthropic’s confirmation (§5.2.2).
+The original estimate was a medium-sized
 feature, roughly **4–6 weeks for one developer** for a solid first release
 (§11). Most of the hard parts already exist:
 
@@ -145,7 +144,7 @@ What today's flow lacks, compared with Kite:
 ## 4. Target experience
 
 A user with Claude Code, Codex, Antigravity or Mistral Vibe installed and signed
-in, and nothing else configured (in-app Claude also needs an API key, §5.2.2):
+in (for Claude, this walkthrough depends on §5.2.2):
 
 1. Opens a project and clicks the **Agent** tab in the inspector.
 2. Calqo has already detected their agents. They pick one and a model (if the
@@ -201,7 +200,7 @@ transport; TypeScript owns protocol state, permissions and mutations.**
 | --- | --- | --- | --- | --- |
 | **A. ACP everywhere** | One client implementation. Agents that do not speak ACP natively run through their adapter. | All four targets: Antigravity and Mistral Vibe natively, Claude Code and Codex through adapters, plus whatever joins the ACP registry later. | One protocol, one UI mapping. Typed permission flow (`session/request_permission`). MCP servers passed per session. New agents for free. | Depends on adapter quality and release pace. One more install step for agents that need an adapter. |
 | **B. Native per-agent drivers** | Claude Code via headless `stream-json` I/O; Codex via `codex app-server` JSON-RPC; one driver for each other agent. | Only the agents written for. | Full fidelity with each agent's latest features; no adapter install. | Several protocols to maintain, each changing on its vendor's schedule. Permissions handled differently per agent. |
-| **C. ACP-first, native drivers by exception** *(recommended)* | Ship A. Add a native driver only where the spike (§9, Phase 0) shows an adapter is missing or clearly worse. | All, with a fallback. | Keeps one internal model (the ACP event model), with native drivers translating into it. | Some extra code if exceptions are needed. |
+| **C. ACP-first, native drivers by exception** *(recommended)* | Use ACP for Vibe, Codex and Antigravity. Evaluate a dedicated SDK driver for Claude (§5.2.2). | All, with a fallback. | Keeps one internal model (the ACP event model), with native drivers translating into it. | Some extra code if exceptions are needed. |
 
 **Recommendation: C.** Calqo's chat store and UI consume **ACP's data model**
 (message chunks, tool calls with status and content, plans, permission
@@ -213,7 +212,7 @@ connected to a small stream that rides on Tauri events and commands (§5.3).
 Calqo then does not hand-write JSON-RPC or schema types.
 
 **Protocol version: start with ACP v1.** Antigravity documents v1, Vibe 3.2.4
-answers `initialize` with v1, and the Claude adapter serves v1 by default. ACP
+answers `initialize` with v1. The proposed Claude driver translates SDK events locally. ACP
 v2 is still a preview. Negotiate the version in `initialize`; Phase 0 confirms
 v1 with the Codex adapter.
 
@@ -223,17 +222,15 @@ Checked on 2026-12-17 against vendor docs, adapter READMEs and the ACP
 registry. Only Vibe's `initialize` reply was tested on a real install; no
 prompt has been sent to any agent yet.
 
-| Agent | ACP route | Launch | Known so far | Still to check |
+| Agent | Integration | Launch | Known so far | Still to check |
 | --- | --- | --- | --- | --- |
-| **Claude** (shown as "Claude Agent") | Adapter, `@agentclientprotocol/claude-agent-acp` (npm, or a standalone binary that bundles the Claude CLI) | `claude-agent-acp`, API key only (§5.2.2) | Images, permission requests and client MCP servers | Whether a saved Claude login can be reliably ignored; strict MCP isolation; HTTP MCP with a Bearer header |
+| **Claude Agent** | Proposed local TypeScript Agent SDK driver | Point the SDK at the installed `claude` | External MCP works today | Hosting terms, native sign-in, tool isolation and SDK event mapping (§5.2.2) |
 | **Codex** | Adapter, `@agentclientprotocol/codex-acp` (npm; bundles a compatible Codex) | `codex-acp`, with `CODEX_PATH` set to the user's own `codex` | HTTP MCP, images, ChatGPT or API-key sign-in, sandbox modes, mid-turn steering through an extension | Which Codex versions the adapter accepts; MCP isolation |
 | **Antigravity** | Native, ACP v1 | `agy acp --process-per-session` | Images, load and resume, steering, `--sandbox`; reuses the CLI's cached sign-in; returns `-32000` when signed out | HTTP MCP passed in `session/new`; MCP isolation |
 | **Mistral Vibe** | Native, ACP v1 | `vibe-acp`, installed with the `vibe` CLI | HTTP MCP, images, `loadSession`, browser sign-in (from `initialize` on 3.2.4) | Mid-turn messages; MCP isolation, since it also loads the servers in its `config.toml` |
 
-- **Adapters.** Only Claude and Codex can reach `adapter-missing` (§6.6).
-  Calqo points the Codex adapter at the user's installed CLI, so the chat uses
-  that CLI's version and sign-in. The Claude adapter does **not** use the
-  user's `claude` or its sign-in (§5.2.2).
+- **Adapters.** Codex uses `codex-acp` with the installed CLI. For Claude,
+  resolve the installed CLI separately from the proposed SDK driver.
 - **Antigravity means the CLI.** The desktop app or IDE alone may not put `agy`
   on the machine, so detection looks for `agy` and offers the CLI install.
 - **Gemini CLI is not a target.** Antigravity is the Google agent for this
@@ -244,78 +241,62 @@ prompt has been sent to any agent yet.
   - *Claude:* see §5.2.2.
   - *Codex and Mistral Vibe:* not reviewed yet.
 
-#### 5.2.2 Claude: rules from Anthropic's terms
+#### 5.2.2 Claude Agent on macOS
 
-Read on 2026-12-17. This is our cautious reading, not legal advice. Re-read the
-sources before building and again before release.
+**Decision for the next experiment (2026-12-19)** — Prefer the user's own
+Claude Code installation. Keep external MCP available throughout. In-app
+Claude is disabled and subscription support is unconfirmed.
 
-**What Anthropic says**
+[T3 Code's setup](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-claude.md)
+and [process identification](https://github.com/pingdotgg/t3code/pull/28410)
+provide an implementation reference. They establish no permissions for Calqo.
 
-- Unless previously approved, third-party developers may not offer claude.ai
-  login or rate limits for their products, including agents built on the Agent
-  SDK. They should use API keys.
-- Developers may not route requests through Free, Pro, Max or Ultra
-  credentials on behalf of their users, or collect, store or intermediate
-  claude.ai credentials or session tokens.
-- Users may sign in to the **unmodified** Claude Code binary with their own
-  subscription. A product that preinstalls or runs Claude Code must accept the
-  Commercial Terms, leave the binary unmodified, and not remove or restrict any
-  of its sign-in methods.
-- Anthropic's docs describe `claude -p` as the Agent SDK used through the CLI.
-  Replacing the adapter with a native `claude -p` driver therefore does not
-  clearly avoid the first rule.
-- A Help Center article says Agent SDK, `claude -p` and third-party app usage
-  still draws from subscription limits. That describes billing; it is not
-  permission to offer it.
+**Preferred route — installed Claude Code**
 
-**What Calqo does**
+1. Resolve the user's unmodified `claude` with the native host. Have a local
+   TypeScript Agent SDK driver explicitly select that executable. Verify the
+   actual path and version. If missing, offer official setup instructions
+   instead of silently launching a bundled copy.
+2. Keep every native authentication method available. Direct signed-out users
+   to Claude Code's own flow. Never implement Claude.ai login, read credential
+   files, forward OAuth tokens or proxy requests. Users pay Anthropic directly.
+   Identify Calqo accurately and follow the [SDK branding guidance](https://platform.claude.com/docs/en/agent-sdk/overview).
+3. Translate SDK messages, tool activity, permission requests, cancellation
+   and errors into the existing chat model. Reuse the per-session MCP listener
+   and canvas approval checks. Restrict the experiment to Calqo tools and
+   verify that shell, filesystem and unrelated MCP tools cannot run.
 
-| Route | Sign-in | Status |
-| --- | --- | --- |
-| **A. Claude Code in its own window**, drawing through Calqo's MCP server | The user's own, inside Claude Code | Ships today; unchanged. The route for subscription users. |
-| **B. Claude Agent in the Agent tab**, through the adapter and its bundled CLI | Anthropic API key from the Claude Console, billed to the user | In the first release. |
-| **C. Claude in the Agent tab on a subscription** | The user's Claude plan | **Not built or offered** without Anthropic's written approval. |
+**Terms check before enabling subscriptions** — [Anthropic's rules](https://code.claude.com/docs/en/legal-and-compliance)
+allow native subscription sign-in for an unmodified hosted binary under
+specified conditions, including acceptance of the Commercial Terms. They
+also direct third-party SDK developers to API keys or supported cloud providers.
+[Subscription metering](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)
+alone does not settle which rules apply. Record Anthropic's response, the
+terms reviewed, date, and any packaging or distribution conditions in §13.
 
-**Rules for route B**
+> May Calqo, an open-source macOS design editor, use the official Agent SDK
+> to drive the user's installed, unmodified Claude Code and display its
+> conversation in our Agent tab? Claude Code retains all sign-in options
+> and handles credentials and billing. Does the hosting provision cover
+> subscription use in this UI, and what conditions apply?
 
-- Calqo never shows a Claude.ai sign-in, runs `claude auth login` or
-  `claude setup-token` for the user, or reads, copies or forwards Claude's
-  stored credentials or `CLAUDE_CODE_OAUTH_TOKEN`.
-- With no API key, the composer offers two choices: **Add API key**, or **Use
-  Claude Code in its own window** (route A). It never falls back to a saved
-  Claude login.
-- Phase 0 must prove this on a machine that is already signed in to Claude
-  Code: without a key the chat refuses to start, and with one the usage lands
-  on the key. If it cannot be proven, route B does not ship and Claude stays on
-  route A.
-- Route B uses the adapter's bundled CLI, unmodified. Calqo does not point it
-  at the user's `claude`, because limiting that binary to API keys could
-  conflict with the rule against restricting its sign-in methods.
-- The key is the user's own, entered for this purpose and kept in Stronghold.
-  It is given only to the Claude process, never to another agent. The first-run
-  note says that usage is billed to that key.
-- A chat turn starts only when the user sends a message. Calqo does not start
-  Claude in the background.
+**Fallback — separate API-key mode** — If the preferred route remains
+unclear or unavailable, evaluate an explicitly selected SDK integration with
+the user's Console key. Review its terms separately. Explain API charges and
+data sent before use. Store the key in native secret storage and isolate it
+from the user's CLI, other agents, webview, logs, transcripts and backups.
+Never restrict the installed CLI's login methods or switch billing silently.
 
-**Naming.** The picker says **Claude Agent**, as Anthropic's branding rules
-prefer. "Claude Code" appears only as plain text for the real product (route
-A). No Anthropic or Claude Code logos, and nothing that suggests a partnership
-or endorsement.
+**Packaged acceptance checks**
 
-**Kite is not a precedent.** Its docs say it runs Claude Code with the user's
-own account and shows an *Authenticate* button. They do not say how it connects
-or whether Anthropic approved it.
-
-**To unlock route C**, the project owner asks Anthropic, and the written answer
-is recorded here. Draft question:
-
-> Calqo is an open-source, local desktop design app. May it start the user's
-> own installed, unmodified Claude Code, or the Claude Agent SDK through the
-> Agent Client Protocol adapter, and show the conversation in its own panel,
-> when the user has already signed in to Claude Code with their own Claude
-> subscription? Calqo would not offer a Claude login, and would not read, store
-> or proxy credentials. If this is allowed, are there conditions on naming,
-> sign-in or distribution?
+- Test missing CLI, signed-out, signed-in and expired sessions. Confirm the
+  selected executable, intended billing and absence of credential handling
+  by Calqo. Use simulated sessions until the terms check passes.
+- Stream a reply, approve one edit, deny another, cancel mid-turn and close
+  the tab. Verify process exit and rejection of the old MCP token.
+- For the fallback, test missing, invalid and revoked keys with Claude Code
+  already signed in. All must fail without using the saved subscription.
+  Verify valid-key billing separately. Keep any unverified route disabled.
 
 ### 5.3 Rust: `agent_host`
 
@@ -518,10 +499,9 @@ is more power than Calqo needs. The plan:
   Agent tab's first-run note says so, as Kite's docs do, and points to the
   permission switch.
 - **A cleaned environment.** The child inherits `PATH`, `HOME`, the locale
-  and the agent's own config variables. The one exception is the Anthropic key
-  the user adds for Claude Agent, which goes only to that process (§5.2.2). It
-  does **not** get Calqo's other provider keys; those stay in Stronghold and
-  are never put into the environment.
+  and approved agent configuration. Keep Calqo provider keys and OAuth
+  tokens out of the child environment. Isolate any separately selected
+  Claude API-key mode as described in §5.2.2.
 
 ### 6.5 Context sent with each prompt
 
@@ -558,12 +538,12 @@ works around this with a hard-coded candidate list. The plan:
   `$SHELL -lic 'printf %s "$PATH"'`, with a timeout and output sanitising.
   Cache it, and merge it with the known candidate folders.
   `setup.rs::find_claude` then uses the same resolver.
-- **Binaries to find:** `claude-agent-acp` (plus `claude`, for route A only), `codex` and
+- **Binaries to find:** `claude`, `codex` and
   `codex-acp`, `agy`, and `vibe-acp`.
 - **Detection states per agent:** `missing`, `adapter-missing`, `installed`,
   `needs-sign-in`, `ready`, `error`. These map to Kite-style single buttons.
-- **Claude differs:** `needs-sign-in` means "no API key", and Calqo never opens
-  a Claude login (§5.2.2).
+- **Claude:** distinguish a missing CLI from an expired native login.
+  Show key setup only in the separate API-key mode (§5.2.2).
 - **Install and sign-in open Terminal** with the documented command
   pre-typed, and the user runs it there. Calqo never installs packages itself
   and never handles agent credentials. Each agent's own login flow writes its
@@ -647,11 +627,11 @@ files. It does not offer a chat.
 | Another local process uses a chat token | Tokens are random, per chat, and live in memory only; they are never written to agent configs. The server stays loopback-only with its existing `Host` checks. |
 | The agent is talked into running shell commands (prompt injection through web or pasted text) | Calqo never auto-approves non-Calqo requests and shows every request the agent raises (§6.2). Actions the user pre-allowed in their agent's own settings can still run, so the first-run note warns about it (§6.4). |
 | The agent reads the user's files | The working directory is a chat folder outside Calqo's app data. Calqo does not advertise `fs` capabilities. Whether each agent asks before reaching outside its folder is checked in Phase 0 and documented per agent. |
-| Calqo's provider keys leak to the agent | Keys are never put in the child's environment, the context or the transcript. Exception: Claude Agent receives the Anthropic key the user added for it (§5.2.2), so its shell commands could read that key; they always need approval in v1 unless the user pre-allowed them. |
+| Calqo's provider keys leak to the agent | Keep provider keys out of agent environments, context and transcripts. Test the separate API-key mode for isolation (§5.2.2). |
 | A runaway or hung process | One process per chat, killed on close, exit or crash. A stalled prompt gets a visible Stop, and `session/cancel` is followed by a kill after a grace period. |
 | Approval fatigue leads to blind "Allow" | Per-chat grants for Calqo writes; inline cards say exactly what will run. |
 | Transcripts leak through shared files | Not in `.calqo`, exports or backups (§6.7). |
-| Vendor terms on subscription use | For Codex, Antigravity and Vibe, Calqo launches an agent that signs in by itself; Calqo never sees or proxies those credentials. Claude Agent uses an API key only (§5.2.2). Still, check each vendor's terms for third-party clients before naming an agent as supported (§12). |
+| Vendor terms on subscription use | For Codex, Antigravity and Vibe, Calqo launches an agent that signs in by itself; Calqo never sees or proxies those credentials. Claude hosting requires separate review (§5.2.2). Still, check each vendor's terms for third-party clients before naming an agent as supported (§12). |
 
 ---
 
@@ -664,8 +644,9 @@ current as phases land, as the other plans do.
 
 **Goal:** turn the "verify" notes into facts before writing production code.
 
-- Starting from a throwaway Rust test binary, drive all four target agents
-  (Claude Code, Codex, Antigravity, Mistral Vibe) through ACP: `initialize` →
+- Exercise the Claude SDK driver separately against §5.2.2, including
+  translation into the shared chat model.
+- Drive Codex, Antigravity and Mistral Vibe through ACP: `initialize` →
   `session/new` (with `calqo` as an HTTP MCP server) → `session/prompt` →
   stream → `session/request_permission` → `session/cancel`.
 - For each agent, record:
@@ -681,7 +662,7 @@ current as phases land, as the other plans do.
     outside its working directory
   - how its permission requests identify the MCP server and tool (§6.2)
   - its terms for third-party clients
-  - for Claude, proof that a saved Claude login is never used (§5.2.2)
+  - for Claude, native authentication and separate fallback isolation checks (§5.2.2)
 - Confirm two Calqo-side assumptions:
   - rmcp lets tool handlers read the HTTP request extensions set by the auth
     middleware (§6.1 depends on it)
@@ -689,7 +670,7 @@ current as phases land, as the other plans do.
 - Decide whether any agent needs a native driver (option C's exceptions).
 
 **Done when:** a short results table is appended to this document as §13, and
-§5.2's protocol version is confirmed for all four target agents.
+the protocol version is confirmed for each ACP agent. Record Claude separately.
 
 ### Phase 1: Process host and detection (≈ 1 week)
 
@@ -760,8 +741,8 @@ edits the canvas, with inline approvals and Stop.
 - All strings in en and fr; light, dark and solid transparency checked.
 - Component tests in the style of `agentDrawingPane.test.tsx`.
 
-**Done when:** the §4 walkthrough works end to end with Claude Agent (API key), Codex,
-Antigravity and Mistral Vibe.
+**Done when:** the §4 walkthrough works end to end with each enabled agent.
+Claude must also pass the applicable checks in §5.2.2.
 
 ### Phase 5: Persistence and polish (≈ 3–4 days)
 
@@ -825,18 +806,16 @@ fallbacks.
 | An agent cannot be stopped from loading the user's `calqo` entry | Medium | Low–medium | §6.3 fallback naming and routing. |
 | An agent lacks HTTP MCP | Low–medium | Medium | stdio shim sidecar (§6.3). |
 | `PATH` detection misses unusual setups | Medium | Low | Custom-path override per agent in Settings. |
-| Vendor terms restrict third-party clients on subscriptions | Confirmed for Claude without approval; unknown for Codex and Vibe | High for that agent | Claude follows §5.2.2. For the others, check in Phase 0; mark an agent "supported" only after checking its terms. |
+| Vendor terms restrict third-party clients on subscriptions | Unresolved for the proposed Claude UI and other unverified agents | High for that agent | Claude follows §5.2.2. For the others, check in Phase 0; mark an agent "supported" only after checking its terms. |
 | Protocol churn (ACP v1 → v2) | Medium | Medium | Use the SDK; negotiate the version in `initialize`; keep recorded fixtures so regressions show up in tests. |
 
 ---
 
 ## 12. Open questions
 
-1. **Decided (2026-12-17):** the supported agents at launch are Claude Code,
-   Codex, Antigravity and Mistral Vibe. Anything else that speaks ACP,
-   including OpenCode and Gemini CLI, goes through **Custom agent**, untested.
-   In-app Claude uses an API key; subscription use stays in Claude Code's own
-   window unless Anthropic approves route C in writing (§5.2.2).
+1. **Updated 2026-12-19.** Vibe is in preview. Codex and Antigravity are
+   experimental. Investigate installed Claude Code first, with a separate
+   API-key fallback (§5.2.2). Other ACP agents remain untested.
 2. Chats are pinned to their project (§6.1). Should `create_project` be
    allowed from a chat at all? The proposal is to allow it only when the user
    starts the chat from **New project with agent**, and to re-pin the chat to
@@ -881,7 +860,7 @@ fallbacks.
 | Mistral Vibe | A clean profile on 3.2.4 returned ACP v1, HTTP MCP, images, loadSession and browser-auth. Session creation returned −32000 when signed out. A second isolated run reported 3.2.7, offered mode, model and thinking, and sent the expected Bearer header for MCP initialization, initialized notification and tool discovery. | Test an authenticated prompt through the packaged app, browser sign-in, session reload, real permission metadata, image context and tool timeouts. Review terms before release. |
 | Codex | Experimental launch path using codex-acp and CODEX_PATH. | Adapter absent on test machine. Verify CLI pairing, HTTP capability and credential handling. |
 | Antigravity | Experimental launch path using agy acp --process-per-session. | CLI absent on test machine. Verify HTTP capability, sign-in and process cleanup. |
-| Claude Code | Existing external setup remains available. | The API-key isolation proof in §5.2.2 remains open. In-app Claude is disabled. |
+| Claude Code | Existing external setup remains available. | In-app Claude disabled. Pending Anthropic confirmation on SDK-driven hosting, packaging review and the §5.2.2 tests. |
 
 The editor uses the official TypeScript SDK v1 interface and one foreground
 process. Each launch receives a private ephemeral loopback listener with a
