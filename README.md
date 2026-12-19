@@ -55,6 +55,16 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
+## What's new in 1.1.0
+
+- **Agent chat preview on macOS.** Open the Agent tab in the inspector to
+  chat with your installed Mistral Vibe and ask it to edit the canvas.
+- **Canvas approvals and activity.** Choose the model, thinking effort and
+  approval mode in the inspector. Review grouped activity, see previews of
+  applied edits and undo the latest agent edit.
+- **Mistral models.** The model picker now suggests Mistral 5 Flash and
+  Mistral 5 Nano.
+
 ## What's new in 1.0.2
 
 - **Curves:** drag the points on the graph to adjust tones, for all channels
@@ -93,7 +103,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get the latest macOS release for Apple Silicon](https://github.com/kilianvivien/calqo/releases/latest)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.1.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
