@@ -1,9 +1,9 @@
 # Calqo Beta And 1.0 Roadmap
 
-> **2026-12-19 · 1.1.0 unreleased** — [In-app agent chat](calqo-in-app-agent-chat-plan.md)
-> is available for macOS testing with Mistral Vibe. The local MCP handshake
-> passed. The inspector now shows the active model and effort, canvas approval
-> mode and grouped activity. Packaged and additional agent checks remain open.
+> **2026-12-19 · [1.1.0 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)** —
+> [In-app agent chat](calqo-in-app-agent-chat-plan.md) ships as a macOS preview
+> with Mistral Vibe. The inspector shows the active model and effort, canvas
+> approval mode and grouped activity. Packaged interactive checks remain open.
 
 > **2026-12-12 — [1.0.2 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)**, after
 > **[1.0.1](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1) and
@@ -28,14 +28,14 @@ no application version or release status changed.
 **Planning date:** 2026-06-27  
 **Status refreshed:** 2026-12-19
 **Current working-tree version:** `1.1.0` in package and Tauri metadata
-**Release status:** [`v1.0.2`](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)
-was published on 2026-12-12 from a local Apple Silicon build. The native
-encoder, SDK and DMG checks passed. The updater signature and checksums
-verified, and the public updater endpoint serves the 1.0.2 manifest.
-`pnpm release:check` passed with 876 unit tests, and the packaged app
-launched. The new photo tools in the packaged app and the update from 1.0.1
-were not tested before publication. See
-[refinement verification](refinement-verification.md) for earlier checks.
+**Release status:** [`v1.1.0`](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)
+was published on 2026-12-19 from the [Release workflow](https://github.com/kilianvivien/calqo/actions/runs/50498529070).
+The Apple Silicon DMG, macOS SDK, native encoder linkage, updater signature
+and release checksums passed verification. The public updater endpoint serves
+the 1.1.0 manifest. All 885 JavaScript unit tests, 29 Rust unit tests and 66
+Chrome smoke tests passed. Packaged launch, Keychain and scoped file access,
+an authenticated Vibe prompt and an in-app update from 1.0.2 remain unverified.
+See [refinement verification](refinement-verification.md) for earlier checks.
 **Planning inputs:** `docs/Old/calqo-post-phase-m-implementation-plan.md`,
 `docs/Old/calqo-mcp-live-drawing-implementation-plan.md`,
 `docs/Old/PRD-calqo-v0.5.md`, README, package scripts, schema/export/adapter code,
@@ -56,8 +56,10 @@ repeatable.
 
 ## 1. Current Snapshot
 
-### Unreleased
+### 1.1.0 — macOS agent chat preview (released 2026-12-19)
 
+- [x] In-app chat with Mistral Vibe, with model and effort controls, canvas
+  approvals and grouped activity in the inspector.
 - [x] The Mistral model picker suggests `mistral-5-flash` and `mistral-5-nano`
   (public preview). The default stays `mistral-large-4`.
 

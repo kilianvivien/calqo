@@ -9,8 +9,10 @@ All of their tools are available by default, and a hands-on welcome tour
 introduces them. The full §8 acceptance run was not completed before release;
 Batch 11 lists the checks still open.
 
-**After 1.0.2** — [Agent chat](calqo-in-app-agent-chat-plan.md) has a
-Mistral Vibe preview for Mac. See §13 for release checks.
+**[1.1.0 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)** —
+Calqo ships a Mistral Vibe preview on Mac. See the
+[agent chat plan](calqo-in-app-agent-chat-plan.md#13-implementation-and-verification-2026-12-19)
+for the remaining checks.
 
 > **Change of direction.** [`plan.md`](plan.md) says "beta means dependable,
 > not bigger" and keeps 1.0 from broadening the product. This roadmap
