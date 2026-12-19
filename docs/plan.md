@@ -677,7 +677,7 @@ is complete, disabled by default, and well tested.
   - Tools: `calqo_get_status`, `calqo_get_guide`, `calqo_request_control`,
     `calqo_create_project`, `calqo_apply_operations`,
     `calqo_apply_and_preview`, `calqo_validate_operations`, `calqo_get_preview`,
-    `calqo_insert_image`.
+    `calqo_insert_image`, `calqo_insert_svg`.
   - Copy-paste host setup snippets (Claude Code, Codex CLI, Antigravity,
     OpenCode, generic) in the Agent drawing settings tab.
 - [x] Tighten the first-use and visual iteration loop from independent agent
@@ -731,6 +731,22 @@ is complete, disabled by default, and well tested.
   - Local MCP sessions stay alive for 24 hours instead of rmcp's five-minute
     idle default, covering image-generation and troubleshooting pauses while
     still collecting abandoned sessions.
+- [x] Act on Codex's in-app chat feedback (unreleased, after 1.1.0).
+  - `calqo_insert_svg` takes SVG markup (or a `.svg` path) and adds one
+    sanitized, editable SVG layer in one undo step, with an aspect-preserving
+    default size and optional tint.
+  - In-app chats may pass `filePath` to `calqo_insert_image` for files in their
+    working folder and in the agent's own generated-image folder
+    (`~/.codex/generated_images` for Codex, `~/.gemini/antigravity/brain` for
+    Antigravity). Paths are resolved through symlinks before the check.
+  - The editing tool descriptions carry copyable background, text, shape, edit,
+    SVG and image examples; Rust and Vitest tests run them against the contract.
+  - Validation names where a misplaced field belongs (typography outside
+    `style`, swapped `addLayer`/`updateLayer` shapes, invented `addText`-style
+    operations). Typography beside a text layer is now refused instead of
+    silently dropped.
+  - Unverified: Antigravity's image folder and an end-to-end Codex chat run
+    against a build with these changes.
 - [x] Keep the browser app out of scope for live drawing.
   - Browser users get the static agent-skill `.calqo` fallback instead.
   - No companion process, WebSocket bridge, or sidecar.

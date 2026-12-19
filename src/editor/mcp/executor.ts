@@ -52,6 +52,7 @@ import {
   detectTextOverflow,
 } from '@/editor/i18n-content/translationPipeline';
 import { createId } from '@/lib/utils/ids';
+import { misplacedFieldHints } from './fieldHints';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
@@ -917,6 +918,35 @@ function detailedValidationIssues(
   );
 }
 
+/** Layer types of the batch's target project, best effort: hints must never
+ * replace the real validation error with a lookup failure. */
+function layerTypeLookup(
+  raw: unknown,
+  project?: CalqoProject,
+): (id: string) => string | undefined {
+  let types: Map<string, string> | undefined;
+  return (id) => {
+    if (!types) {
+      types = new Map();
+      try {
+        const target =
+          project ??
+          resolveMcpProject(
+            raw && typeof raw === 'object' && 'projectId' in raw
+              ? ((raw as { projectId?: string }).projectId ?? undefined)
+              : undefined,
+          );
+        for (const board of target.artboards)
+          for (const layer of flattenLayers(board.layers))
+            types.set(layer.id, layer.type);
+      } catch {
+        // No project to consult; fall back to schema-only hints.
+      }
+    }
+    return types.get(id);
+  };
+}
+
 function parseInput(raw: unknown): ApplyOperationsInput {
   let size: number;
   try {
@@ -932,9 +962,13 @@ function parseInput(raw: unknown): ApplyOperationsInput {
   }
   const parsed = applyOperationsInputSchema.safeParse(raw);
   if (!parsed.success) {
-    const issues = detailedValidationIssues(
-      parsed.error.issues as unknown as Array<Record<string, unknown>>,
-    );
+    // Lead with a hint that says where a misplaced field belongs.
+    const issues = [
+      ...misplacedFieldHints(raw, layerTypeLookup(raw)),
+      ...detailedValidationIssues(
+        parsed.error.issues as unknown as Array<Record<string, unknown>>,
+      ),
+    ];
     const first = issues[0];
     fail(
       'VALIDATION_FAILED',
@@ -975,7 +1009,7 @@ function checkReferences(
   if (missing.length) {
     fail(
       'VALIDATION_FAILED',
-      `No project asset has the id "${missing[0]}". Use an id from the project's assets, or add an image with calqo_insert_image.`,
+      `No project asset has the id "${missing[0]}". Use an id from the project's assets. To add new artwork, pass SVG markup to calqo_insert_svg or an image file to calqo_insert_image.`,
       true,
       { missingAssetIds: missing },
     );
@@ -1036,6 +1070,17 @@ export function prepareApplyOperations(raw: unknown): PreparedBatch {
         expected: input.baseRevision,
         actual: projectRevision(project),
       },
+    );
+  }
+  // A layer silently drops unknown keys, so typography placed beside a text
+  // layer or a text colour patched outside `style` would otherwise no-op.
+  const hints = misplacedFieldHints(raw, layerTypeLookup(raw, project));
+  if (hints.length) {
+    fail(
+      'VALIDATION_FAILED',
+      `Operation batch failed validation at ${hints[0].path}: ${hints[0].message}`,
+      true,
+      { issues: hints },
     );
   }
   const batch = normalizeBatch(project, input.operations);

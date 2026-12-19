@@ -108,6 +108,22 @@ fn read_frames(reader: impl Read, mut send: impl FnMut(Value) -> bool) {
     }
 }
 
+/// Where a chat agent may hand Calqo image files by path: its own working
+/// folder, plus the folder where the agent's built-in image generator saves
+/// (Codex image generation, Antigravity's Nano Banana artifacts). Calqo still
+/// accepts only PNG, JPEG or WebP bytes up to the size cap from these folders.
+fn image_roots(agent: &str, cwd: &std::path::Path) -> Vec<PathBuf> {
+    let mut roots = vec![cwd.to_path_buf()];
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        match agent {
+            "codex" => roots.push(home.join(".codex").join("generated_images")),
+            "agy" => roots.push(home.join(".gemini").join("antigravity").join("brain")),
+            _ => {}
+        }
+    }
+    roots
+}
+
 #[tauri::command]
 pub async fn agent_start(
     app: AppHandle,
@@ -151,14 +167,6 @@ pub async fn agent_start(
         rand::random::<u128>(),
         rand::random::<u128>()
     );
-    let bridge = Arc::new(mcp.bridge.scoped(id.clone()));
-    let listener = server::start_server(None, bridge, token.clone(), 0).await?;
-    let port = listener.port;
-    let mut current = host.0.lock().unwrap();
-    if current.is_some() {
-        listener.shutdown();
-        return Err("busy".into());
-    }
     let cwd = std::env::temp_dir().join(format!("calqo-{:032x}", rand::random::<u128>()));
     let mut builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
@@ -166,9 +174,21 @@ pub async fn agent_start(
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(0o700);
     }
-    if let Err(e) = builder.create(&cwd) {
+    builder.create(&cwd).map_err(|e| e.to_string())?;
+    let bridge = Arc::new(mcp.bridge.scoped(id.clone(), image_roots(&agent, &cwd)));
+    let listener = match server::start_server(None, bridge, token.clone(), 0).await {
+        Ok(listener) => listener,
+        Err(e) => {
+            let _ = std::fs::remove_dir(&cwd);
+            return Err(e);
+        }
+    };
+    let port = listener.port;
+    let mut current = host.0.lock().unwrap();
+    if current.is_some() {
         listener.shutdown();
-        return Err(e.to_string());
+        let _ = std::fs::remove_dir(&cwd);
+        return Err("busy".into());
     }
     let mut child = cmd
         .current_dir(&cwd)

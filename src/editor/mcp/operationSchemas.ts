@@ -1,5 +1,6 @@
 import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
+import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
   pathSegmentsSchema,
   textEffectsSchema,
@@ -459,12 +460,30 @@ export const insertImageInputSchema = z
   })
   .strict();
 
+/** Agent-supplied SVG markup placed as one svg layer. Calqo sanitizes the
+ * markup the same way as an uploaded file before storing it. */
+export const insertSvgInputSchema = z
+  .object({
+    projectId: z.string().min(1).optional(),
+    artboardId: z.string().min(1).optional(),
+    baseRevision: z.string().min(1).optional(),
+    svg: z.string().min(1).max(MAX_SVG_MARKUP_LENGTH),
+    name: z.string().trim().min(1).max(120).optional(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    w: z.number().positive().optional(),
+    h: z.number().positive().optional(),
+    color: z.string().min(1).max(64).optional(),
+  })
+  .strict();
+
 export type McpMotionPose = z.infer<typeof motionPoseSchema>;
 export type McpOperation = z.infer<typeof mcpOperationSchema>;
 export type ApplyOperationsInput = z.infer<typeof applyOperationsInputSchema>;
 export type CreateProjectInput = z.infer<typeof createProjectInputSchema>;
 export type GetPreviewInput = z.infer<typeof getPreviewInputSchema>;
 export type InsertImageInput = z.infer<typeof insertImageInputSchema>;
+export type InsertSvgInput = z.infer<typeof insertSvgInputSchema>;
 export type AgentImageMimeType = 'image/png' | 'image/jpeg' | 'image/webp';
 
 /** Structured error codes agents can branch on (plan §3.3). */

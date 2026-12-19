@@ -7,6 +7,7 @@
 //! the exact command path (undo, autosave, selection) that user edits use.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -57,6 +58,10 @@ pub enum BridgeCallError {
 #[derive(Clone)]
 pub struct McpBridge {
     chat_id: Option<String>,
+    /// Folders an in-app chat may import image files from: its working folder
+    /// and the agent's own generated-image folder. Empty for external clients,
+    /// which may pass any absolute path.
+    image_roots: Arc<Vec<PathBuf>>,
     app: AppHandle,
     pending: Arc<Mutex<HashMap<String, oneshot::Sender<BridgeResponse>>>>,
     counter: Arc<AtomicU64>,
@@ -67,6 +72,7 @@ impl McpBridge {
         Self {
             app,
             chat_id: None,
+            image_roots: Default::default(),
             pending: Default::default(),
             counter: Default::default(),
         }
@@ -76,11 +82,16 @@ impl McpBridge {
         self.chat_id.is_some()
     }
 
-    pub fn scoped(&self, id: String) -> Self {
+    pub fn scoped(&self, id: String, image_roots: Vec<PathBuf>) -> Self {
         Self {
             chat_id: Some(id),
+            image_roots: Arc::new(image_roots),
             ..self.clone()
         }
+    }
+
+    pub fn image_roots(&self) -> &[PathBuf] {
+        &self.image_roots
     }
 
     /// Forward one MCP call to the webview and await its answer.

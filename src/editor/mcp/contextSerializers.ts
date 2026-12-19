@@ -272,7 +272,7 @@ export function serializeAppStatus(boardId = selectionStore.getState().activeArt
         },
     workingStyle:
       'Move quickly in substantial batches and usually stop after one or two visual refinements. Describe visible design progress to the user in plain language; keep tool, schema, id, and revision details internal unless troubleshooting.',
-    hint: 'The tool schemas are enough for ordinary text-and-shape work. Use calqo_get_guide only for advanced features or after an error.',
+    hint: 'The calqo_apply_and_preview description has copyable background, text, shape and edit operations. Add SVG markup with calqo_insert_svg and generated or web images with calqo_insert_image. Use calqo_get_guide only for advanced features or after an error.',
   };
 }
 

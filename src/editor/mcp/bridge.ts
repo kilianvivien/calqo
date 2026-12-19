@@ -27,6 +27,7 @@ import { MCP_AGENT_GUIDE, MCP_AGENT_QUICK_GUIDE } from './guide';
 import { currentWriteAccess, ensureWritePermission } from './permissions';
 import { renderMcpPreview } from './preview';
 import { executeInsertAgentImage } from './agentImage';
+import { executeInsertAgentSvg } from './agentSvg';
 
 /** Webview side of the Tauri MCP bridge. The embedded Rust server forwards
  * every tool/resource call here as a `calqo-mcp-request` event; this module
@@ -136,6 +137,10 @@ function describeResult(method: string, result: unknown): string {
     const insert = (result as { insert?: { asset?: { id?: string } } }).insert;
     return `image asset ${insert?.asset?.id ?? 'inserted'}`;
   }
+  if (method === 'insert_svg' && result && typeof result === 'object') {
+    const insert = (result as { insert?: { layerId?: string } }).insert;
+    return `svg layer ${insert?.layerId ?? 'inserted'}`;
+  }
   if (
     method === 'validate_operations' &&
     result &&
@@ -164,6 +169,7 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
       'apply_and_preview',
       'validate_operations',
       'insert_image',
+      'insert_svg',
     ].includes(request.method)
   ) {
     request = {
@@ -287,14 +293,16 @@ export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
         }
       });
     case 'insert_image':
+    case 'insert_svg':
       return enqueueWrite(async () => {
         await approve();
         applying(true);
         try {
-          const insert = await executeInsertAgentImage(
-            request.args,
-            () => chat && checkChat(chat),
-          );
+          const run =
+            request.method === 'insert_svg'
+              ? executeInsertAgentSvg
+              : executeInsertAgentImage;
+          const insert = await run(request.args, () => chat && checkChat(chat));
           chat?.committed?.(request.method, request.args);
           try {
             const preview = await renderMcpPreview({

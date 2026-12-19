@@ -117,6 +117,8 @@ export function ApprovalCard({
         ? 'control'
         : a.title === 'insert_image'
           ? 'image'
+          : a.title === 'insert_svg'
+            ? 'svg'
           : 'canvas'
       : command
         ? 'execute'

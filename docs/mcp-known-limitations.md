@@ -18,6 +18,11 @@ Agents should register every locale they write:
 list values from `copyFrom`. `setActiveContentLocale` switches to any locale
 already registered in `contentLocales`.
 
+Agents add SVG artwork with `calqo_insert_svg`, passing the markup directly.
+It becomes one editable SVG layer after the same sanitizing as an uploaded file:
+scripts, external references, styles and foreign objects are removed. An `svg`
+layer in `addLayer` can only reuse an asset already in the project.
+
 Image-capable agents can use `calqo_insert_image` to add a generated image or
 an image they found and fetched from the web. The preferred handoff is an
 absolute path to a PNG, JPEG, or WebP file already saved on the machine running
@@ -58,8 +63,11 @@ the provider prompt from the edit history.
 
 The Mac inspector runs one foreground chat. Changing projects stops it.
 The private MCP endpoint only accepts calls during the turn for its project.
-Chat agents cannot create projects or submit local file paths for image
-insertion. Use dataUrl for image imports. Edit approvals expire after 45
+Chat agents cannot create projects. They can import images by path only from
+their working folder and their own generated-image folder (Codex:
+`~/.codex/generated_images`; Antigravity: `~/.gemini/antigravity/brain`), and
+SVG files only from their working folder; anything else must be copied there
+first or sent as dataUrl. Edit approvals expire after 45
 seconds. During a turn external calls identifying as the same agent can be
 refused to avoid duplicate Calqo connections. Agent-side preapprovals and
 user-configured connectors remain in effect. See the [chat verification

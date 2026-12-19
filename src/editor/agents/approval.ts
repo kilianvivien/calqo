@@ -13,7 +13,7 @@ export function embeddedTool(server: string, name: unknown) {
   if (!prefix) return;
   const tool = name.slice(prefix.length);
   if (
-    /^calqo_(get_status|get_guide|get_preview|request_control|apply_operations|apply_and_preview|insert_image|validate_operations)$/.test(
+    /^calqo_(get_status|get_guide|get_preview|request_control|apply_operations|apply_and_preview|insert_image|insert_svg|validate_operations)$/.test(
       tool,
     )
   )
@@ -104,7 +104,7 @@ export function toolAction(text: string) {
     return 'check';
   if (/calqo_get_preview/.test(text)) return 'preview';
   if (
-    /calqo_(apply_operations|apply_and_preview|insert_image|request_control)/.test(
+    /calqo_(apply_operations|apply_and_preview|insert_image|insert_svg|request_control)/.test(
       text,
     )
   )

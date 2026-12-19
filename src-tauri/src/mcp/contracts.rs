@@ -601,6 +601,8 @@ pub enum LayerParam {
     Svg {
         #[serde(flatten)]
         common: LayerCommon,
+        /// An SVG asset already in the project. To add new SVG markup, call
+        /// calqo_insert_svg instead.
         asset_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<String>,

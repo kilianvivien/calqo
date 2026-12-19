@@ -119,7 +119,7 @@ with per-agent drivers.
 | --- | --- | --- |
 | Loopback MCP server (rmcp, Streamable HTTP, `127.0.0.1:22576`, Bearer token) | `src-tauri/src/mcp/server.rs` | **Reused.** The chat agent connects to it like any client. |
 | Thin Rust↔webview bridge (`calqo-mcp-request` event, `mcp_bridge_respond` command) | `src-tauri/src/mcp/bridge.rs`, `src/editor/mcp/bridge.ts` | **Extended** to carry which chat a call belongs to. |
-| Tools: `get_status`, `get_guide`, `request_control`, `create_project`, `apply_operations`, `apply_and_preview`, `insert_image`, `validate_operations`, `get_preview` | `src-tauri/src/mcp/tools.rs`, `src/editor/mcp/executor.ts` | **Unchanged.** |
+| Tools: `get_status`, `get_guide`, `request_control`, `create_project`, `apply_operations`, `apply_and_preview`, `insert_image`, `insert_svg`, `validate_operations`, `get_preview` | `src-tauri/src/mcp/tools.rs`, `src/editor/mcp/executor.ts` | `insert_svg` added after 1.1.0 from Codex feedback. |
 | Write gate (`read` / `session` / `ask`), shown as a modal `dialog.confirm` | `src/editor/mcp/permissions.ts` | **Changed**: chat sessions answer inline in the chat. |
 | One global token and one global `sessionWriteGranted` | `src/lib/state/mcpStore.ts` | **Changed**: chat sessions get their own token and grant (§6.1). |
 | One-click client setup (Claude Code, Codex, Antigravity, OpenCode) | `src-tauri/src/mcp/setup.rs` | **Kept** for external use. It has no Mistral Vibe entry yet (§12). Its `calqo` entry can collide with the chat's (§6.3). |
@@ -901,8 +901,9 @@ The transcript groups repeated checks and shows committed edits with previews.
 Vibe’s scoped MCP name is matched from tool metadata. Shell command requests
 keep the exact command in a disclosure and always require a separate decision. Local history stores text and session identifiers in Dexie,
 with short conversation context on failed or unavailable session load. Working
-folders are temporary per process. Project creation and filePath image imports
-are disabled for the private listener. The external tools retain their behavior.
+folders are temporary per process. Project creation is disabled for the private
+listener. filePath imports accept only the chat folder and the agent's own
+generated-image folder. The external tools retain their behavior.
 
 Automated tests use the actual SDK with simulated stdio, the actual MCP editor
 dispatcher, local database and undo path. The native suite covers framing and

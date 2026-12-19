@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="public/screen.png" alt="Calqo editor showing a social graphic on the canvas alongside its layers and editing controls" width="100%" />
+  <img src="public/screen-1.1.png" alt="Calqo editor with a Christmas poster of a cartoon hamster on the canvas and the Agent tab open, where Codex has just added an editable message below the hamster" width="100%" />
 </p>
 
 ## One project, a whole campaign
@@ -54,6 +54,23 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
+
+## What's new in 1.1.1
+
+Improvements to agent drawing, based on feedback from Codex after it worked
+in Calqo:
+
+- **SVG artwork.** Agents can pass SVG markup to Calqo and get one editable SVG
+  layer, with the same cleanup as an uploaded file.
+- **Generated images.** In the agent chat, Codex and Antigravity can insert the
+  images they generate straight from their own image folders. They no longer
+  have to send them as base64.
+- **Ready-made examples.** The editing tools now include examples of a
+  background, text, a shape and an edit, so agents get the format right on the
+  first try.
+- **Clearer corrections.** When an agent puts a field in the wrong place, Calqo
+  says where it belongs, for example that `fontSize` goes in `style`.
+  Typography placed outside `style` is now refused instead of silently ignored.
 
 ## What's new in 1.1.0
 
@@ -103,7 +120,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.1.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.1.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
@@ -185,8 +202,9 @@ Keys stay out of project files and backups. [Read the provider and privacy guide
 
 Connect Codex, Claude Code, Antigravity, OpenCode or another Streamable HTTP
 MCP client under **Settings → Agent drawing** in the Mac app. An agent can
-inspect the open artboard, arrange editable layers, insert local images and
-prepare language variants.
+inspect the open artboard, arrange editable layers, add SVG artwork, insert
+generated or local images and prepare language variants. Each edit is one undo
+step and returns a preview of the artboard.
 
 The experimental server is off by default. It listens on `127.0.0.1`, requires
 a pairing token and asks for in-app write approval. Keep the token private.

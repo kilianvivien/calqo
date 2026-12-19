@@ -17,7 +17,10 @@ so do not dry-run ordinary batches.
 For a new composition, send the complete first draft as one substantial batch:
 set the native artboard background first, then add panels, editable text, lists,
 shapes, SVGs, and images. Do not simulate the artboard background with a locked
-full-size layer.
+full-size layer. The \`calqo_apply_and_preview\` description has copyable
+background, text, shape and edit operations. Add new SVG artwork by passing its
+markup to \`calqo_insert_svg\` (one editable SVG layer), and generated or web
+images by passing the saved file's absolute path to \`calqo_insert_image\`.
 Use stable descriptive layer ids. Inspect the returned preview, make only
 meaningful refinements, and finish once the brief is met; one or two refinement
 passes are normally enough. Use \`calqo_apply_operations\` when no preview is
@@ -58,6 +61,7 @@ editable for the user: real text, shape, SVG, and list layers on artboards.
 6. \`calqo_insert_image\` — when the user asks for generated imagery or an
    image found on the web, generate/download it with your own capability, save
    it locally, and import + place it with its absolute \`filePath\`.
+7. \`calqo_insert_svg\` — add SVG markup as one editable SVG layer.
 
 The first write asks the user for approval in Calqo; if a write fails with
 PERMISSION_DENIED, tell the user to approve agent drawing (or call
@@ -376,6 +380,26 @@ the new asset/layer ids. Keep text and logos as editable Calqo layers rather
 than baking them into a generated image. Respect image licenses and attribution
 requirements when sourcing an image from the web.
 
+## SVG artwork
+
+Pass SVG markup straight to \`calqo_insert_svg\`; no asset needs to exist first.
+Calqo sanitizes it like an uploaded file (no scripts, external links, styles or
+foreign objects), stores it, and adds ONE svg layer in one undo step:
+
+\`\`\`json
+{
+  "svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'><path d='M0 40 L20 0 L40 40 Z' fill='#166534'/></svg>",
+  "name": "Tree line",
+  "x": 0, "y": 760, "w": 1080
+}
+\`\`\`
+
+Give \`w\` or \`h\` alone to keep the aspect ratio; omit both to fit the
+artboard, and omit \`x\`/\`y\` to centre it. \`color\` tints every fill and
+stroke without changing the stored artwork. A same-machine \`.svg\` file can be
+passed as \`filePath\` instead. Keep copy in text layers; when the user needs
+to edit individual pieces, draw them as shape layers (\`shape: "path"\`) instead.
+
 ## Design rules
 
 - Editable first: text layers for copy, list layers for bullets, shape layers
@@ -390,8 +414,9 @@ requirements when sourcing an image from the web.
 - Respect the user's existing layers — edit or add, don't wipe, unless asked.
 - Keep compositions modest: strong hierarchy, few fonts, colors from the
   project palette when one exists.
-- Reuse an existing project image by adding an image layer with its \`assetId\`;
-  use \`calqo_insert_image\` to create a new raster asset.
+- Reuse an existing project image or SVG by adding an image or svg layer with
+  its \`assetId\`; use \`calqo_insert_image\` to create a new raster asset and
+  \`calqo_insert_svg\` for new SVG markup.
 
 ## Errors
 
