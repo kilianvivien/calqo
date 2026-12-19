@@ -52,3 +52,15 @@ install models, inspect credentials, change settings or trigger a paid
 request. Reopening a portable file can reconstruct a missing edited image
 using its stored inputs. An agent cannot recover a missing original or infer
 the provider prompt from the edit history.
+
+
+## In-app chat preview
+
+The Mac inspector runs one foreground chat. Changing projects stops it.
+The private MCP endpoint only accepts calls during the turn for its project.
+Chat agents cannot create projects or submit local file paths for image
+insertion. Use dataUrl for image imports. Edit approvals expire after 45
+seconds. During a turn external calls identifying as the same agent can be
+refused to avoid duplicate Calqo connections. Agent-side preapprovals and
+user-configured connectors remain in effect. See the [chat verification
+notes](calqo-in-app-agent-chat-plan.md) for tested versions and gaps.

@@ -7,7 +7,7 @@
 //! the exact command path (undo, autosave, selection) that user edits use.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -26,6 +26,8 @@ pub struct ClientInfo {
 
 #[derive(serde::Serialize, Clone)]
 struct BridgeRequestPayload {
+    #[serde(rename = "chatId", skip_serializing_if = "Option::is_none")]
+    chat_id: Option<String>,
     id: String,
     method: &'static str,
     args: Value,
@@ -52,18 +54,32 @@ pub enum BridgeCallError {
     Tool(Value),
 }
 
+#[derive(Clone)]
 pub struct McpBridge {
+    chat_id: Option<String>,
     app: AppHandle,
-    pending: Mutex<HashMap<String, oneshot::Sender<BridgeResponse>>>,
-    counter: AtomicU64,
+    pending: Arc<Mutex<HashMap<String, oneshot::Sender<BridgeResponse>>>>,
+    counter: Arc<AtomicU64>,
 }
 
 impl McpBridge {
     pub fn new(app: AppHandle) -> Self {
         Self {
             app,
-            pending: Mutex::new(HashMap::new()),
-            counter: AtomicU64::new(0),
+            chat_id: None,
+            pending: Default::default(),
+            counter: Default::default(),
+        }
+    }
+
+    pub fn is_chat(&self) -> bool {
+        self.chat_id.is_some()
+    }
+
+    pub fn scoped(&self, id: String) -> Self {
+        Self {
+            chat_id: Some(id),
+            ..self.clone()
         }
     }
 
@@ -83,6 +99,7 @@ impl McpBridge {
             .insert(id.clone(), sender);
 
         let payload = BridgeRequestPayload {
+            chat_id: self.chat_id.clone(),
             id: id.clone(),
             method,
             args,

@@ -1,3 +1,4 @@
+import { checkChat, scopeRequest } from '../agents/access';
 import { isTauri } from '@/lib/platform/runtime';
 import {
   MCP_DEFAULT_PORT,
@@ -34,6 +35,7 @@ import { executeInsertAgentImage } from './agentImage';
  * in TypeScript so agent edits share the user's command path. */
 
 interface McpBridgeRequest {
+  chatId?: string;
   id: string;
   method: string;
   args?: unknown;
@@ -145,10 +147,83 @@ function describeResult(method: string, result: unknown): string {
   return 'ok';
 }
 
-async function dispatch(request: McpBridgeRequest): Promise<unknown> {
+export async function dispatch(request: McpBridgeRequest): Promise<unknown> {
   const client = request.client ?? null;
+  const chat = scopeRequest(
+    request.chatId,
+    client?.name,
+    request.method,
+    request.args,
+  );
+  if (
+    chat &&
+    [
+      'get_preview',
+      'get_project_summary',
+      'apply_operations',
+      'apply_and_preview',
+      'validate_operations',
+      'insert_image',
+    ].includes(request.method)
+  ) {
+    request = {
+      ...request,
+      args: {
+        artboardId: chat.boardId,
+        ...(request.args as object),
+        projectId: chat.projectId,
+      },
+    };
+  }
+  function applying(value: boolean) {
+    mcpStore.getState().setApplying(
+      value,
+      value && chat
+        ? {
+            name:
+              chat.agent === 'vibe'
+                ? 'Mistral Vibe'
+                : chat.agent === 'agy'
+                  ? 'Antigravity'
+                  : 'Codex',
+            projectId: chat.projectId,
+            boardId: (request.args as { artboardId?: string })?.artboardId,
+          }
+        : null,
+    );
+  }
+  // Leave room for preview rendering before Vibe’s 60 second tool deadline.
+  const received = Date.now();
+  async function approve() {
+    if (!chat) return ensureWritePermission(client);
+    checkChat(chat);
+    if (
+      Date.now() - received > 10000 ||
+      (!chat.granted && !(await chat.approve(request.method, request.args))) ||
+      Date.now() - received > 55000
+    )
+      throw new McpOperationError({
+        code: 'PERMISSION_DENIED',
+        message: 'Edit declined or expired.',
+        recoverable: true,
+      });
+    checkChat(chat);
+  }
   switch (request.method) {
     case 'get_status':
+      if (chat) {
+        const status = serializeAppStatus(chat.boardId);
+        return {
+          ...status,
+          openProjectIds: [chat.projectId],
+          permissionMode: 'ask',
+          writeAccess: chat.granted ? 'granted' : 'requires-approval',
+          activeProject: status.activeProject && {
+            ...status.activeProject,
+            selectedLayerIds: chat.selected,
+          },
+        };
+      }
       return serializeAppStatus();
     case 'get_guide':
       return {
@@ -165,34 +240,38 @@ async function dispatch(request: McpBridgeRequest): Promise<unknown> {
     case 'get_project_summary':
       return handleProjectSummary(request.args);
     case 'request_control':
-      await ensureWritePermission(client);
-      return { ok: true, writeAccess: currentWriteAccess() };
+      await approve();
+      return { ok: true, writeAccess: chat ? 'granted' : currentWriteAccess() };
     case 'create_project':
       return enqueueWrite(async () => {
-        await ensureWritePermission(client);
+        await approve();
         return handleCreateProject(request.args);
       });
     case 'apply_operations':
       return enqueueWrite(async () => {
-        await ensureWritePermission(client);
-        mcpStore.getState().setApplying(true);
+        await approve();
+        applying(true);
         try {
-          return executeApplyOperations(request.args);
+          const apply = executeApplyOperations(request.args);
+          chat?.committed?.();
+          return apply;
         } finally {
-          mcpStore.getState().setApplying(false);
+          applying(false);
         }
       });
     case 'apply_and_preview':
       return enqueueWrite(async () => {
-        await ensureWritePermission(client);
-        mcpStore.getState().setApplying(true);
+        await approve();
+        applying(true);
         try {
           const apply = executeApplyOperations(request.args);
+          chat?.committed?.();
           try {
             const preview = await renderMcpPreview({
               projectId: apply.projectId,
               artboardId: apply.artboardId,
             });
+            chat?.preview(preview.data);
             return { apply, preview };
           } catch (error) {
             // The edit is already committed. Report preview failure alongside
@@ -204,20 +283,25 @@ async function dispatch(request: McpBridgeRequest): Promise<unknown> {
             };
           }
         } finally {
-          mcpStore.getState().setApplying(false);
+          applying(false);
         }
       });
     case 'insert_image':
       return enqueueWrite(async () => {
-        await ensureWritePermission(client);
-        mcpStore.getState().setApplying(true);
+        await approve();
+        applying(true);
         try {
-          const insert = await executeInsertAgentImage(request.args);
+          const insert = await executeInsertAgentImage(
+            request.args,
+            () => chat && checkChat(chat),
+          );
+          chat?.committed?.();
           try {
             const preview = await renderMcpPreview({
               projectId: insert.projectId,
               artboardId: insert.artboardId,
             });
+            chat?.preview(preview.data);
             return { insert, preview };
           } catch (error) {
             return {
@@ -227,13 +311,16 @@ async function dispatch(request: McpBridgeRequest): Promise<unknown> {
             };
           }
         } finally {
-          mcpStore.getState().setApplying(false);
+          applying(false);
         }
       });
     case 'validate_operations':
       return executeValidateOperations(request.args);
-    case 'get_preview':
-      return renderMcpPreview(request.args);
+    case 'get_preview': {
+      const preview = await renderMcpPreview(request.args);
+      chat?.preview(preview.data);
+      return preview;
+    }
     default:
       throw new McpOperationError({
         code: 'UNSUPPORTED_OPERATION',
@@ -245,29 +332,31 @@ async function dispatch(request: McpBridgeRequest): Promise<unknown> {
 
 async function handleBridgeRequest(request: McpBridgeRequest): Promise<void> {
   const store = mcpStore.getState();
-  if (request.client?.name) store.setConnectedClient(request.client);
+  if (!request.chatId && request.client?.name)
+    store.setConnectedClient(request.client);
 
   let response:
-    | { ok: true; result: unknown }
-    | { ok: false; error: McpErrorPayload };
+    { ok: true; result: unknown } | { ok: false; error: McpErrorPayload };
   try {
     const result = await dispatch(request);
     response = { ok: true, result };
-    store.logActivity({
-      client: request.client?.name ?? 'agent',
-      tool: request.method,
-      ok: true,
-      summary: describeResult(request.method, result),
-    });
+    if (!request.chatId)
+      store.logActivity({
+        client: request.client?.name ?? 'agent',
+        tool: request.method,
+        ok: true,
+        summary: describeResult(request.method, result),
+      });
   } catch (error) {
     const payload = toErrorPayload(error);
     response = { ok: false, error: payload };
-    store.logActivity({
-      client: request.client?.name ?? 'agent',
-      tool: request.method,
-      ok: false,
-      summary: payload.code,
-    });
+    if (!request.chatId)
+      store.logActivity({
+        client: request.client?.name ?? 'agent',
+        tool: request.method,
+        ok: false,
+        summary: payload.code,
+      });
     if (payload.code === 'INTERNAL_ERROR') {
       console.error('[Calqo] MCP bridge request failed', error);
     }

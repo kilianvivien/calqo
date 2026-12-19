@@ -1,6 +1,8 @@
 # In-app agent chat: feasibility and plan
 
-**Status:** Proposed (2026-12-17). Not started. Nothing here is scheduled yet.
+**Status (2026-12-19)** — Mistral Vibe preview implemented for macOS.
+Phases 0–5 are partially complete. See §13 for the implemented scope, evidence
+and remaining release checks. The original targets below describe the plan.
 **Target agents:** Claude Code, Codex, Antigravity and Mistral Vibe (§5.2.1).
 All four are required for the first release. Claude follows stricter rules,
 set by Anthropic's terms (§5.2.2).
@@ -870,3 +872,42 @@ fallbacks.
   (prompt turn, tool calls, session setup, MCP server configuration);
   [Zed external agents](https://zed.dev/docs/ai/external-agents);
   [JetBrains: bring your own AI agent](https://blog.jetbrains.com/ai/2025/12/bring-your-own-ai-agent-to-jetbrains-ides/).
+
+
+## 13. Implementation and verification, 2026-12-19
+
+| Agent | Evidence | Remaining work |
+| --- | --- | --- |
+| Mistral Vibe | A clean profile on 3.2.4 returned ACP v1, HTTP MCP, images, loadSession and browser-auth. Session creation returned −32000 when signed out. A second isolated run reported 3.2.7, offered mode, model and thinking, and sent the expected Bearer header for MCP initialization, initialized notification and tool discovery. | Test an authenticated prompt through the packaged app, browser sign-in, session reload, real permission metadata, image context and tool timeouts. Review terms before release. |
+| Codex | Experimental launch path using codex-acp and CODEX_PATH. | Adapter absent on test machine. Verify CLI pairing, HTTP capability and credential handling. |
+| Antigravity | Experimental launch path using agy acp --process-per-session. | CLI absent on test machine. Verify HTTP capability, sign-in and process cleanup. |
+| Claude Code | Existing external setup remains available. | The API-key isolation proof in §5.2.2 remains open. In-app Claude is disabled. |
+
+The editor uses the official TypeScript SDK v1 interface and one foreground
+process. Each launch receives a private ephemeral loopback listener with a
+fresh token, unique server alias and a scoped clone of the webview bridge.
+This avoids sharing HTTP sessions with the external listener and avoids
+depending on rmcp forwarding HTTP extensions. Only the current turn can call
+into the project. Changing projects stops the process. Agent binaries are
+resolved from absolute PATH entries and known install directories without
+running login shell scripts. Install instructions are copyable. Vibe owns the
+browser sign-in flow. The native host discards stderr.
+
+The Agent tab works in both inspector modes. It queues follow-ups, renders
+streaming replies and tool updates, and offers undo while both the project and
+top history entry match the committed edit. Session options appear after the
+first handshake. Local history stores text and session identifiers in Dexie,
+with short conversation context on failed or unavailable session load. Working
+folders are temporary per process. Project creation and filePath image imports
+are disabled for the private listener. The external tools retain their behavior.
+
+Automated tests use the actual SDK with simulated stdio, the actual MCP editor
+dispatcher, local database and undo path. The native suite covers framing and
+Bearer separation. The live Vibe checks used an isolated home, with dummy
+credentials for the local MCP test. Neither test sent a model prompt.
+Inspector checks used a simulated desktop adapter in the in-app browser.
+
+Remaining product work includes custom agents, system notifications,
+automatic artboard attachments, complete Markdown rendering, and broader
+installation discovery. Agent settings may enable other connectors or
+pre-authorized actions. A temporary folder provides no OS sandbox.

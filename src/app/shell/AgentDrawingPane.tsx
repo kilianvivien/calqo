@@ -1,5 +1,6 @@
+import { AgentSetup } from './agent/AgentPane';
 import { useEffect, useMemo, useState } from 'react';
-import { Bot, Check, Copy, Download, RefreshCw, ShieldOff } from 'lucide-react';
+import { Bot, Check, Copy, RefreshCw, ShieldOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
 import { clipboard } from '@/lib/adapters';
@@ -10,10 +11,7 @@ import {
   type McpPermissionMode,
 } from '@/lib/state/mcpStore';
 import { restartMcpServer, syncMcpServer } from '@/editor/mcp/bridge';
-import {
-  downloadCalqoAgentSkill,
-  downloadClaudeAgentSkill,
-} from '@/editor/ai/agentSkillFile';
+import { SkillDownloads } from './agent/SkillDownloads';
 
 /** Settings ▸ Agent drawing: enable the embedded MCP server, copy host setup
  * snippets, pick the write-permission mode, and watch the activity log. In the
@@ -88,27 +86,6 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       {copied ? <Check size={14} /> : <Copy size={14} />}
       {label}
     </GlassButton>
-  );
-}
-
-function SkillDownloads() {
-  const { t } = useTranslation('common');
-  return (
-    <div className="space-y-2">
-      <p className="text-[12.5px] leading-relaxed text-[var(--calqo-text-3)]">
-        {t('settings.ai.agentSkillHint')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <GlassButton onClick={() => void downloadCalqoAgentSkill()}>
-          <Download size={14} />
-          {t('settings.ai.downloadSkill')}
-        </GlassButton>
-        <GlassButton onClick={() => void downloadClaudeAgentSkill()}>
-          <Download size={14} />
-          {t('settings.ai.downloadClaudeSkill')}
-        </GlassButton>
-      </div>
-    </div>
   );
 }
 
@@ -204,6 +181,7 @@ export function AgentDrawingPane() {
 
   return (
     <section className="space-y-5">
+      <AgentSetup/>
       {/* Step 1 — enable */}
       <div className="flex items-start justify-between gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4">
         <div className="space-y-1">

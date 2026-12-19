@@ -156,3 +156,4 @@ export type {
   StoredPackStatus,
 } from './models/ModelPackAdapter';
 export { ModelPackError } from './models/ModelPackAdapter';
+export { agentHost, type AgentChat, type AgentId, type ChatLine, type Installed } from './agentHost';

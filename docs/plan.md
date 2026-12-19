@@ -1,5 +1,9 @@
 # Calqo Beta And 1.0 Roadmap
 
+> **2026-12-19 · Unreleased** — [In-app agent chat](calqo-in-app-agent-chat-plan.md)
+> is available for macOS testing with Mistral Vibe. The local MCP handshake
+> passed. Packaged, authenticated and additional agent checks remain open.
+
 > **2026-12-12 — [1.0.2 released](https://github.com/kilianvivien/calqo/releases/tag/v1.0.2)**, after
 > **[1.0.1](https://github.com/kilianvivien/calqo/releases/tag/v1.0.1) and
 > [1.0.0](https://github.com/kilianvivien/calqo/releases/tag/v1.0.0).** The active plan is

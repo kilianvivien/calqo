@@ -92,6 +92,7 @@ interface McpState {
   connectedClient: McpClientInfo | null;
   /** True while a write batch is being applied (status-bar pulse). */
   applying: boolean;
+  chatEdit: { name: string; projectId: string; boardId?: string } | null;
   activityLog: McpActivityEntry[];
 
   load: () => Promise<void>;
@@ -100,7 +101,7 @@ interface McpState {
   regenerateToken: () => string;
   setServerStatus: (status: McpServerStatus, port?: number | null, error?: string | null) => void;
   setConnectedClient: (client: McpClientInfo | null) => void;
-  setApplying: (applying: boolean) => void;
+  setApplying: (applying: boolean, chatEdit?: McpState['chatEdit']) => void;
   grantSessionWrite: () => void;
   revokeWrite: () => void;
   logActivity: (entry: Omit<McpActivityEntry, 'id' | 'time'>) => void;
@@ -116,6 +117,7 @@ export const useMcpStore = create<McpState>((set, get) => ({
   sessionWriteGranted: false,
   connectedClient: null,
   applying: false,
+  chatEdit: null,
   activityLog: [],
 
   load: async () => {
@@ -165,11 +167,11 @@ export const useMcpStore = create<McpState>((set, get) => ({
       status,
       port: status === 'running' ? port : null,
       lastError: status === 'error' ? error : null,
-      ...(status === 'running' ? {} : { connectedClient: null, applying: false }),
+      ...(status === 'running' ? {} : { connectedClient: null, applying: !!get().chatEdit }),
     }),
 
   setConnectedClient: (connectedClient) => set({ connectedClient }),
-  setApplying: (applying) => set({ applying }),
+  setApplying: (applying, chatEdit = null) => set({ applying, chatEdit }),
   grantSessionWrite: () => set({ sessionWriteGranted: true }),
   revokeWrite: () => set({ sessionWriteGranted: false }),
 

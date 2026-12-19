@@ -412,6 +412,11 @@ impl CalqoMcpServer {
         Parameters(params): Parameters<InsertImageParams>,
         ctx: RequestContext<RoleServer>,
     ) -> Result<CallToolResult, ErrorData> {
+        if self.bridge.is_chat() && params.file_path.is_some() {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(
+                "Use dataUrl for in-app chats. Local file paths are disabled.",
+            )]));
+        }
         let params = match materialize_insert_image_params(params) {
             Ok(params) => params,
             Err(payload) => {

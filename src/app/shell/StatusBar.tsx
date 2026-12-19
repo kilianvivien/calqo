@@ -38,7 +38,8 @@ export function StatusBar({
   const zoom = useUiStore((s) => s.zoom);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
   const setSnapEnabled = useUiStore((s) => s.setSnapEnabled);
-  const agentClient = useMcpStore((s) => s.connectedClient);
+  const chatEdit = useMcpStore((s) => s.chatEdit);
+  const agentClient = useMcpStore((s) => s.chatEdit ?? s.connectedClient);
   const agentServerRunning = useMcpStore((s) => s.status === 'running');
   const agentApplying = useMcpStore((s) => s.applying);
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
@@ -88,7 +89,7 @@ export function StatusBar({
             </button>
           </>
         )}
-        {agentServerRunning && agentClient && (
+        {(chatEdit || agentServerRunning) && agentClient && (
           <>
             <span className="h-3 w-px bg-[var(--calqo-divider)]" />
             <span

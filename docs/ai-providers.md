@@ -1,8 +1,34 @@
 # AI providers: setup and privacy
 
-Calqo's AI features are optional and off by default. Nothing is sent anywhere
-until you pick a provider in **Settings ▸ AI provider** and run an AI action.
+Calqo’s AI features are optional. The Agent tab uses your installed agent.
+Other AI actions use the provider you select in **Settings ▸ AI provider**.
 Creating, editing, saving and exporting never need AI or a network connection.
+
+## Agent chat on Mac
+
+Open a project, choose **Agent** in the right inspector and select **Mistral
+Vibe**. If needed, install Vibe with the command shown in the panel. Calqo
+looks for `vibe-acp` again when the window regains focus. Send a message to
+start the agent. If Vibe requests authentication, choose **Sign in with
+Mistral** and complete its browser flow. The message proceeds after sign-in.
+You can leave external Agent drawing off.
+
+Select up to 20 layers and attach up to four PNG, JPEG or WebP images (4 MB
+each). Enter sends, Shift+Enter adds a line. Follow-ups wait for the current
+turn. Review edit details and allow once, grant editing for the current chat
+session or deny. Revoke the grant from the composer. Stop ends the session
+and clears queued messages. Completed edits stay undoable.
+
+Your agent can send prompts, design data, attachments and tool results to its
+provider under your account and billing. It may also use files, network access,
+other connectors and permissions configured in the CLI. Calqo asks about
+non-design actions when the agent requests permission. It cannot intercept
+actions the CLI already allows.
+
+Open the history menu to return to a conversation. Calqo stores text locally
+per project, outside exports and backups. Removing a local chat or project
+does not delete any history retained by the CLI or provider. Reopening tries
+to load the agent session and falls back to recent conversation text.
 
 ## What the AI can do
 

@@ -70,7 +70,7 @@ fn emit_status(app: &AppHandle, running: bool, port: Option<u16>, error: Option<
 /// handle used to stop it; the task also reports lifecycle transitions to the
 /// webview through `calqo-mcp-status` events.
 pub async fn start_server(
-    app: AppHandle,
+    app: Option<AppHandle>,
     bridge: Arc<McpBridge>,
     token: String,
     preferred_port: u16,
@@ -79,9 +79,11 @@ pub async fn start_server(
     for port in preferred_port..=preferred_port.saturating_add(PORT_SCAN_RANGE) {
         match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
             Ok(listener) => {
-                bound = Some((listener, port));
+                let actual = listener.local_addr().map_err(|e| e.to_string())?.port();
+                bound = Some((listener, actual));
                 break;
             }
+            Err(_) if preferred_port == 0 => break,
             Err(_) => continue,
         }
     }
@@ -114,9 +116,41 @@ pub async fn start_server(
         let served = axum::serve(listener, router)
             .with_graceful_shutdown(async move { shutdown.cancelled().await })
             .await;
-        emit_status(&task_app, false, None, served.err().map(|err| err.to_string()));
+        if let Some(app) = task_app {
+            emit_status(&app, false, None, served.err().map(|err| err.to_string()));
+        }
     });
 
-    emit_status(&app, true, Some(port), None);
+    if let Some(app) = app {
+        emit_status(&app, true, Some(port), None);
+    }
     Ok(ServerHandle { port, cancel })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn private_listener_only_accepts_its_own_token() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let url = format!("http://{}/mcp", listener.local_addr().unwrap());
+        let router = axum::Router::new()
+            .route("/mcp", axum::routing::get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn_with_state(
+                Arc::new("chat-token".to_owned()),
+                require_bearer,
+            ));
+        let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        for (token, expected) in [
+            ("external-token", StatusCode::UNAUTHORIZED),
+            ("other-chat-token", StatusCode::UNAUTHORIZED),
+            ("chat-token", StatusCode::OK),
+        ] {
+            let response = client.get(&url).bearer_auth(token).send().await.unwrap();
+            assert_eq!(response.status(), expected);
+        }
+        task.abort();
+    }
 }

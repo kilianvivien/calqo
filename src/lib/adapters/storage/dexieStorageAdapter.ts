@@ -39,9 +39,16 @@ export const dexieStorageAdapter: StorageAdapter = {
   },
 
   async deleteProject(id): Promise<void> {
-    await db.transaction('rw', db.projects, db.assets, async () => {
-      await db.projects.delete(id);
-      await db.assets.where('projectId').equals(id).delete();
-    });
+    await db.transaction(
+      'rw',
+      db.projects,
+      db.assets,
+      db.agentChats,
+      async () => {
+        await db.agentChats.where('projectId').equals(id).delete();
+        await db.projects.delete(id);
+        await db.assets.where('projectId').equals(id).delete();
+      },
+    );
   },
 };

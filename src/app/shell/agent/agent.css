@@ -1,0 +1,261 @@
+.agent-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--calqo-text);
+  font-size: 13px;
+  line-height: 1.5;
+  --edge: 1px solid var(--calqo-divider);
+  --card: var(--calqo-glass-thin);
+  overflow-wrap: anywhere;
+}
+.agent-panel
+  :is(
+    header,
+    footer,
+    .agent-icon,
+    .agent-picker,
+    .agent-mode,
+    .agent-round,
+    .agent-suggestion,
+    .agent-command,
+    .agent-chips button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.agent-panel header {
+  padding: 8px 10px 8px 15px;
+  gap: 2px;
+  border-bottom: var(--edge);
+}
+.agent-picker {
+  position: relative;
+  font-weight: 600;
+  margin-right: auto;
+}
+.agent-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.agent-picker:focus-within {
+  outline: 2px solid var(--calqo-accent);
+}
+.agent-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--calqo-text-3);
+  border-radius: 50%;
+}
+.agent-dot.ready {
+  background: #35b779;
+  box-shadow: 0 0 0 3px #35b7791a;
+}
+.agent-icon,
+.agent-round {
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--calqo-text-2);
+}
+.agent-icon:hover,
+.agent-suggestion:hover,
+.agent-command:hover {
+  background: var(--calqo-hover);
+}
+.agent-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 16px;
+}
+.agent-feed > * {
+  flex-shrink: 0;
+}
+.agent-welcome {
+  padding: clamp(12px, 4vh, 44px) 6px 12px;
+  text-align: center;
+}
+.agent-mark {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 15px;
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  color: #fff;
+  background: linear-gradient(145deg, #ffb749 3%, #fa692e 53%, #ec4830);
+  box-shadow:
+    inset 0 1px 2px #fff7,
+    0 6px 18px #ee68242e;
+  transform: rotate(-7deg);
+}
+.agent-welcome h2 {
+  font-size: 18px;
+  letter-spacing: -0.55px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.agent-welcome p,
+.agent-muted,
+.agent-tool {
+  color: var(--calqo-text-2);
+}
+.agent-welcome p {
+  max-width: 290px;
+  margin: auto;
+}
+.agent-muted,
+.agent-tool {
+  font-size: 12px;
+}
+.agent-suggestion,
+.agent-card,
+.agent-composer,
+.agent-command {
+  border: var(--edge);
+  background: var(--card);
+  border-radius: 13px;
+}
+.agent-suggestion,
+.agent-command {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  text-align: left;
+}
+.agent-suggestion svg:first-child {
+  color: var(--calqo-accent);
+}
+.agent-suggestion svg:last-child,
+.agent-command svg {
+  margin-left: auto;
+  color: var(--calqo-text-3);
+}
+.agent-card {
+  padding: 13px;
+}
+.agent-command {
+  font-size: 11px;
+}
+.agent-line,
+.agent-panel pre,
+.agent-panel details {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.agent-line.user {
+  background: var(--calqo-accent-soft);
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 9px 13px;
+  border-radius: 16px 16px 4px 16px;
+}
+.agent-line.plan,
+.agent-panel pre {
+  font-size: 11.5px;
+  background: var(--calqo-hover);
+  border-radius: 9px;
+  padding: 8px;
+  max-height: 125px;
+  overflow: auto;
+}
+.agent-tool img {
+  max-height: 180px;
+  border-radius: 9px;
+  margin-top: 8px;
+  border: var(--edge);
+}
+.agent-composer {
+  margin: 0 11px 12px;
+  padding: 9px;
+  box-shadow: 0 2px 8px #00000008;
+  border-radius: 17px;
+  flex-shrink: 0;
+  max-height: 48%;
+  overflow: auto;
+}
+.agent-composer:focus-within {
+  border-color: var(--calqo-accent-ring);
+  box-shadow: 0 0 0 3px var(--calqo-accent-soft);
+}
+.agent-composer textarea {
+  width: 100%;
+  display: block;
+  resize: none;
+  padding: 5px;
+  background: transparent;
+  outline: none;
+}
+.agent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 76px;
+  overflow: auto;
+}
+.agent-chips button {
+  font-size: 11px;
+  background: var(--calqo-accent-soft);
+  border-radius: 7px;
+  padding: 4px 6px;
+  max-width: 145px;
+}
+.agent-panel svg {
+  flex-shrink: 0;
+}
+.agent-chips img {
+  height: 36px;
+  border-radius: 4px;
+}
+.agent-round {
+  background: var(--calqo-accent-strong);
+  color: white;
+  border-radius: 50%;
+}
+.agent-round:disabled {
+  opacity: 0.42;
+}
+.agent-round.stop {
+  background: var(--calqo-text);
+  color: var(--calqo-workspace, #999);
+}
+.agent-mode,
+.agent-model {
+  font-size: 11.5px;
+  color: var(--calqo-text-2);
+}
+.agent-model {
+  max-width: 100%;
+  margin-top: 5px;
+  background: transparent;
+}
+
+.agent-changes li {
+  display: flex;
+  justify-content: space-between;
+  color: var(--calqo-text-2);
+  font-size: 12px;
+}
+.agent-panel summary {
+  cursor: pointer;
+  color: var(--calqo-accent);
+}
+.agent-icon:disabled {
+  opacity: 0.4;
+}
+.agent-panel .agent-model {
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--calqo-hover);
+  margin-right: 4px;
+}

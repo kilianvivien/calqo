@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   Layers,
   Palette,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -14,23 +15,36 @@ import { LayersPane } from './inspector/LayersPane';
 import { StylePane } from './inspector/StylePane';
 import { AnimationInspector } from './animation/AnimationInspector';
 
-type PaneId = 'properties' | 'layers' | 'style' | 'animate';
+import { AgentPane } from './agent/AgentPane';
+import { appSettings } from '@/lib/adapters';
 
-/** The single right-hand inspector (GeoCarto §4.4): a 3-tab panel with a
+type PaneId = 'agent' | 'properties' | 'layers' | 'style' | 'animate';
+
+/** The single right-hand inspector (GeoCarto §4.4): a tabbed panel with a
  * persistent header. In Animate mode the Properties/Style tabs are replaced by
  * an Animation tab (§6.1); Layers stays available in both modes. */
 export function Inspector() {
   const { t } = useTranslation('editor');
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
   const animate = useWorkspaceStore(
-    (s) => (activeProjectId ? (s.modeByProject[activeProjectId] ?? 'design') : 'design') === 'animate',
+    (s) =>
+      (activeProjectId
+        ? (s.modeByProject[activeProjectId] ?? 'design')
+        : 'design') === 'animate',
   );
+  const [wide, setWide] = useState(false);
+  const [visited, visit] = useState(false);
+  const [attention, notify] = useState(false);
+  useEffect(() => {
+    void appSettings.get<boolean>('agentWide').then((v) => setWide(!!v));
+  }, []);
   const [pane, setPane] = useState<PaneId>('properties');
 
   // Keep the active tab valid when switching modes: Design defaults to
   // Properties, Animate defaults to the Animation tab.
   useEffect(() => {
     setPane((current) => {
+      if (current === 'agent') return current;
       if (animate) return current === 'layers' ? current : 'animate';
       return current === 'layers' ? current : 'properties';
     });
@@ -44,17 +58,31 @@ export function Inspector() {
 
   const tabs: { id: PaneId; icon: LucideIcon; label: string }[] = animate
     ? [
-        { id: 'animate', icon: Clapperboard, label: t('animate.inspector.title') },
+        {
+          id: 'animate',
+          icon: Clapperboard,
+          label: t('animate.inspector.title'),
+        },
         { id: 'layers', icon: Layers, label: t('panels.layers') },
       ]
     : [
-        { id: 'properties', icon: SlidersHorizontal, label: t('panels.properties') },
+        {
+          id: 'properties',
+          icon: SlidersHorizontal,
+          label: t('panels.properties'),
+        },
         { id: 'layers', icon: Layers, label: t('panels.layers') },
         { id: 'style', icon: Palette, label: t('panels.style') },
       ];
 
+  tabs.push({ id: 'agent', icon: Sparkles, label: t('chat.tab') });
   return (
-    <aside className="glass panel-anim m-1.5 flex w-[340px] flex-col overflow-hidden">
+    <aside
+      className={cn(
+        'glass panel-anim m-1.5 flex flex-col overflow-hidden',
+        pane === 'agent' && wide ? 'w-[min(460px,40vw)]' : 'w-[340px]',
+      )}
+    >
       <div
         role="tablist"
         aria-label={t('panels.inspector')}
@@ -67,7 +95,12 @@ export function Inspector() {
               key={id}
               role="tab"
               aria-selected={active}
-              onClick={() => setPane(id)}
+              title={label}
+              aria-label={label}
+              onClick={() => {
+                if (id === 'agent') visit(true);
+                setPane(id);
+              }}
               className={cn(
                 'flex flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] py-1.5 text-[12px]',
                 'transition-colors duration-[var(--calqo-t-fast)]',
@@ -76,14 +109,42 @@ export function Inspector() {
                   : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
               )}
             >
-              <Icon size={13} />
+              {(active || id === 'agent' || animate) && <Icon size={13} />}
+              {id === 'agent' && attention && (
+                <span className="size-1.5 rounded-full bg-orange-500" />
+              )}
               {label}
             </button>
           );
         })}
       </div>
 
-      <div role="tabpanel" className="flex-1 overflow-y-auto calqo-scroll p-4">
+      {visited && activeProjectId && (
+        <div
+          role="tabpanel"
+          className={pane === 'agent' ? 'min-h-0 flex-1' : 'hidden'}
+        >
+          <AgentPane
+            key={activeProjectId}
+            projectId={activeProjectId}
+            visible={pane === 'agent'}
+            wide={wide}
+            toggle={() => {
+              setWide(!wide);
+              void appSettings.set('agentWide', !wide);
+            }}
+            attention={notify}
+          />
+        </div>
+      )}
+      <div
+        role="tabpanel"
+        className={
+          pane === 'agent'
+            ? 'hidden'
+            : 'flex-1 overflow-y-auto calqo-scroll p-4'
+        }
+      >
         {pane === 'properties' && (
           <PropertiesPane onOpenArtboardSettings={() => setPane('style')} />
         )}

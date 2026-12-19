@@ -209,7 +209,7 @@ export function serializeProjectSummary(project: CalqoProject) {
   };
 }
 
-export function serializeAppStatus() {
+export function serializeAppStatus(boardId = selectionStore.getState().activeArtboardId) {
   const activeProjectId = workspaceStore.getState().activeProjectId;
   const project = activeProjectId
     ? projectStore.getState().projects[activeProjectId]
@@ -218,7 +218,7 @@ export function serializeAppStatus() {
   const activeArtboard = project
     ? (project.artboards.find(
         (artboard) =>
-          artboard.id === selectionStore.getState().activeArtboardId,
+          artboard.id === boardId,
       ) ?? project.artboards[0])
     : null;
   return {

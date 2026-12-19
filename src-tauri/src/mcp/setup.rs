@@ -152,15 +152,7 @@ fn antigravity_config(source: &str, url: &str, token: &str) -> Result<String, St
 }
 
 fn find_claude() -> Option<PathBuf> {
-    let mut candidates = Vec::new();
-    if let Some(home) = dirs::home_dir() {
-        candidates.push(home.join(".local/bin/claude"));
-        candidates.push(home.join(".npm-global/bin/claude"));
-        candidates.push(home.join(".bun/bin/claude"));
-    }
-    candidates.push(PathBuf::from("/opt/homebrew/bin/claude"));
-    candidates.push(PathBuf::from("/usr/local/bin/claude"));
-    candidates.into_iter().find(|path| path.is_file())
+    crate::agents::find("claude")
 }
 
 fn setup_claude(url: &str, token: &str) -> Result<McpSetupResult, String> {

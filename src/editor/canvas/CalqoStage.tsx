@@ -1,3 +1,4 @@
+import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
@@ -310,6 +311,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       ? pathLayer
       : undefined;
   const pathMode = activeTool === 'pen';
+  const chatEditing = useMcpStore(
+    (s) => s.chatEdit?.projectId === project.id && s.chatEdit.boardId === artboard.id,
+  );
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
@@ -1637,8 +1641,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             shadowColor="rgba(0,0,0,0.24)"
             shadowBlur={34}
             shadowOffsetY={18}
-            stroke="rgba(0,0,0,0.14)"
-            strokeWidth={1}
+            stroke={chatEditing ? '#ff7635' : 'rgba(0,0,0,0.14)'}
+            strokeWidth={chatEditing ? 4 : 1}
           />
         </Layer>
         {/* While pinching, or with any tool but select, the content stops

@@ -1,3 +1,4 @@
+mod agents;
 mod apple_fm;
 mod secrets;
 // The desktop shell is intentionally thin: the .calqo document is the source of
@@ -587,6 +588,10 @@ pub fn run() {
             set_menu_locale,
             set_menu_enabled,
             set_menu_checked,
+            agents::agent_list,
+            agents::agent_start,
+            agents::agent_send,
+            agents::agent_stop,
             mcp::mcp_start_server,
             mcp::mcp_stop_server,
             mcp::mcp_server_status,
@@ -609,6 +614,7 @@ pub fn run() {
             // `set_menu_locale` as soon as it mounts.
             let menu = build_menu(app.handle(), "en")?;
             app.set_menu(menu)?;
+            agents::init(app.handle());
             mcp::init(app.handle());
             gestures::forward_smart_zoom(app.handle());
             Ok(())
@@ -623,6 +629,7 @@ pub fn run() {
         .expect("error while building Calqo")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                agents::shutdown(app);
                 apple_fm::shutdown(app);
             }
         });

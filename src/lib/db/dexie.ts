@@ -1,3 +1,4 @@
+import type { AgentChat } from '@/lib/adapters/agentHost';
 import Dexie, { type Table } from 'dexie';
 import type { CalqoProject, GlossaryEntry } from '@/lib/schema';
 import type { CalqoFile } from '@/lib/adapters/file/FileImportExportAdapter';
@@ -57,6 +58,7 @@ export interface BrandProfileRecord {
 }
 
 export class CalqoDatabase extends Dexie {
+  agentChats!: Table<AgentChat, string>;
   projects!: Table<ProjectRecord, string>;
   assets!: Table<AssetRecord, string>;
   settings!: Table<SettingRecord, string>;
@@ -75,6 +77,7 @@ export class CalqoDatabase extends Dexie {
       starters: 'id, name, updatedAt, createdAt',
       brandProfiles: 'id, name, updatedAt, createdAt',
     });
+    this.version(3).stores({ agentChats: 'id, projectId, updated' });
   }
 }
 

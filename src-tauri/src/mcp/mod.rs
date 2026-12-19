@@ -16,7 +16,7 @@ use bridge::{BridgeResponse, McpBridge};
 use server::ServerHandle;
 
 pub struct McpShared {
-    bridge: Arc<McpBridge>,
+    pub(crate) bridge: Arc<McpBridge>,
     server: Mutex<Option<ServerHandle>>,
 }
 
@@ -44,7 +44,7 @@ pub async fn mcp_start_server(
     if let Some(existing) = guard.take() {
         existing.shutdown();
     }
-    let handle = server::start_server(app, state.bridge.clone(), token, preferred_port).await?;
+    let handle = server::start_server(Some(app), state.bridge.clone(), token, preferred_port).await?;
     let port = handle.port;
     *guard = Some(handle);
     Ok(port)

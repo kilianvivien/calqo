@@ -165,6 +165,7 @@ export interface InsertAgentImageResult {
  * returning a revision error. */
 export async function executeInsertAgentImage(
   raw: unknown,
+  beforeCommit?: () => void,
 ): Promise<InsertAgentImageResult> {
   const input = parseInput(raw);
   const initialProject = resolveMcpProject(input.projectId);
@@ -198,6 +199,7 @@ export async function executeInsertAgentImage(
   });
 
   try {
+    beforeCommit?.();
     const project = resolveMcpProject(initialProject.id);
     const artboard = resolveMcpArtboard(project, initialArtboard.id);
     assertRevision(project.id, input.baseRevision);
