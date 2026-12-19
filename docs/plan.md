@@ -1,8 +1,9 @@
 # Calqo roadmap
 
 > **2026-12-19 · [1.1.1 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)**
-> Next priority is editing motion across layers. Claude in the macOS Agent tab
-> is a separate feasibility study. Neither has a release date.
+> Start with animation, then refine drawing, shapes and selection. Follow
+> with typography and layout, reusable components, preflight and bulk creation.
+> Explore Claude in the macOS Agent tab in parallel.
 
 ## Close out 1.1.1
 
@@ -18,7 +19,7 @@ Chrome smoke tests were not rerun for this release.
 - [ ] Record Safari, physical-device, live-provider and cross-machine transfer
       results against [1.0 Batch 11](roadmap-1.0.md). Keep untested cases open.
 
-## Next up · Animate
+## Phase 1 · Animate
 
 **First usable milestone** — Open a finished post, stagger the headline,
 image and call to action, then adjust all three against a looping preview
@@ -77,6 +78,120 @@ MP4 and GIF frames and animated HTML at the start, between poses, at a
 keyframe and across the loop boundary. Account for frame quantization.
 Include a legacy project, a static export and EN/FR text in the fixtures.
 Record timing drift, visual differences and export time on browser and Mac.
+
+## Phase 2 · Drawing, shapes and selection
+
+**Goal** — Draw a badge over a photo, refine its outline and select a thin
+detail inside a group without moving the artwork underneath. Build on the
+[existing pen, node and boolean tools](roadmap-1.0.md#batch-6--bézier-pen-node-editing--boolean-ops-l).
+
+### 1. Drawing and path editing
+
+- [ ] Add adjustable freehand stabilization with a live preview. Preserve
+      deliberate corners, pressure changes and stroke endpoints. Compare
+      quick flicks, tight turns and slow curves before and after pen-up.
+- [ ] Preview the next Bézier segment and highlight the anchor that will
+      close or resume a path. Make handles easier to grab at low zoom and
+      let users select and nudge several anchors together.
+
+### 2. Shape creation and refinement
+
+- [ ] Show dimensions while dragging. Make aspect locking, drawing from the
+      center and snapping consistent across shapes, with visible hints.
+- [ ] Add on-canvas controls for individual corner radii, polygon sides and
+      star depth. Keep values in sync with the inspector and editable after
+      resizing. Preview boolean results before applying them.
+
+### 3. Precise selection
+
+- [ ] Highlight the click target before selection. Use a screen-space hit
+      tolerance for thin strokes and small handles. Let users cycle through
+      overlapping layers and select a group member directly.
+- [ ] Support marquee selection by containment or intersection, with clear
+      add/remove feedback. Skip locked and hidden layers. Distinguish a
+      selection drag from a move and let Escape cancel either gesture.
+
+**Acceptance** — Repeat the badge workflow at 25%, 100% and 400% zoom with
+a mouse or trackpad. Check touch targets and pressure on a stylus device.
+Verify that each completed edit takes one undo, cancelled gestures leave
+the project unchanged, and the background stays put. Reopen the project
+and compare stroke widths, corners and cutouts in the editor, SVG and PNG.
+
+## Phase 3 · Typography and layout
+
+**Goal** — Keep a headline, supporting copy and call to action balanced when
+the language or format changes.
+
+- [ ] Extend letter spacing with per-pair kerning, range-level tracking and
+      paragraph spacing. Support mixed styles within a text layer and
+      preserve emphasis when editing each locale.
+- [ ] Add balanced headline wrapping, optical alignment, column and baseline
+      guides, and optional suggestions for uneven spacing.
+- [ ] Introduce horizontal and vertical auto-layout groups with padding,
+      gaps, alignment and sizing that follows content or fills available
+      space. Respect these constraints during Magic Resize.
+- [ ] Let users link text to a saved typography style, preview an update
+      across the project and detach individual layers.
+
+**Acceptance** — Switch a square announcement to a longer French headline
+and resize it to a story. The button follows the copy without overlap.
+Verify line breaks and inline emphasis in preview, PNG and editable HTML.
+
+## Phase 4 · Components and reusable design systems
+
+**Goal** — Turn a recurring design into a template whose branding can be
+updated without overwriting local content.
+
+- [ ] Extend Brand Lite with named color, typography and spacing variables.
+      Preview affected layers before applying a change and support one undo.
+- [ ] Turn a group into a reusable component with linked instances. Expose
+      text, image and color overrides, protect fixed elements and let users
+      reset overrides or detach an instance.
+- [ ] Save components, assets and templates in a local cross-project library.
+      Make library updates opt-in per project. Embed the resources needed to
+      open a portable project independently of the original library.
+
+**Acceptance** — Reuse a branded footer in two projects. Accept a logo update
+in one and keep the other unchanged. Verify localized calls to action survive
+the update and the exported project opens on a second machine.
+
+## Phase 5 · Design quality and preflight
+
+**Goal** — Find issues across formats and languages before exporting.
+
+- [ ] Preview platform crops, interface overlays and safe areas. Let users
+      toggle guides without including them in the artwork.
+- [ ] Extend resize fit checks to flag text overflow, possible collisions,
+      low contrast, insufficient image resolution, missing translations and
+      deviations from linked brand styles. Jump to the affected layer and
+      allow intentional overlaps to be dismissed.
+- [ ] Check animated text reading time and loop boundaries. Compare quality
+      and estimated file size across export settings.
+- [ ] Keep core checks local. Offer optional AI critique with a preview of
+      what will be shared and let users approve suggestions individually.
+
+**Acceptance** — Seed a clipped French headline, a missing translation and
+a low-resolution photo across three formats. Find each from one review
+screen offline, fix the source, rerun checks and verify the warnings clear.
+
+## Phase 6 · Campaigns and bulk creation
+
+**Goal** — Produce a coordinated set of posts from one editable template.
+
+- [ ] Import a local CSV or paste spreadsheet rows. Map columns to template
+      text, localized copy and image fields. Preview sample rows and report
+      missing assets or invalid values before generating the batch.
+- [ ] Build on Magic Resize and linked copies to generate a campaign by
+      record, format and locale. Review variants side by side, filter by
+      preflight warnings and batch-edit shared content while preserving
+      per-format layout overrides.
+- [ ] Export selected variants with configurable filenames and locale
+      folders. Detect naming collisions up front and retry failed outputs
+      without regenerating successful files.
+
+**Acceptance** — Generate 10 products × 4 languages × 3 formats locally.
+Correct one product's image across its 12 variants, preserve a custom story
+crop and verify 120 uniquely named files in the exported ZIP.
 
 ## Explore separately · Claude Agent on macOS
 
