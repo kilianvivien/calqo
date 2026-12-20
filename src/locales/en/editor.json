@@ -213,7 +213,7 @@
     "join": "Join paths",
     "canvas": "Path editor",
     "drawHint": "Click for corners · Drag for curves · Click first point to close",
-    "editHint": "Drag anchors or handles · Shift-click or drag a box to select several · Arrows nudge · Alt splits handles",
+    "editHint": "Drag anchors or handles · ⇧-click or box-select several · ⌥ splits handles",
     "closeHint": "Click to close the path",
     "resumeHint": "Click to continue drawing from this end",
     "resumeSelectHint": "Click to select · Click again to continue from this end",
@@ -1610,6 +1610,7 @@
     "inspector": {
       "title": "Animation",
       "empty": "Select a layer to animate it.",
+      "multiple": "{{count}} layers selected. Pick one to edit its motion, or use Stagger in the timeline to offset them.",
       "noAnimation": "No animation on this layer yet.",
       "sceneTitle": "Scene",
       "sceneDuration": "Duration",

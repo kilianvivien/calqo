@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronLeft,
@@ -43,6 +43,23 @@ export function AnimationTransport() {
   const setLoopRange = useAnimationPlaybackStore((s) => s.setLoopRange);
   const expanded = useTimelineStore((s) => s.expanded);
   const setExpanded = useTimelineStore((s) => s.setExpanded);
+  const setDockHeight = useTimelineStore((s) => s.setDockHeight);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = dockRef.current;
+    if (!expanded || !node || typeof ResizeObserver === 'undefined') {
+      setDockHeight(0);
+      return undefined;
+    }
+    const observer = new ResizeObserver(() => setDockHeight(node.offsetHeight));
+    observer.observe(node);
+    setDockHeight(node.offsetHeight);
+    return () => {
+      observer.disconnect();
+      setDockHeight(0);
+    };
+  }, [expanded, setDockHeight]);
 
   const hasAnimation =
     !!artboard &&
@@ -116,7 +133,13 @@ export function AnimationTransport() {
 
   return (
     <div
-      className="pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-4 py-2.5 backdrop-blur"
+      ref={dockRef}
+      className={cn(
+        'pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-[var(--calqo-divider)] px-4 py-2.5 backdrop-blur',
+        // Expanded, the canvas is laid out above the dock, so it reads as a
+        // solid panel rather than glass over the artboard.
+        expanded ? 'bg-[var(--calqo-glass-strong)]' : 'bg-[var(--calqo-glass)]',
+      )}
       role="group"
       aria-label={t('animate.transport.timingTitle')}
     >
@@ -164,22 +187,33 @@ export function AnimationTransport() {
           <ChevronRight size={15} />
         </button>
 
-        <input
-          type="range"
-          aria-label={t('animate.transport.scrub')}
-          min={0}
-          max={Math.max(1, durationMs)}
-          step={10}
-          value={Math.min(timeMs, durationMs)}
-          disabled={!hasAnimation}
-          onPointerDown={() => pause()}
-          onChange={(e) => seek(Number(e.target.value))}
-          className="min-w-0 flex-1 accent-[var(--calqo-accent)] disabled:opacity-40"
-        />
+        {!expanded && (
+          <input
+            type="range"
+            aria-label={t('animate.transport.scrub')}
+            min={0}
+            max={Math.max(1, durationMs)}
+            step={10}
+            value={Math.min(timeMs, durationMs)}
+            disabled={!hasAnimation}
+            onPointerDown={() => pause()}
+            onChange={(e) => seek(Number(e.target.value))}
+            className="min-w-0 flex-1 accent-[var(--calqo-accent)] disabled:opacity-40"
+          />
+        )}
 
         <span className="shrink-0 tabular-nums text-[11.5px] text-[var(--calqo-text-2)]">
           {t('animate.transport.time', { current: currentSecs, total: totalSecs })}
         </span>
+
+        {/* Expanded, the ruler scrubs: the timeline's own controls take the
+            scrubber's place instead of adding a second toolbar row. */}
+        {expanded && (
+          <div
+            ref={setToolbarSlot}
+            className="flex min-w-0 flex-1 items-center gap-1.5"
+          />
+        )}
 
         <div className="hidden items-center gap-0.5 md:flex">
           <button
@@ -238,7 +272,11 @@ export function AnimationTransport() {
       </div>
 
       {expanded ? (
-        <ExpandedTimeline project={project} artboard={artboard} />
+        <ExpandedTimeline
+          project={project}
+          artboard={artboard}
+          toolbarSlot={toolbarSlot}
+        />
       ) : hasAnimation ? (
         <>
           {keyframeLayer && (

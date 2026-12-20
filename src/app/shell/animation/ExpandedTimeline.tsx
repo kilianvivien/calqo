@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Lock, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
@@ -24,6 +25,8 @@ const NAME_COLUMN = 148;
 /** Horizontal padding inside the track area so edge items stay grabbable. */
 const TRACK_PAD = 10;
 const ROW_HEIGHT = 24;
+/** Ruler plus the grid's top and bottom borders. */
+const TIMELINE_CHROME = 20 + 2;
 /** Snap distance in screen pixels, converted to ms at the current zoom. */
 const SNAP_PX = 8;
 
@@ -57,9 +60,13 @@ function formatDelta(ms: number): string {
 export function ExpandedTimeline({
   project,
   artboard,
+  toolbarSlot,
 }: {
   project: CalqoProject;
   artboard: CalqoArtboard;
+  /** Where the transport wants the frame counter, Stagger and zoom controls:
+   * its own row, in place of the scrubber the ruler makes redundant. */
+  toolbarSlot: HTMLElement | null;
 }) {
   const { t } = useTranslation('editor');
   const setToast = useUiStore((s) => s.setToast);
@@ -325,7 +332,8 @@ export function ExpandedTimeline({
 
   const resizeStart = useRef<{ y: number; height: number } | null>(null);
   const onResizePointerDown = (event: React.PointerEvent) => {
-    resizeStart.current = { y: event.clientY, height };
+    // Start from what is on screen, so a short list has no dead zone.
+    resizeStart.current = { y: event.clientY, height: fittedHeight };
     capturePointer(event);
   };
   const onResizePointerMove = (event: React.PointerEvent) => {
@@ -353,9 +361,70 @@ export function ExpandedTimeline({
   const selectedSet = new Set(selectedKeys);
   const selectedLayerSet = new Set(selectedLayerIds);
   const canStagger = selectedLayerIds.length >= 2;
+  // Never taller than its rows: a short layer list leaves no band of empty
+  // grid. Dragging the edge sets the preferred (maximum) height.
+  const fittedHeight = Math.min(
+    height,
+    TIMELINE_CHROME + ROW_HEIGHT * Math.max(1, rows.length),
+  );
+
+  const toolbar = (
+    <>
+      <span className="text-[10.5px] tabular-nums text-[var(--calqo-text-3)]">
+        {t('animate.timeline.frame', {
+          frame: Math.round(timeMs / (1000 / fps)),
+          total: Math.floor(durationMs / (1000 / fps)),
+        })}
+      </span>
+      {drag?.moved && (
+        <span
+          role="status"
+          className="rounded-full bg-[var(--calqo-accent-soft)] px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-[var(--calqo-accent)]"
+        >
+          {formatDelta(drag.delta)}
+          {drag.snapTarget !== null &&
+            ` · ${t('animate.timeline.snapped', { time: formatMs(drag.snapTarget) })}`}
+        </span>
+      )}
+      <span className="flex-1" />
+      <button
+        type="button"
+        disabled={!canStagger}
+        onClick={() => setStaggerOpen((open) => !open)}
+        aria-expanded={staggerOpen}
+        title={
+          canStagger ? t('animate.stagger.open') : t('animate.stagger.needTwo')
+        }
+        className="rounded-[var(--calqo-radius-sm)] px-2 py-1 text-[11px] font-medium text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)] disabled:opacity-40"
+      >
+        {t('animate.stagger.open')}
+      </button>
+      <IconButton
+        label={t('animate.timeline.zoomOut')}
+        onClick={() => zoomBy(1 / 1.5)}
+      >
+        <ZoomOut size={13} />
+      </IconButton>
+      <IconButton
+        label={t('animate.timeline.zoomIn')}
+        onClick={() => zoomBy(1.5)}
+      >
+        <ZoomIn size={13} />
+      </IconButton>
+      <IconButton
+        label={t('animate.timeline.zoomFit')}
+        onClick={() => setZoom(null)}
+        pressed={pxPerSecond === null}
+      >
+        <Maximize2 size={12} />
+      </IconButton>
+    </>
+  );
 
   return (
-    <div className="relative flex flex-col" style={{ height }}>
+    // Not `relative`: the resize edge and the Stagger popover position against
+    // the whole dock, so the popover opens above it over the canvas.
+    <div className="flex flex-col" style={{ height: fittedHeight }}>
       <div
         role="separator"
         aria-orientation="horizontal"
@@ -365,63 +434,12 @@ export function ExpandedTimeline({
         onPointerMove={onResizePointerMove}
         onPointerUp={onResizePointerUp}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowUp') setHeight(height + 16);
-          if (event.key === 'ArrowDown') setHeight(height - 16);
+          if (event.key === 'ArrowUp') setHeight(fittedHeight + 16);
+          if (event.key === 'ArrowDown') setHeight(fittedHeight - 16);
         }}
-        className="absolute inset-x-0 -top-3 h-2 cursor-row-resize touch-none"
+        className="absolute inset-x-0 -top-1 h-2 cursor-row-resize touch-none"
       />
-      <div className="flex items-center gap-1.5 pb-1.5">
-        <span className="text-[10.5px] tabular-nums text-[var(--calqo-text-3)]">
-          {t('animate.timeline.frame', {
-            frame: Math.round(timeMs / (1000 / fps)),
-            total: Math.floor(durationMs / (1000 / fps)),
-          })}
-        </span>
-        {drag?.moved && (
-          <span
-            role="status"
-            className="rounded-full bg-[var(--calqo-accent-soft)] px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-[var(--calqo-accent)]"
-          >
-            {formatDelta(drag.delta)}
-            {drag.snapTarget !== null &&
-              ` · ${t('animate.timeline.snapped', { time: formatMs(drag.snapTarget) })}`}
-          </span>
-        )}
-        <span className="flex-1" />
-        <button
-          type="button"
-          disabled={!canStagger}
-          onClick={() => setStaggerOpen((open) => !open)}
-          aria-expanded={staggerOpen}
-          title={
-            canStagger
-              ? t('animate.stagger.open')
-              : t('animate.stagger.needTwo')
-          }
-          className="rounded-[var(--calqo-radius-sm)] px-2 py-1 text-[11px] font-medium text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)] disabled:opacity-40"
-        >
-          {t('animate.stagger.open')}
-        </button>
-        <IconButton
-          label={t('animate.timeline.zoomOut')}
-          onClick={() => zoomBy(1 / 1.5)}
-        >
-          <ZoomOut size={13} />
-        </IconButton>
-        <IconButton
-          label={t('animate.timeline.zoomIn')}
-          onClick={() => zoomBy(1.5)}
-        >
-          <ZoomIn size={13} />
-        </IconButton>
-        <IconButton
-          label={t('animate.timeline.zoomFit')}
-          onClick={() => setZoom(null)}
-          pressed={pxPerSecond === null}
-        >
-          <Maximize2 size={12} />
-        </IconButton>
-      </div>
+      {toolbarSlot && createPortal(toolbar, toolbarSlot)}
 
       {staggerOpen && canStagger && (
         <StaggerPanel
@@ -744,7 +762,9 @@ function TimelineItemView({
       {...common}
       className={cn(
         'absolute top-1/2 z-[1] h-3.5 -translate-y-1/2 touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
-        selected ? 'ring-2 ring-[var(--calqo-text)] opacity-100' : 'opacity-75',
+        selected
+          ? 'opacity-100 outline outline-2 outline-offset-2 outline-[var(--calqo-accent)]'
+          : 'opacity-75',
         interactive
           ? 'cursor-grab active:cursor-grabbing'
           : 'cursor-default opacity-50',

@@ -88,7 +88,7 @@ export function StaggerPanel({
           onClose();
         }
       }}
-      className="absolute bottom-full right-0 z-20 mb-2 flex w-[300px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-3 shadow-lg backdrop-blur"
+      className="glass glass-strong calqo-scroll absolute bottom-full right-4 z-20 mb-2 flex max-h-[60vh] w-[300px] max-w-[calc(100vw-32px)] flex-col gap-2 overflow-y-auto rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
     >
       <header className="flex items-center justify-between">
         <h3 className="text-[12px] font-semibold text-[var(--calqo-text)]">

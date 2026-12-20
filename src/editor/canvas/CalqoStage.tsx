@@ -2562,7 +2562,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           4 && (
           <div
             data-testid="marquee-label"
-            className="glass glass-strong pointer-events-none absolute z-20 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text-1)] tabular-nums"
+            className="glass glass-strong pointer-events-none absolute z-20 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text)] tabular-nums"
             style={{
               left: artboardX + marquee.current.x * zoom + 14,
               top: artboardY + marquee.current.y * zoom + 14,
@@ -2757,7 +2757,7 @@ function DraftLabel({
   return (
     <div
       data-testid="draft-label"
-      className="glass glass-strong pointer-events-none absolute z-20 flex flex-col gap-0.5 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text-1)] tabular-nums"
+      className="glass glass-strong pointer-events-none absolute z-20 flex flex-col gap-0.5 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text)] tabular-nums"
       style={{ left: left + 14, top: top + 14 }}
     >
       <span className="font-semibold">
@@ -2806,23 +2806,41 @@ function LayerOutline({
     .copy()
     .invert()
     .multiply(node.getAbsoluteTransform());
+  // Sit 3 screen px outside the layer so the outline never merges with a
+  // same-coloured stroke on the shape itself.
+  const { scaleX, scaleY } = toLayer.decompose();
+  const padX = 3 / zoom / Math.max(Math.abs(scaleX), 1e-6);
+  const padY = 3 / zoom / Math.max(Math.abs(scaleY), 1e-6);
   const points = [
-    [local.x, local.y],
-    [local.x + local.width, local.y],
-    [local.x + local.width, local.y + local.height],
-    [local.x, local.y + local.height],
+    [local.x - padX, local.y - padY],
+    [local.x + local.width + padX, local.y - padY],
+    [local.x + local.width + padX, local.y + local.height + padY],
+    [local.x - padX, local.y + local.height + padY],
   ].flatMap(([px, py]) => {
     const p = toLayer.point({ x: px, y: py });
     return [p.x, p.y];
   });
   return (
-    <Line
-      points={points}
-      closed
-      stroke={color}
-      strokeWidth={1.5 / zoom}
-      listening={false}
-      perfectDrawEnabled={false}
-    />
+    <>
+      {/* White halo keeps the outline legible over any artwork. */}
+      <Line
+        points={points}
+        closed
+        stroke="rgba(255,255,255,0.9)"
+        strokeWidth={4 / zoom}
+        lineJoin="round"
+        listening={false}
+        perfectDrawEnabled={false}
+      />
+      <Line
+        points={points}
+        closed
+        stroke={color}
+        strokeWidth={2 / zoom}
+        lineJoin="round"
+        listening={false}
+        perfectDrawEnabled={false}
+      />
+    </>
   );
 }

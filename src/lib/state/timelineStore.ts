@@ -2,8 +2,9 @@ import { create } from 'zustand';
 import type { LayerAnimation } from '@/lib/schema';
 import type { StaggerSettings } from '@/editor/animation/timeline';
 
-/** Default and bounds for the expanded timeline's height (px). */
-export const TIMELINE_HEIGHT = { min: 140, default: 220, max: 520 } as const;
+/** Default and bounds for the expanded timeline grid's preferred height (px).
+ * The grid never grows past its rows, so this is a ceiling, not a size. */
+export const TIMELINE_HEIGHT = { min: 70, default: 190, max: 490 } as const;
 /** Zoom bounds in px per second of scene time. */
 export const TIMELINE_ZOOM = { min: 20, max: 1200 } as const;
 
@@ -24,6 +25,9 @@ export interface MotionClipboard {
 interface TimelineState {
   expanded: boolean;
   height: number;
+  /** Measured height (px) of the whole transport while expanded, so the
+   * canvas can sit above it instead of underneath. Transient. */
+  dockHeight: number;
   /** px per second; null means zoom to fit the scene. */
   pxPerSecond: number | null;
   /** Selected timeline item keys (see `itemKey`). */
@@ -33,6 +37,7 @@ interface TimelineState {
   clipboard: MotionClipboard | null;
 
   setExpanded: (expanded: boolean) => void;
+  setDockHeight: (dockHeight: number) => void;
   setHeight: (height: number) => void;
   setZoom: (pxPerSecond: number | null) => void;
   setSelectedKeys: (keys: string[]) => void;
@@ -43,12 +48,14 @@ interface TimelineState {
 export const useTimelineStore = create<TimelineState>((set) => ({
   expanded: false,
   height: TIMELINE_HEIGHT.default,
+  dockHeight: 0,
   pxPerSecond: null,
   selectedKeys: [],
   stagger: { order: 'stack', interval: 150 },
   clipboard: null,
 
   setExpanded: (expanded) => set({ expanded }),
+  setDockHeight: (dockHeight) => set({ dockHeight }),
   setHeight: (height) =>
     set({
       height: Math.round(

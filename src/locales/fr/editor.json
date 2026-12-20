@@ -213,7 +213,7 @@
     "join": "Joindre les tracés",
     "canvas": "Éditeur de tracé",
     "drawHint": "Cliquez pour un angle · Glissez pour une courbe · Cliquez au départ pour fermer",
-    "editHint": "Déplacez nœuds et poignées · Maj-clic ou cadre pour en sélectionner plusieurs · Flèches pour décaler · Alt sépare les poignées",
+    "editHint": "Déplacez nœuds et poignées · Maj-clic ou cadre pour en prendre plusieurs · ⌥ sépare les poignées",
     "closeHint": "Cliquez pour fermer le tracé",
     "resumeHint": "Cliquez pour reprendre le tracé depuis cette extrémité",
     "resumeSelectHint": "Cliquez pour sélectionner · Cliquez à nouveau pour reprendre le tracé",
@@ -1610,6 +1610,7 @@
     "inspector": {
       "title": "Animation",
       "empty": "Sélectionnez un calque pour l'animer.",
+      "multiple": "{{count}} calques sélectionnés. Choisissez-en un pour modifier son mouvement, ou utilisez Échelonner dans la timeline pour les décaler.",
       "noAnimation": "Aucune animation sur ce calque.",
       "sceneTitle": "Scène",
       "sceneDuration": "Durée",

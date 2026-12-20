@@ -5,6 +5,7 @@ import { createProject } from '@/editor/commands/projectCommands';
 import { CalqoStage } from '@/editor/canvas/CalqoStage';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
+import { useTimelineStore } from '@/lib/state/timelineStore';
 import { ArtboardDots } from './ArtboardDots';
 import { ArtboardOverview } from './ArtboardOverview';
 import { FormatGrid } from './FormatGrid';
@@ -20,6 +21,7 @@ export function Workspace() {
   const project = useActiveProject();
   const artboard = useActiveArtboard();
   const overviewMode = useUiStore((s) => s.overviewMode);
+  const dockHeight = useTimelineStore((s) => s.dockHeight);
   const animate = useWorkspaceStore(
     (s) =>
       (s.activeProjectId
@@ -76,7 +78,14 @@ export function Workspace() {
         </div>
       ) : (
         <>
-          <CalqoStage project={project} artboard={artboard} />
+          {/* The expanded timeline docks below the canvas instead of
+              covering the artboard. */}
+          <div
+            className="absolute inset-x-0 top-0"
+            style={{ bottom: animate && !overviewMode ? dockHeight : 0 }}
+          >
+            <CalqoStage project={project} artboard={artboard} />
+          </div>
           <ArtboardDots />
           {!overviewMode && <ZoomControl />}
           <ArtboardOverview />

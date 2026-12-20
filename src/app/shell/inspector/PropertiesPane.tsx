@@ -3959,45 +3959,78 @@ function CornerRadiusControls({
           onChange={(cornerRadius) => update({ cornerRadius })}
         />
       )}
-      <label className="flex cursor-pointer items-center gap-1.5 px-2 py-1 text-[12px] text-[var(--calqo-text-2)]">
-        <input
-          type="checkbox"
-          checked={independent}
-          onChange={(event) => {
-            if (event.target.checked) {
-              update({ cornerRadii: [...radii] as CornerRadii });
-            } else {
-              // Collapse back to one radius; keep the largest so nothing
-              // that looked rounded turns square.
-              update({
-                cornerRadii: null,
-                cornerRadius: uniformRadius(radii) ?? Math.max(...radii),
-              });
-            }
-          }}
-          className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
-        />
-        {t('properties.independentCorners')}
-      </label>
+      {/* Same two-column rhythm as the fields above: the toggle sits in the
+          control column, and the four corners form a compact 2×2 grid laid
+          out like the corners they edit. */}
+      <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+        <span className="text-[var(--calqo-text-3)]">
+          {independent ? t('properties.cornerRadius') : ''}
+        </span>
+        <label className="flex cursor-pointer items-center gap-1.5 text-[var(--calqo-text-2)]">
+          <input
+            type="checkbox"
+            checked={independent}
+            onChange={(event) => {
+              if (event.target.checked) {
+                update({ cornerRadii: [...radii] as CornerRadii });
+              } else {
+                // Collapse back to one radius; keep the largest so nothing
+                // that looked rounded turns square.
+                update({
+                  cornerRadii: null,
+                  cornerRadius: uniformRadius(radii) ?? Math.max(...radii),
+                });
+              }
+            }}
+            className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
+          />
+          {t('properties.independentCorners')}
+        </label>
+      </div>
       {independent && (
-        <div className="grid grid-cols-2">
-          {corners.map((corner, i) => (
-            <NumberField
-              key={corner}
-              label={t(`properties.corner_${corner}`)}
-              value={layer.cornerRadii?.[i] ?? 0}
-              min={0}
-              max={max}
-              onChange={(value) => {
-                const next = [...(layer.cornerRadii ?? radii)] as CornerRadii;
-                next[i] = Math.max(0, value);
-                update({ cornerRadii: next });
-              }}
-            />
-          ))}
+        <div className="grid grid-cols-[88px_1fr] gap-2 px-2 pb-1">
+          <span />
+          <div className="grid grid-cols-2 gap-1.5">
+            {corners.map((corner, i) => (
+              <label key={corner} className="relative block">
+                <CornerGlyph corner={corner} />
+                <input
+                  type="number"
+                  aria-label={t(`properties.corner_${corner}`)}
+                  title={t(`properties.corner_${corner}`)}
+                  value={Math.round((layer.cornerRadii?.[i] ?? 0) * 100) / 100}
+                  min={0}
+                  max={max}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (!Number.isFinite(value)) return;
+                    const next = [...(layer.cornerRadii ?? radii)] as CornerRadii;
+                    next[i] = Math.max(0, value);
+                    update({ cornerRadii: next });
+                  }}
+                  className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] pl-7 pr-1.5 text-[12px] tabular-nums text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+                />
+              </label>
+            ))}
+          </div>
         </div>
       )}
     </>
+  );
+}
+
+/** A small quarter-round mark showing which corner a field edits. */
+function CornerGlyph({ corner }: { corner: 'tl' | 'tr' | 'br' | 'bl' }) {
+  const rotate = { tl: 0, tr: 90, br: 180, bl: 270 }[corner];
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 12 12"
+      className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--calqo-text-3)]"
+      style={{ transform: `translateY(-50%) rotate(${rotate}deg)` }}
+    >
+      <path d="M2 11V7a5 5 0 0 1 5-5h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 

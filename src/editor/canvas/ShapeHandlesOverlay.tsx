@@ -58,6 +58,8 @@ export function ShapeHandlesOverlay({
 }) {
   const { t } = useTranslation('editor');
   const [gesture, setGesture] = useState<Gesture | null>(null);
+  // Pointer (overlay px) during a drag, to place the value readout by it.
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
   gestureRef.current = gesture;
 
@@ -113,6 +115,10 @@ export function ShapeHandlesOverlay({
     const g = gestureRef.current;
     if (!g || g.pointerId !== event.pointerId) return;
     const p = toLayer(event);
+    const box = (event.currentTarget as Element)
+      .closest('svg')!
+      .getBoundingClientRect();
+    setPointer({ x: event.clientX - box.left, y: event.clientY - box.top });
     if (g.kind === 'corner') {
       const r = radiusFromHandle(g.index, p, w, h);
       // Uniform rects move every corner together and Alt splits one off;
@@ -182,16 +188,30 @@ export function ShapeHandlesOverlay({
     label: string,
     onDown: (event: PointerEvent<SVGCircleElement>) => void,
     cursor: string,
+    glyph: 'circle' | 'diamond' = 'circle',
   ) => (
     <g key={key}>
-      <circle
-        cx={cx}
-        cy={cy}
-        r={handleR}
-        fill="white"
-        stroke="#007AFF"
-        strokeWidth={stroke}
-      />
+      {glyph === 'circle' ? (
+        <circle
+          cx={cx}
+          cy={cy}
+          r={handleR}
+          fill="white"
+          stroke="#007AFF"
+          strokeWidth={stroke}
+        />
+      ) : (
+        <rect
+          x={cx - handleR * 0.85}
+          y={cy - handleR * 0.85}
+          width={handleR * 1.7}
+          height={handleR * 1.7}
+          transform={`rotate(45 ${cx} ${cy})`}
+          fill="#007AFF"
+          stroke="white"
+          strokeWidth={stroke}
+        />
+      )}
       <circle
         data-testid={`shape-handle-${key}`}
         role="slider"
@@ -274,12 +294,15 @@ export function ShapeHandlesOverlay({
         ),
       );
     }
+    // Sides sit beside the top vertex: clear of the transformer's top anchor
+    // and rotation handle, and drawn as a diamond so they read differently
+    // from the depth handle.
     const top = parametricPolygonPoints(liveSpec, w, h);
     children.push(
       handle(
         'sides',
-        top[0],
-        top[1] - 18 / zoom,
+        top[0] + 22 / zoom,
+        top[1],
         t('canvas.handles.sides'),
         (event) => {
           const svg = (event.currentTarget as Element).closest('svg')!;
@@ -291,32 +314,38 @@ export function ShapeHandlesOverlay({
           });
         },
         'ew-resize',
+        'diamond',
       ),
     );
   }
 
+  const readout =
+    gesture?.kind === 'corner'
+      ? `${t('canvas.handles.corner')} ${uniformRadius(radii) ?? radii.map(Math.round).join(' · ')}`
+      : gesture?.kind === 'depth'
+        ? `${t('canvas.handles.depth')} ${Math.round((1 - (gesture.spec.innerRatio ?? 0)) * 100)}%`
+        : gesture
+          ? `${t('canvas.handles.sides')} ${gesture.spec.sides}`
+          : null;
+
   return (
-    <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full">
-      <g
-        transform={`translate(${x} ${y}) scale(${zoom}) translate(${shape.x} ${shape.y}) rotate(${shape.rotation ?? 0})`}
-      >
-        {children}
-      </g>
-      {gesture && (
-        <text
-          data-testid="shape-handle-readout"
-          x={x + shape.x * zoom}
-          y={y + shape.y * zoom - 8}
-          fontSize={11}
-          fill="#007AFF"
+    <>
+      <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full">
+        <g
+          transform={`translate(${x} ${y}) scale(${zoom}) translate(${shape.x} ${shape.y}) rotate(${shape.rotation ?? 0})`}
         >
-          {gesture.kind === 'corner'
-            ? (uniformRadius(radii) ?? radii.join(' / ')).toString()
-            : gesture.kind === 'depth'
-              ? `${Math.round((1 - (gesture.spec.innerRatio ?? 0)) * 100)}%`
-              : `${gesture.spec.sides}`}
-        </text>
+          {children}
+        </g>
+      </svg>
+      {readout && pointer && (
+        <div
+          data-testid="shape-handle-readout"
+          className="glass glass-strong pointer-events-none absolute z-20 rounded-lg px-2 py-1 text-[11px] font-semibold leading-tight text-[var(--calqo-text)] tabular-nums"
+          style={{ left: pointer.x + 14, top: pointer.y + 14 }}
+        >
+          {readout}
+        </div>
       )}
-    </svg>
+    </>
   );
 }

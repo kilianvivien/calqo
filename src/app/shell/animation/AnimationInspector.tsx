@@ -185,7 +185,9 @@ export function AnimationInspector() {
       {/* Per-layer slots --------------------------------------------------- */}
       {!layer ? (
         <p className="text-[12px] text-[var(--calqo-text-3)]">
-          {t('animate.inspector.empty')}
+          {selectedIds.length > 1
+            ? t('animate.inspector.multiple', { count: selectedIds.length })
+            : t('animate.inspector.empty')}
         </p>
       ) : (
         <>
