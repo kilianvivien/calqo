@@ -121,6 +121,8 @@ function describeLayer(
       out.fill = layer.fill.type === 'image' ? { type: 'image' } : layer.fill;
       if (layer.stroke) out.stroke = layer.stroke;
       if (layer.cornerRadius) out.cornerRadius = layer.cornerRadius;
+      if (layer.cornerRadii) out.cornerRadii = layer.cornerRadii;
+      if (layer.polygon) out.polygon = layer.polygon;
     }
   } else if (isGroupLayer(layer)) {
     out.children = layer.children.map((child) =>

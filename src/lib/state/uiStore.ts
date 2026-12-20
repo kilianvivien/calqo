@@ -86,6 +86,12 @@ export interface BrandFontDefaults {
 
 /** Style applied to the next shape a draw tool places — surfaced as the
  * tool-defaults inspector (GeoCarto's "Réglages {outil}" card). */
+export interface BooleanPreview {
+  /** Path data in artboard coordinates. */
+  d: string;
+  fillRule: 'nonzero' | 'evenodd';
+}
+
 export interface ShapeDefaults {
   fill: string;
   stroke: string;
@@ -93,6 +99,8 @@ export interface ShapeDefaults {
   strokeStyle: 'solid' | 'dashed' | 'dotted';
   brushSize: number;
   brushStyle: BrushStyle;
+  /** Freehand stabilization, 0 (raw) to STABILIZER_MAX. */
+  brushStabilizer: number;
 }
 
 const THEME_KEY = 'calqo-theme';
@@ -157,6 +165,9 @@ interface UiState {
   viewFitted: boolean;
   snapEnabled: boolean;
   guides: CanvasGuide[];
+  /** Transient boolean-operation result shown on the canvas while a
+   * union/subtract/intersect/exclude button is hovered or focused. */
+  booleanPreview: BooleanPreview | null;
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
@@ -199,6 +210,7 @@ interface UiState {
   setViewport: (view: Viewport, fitted?: boolean) => void;
   setSnapEnabled: (enabled: boolean) => void;
   setGuides: (guides: CanvasGuide[]) => void;
+  setBooleanPreview: (preview: BooleanPreview | null) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
@@ -228,6 +240,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   viewFitted: true,
   snapEnabled: true,
   guides: [],
+  booleanPreview: null,
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
@@ -235,6 +248,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     strokeStyle: 'solid',
     brushSize: 6,
     brushStyle: 'smooth',
+    brushStabilizer: 4,
   },
   fitRequest: 0,
   aiDialog: 'none',
@@ -280,6 +294,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ zoom: clampZoom(zoom), pan, viewFitted }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
   setGuides: (guides) => set({ guides }),
+  setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
   setShapeDefaults: (patch) =>
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),

@@ -134,35 +134,81 @@ Record timing drift, visual differences and export time on browser and Mac.
 
 ## Phase 2 · Drawing, shapes and selection
 
+> **2026-12-20 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
+> All three slices are implemented with unit tests and a Chromium E2E smoke
+> (`e2e/drawingPrecision.spec.ts`). Not yet done: the 25% / 400% manual pass,
+> stylus and touch checks, Safari/WebKit, and the reopen-and-compare check
+> across editor, SVG and PNG. Open items stay unchecked below.
+
 **Goal** — Draw a badge over a photo, refine its outline and select a thin
 detail inside a group without moving the artwork underneath. Build on the
 [existing pen, node and boolean tools](Old/roadmap-1.0.md#batch-6--bézier-pen-node-editing--boolean-ops-l).
 
 ### 1. Drawing and path editing
 
-- [ ] Add adjustable freehand stabilization with a live preview. Preserve
+- [x] Add adjustable freehand stabilization with a live preview. Preserve
       deliberate corners, pressure changes and stroke endpoints. Compare
       quick flicks, tight turns and slow curves before and after pen-up.
-- [ ] Preview the next Bézier segment and highlight the anchor that will
+      *`stabilizeStroke` (`freehandGeometry.ts`) smooths by a corrected
+      Gaussian ("twicing"), so slow curves keep their shape. It never smooths
+      across endpoints or detected corners, and it keeps one sample per
+      input, so pressure stays aligned. The new Brush "Stabilization" slider
+      (0–10, default 4) drives both the live preview and the commit, on
+      desktop and phone. Unit tests cover a slow curve, a quick flick and a
+      tight turn. A hands-on stylus comparison is still open.*
+- [x] Preview the next Bézier segment and highlight the anchor that will
       close or resume a path. Make handles easier to grab at low zoom and
       let users select and nudge several anchors together.
+      *The pen preview draws the real next curve, and it snaps to the first
+      anchor (ringed) when a click would close the path. Open endpoints show
+      a resume ring: click a selected endpoint to keep drawing from it (a
+      start anchor reverses the contour). Anchors and handles have
+      screen-constant hit areas. Shift-click or drag a box to select several
+      anchors; arrows and drags move them together, and Escape cancels a
+      drag.*
 
 ### 2. Shape creation and refinement
 
-- [ ] Show dimensions while dragging. Make aspect locking, drawing from the
+- [x] Show dimensions while dragging. Make aspect locking, drawing from the
       center and snapping consistent across shapes, with visible hints.
-- [ ] Add on-canvas controls for individual corner radii, polygon sides and
+      *All drag tools share one resolver, `resolveDraft` (`shapeDraft.ts`):
+      ⇧ locks the natural ratio (1:1, a regular star or polygon) or 45° steps
+      for lines and arrows, ⌥ draws from the centre, snapping applies to the
+      moving corner, and ⌘ suspends it. Modifier changes apply mid-drag,
+      Escape cancels, and a label by the cursor shows W × H (or length and
+      angle) with the active hints.*
+- [x] Add on-canvas controls for individual corner radii, polygon sides and
       star depth. Keep values in sync with the inspector and editable after
       resizing. Preview boolean results before applying them.
+      *Schema: optional `cornerRadii` and a parametric `polygon` spec
+      (`kind`, `sides`, `innerRatio`) that stays valid through resizes. These
+      are additive optional fields, so there is no migration; existing
+      projects parse unchanged. The canvas, PNG, SVG, HTML, PDF and boolean
+      outlines all draw these shapes the same way. `ShapeHandlesOverlay`
+      edits corners (⌥ for a single corner), star depth and sides. Each drag
+      is one undo step and Escape cancels. The inspector has "Independent
+      corners", Sides/Points and Star depth fields. Hovering or focusing
+      Union/Subtract/Intersect/Exclude previews the result on the canvas.*
 
 ### 3. Precise selection
 
-- [ ] Highlight the click target before selection. Use a screen-space hit
+- [x] Highlight the click target before selection. Use a screen-space hit
       tolerance for thin strokes and small handles. Let users cycle through
       overlapping layers and select a group member directly.
-- [ ] Support marquee selection by containment or intersection, with clear
+      *Hovering outlines the layer a click would pick, using its rotated
+      footprint. Thin strokes get a hit width of at least 14 screen px.
+      ⌥-click cycles down through overlapping layers, and ⌘/Ctrl-click
+      selects a group member, which can then be moved on its own.*
+- [x] Support marquee selection by containment or intersection, with clear
       add/remove feedback. Skip locked and hidden layers. Distinguish a
       selection drag from a move and let Escape cancel either gesture.
+      *With the select tool, dragging from empty canvas is a selection drag;
+      only dragging a layer moves it. ⇧ adds, ⌥ removes (red), and ⌘/Ctrl
+      selects only layers fully inside. Would-be picks are outlined, and a
+      label shows the action and count. Escape cancels a marquee or a move
+      (Design mode) and leaves the project unchanged. The marquee keeps
+      tracking over HTML overlays, and a click followed by a quick drag no
+      longer counts as a zooming double click.*
 
 **Acceptance** — Repeat the badge workflow at 25%, 100% and 400% zoom with
 a mouse or trackpad. Check touch targets and pressure on a stylus device.

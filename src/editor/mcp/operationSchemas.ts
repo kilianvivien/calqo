@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
   pathSegmentsSchema,
+  cornerRadiiSchema,
+  polygonSpecSchema,
   textEffectsSchema,
   resizeHintsSchema,
   imageFiltersSchema,
@@ -104,6 +106,8 @@ export const layerPatchSchema = z
     fill: fillSchema,
     stroke: strokeSchema,
     cornerRadius: z.number().nonnegative(),
+    cornerRadii: cornerRadiiSchema.nullable(),
+    polygon: polygonSpecSchema.nullable(),
     pathSegments: pathSegmentsSchema,
     fillRule: z.enum(['evenodd', 'nonzero']),
     points: z.array(z.number()).nullable(),

@@ -163,6 +163,19 @@ background removal needs neither.
 > some tools, such as the pen and Animate mode, need a larger screen. The
 > [roadmap](docs/roadmap-1.0.md) lists open checks.
 
+## Drawing and selection
+
+Set **Stabilization** in the brush settings to smooth shaky strokes; corners
+and stroke ends stay where you drew them. Shape tools show the size as you
+drag: hold ⇧ to keep proportions, ⌥ to draw from the centre or ⌘ to pause
+snapping. Drag the handles on a rectangle, polygon or star to round corners
+or change sides and star depth. Hover a boolean button to preview its result.
+
+Hovering outlines what a click would select. ⌥-click cycles through
+overlapping layers, and ⌘-click selects a layer inside a group. Drag on
+empty canvas to select: ⇧ adds, ⌥ removes, and ⌘ picks only layers fully
+inside. Press Escape to cancel a selection drag, a move or a handle drag.
+
 ## Animate mode
 
 On desktop, switch from **Design** to **Animate** and select a layer.

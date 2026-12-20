@@ -69,6 +69,7 @@ import {
   BRUSH_STYLE_IDS,
   brushStyleLayerPatch,
   polygonPoints,
+  presetPolygonSpec,
   type PolygonPreset,
   updateLayerInActiveArtboard,
   updateLayersInActiveArtboard,
@@ -155,6 +156,17 @@ import { useFontVariants } from '@/lib/hooks/useFontVariants';
 import { FontMenuField, TextStyleButtons } from '@/components/inspector';
 import { SvgTextEditor } from '@/components/inspector/SvgTextEditor';
 import { createId } from '@/lib/utils/ids';
+import { STABILIZER_MAX } from '@/editor/canvas/freehandGeometry';
+import {
+  layerCornerRadii,
+  parametricPolygonPoints,
+  POLYGON_SIDES,
+  STAR_INNER,
+  DEFAULT_STAR_INNER,
+  uniformRadius,
+  type CornerRadii,
+  type PolygonSpec,
+} from '@/editor/utils/shapeParams';
 
 const LAYER_TYPE_ICON: Record<CalqoLayer['type'], LucideIcon> = {
   text: Type,
@@ -1338,6 +1350,15 @@ function ToolDefaults({
             max={80}
             onChange={(brushSize) => setShapeDefaults({ brushSize })}
           />
+          <SliderField
+            label={t('properties.brushStabilizer')}
+            value={shapeDefaults.brushStabilizer}
+            min={0}
+            max={STABILIZER_MAX}
+            onChange={(brushStabilizer) =>
+              setShapeDefaults({ brushStabilizer })
+            }
+          />
         </Section>
       )}
     </div>
@@ -1718,13 +1739,10 @@ function LayerControls({
             />
           )}
           {layer.shape === 'rect' && (
-            <SliderField
-              label={t('properties.cornerRadius')}
-              value={layer.cornerRadius ?? 0}
-              min={0}
-              max={Math.max(8, Math.round(Math.min(layer.w, layer.h) / 2))}
-              onChange={(cornerRadius) => update({ cornerRadius })}
-            />
+            <CornerRadiusControls layer={layer} update={update} />
+          )}
+          {layer.shape === 'polygon' && layer.polygon && (
+            <PolygonControls layer={layer} update={update} />
           )}
           <ColorField
             label={t('properties.stroke')}
@@ -1811,6 +1829,8 @@ function LayerControls({
                       layer.w,
                       Math.max(1, Math.abs(layer.h)),
                     ),
+                    polygon: presetPolygonSpec(kind) ?? null,
+                    cornerRadii: null,
                   });
                   return;
                 }
@@ -1825,6 +1845,8 @@ function LayerControls({
                   points: kind === 'line' ? [0, 0, layer.w, layer.h] : null,
                   cornerRadius:
                     kind === 'rect' ? (layer.cornerRadius ?? 18) : 0,
+                  ...(kind === 'rect' ? {} : { cornerRadii: null }),
+                  polygon: null,
                 });
               }}
             />
@@ -3907,6 +3929,122 @@ function Section({
         </div>
       )}
     </section>
+  );
+}
+
+type ShapeUpdate = (patch: LayerPatch) => void;
+
+/** Uniform radius slider, plus four per-corner fields once "Independent
+ * corners" is on. Same values the on-canvas corner handles edit. */
+function CornerRadiusControls({
+  layer,
+  update,
+}: {
+  layer: ShapeLayerT;
+  update: ShapeUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const max = Math.max(8, Math.round(Math.min(layer.w, Math.abs(layer.h)) / 2));
+  const radii = layerCornerRadii(layer);
+  const independent = !!layer.cornerRadii;
+  const corners = ['tl', 'tr', 'br', 'bl'] as const;
+  return (
+    <>
+      {!independent && (
+        <SliderField
+          label={t('properties.cornerRadius')}
+          value={layer.cornerRadius ?? 0}
+          min={0}
+          max={max}
+          onChange={(cornerRadius) => update({ cornerRadius })}
+        />
+      )}
+      <label className="flex cursor-pointer items-center gap-1.5 px-2 py-1 text-[12px] text-[var(--calqo-text-2)]">
+        <input
+          type="checkbox"
+          checked={independent}
+          onChange={(event) => {
+            if (event.target.checked) {
+              update({ cornerRadii: [...radii] as CornerRadii });
+            } else {
+              // Collapse back to one radius; keep the largest so nothing
+              // that looked rounded turns square.
+              update({
+                cornerRadii: null,
+                cornerRadius: uniformRadius(radii) ?? Math.max(...radii),
+              });
+            }
+          }}
+          className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
+        />
+        {t('properties.independentCorners')}
+      </label>
+      {independent && (
+        <div className="grid grid-cols-2">
+          {corners.map((corner, i) => (
+            <NumberField
+              key={corner}
+              label={t(`properties.corner_${corner}`)}
+              value={layer.cornerRadii?.[i] ?? 0}
+              min={0}
+              max={max}
+              onChange={(value) => {
+                const next = [...(layer.cornerRadii ?? radii)] as CornerRadii;
+                next[i] = Math.max(0, value);
+                update({ cornerRadii: next });
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Sides and star depth for parametric polygons; regenerates `points`. */
+function PolygonControls({
+  layer,
+  update,
+}: {
+  layer: ShapeLayerT;
+  update: ShapeUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const spec = layer.polygon!;
+  const apply = (next: PolygonSpec) =>
+    update({
+      polygon: next,
+      points: parametricPolygonPoints(
+        next,
+        layer.w,
+        Math.max(1, Math.abs(layer.h)),
+      ),
+    });
+  return (
+    <>
+      <SliderField
+        label={t(
+          spec.kind === 'star'
+            ? 'properties.starPoints'
+            : 'properties.polygonSides',
+        )}
+        value={spec.sides}
+        min={POLYGON_SIDES.min}
+        max={POLYGON_SIDES.max}
+        onChange={(sides) => apply({ ...spec, sides: Math.round(sides) })}
+      />
+      {spec.kind === 'star' && (
+        <SliderField
+          label={t('properties.starDepth')}
+          value={Math.round(
+            (1 - (spec.innerRatio ?? DEFAULT_STAR_INNER)) * 100,
+          )}
+          min={Math.round((1 - STAR_INNER.max) * 100)}
+          max={Math.round((1 - STAR_INNER.min) * 100)}
+          onChange={(depth) => apply({ ...spec, innerRatio: 1 - depth / 100 })}
+        />
+      )}
+    </>
   );
 }
 

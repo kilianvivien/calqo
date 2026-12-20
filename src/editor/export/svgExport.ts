@@ -1,3 +1,8 @@
+import {
+  layerCornerRadii,
+  roundedRectPath,
+  uniformRadius,
+} from '@/editor/utils/shapeParams';
 import { layerPath } from '@/editor/paths/geometry';
 import { svgMask } from './maskSvg';
 import { layoutTextLines } from '@/editor/typography/textLines';
@@ -280,7 +285,12 @@ export function serializeLayer(
       const fill = layer.shape === 'polygon' ? solidFill(layer.fill, warnings) : 'none';
       return `${open}<${tag} points="${pairs.join(' ')}" fill="${fill}" stroke="${lineColor}" stroke-width="${lineWidth}" stroke-linecap="${cap}" stroke-linejoin="${join}"${dashAttr(layer.stroke)} />${close}`;
     }
-    const radius = layer.cornerRadius ? ` rx="${layer.cornerRadius}"` : '';
+    const radii = layerCornerRadii(layer);
+    const uniform = uniformRadius(radii);
+    if (uniform === null) {
+      return `${open}<path d="${roundedRectPath(layer.w, layer.h, radii)}" fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
+    }
+    const radius = uniform ? ` rx="${round(uniform)}"` : '';
     return `${open}<rect width="${layer.w}" height="${layer.h}"${radius} fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
   }
 

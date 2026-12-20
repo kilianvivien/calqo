@@ -1,3 +1,8 @@
+import {
+  DEFAULT_STAR_INNER,
+  parametricPolygonPoints,
+  type PolygonSpec,
+} from '@/editor/utils/shapeParams';
 import { resizeCopy } from '@/editor/resize/magicResize';
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
@@ -923,15 +928,19 @@ export function polygonPoints(preset: PolygonPreset, w: number, h: number): numb
       0, h / 2,
     ];
   }
-  const cx = w / 2;
-  const cy = h / 2;
-  const outer = Math.min(w, h) / 2;
-  const inner = outer * 0.46;
-  return Array.from({ length: 10 }).flatMap((_, i) => {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
-  });
+  return parametricPolygonPoints(presetPolygonSpec('star')!, w, h);
+}
+
+/** Parametric spec behind a polygon preset, so its sides / star depth stay
+ * editable. The badge is a custom outline and has none. */
+export function presetPolygonSpec(
+  preset: PolygonPreset,
+): PolygonSpec | undefined {
+  if (preset === 'triangle') return { kind: 'polygon', sides: 3 };
+  if (preset === 'diamond') return { kind: 'polygon', sides: 4 };
+  if (preset === 'star')
+    return { kind: 'star', sides: 5, innerRatio: DEFAULT_STAR_INNER };
+  return undefined;
 }
 
 function polygonName(preset: PolygonPreset): string {
@@ -951,6 +960,8 @@ export function createPolygonShapeLayer(
   if (layer.type === 'shape') {
     layer.name = polygonName(preset);
     layer.points = polygonPoints(preset, w, h);
+    const spec = presetPolygonSpec(preset);
+    if (spec) layer.polygon = spec;
   }
   return layer;
 }
@@ -4106,6 +4117,41 @@ function commitPath(
     { undoable: true },
   );
   selectionStore.getState().selectOne(layer.id);
+}
+
+/**
+ * Compute a boolean result without touching the project, for the on-canvas
+ * preview shown before applying it. Returns path data in artboard space, or
+ * null when the selection can't be combined.
+ */
+export async function previewPathOperation(
+  projectId: string,
+  ids: string[],
+  action: 'union' | 'subtract' | 'intersect' | 'exclude',
+  locale: string,
+): Promise<{ d: string; fillRule: 'nonzero' | 'evenodd' } | null> {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || ids.length < 2) return null;
+  // Same stacking order as pathOperation, so the preview matches the result.
+  const layers = board.layers.filter(
+    (l): l is ShapeLayer => ids.includes(l.id) && l.type === 'shape',
+  );
+  if (
+    layers.length !== ids.length ||
+    layers.some((l) => l.locked || !l.visible || l.shape === 'arrow')
+  )
+    return null;
+  try {
+    const { operate } = await import('../paths/operations');
+    const { pathData } = await import('../paths/geometry');
+    const { nodes, fillRule } = await operate(layers, action, locale);
+    return nodes.length >= 2 ? { d: pathData(nodes), fillRule } : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function pathOperation(

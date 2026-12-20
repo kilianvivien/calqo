@@ -90,7 +90,8 @@ export async function exportPdf(boards: CalqoArtboard[], locale: string) {
         layer.type === 'shape' &&
         layer.fill.type === 'solid' &&
         !layer.stroke &&
-        !layer.cornerRadius
+        !layer.cornerRadius &&
+        !layer.cornerRadii?.some(Boolean)
       ) {
         const fill = color(layer.fill.color);
         if (fill && (layer.shape === 'rect' || layer.shape === 'ellipse')) {

@@ -226,3 +226,110 @@ export function pressureOutlinePoints(points: number[], widths: number[]): numbe
     ...right,
   ];
 }
+
+// ---------------------------------------------------------------------------
+// Stabilization (roadmap 1.2, Phase 2 §1)
+// ---------------------------------------------------------------------------
+
+/** Strength range for the brush stabilizer. 0 keeps raw input. */
+export const STABILIZER_MAX = 10;
+
+/** Turn (radians) above which a sharp change of direction counts as a
+ * deliberate corner that smoothing must keep. */
+const CORNER_TURN = (70 * Math.PI) / 180;
+
+/** Indexes (point pairs) of deliberate corners: sharp, local maxima of turn
+ * measured over a small arc so sensor jitter does not register. */
+export function strokeCorners(points: number[], reach = 8): number[] {
+  const n = Math.floor(points.length / 2);
+  if (n < 5) return [];
+  const px = (i: number) => points[i * 2];
+  const py = (i: number) => points[i * 2 + 1];
+  /** Nearest sample at least `reach` px away along the stroke, walking by `step`. */
+  const far = (i: number, step: 1 | -1) => {
+    let j = i;
+    while (j + step >= 0 && j + step < n) {
+      j += step;
+      if (Math.hypot(px(j) - px(i), py(j) - py(i)) >= reach) return j;
+    }
+    // The arc ran out before reaching `reach`: too close to an endpoint to judge.
+    return -1;
+  };
+  const turns = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i += 1) {
+    const a = far(i, -1);
+    const b = far(i, 1);
+    if (a < 0 || b < 0) continue;
+    const ax = px(i) - px(a);
+    const ay = py(i) - py(a);
+    const bx = px(b) - px(i);
+    const by = py(b) - py(i);
+    const la = Math.hypot(ax, ay);
+    const lb = Math.hypot(bx, by);
+    const cos = (ax * bx + ay * by) / (la * lb);
+    turns[i] = Math.acos(Math.max(-1, Math.min(1, cos)));
+  }
+  const corners: number[] = [];
+  for (let i = 1; i < n - 1; i += 1) {
+    if (turns[i] < CORNER_TURN) continue;
+    // Keep only the sharpest sample of a run.
+    let peak = true;
+    for (let k = Math.max(1, i - 3); k <= Math.min(n - 2, i + 3); k += 1) {
+      if (turns[k] > turns[i] || (turns[k] === turns[i] && k < i)) peak = false;
+    }
+    if (peak) corners.push(i);
+  }
+  return corners;
+}
+
+/**
+ * Smooth a freehand centerline with a Gaussian window whose width grows with
+ * `strength` (0–10). Endpoints and deliberate corners stay exactly where they
+ * were drawn and the window never reaches across them, so a quick flick keeps
+ * its length and a tight turn keeps its point. The output has the same number
+ * of samples as the input, so pressure values stay aligned point for point.
+ */
+export function stabilizeStroke(points: number[], strength: number): number[] {
+  const s = Math.max(0, Math.min(STABILIZER_MAX, strength));
+  const n = Math.floor(points.length / 2);
+  if (s === 0 || n < 3) return points.slice();
+  const radius = Math.max(1, Math.round(s * 1.6));
+  const sigma = radius / 2;
+  const anchors = new Set([0, n - 1, ...strokeCorners(points)]);
+  const sorted = [...anchors].sort((a, b) => a - b);
+  const pass = (source: number[]): number[] => {
+    const out = source.slice();
+    for (let segment = 0; segment < sorted.length - 1; segment += 1) {
+      const lo = sorted[segment];
+      const hi = sorted[segment + 1];
+      for (let i = lo + 1; i < hi; i += 1) {
+        // Shrink the window near anchors so they pull the curve into place.
+        const reach = Math.min(radius, i - lo, hi - i);
+        let sx = 0;
+        let sy = 0;
+        let sw = 0;
+        for (let k = -reach; k <= reach; k += 1) {
+          const w = Math.exp(-(k * k) / (2 * sigma * sigma));
+          sx += source[(i + k) * 2] * w;
+          sy += source[(i + k) * 2 + 1] * w;
+          sw += w;
+        }
+        out[i * 2] = sx / sw;
+        out[i * 2 + 1] = sy / sw;
+      }
+    }
+    return out;
+  };
+  // "Twicing" (2·S − S∘S) removes most of the shrinkage a plain blur causes on
+  // genuine curves while still filtering hand tremor.
+  const once = pass(points);
+  const twice = pass(once);
+  const out = points.slice();
+  for (let i = 1; i < n - 1; i += 1) {
+    if (anchors.has(i)) continue;
+    out[i * 2] = Math.round((2 * once[i * 2] - twice[i * 2]) * 100) / 100;
+    out[i * 2 + 1] =
+      Math.round((2 * once[i * 2 + 1] - twice[i * 2 + 1]) * 100) / 100;
+  }
+  return out;
+}

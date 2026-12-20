@@ -244,3 +244,59 @@ export function editNode(nodes: Node[], index: number, action: NodeAction) {
   }
   return flatten(paths);
 }
+
+/** Indexes of the start and end anchors of every open contour: the anchors
+ * the pen can resume drawing from. */
+export function openEndpoints(nodes: Node[]): number[] {
+  const ends: number[] = [];
+  let offset = 0;
+  for (const path of contours(nodes)) {
+    if (path.length > 1 && !path.at(-1)!.close) {
+      ends.push(offset, offset + path.length - 1);
+    }
+    offset += path.length;
+  }
+  return ends;
+}
+
+/**
+ * Reorder `nodes` so the open contour containing `index` comes last and ends
+ * at that anchor, ready for the pen to append to it. Resuming from a start
+ * anchor reverses the contour (swapping handles) so its curves are unchanged.
+ * Returns null when `index` is not an open endpoint.
+ */
+export function resumeFrom(nodes: Node[], index: number): Node[] | null {
+  if (!openEndpoints(nodes).includes(index)) return null;
+  const paths = contours(nodes.map((n) => ({ ...n })));
+  let offset = 0;
+  const at = paths.findIndex((path) => {
+    const hit = index >= offset && index < offset + path.length;
+    if (!hit) offset += path.length;
+    return hit;
+  });
+  const path = paths[at];
+  const resumed = index === offset ? reverse(path) : path;
+  return flatten([...paths.filter((_, i) => i !== at), resumed]);
+}
+
+/** Move every anchor in `indexes` (with its handles) by dx/dy. */
+export function moveAnchors(
+  nodes: Node[],
+  indexes: Iterable<number>,
+  dx: number,
+  dy: number,
+): Node[] {
+  const set = new Set(indexes);
+  return nodes.map((n, i) =>
+    set.has(i) ? { ...n, x: n.x + dx, y: n.y + dy } : n,
+  );
+}
+
+/** Anchors inside an axis-aligned rectangle (any corner order). */
+export function anchorsInRect(nodes: Node[], a: Point, b: Point): number[] {
+  const [x0, x1] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
+  const [y0, y1] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
+  return nodes.flatMap((n, i) =>
+    n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 ? [i] : [],
+  );
+}

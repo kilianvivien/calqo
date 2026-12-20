@@ -213,7 +213,10 @@
     "join": "Joindre les tracés",
     "canvas": "Éditeur de tracé",
     "drawHint": "Cliquez pour un angle · Glissez pour une courbe · Cliquez au départ pour fermer",
-    "editHint": "Déplacez les nœuds · Maj fixe l’angle · Alt sépare les poignées",
+    "editHint": "Déplacez nœuds et poignées · Maj-clic ou cadre pour en sélectionner plusieurs · Flèches pour décaler · Alt sépare les poignées",
+    "closeHint": "Cliquez pour fermer le tracé",
+    "resumeHint": "Cliquez pour reprendre le tracé depuis cette extrémité",
+    "resumeSelectHint": "Cliquez pour sélectionner · Cliquez à nouveau pour reprendre le tracé",
     "insert": "Ajouter un nœud",
     "delete": "Supprimer le nœud",
     "corner": "Angle",
@@ -537,7 +540,27 @@
   },
   "canvas": {
     "missingAsset": "Ressource manquante",
-    "loadingAsset": "Chargement de la ressource"
+    "loadingAsset": "Chargement de la ressource",
+    "handles": {
+      "corner": "Rayon du coin",
+      "depth": "Profondeur de l’étoile",
+      "sides": "Nombre de côtés"
+    },
+    "marquee": {
+      "replace_one": "Sélectionner {{count}} calque",
+      "replace_other": "Sélectionner {{count}} calques",
+      "add_one": "+ Ajouter {{count}} calque",
+      "add_other": "+ Ajouter {{count}} calques",
+      "remove_one": "− Retirer {{count}} calque",
+      "remove_other": "− Retirer {{count}} calques",
+      "contain": "Entièrement à l’intérieur"
+    },
+    "draft": {
+      "square": "⇧ 1:1",
+      "angle": "⇧ 45°",
+      "center": "⌥ Depuis le centre",
+      "noSnap": "⌘ Sans magnétisme"
+    }
   },
   "color": {
     "pick": "Choisir une couleur",
@@ -614,6 +637,7 @@
     "arrowStyle_dot": "Point",
     "brush": "Pinceau",
     "brushSize": "Taille du pinceau",
+    "brushStabilizer": "Stabilisation",
     "brushStyle": "Style",
     "brushStyle_smooth": "Lisse",
     "brushStyle_marker": "Marqueur",
@@ -625,6 +649,14 @@
     "brushStyle_chalk": "Craie",
     "brushStyle_crayon": "Crayon de cire",
     "cornerRadius": "Rayon des coins",
+    "independentCorners": "Coins indépendants",
+    "corner_tl": "Haut gauche",
+    "corner_tr": "Haut droit",
+    "corner_br": "Bas droit",
+    "corner_bl": "Bas gauche",
+    "polygonSides": "Côtés",
+    "starPoints": "Branches",
+    "starDepth": "Profondeur",
     "text": "Texte",
     "typography": "Typographie",
     "font": "Police",

@@ -1,3 +1,4 @@
+import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { exportBudget } from './exportBudget';
 import { layerPath } from '@/editor/paths/geometry';
 import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
@@ -530,7 +531,7 @@ function buildLayerNode(
         ...strokeCfg,
         x: ox,
         y: oy,
-        cornerRadius: layer.cornerRadius ?? 0,
+        cornerRadius: konvaCornerRadius(layer),
       });
     };
 

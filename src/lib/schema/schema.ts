@@ -870,6 +870,21 @@ const arrowStyleSchema = z.object({
   headStyle: z.enum(['triangle', 'chevron', 'bar', 'dot']).optional(),
 });
 
+/** Rect corner radii [top-left, top-right, bottom-right, bottom-left]. */
+export const cornerRadiiSchema = z.tuple([
+  z.number().nonnegative(),
+  z.number().nonnegative(),
+  z.number().nonnegative(),
+  z.number().nonnegative(),
+]);
+
+/** Parametric polygon / star: regular shape fitted to the layer box. */
+export const polygonSpecSchema = z.object({
+  kind: z.enum(['polygon', 'star']),
+  sides: z.number().int().min(3).max(24),
+  /** Star only: inner/outer radius ratio (star depth). */
+  innerRatio: z.number().min(0.1).max(0.95).optional(),
+});
 
 export const shapeLayerSchema = z
   .object({
@@ -892,6 +907,13 @@ export const shapeLayerSchema = z
     fill: fillSchema.default({ type: 'solid', color: 'transparent' }),
     stroke: strokeSchema.optional(),
     cornerRadius: z.number().nonnegative().optional(),
+    /** Independent rect corner radii [top-left, top-right, bottom-right,
+     * bottom-left]; overrides `cornerRadius` when present (1.2). */
+    cornerRadii: cornerRadiiSchema.optional(),
+    /** Parametric source of a polygon's `points` (1.2): regular polygon or
+     * star fitted to the layer box. `points` stays the rendered geometry, so
+     * readers that ignore this field still draw the same shape. */
+    polygon: polygonSpecSchema.optional(),
     points: z.array(z.number()).optional(),
     /** Per-point stroke widths in px for pressure-sensitive freehand strokes
      * (Apple Pencil / stylus force): one width per x/y pair in `points`. When

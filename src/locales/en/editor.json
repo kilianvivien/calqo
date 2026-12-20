@@ -213,7 +213,10 @@
     "join": "Join paths",
     "canvas": "Path editor",
     "drawHint": "Click for corners · Drag for curves · Click first point to close",
-    "editHint": "Drag anchors or handles · Shift locks angles · Alt splits handles",
+    "editHint": "Drag anchors or handles · Shift-click or drag a box to select several · Arrows nudge · Alt splits handles",
+    "closeHint": "Click to close the path",
+    "resumeHint": "Click to continue drawing from this end",
+    "resumeSelectHint": "Click to select · Click again to continue from this end",
     "insert": "Add anchor",
     "delete": "Delete anchor",
     "corner": "Corner",
@@ -537,7 +540,27 @@
   },
   "canvas": {
     "missingAsset": "Missing asset",
-    "loadingAsset": "Loading asset"
+    "loadingAsset": "Loading asset",
+    "handles": {
+      "corner": "Corner radius",
+      "depth": "Star depth",
+      "sides": "Number of sides"
+    },
+    "marquee": {
+      "replace_one": "Select {{count}} layer",
+      "replace_other": "Select {{count}} layers",
+      "add_one": "+ Add {{count}} layer",
+      "add_other": "+ Add {{count}} layers",
+      "remove_one": "− Remove {{count}} layer",
+      "remove_other": "− Remove {{count}} layers",
+      "contain": "Fully inside only"
+    },
+    "draft": {
+      "square": "⇧ 1:1",
+      "angle": "⇧ 45°",
+      "center": "⌥ From centre",
+      "noSnap": "⌘ No snap"
+    }
   },
   "color": {
     "pick": "Pick color",
@@ -614,6 +637,7 @@
     "arrowStyle_dot": "Dot",
     "brush": "Brush",
     "brushSize": "Brush size",
+    "brushStabilizer": "Stabilization",
     "brushStyle": "Style",
     "brushStyle_smooth": "Smooth",
     "brushStyle_marker": "Marker",
@@ -625,6 +649,14 @@
     "brushStyle_chalk": "Chalk",
     "brushStyle_crayon": "Crayon",
     "cornerRadius": "Corner radius",
+    "independentCorners": "Independent corners",
+    "corner_tl": "Top left",
+    "corner_tr": "Top right",
+    "corner_br": "Bottom right",
+    "corner_bl": "Bottom left",
+    "polygonSides": "Sides",
+    "starPoints": "Points",
+    "starDepth": "Star depth",
     "text": "Text",
     "typography": "Typography",
     "font": "Font",

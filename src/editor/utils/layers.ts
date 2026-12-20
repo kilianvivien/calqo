@@ -1,3 +1,4 @@
+import { parametricPolygonPoints } from './shapeParams';
 import { createId } from '@/lib/utils/ids';
 import type {
   ArrowStyle,
@@ -27,6 +28,10 @@ export type LayerPatch = Partial<
   fill?: Fill;
   stroke?: ShapeLayer['stroke'];
   cornerRadius?: number;
+  /** Per-corner radii; `null` clears back to the uniform `cornerRadius`. */
+  cornerRadii?: ShapeLayer['cornerRadii'] | null;
+  /** Parametric polygon/star spec; `null` makes the polygon plain points. */
+  polygon?: ShapeLayer['polygon'] | null;
   pathSegments?: ShapeLayer['pathSegments'];
   fillRule?: ShapeLayer['fillRule'];
   points?: ShapeLayer['points'] | null;
@@ -165,7 +170,26 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     }
     if (patch.fill) layer.fill = patch.fill;
     if (patch.stroke !== undefined) layer.stroke = patch.stroke;
-    if (patch.cornerRadius !== undefined) layer.cornerRadius = patch.cornerRadius;
+    if (patch.cornerRadius !== undefined)
+      layer.cornerRadius = patch.cornerRadius;
+    if (patch.cornerRadii !== undefined) {
+      if (patch.cornerRadii === null) delete layer.cornerRadii;
+      else layer.cornerRadii = patch.cornerRadii;
+    }
+    if (patch.polygon !== undefined) {
+      if (patch.polygon === null) delete layer.polygon;
+      else {
+        layer.polygon = patch.polygon;
+        // A spec without explicit points (e.g. from MCP) regenerates them.
+        if (patch.points === undefined && layer.shape === 'polygon') {
+          layer.points = parametricPolygonPoints(
+            patch.polygon,
+            layer.w,
+            Math.max(1, Math.abs(layer.h)),
+          );
+        }
+      }
+    }
     if (patch.points !== undefined) {
       if (patch.points === null) delete layer.points;
       else layer.points = patch.points;

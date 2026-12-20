@@ -182,6 +182,22 @@ d’arrière-plan n’a besoin ni de l’un ni de l’autre.
 > plume et le mode Animation, nécessitent un écran plus grand. La
 > [feuille de route](docs/roadmap-1.0.md) liste les vérifications en cours.
 
+## Dessin et sélection
+
+Réglez la **Stabilisation** du pinceau pour lisser un tracé tremblé ; les
+angles et les extrémités restent où vous les avez dessinés. Les outils de
+forme affichent la taille pendant le tracé : maintenez ⇧ pour garder les
+proportions, ⌥ pour partir du centre ou ⌘ pour suspendre le magnétisme.
+Faites glisser les poignées d’un rectangle, d’un polygone ou d’une étoile
+pour arrondir les coins ou changer le nombre de côtés et la profondeur.
+Survolez un bouton booléen pour prévisualiser le résultat.
+
+Le survol entoure ce qu’un clic sélectionnerait. ⌥-clic passe d’un calque
+superposé à l’autre, et ⌘-clic sélectionne un calque dans un groupe.
+Faites glisser sur une zone vide pour sélectionner : ⇧ ajoute, ⌥ retire et
+⌘ ne prend que les calques entièrement inclus. Échap annule une sélection,
+un déplacement ou une poignée en cours.
+
 ## Mode Animation
 
 Sur ordinateur, passez de **Création** à **Animation** et sélectionnez un

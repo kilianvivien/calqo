@@ -1,3 +1,4 @@
+import { layerCornerRadii } from '@/editor/utils/shapeParams';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { loadMask } from './rasterExport';
 import { resolveMasks } from '../canvas/layerMask';
@@ -438,7 +439,10 @@ function shapeDivHtml(
   let css =
     boxCss(layer) + commonEffectsCss(layer) + `background:${background};`;
   if (layer.shape === 'ellipse') css += 'border-radius:50%;';
-  else if (layer.cornerRadius) css += `border-radius:${round(layer.cornerRadius)}px;`;
+  else if (layer.cornerRadius || layer.cornerRadii) {
+    const radii = layerCornerRadii(layer);
+    css += `border-radius:${radii.map((r) => `${round(r)}px`).join(' ')};`;
+  }
   return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}"></div>`;
 }
 
