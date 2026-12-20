@@ -37,6 +37,8 @@ import {
   retouchEditSchema,
   type RetouchEdit,
   type RetouchStroke,
+  type Easing,
+  layerAnimationSchema,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -68,6 +70,8 @@ import {
   motionPoseAt,
   removeMotionKeyframe,
   rescaleCustomWindows,
+  setMotionPosePosition,
+  setMotionSegmentEasing,
   upsertMotionKeyframe,
   type MotionPose,
 } from '@/editor/animation/keyframes';
@@ -1809,6 +1813,123 @@ export function deleteLayerMotionKeyframe(
     options,
   );
   return { ok: true };
+}
+
+/** Validate one candidate animation against its layer and scene. */
+function validateLayerAnimation(
+  layer: CalqoLayer,
+  animation: LayerAnimation,
+  sceneDuration: number,
+): AnimationCommandResult {
+  if (animation.mode === 'preset') {
+    const validation = validatePresetAnimation(
+      animation,
+      layer.type as PresetLayerKind,
+      sceneDuration,
+    );
+    return validation.ok ? { ok: true } : { ok: false, code: validation.code };
+  }
+  if (!layerAnimationSchema.safeParse(animation).success) {
+    return { ok: false, code: 'invalid' };
+  }
+  const fits = animation.windows.every(
+    (window) => window.start + window.duration <= sceneDuration + 1e-6,
+  );
+  return fits ? { ok: true } : { ok: false, code: 'window-exceeds-scene' };
+}
+
+/**
+ * Replace the animation of several layers at once (timeline drags, stagger,
+ * pasted motion, saved presets). Every candidate is validated first; if any
+ * fails nothing is written. One call is one undo step however many layers it
+ * touches. `null` removes a layer's animation.
+ */
+export function applyLayerAnimations(
+  projectId: string,
+  animations: ReadonlyMap<string, LayerAnimation | null>,
+  options: EditOptions & { artboardId?: string } = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project, options.artboardId);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  if (animations.size === 0) return { ok: true };
+  const sceneDuration = sceneDurationOf(artboard);
+  for (const [layerId, animation] of animations) {
+    const layer = findLayerInArtboard(artboard, layerId);
+    if (!layer) return { ok: false, code: 'no-layer' };
+    if (animation) {
+      const result = validateLayerAnimation(layer, animation, sceneDuration);
+      if (!result.ok) return result;
+    }
+  }
+  editProject(
+    projectId,
+    (draft) => {
+      const ab = getArtboard(draft, artboard.id);
+      if (!ab) return;
+      for (const [layerId, animation] of animations) {
+        updateLayer(ab.layers as CalqoLayer[], layerId, (target) => {
+          if (animation) target.animation = structuredClone(animation);
+          else delete target.animation;
+        });
+      }
+    },
+    options,
+  );
+  return { ok: true };
+}
+
+/** Set the easing into one pose of a compact motion. */
+export function setLayerMotionSegmentEasing(
+  projectId: string,
+  layerId: string,
+  index: number,
+  easing: Easing,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const animation = setMotionSegmentEasing(
+    layer.animation,
+    sceneDurationOf(artboard),
+    index,
+    easing,
+  );
+  if (!animation) return { ok: false, code: 'invalid' };
+  return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
+}
+
+/** Move only the position of one pose, preserving its other properties. */
+export function setLayerMotionPosePosition(
+  projectId: string,
+  layerId: string,
+  timeMs: number,
+  dx: number,
+  dy: number,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const clamp = (value: number) =>
+    Math.round(Math.max(-ANIM_CAPS.offset, Math.min(ANIM_CAPS.offset, value)) * 100) / 100;
+  const animation = setMotionPosePosition(
+    layer.animation,
+    sceneDurationOf(artboard),
+    timeMs,
+    clamp(dx),
+    clamp(dy),
+  );
+  if (!animation) return { ok: false, code: 'invalid' };
+  return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
 }
 
 /** Strip animation from every layer in an artboard (and its groups). */

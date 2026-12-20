@@ -17,29 +17,34 @@ Chrome smoke tests were not rerun for this release.
       test sign-in, approval and denial, SVG insertion, generated images
       (including Antigravity paths), cancellation and session reload.
 - [ ] Record Safari, physical-device, live-provider and cross-machine transfer
-      results against [1.0 Batch 11](roadmap-1.0.md). Keep untested cases open.
+      results against [1.0 Batch 11](Old/roadmap-1.0.md). Keep untested cases open.
 
 ## Phase 1 · Animate
+
+> **2026-12-20 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
+> All three slices are implemented with unit, component and Chromium E2E
+> coverage. Not yet done: the cross-format release check, Safari/WebKit and
+> packaged-Mac passes, and stylus/phone checks. Open items stay unchecked below.
 
 **First usable milestone** — Open a finished post, stagger the headline,
 image and call to action, then adjust all three against a looping preview
 without losing their relative timing. Ship this workflow before adding curves.
 
-The [existing editor](calqo-animation-extension-plan.md) has presets, scenes,
+The [existing editor](Old/calqo-animation-extension-plan.md) has presets, scenes,
 a timing overview and a compact lane for the selected layer. Each diamond
 captures position, scale, rotation and opacity together. Keep that shortcut
 and make the expanded timeline optional.
 
 ### 1. Edit timing across layers
 
-- [ ] Expand the timing overview into a resizable timeline with layer names,
+- [x] Expand the timing overview into a resizable timeline with layer names,
       a shared playhead, zoom to fit, frame stepping and a loop range.
       Selecting a row selects its canvas layer and vice versa.
-- [ ] Drag preset bars and pose diamonds, nudge by keyboard and snap to the
+- [x] Drag preset bars and pose diamonds, nudge by keyboard and snap to the
       playhead or nearby edges. Show the time delta and allow snap override.
       Move a selection as one unit, stopping at scene bounds or collisions.
       Escape cancels the gesture. One undo restores every affected layer.
-- [ ] Add **Stagger** with a choice of layer order, interval and live preview.
+- [x] Add **Stagger** with a choice of layer order, interval and live preview.
       Flag overflow before applying. Keep zoom, selection and loop range local
       to the editor. Reuse existing project timing data.
 
@@ -48,15 +53,32 @@ shift them together by 500 ms and verify starts at 500, 650 and 800 ms.
 Undo, redo, save and reopen. Check keyboard-only editing and confirm the
 compact controls still work on a phone.
 
+- [x] Stagger, grouped shift, undo/redo, save and reopen, keyboard-only
+      nudging (`animationTimeline.test.ts`, `expandedTimeline.test.tsx`,
+      `e2e/animateTimeline.spec.ts`).
+- [ ] Phone check. The phone surface still has no Animate UI. On narrow
+      desktop windows the transport keeps its compact controls and hides
+      frame stepping, loop and expand below the `sm`/`md` breakpoints.
+
+Implementation notes: `src/editor/animation/timeline.ts` is the pure model
+for rows, drag ranges, snapping, stagger and loop time. Edits are written
+back as preset delays and pose times through `applyLayerAnimations`, with
+no schema change. The editor-local state is in `src/lib/state/timelineStore.ts`
+and the loop range is in `animationPlaybackStore`. Option/Alt turns snapping
+off. Arrow keys move the selection by one frame and Shift+arrow by ten.
+Comma and period step the playhead. Stagger moves each layer's entrance,
+or the intermediate poses of a keyframed layer. Exits stay anchored to the
+scene end.
+
 ### 2. Refine motion on the canvas
 
-- [ ] With a pose selected, draw its position path and ghost the previous
+- [x] With a pose selected, draw its position path and ghost the previous
       and next poses. Drag a point to change position at that time while
       preserving the base layout, rotation, scale and opacity.
-- [ ] Add per-segment easing previews and a curve editor with reset.
+- [x] Add per-segment easing previews and a curve editor with reset.
       Start with supported easing values. Check how custom curves would
       round-trip through the schema, MCP and exporters before enabling them.
-- [ ] Let users copy motion to another layer and choose whether to preserve
+- [x] Let users copy motion to another layer and choose whether to preserve
       timing or fit the destination duration. Preview replacement of existing
       motion and allow cancellation.
 
@@ -64,14 +86,41 @@ compact controls still work on a phone.
 second headline, then change locale. Verify the text stays editable, the
 static composition is unchanged and both motions survive reopening.
 
+- [ ] Run this end to end in a browser. Unit coverage exists for path
+      geometry, position-only pose edits, segment easing and transfer
+      (`motionTransfer.test.ts`).
+
+Custom-curve assessment: MP4, GIF and animated HTML all sample the shared
+evaluator, so a new curve type would export without further work. The cost
+is in the contract. `easingSchema` is a closed enum used by the project
+schema and the MCP `setLayerMotionKeyframe` schema, and older Calqo versions
+would reject a project that contains a curve object. Enabling custom curves
+needs a schema version bump with migration fixtures, MCP schema and guide
+updates, and an evaluator easing function. The picker offers the six
+supported curves until that work is done.
+
+“Fit” scales timing to the destination scene. “Keep timing” keeps absolute
+milliseconds, trimming at a shorter scene or holding the last pose on a
+longer one. Offsets scale with the artboard’s short side. Presets that a
+layer cannot use, such as text reveals on shapes, and locked layers are
+listed as skipped.
+
 ### 3. Reuse and export
 
-- [ ] Save reusable motion presets locally, including stagger settings.
+- [x] Save reusable motion presets locally, including stagger settings.
       Apply them to different text lengths and aspect ratios. Exclude source
       content, asset references and absolute layer IDs.
-- [ ] Add a seamless-loop preview that jumps across the last/first frame
+- [x] Add a seamless-loop preview that jumps across the last/first frame
       boundary. Surface unsupported effects before export and offer a
       supported format or an explicit fallback.
+
+Presets are stored in app settings under `animation.motionPresets` and are
+validated on load. Applying a preset fits it to the destination scene. The
+seam check plays a wrapping loop range around the scene boundary. Export
+preflight (`src/editor/export/animationPreflight.ts`) blocks GIFs longer than
+15 s and HTML exports that would flatten motion until the user switches to MP4
+or accepts the fallback. GIF frame-rate limits, text reveals that play as a
+whole and timing conflicts are shown as notes.
 
 **Release check for every slice** — Compare editor playback with decoded
 MP4 and GIF frames and animated HTML at the start, between poses, at a
@@ -79,11 +128,15 @@ keyframe and across the loop boundary. Account for frame quantization.
 Include a legacy project, a static export and EN/FR text in the fixtures.
 Record timing drift, visual differences and export time on browser and Mac.
 
+- [ ] Not run for 1.2.0 yet. The changes do not touch the compiler, evaluator
+      or exporters. Timing edits only change existing preset and keyframe
+      fields, so the existing conformance tests still apply.
+
 ## Phase 2 · Drawing, shapes and selection
 
 **Goal** — Draw a badge over a photo, refine its outline and select a thin
 detail inside a group without moving the artwork underneath. Build on the
-[existing pen, node and boolean tools](roadmap-1.0.md#batch-6--bézier-pen-node-editing--boolean-ops-l).
+[existing pen, node and boolean tools](Old/roadmap-1.0.md#batch-6--bézier-pen-node-editing--boolean-ops-l).
 
 ### 1. Drawing and path editing
 
@@ -230,5 +283,5 @@ External MCP works today. In-app Claude remains disabled.
 ## History
 
 See the [archived beta and 1.0 plan](Old/calqo-beta-and-1.0-roadmap.md)
-for milestones A–F and release notes, and [refinement verification](refinement-verification.md)
+for milestones A–F and release notes, and [refinement verification](Old/refinement-verification.md)
 for earlier test evidence.

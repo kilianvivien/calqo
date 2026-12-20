@@ -189,6 +189,14 @@ calque. Combinez une entrée, une emphase et une sortie, ou utilisez des
 images-clés de pose pour plus de contrôle. Faites défiler l’aperçu, puis
 exportez localement en MP4, en GIF ou en HTML animé autonome.
 
+Agrandissez la timeline pour voir tous les calques sur une même tête de
+lecture. Faites glisser ou décalez les minutages, échelonnez plusieurs
+calques, bouclez une plage et vérifiez le raccord de la boucle. Les calques
+à images-clés affichent leur trajectoire sur le canevas, et chaque segment
+peut avoir sa propre accélération. Copiez un mouvement d’un calque à
+l’autre ou enregistrez-le comme préréglage sur cet appareil. Avant
+l’export, Calqo vous prévient si un format perd une partie du mouvement.
+
 <details>
 <summary><strong>Préréglages de mouvement, limites et encodage vidéo</strong></summary>
 

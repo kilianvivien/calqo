@@ -170,6 +170,13 @@ Combine an entrance, an emphasis and an exit, or use pose keyframes for
 more control. Scrub the preview, then export locally to MP4, GIF or
 self-contained animated HTML.
 
+Expand the timeline to see every layer on one playhead. Drag or nudge
+timing, stagger several layers, loop a range and check the loop seam.
+Keyframed layers show their motion path on the canvas, and each segment can
+have its own easing. Copy motion between layers or save it as a preset on
+this device. Before exporting, Calqo warns you when a format would lose
+motion.
+
 <details>
 <summary><strong>Motion presets, limits and video encoding</strong></summary>
 

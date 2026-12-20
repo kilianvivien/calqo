@@ -3,6 +3,7 @@ import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
+import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
   useEffect,
@@ -2040,6 +2041,16 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           projectId={project.id}
           layer={renderedLayers.find((l) => l.id === selectedLayerIds[0])}
           locale={project.activeContentLocale}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
+      {animateMode && selectedLayerIds.length === 1 && !croppingLayerId && (
+        <MotionPathOverlay
+          projectId={project.id}
+          artboard={artboard}
+          layer={findLayerInArtboard(artboard, selectedLayerIds[0])}
           x={artboardX}
           y={artboardY}
           zoom={zoom}

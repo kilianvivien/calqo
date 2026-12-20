@@ -59,6 +59,12 @@ import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import type { CalqoArtboard, LocaleCode } from '@/lib/schema';
+import { cn } from '@/lib/utils/cn';
+import {
+  animationPreflight,
+  preflightForFormat,
+  type AnimExportFormat,
+} from '@/editor/export/animationPreflight';
 
 type Format = RasterFormat | 'svg' | 'html' | 'mp4' | 'gif';
 type Scope = 'active' | 'all';
@@ -109,6 +115,8 @@ export function ExportDialog({
   // Editable HTML for an animated artboard can emit a single file or a neutral
   // agent-handoff package (index.html + assets + manifest + README) as a ZIP.
   const [htmlAnimOutput, setHtmlAnimOutput] = useState<'file' | 'package'>('file');
+  // The format whose motion fallback the author explicitly accepted.
+  const [acceptedFallback, setAcceptedFallback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   // Live render counter so a long multi-artboard/multi-locale export shows
@@ -279,6 +287,29 @@ export function ExportDialog({
   }, [open, animationMode]);
 
   if (!project || !artboard) return null;
+
+  // Motion that the chosen animated format would lose (roadmap 1.2, Phase 1 §3).
+  const preflightFormat: AnimExportFormat | null = isAnimation(format)
+    ? format
+    : format === 'html' && htmlKind === 'editable' && animatable
+      ? 'html'
+      : null;
+  const preflightIssues =
+    preflightFormat && artboard
+      ? preflightForFormat(animationPreflight(artboard, clipFps), preflightFormat)
+      : [];
+  const blockingPreflight = preflightIssues.filter((issue) => issue.blocking);
+  const suggestedFormat = blockingPreflight.find((issue) => issue.suggest)?.suggest;
+  const needsFallbackConsent =
+    blockingPreflight.length > 0 && acceptedFallback !== preflightFormat;
+  const switchToFormat = (next: AnimExportFormat) => {
+    if (next === 'html') return;
+    if (!animationMode) {
+      // MP4/GIF live in Animate mode; switching mode re-targets the dialog.
+      useWorkspaceStore.getState().setMode(project.id, 'animate');
+    }
+    setFormat(next);
+  };
 
   const envelopeTooBig =
     envelopeEstimate !== null && envelopeEstimate > thresholds.maxEnvelopeBytes;
@@ -989,6 +1020,63 @@ export function ExportDialog({
             </div>
           )}
 
+          {preflightIssues.length > 0 && (
+            <div
+              role="region"
+              aria-label={t('export.preflight.title')}
+              className={cn(
+                'rounded-[var(--calqo-radius-sm)] border px-3 py-2',
+                blockingPreflight.length > 0
+                  ? 'border-[#E8B339]/40 bg-[#E8B339]/10'
+                  : 'border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]',
+              )}
+            >
+              <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
+                {t('export.preflight.title')}
+              </p>
+              <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
+                {preflightIssues.map((issue) => (
+                  <li
+                    key={`${issue.code}:${issue.layerName ?? ''}`}
+                    className={cn(
+                      'text-[11px]',
+                      issue.blocking ? 'text-[var(--calqo-text)]' : 'text-[var(--calqo-text-3)]',
+                    )}
+                  >
+                    {asTranslate(t)(`export.preflight.codes.${issue.code}`, {
+                      name: issue.layerName ?? '',
+                      ...(issue.params ?? {}),
+                    })}
+                  </li>
+                ))}
+              </ul>
+              {blockingPreflight.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {suggestedFormat && suggestedFormat !== preflightFormat && (
+                    <button
+                      type="button"
+                      onClick={() => switchToFormat(suggestedFormat)}
+                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
+                    >
+                      {t('export.preflight.switchTo', { format: suggestedFormat.toUpperCase() })}
+                    </button>
+                  )}
+                  <label className="flex items-center gap-1.5 text-[11px] text-[var(--calqo-text-2)]">
+                    <input
+                      type="checkbox"
+                      checked={acceptedFallback === preflightFormat}
+                      onChange={(event) =>
+                        setAcceptedFallback(event.target.checked ? preflightFormat : null)
+                      }
+                      className="accent-[var(--calqo-accent)]"
+                    />
+                    {t(`export.preflight.accept.${preflightFormat}`)}
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
           {animExportWarnings.length > 0 && isAnimation(format) && (
             <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
               <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
@@ -1037,6 +1125,7 @@ export function ExportDialog({
               disabled={
                 busy ||
               unsafeSize ||
+                needsFallbackConsent ||
                 (isAnimation(format) && !animatable) ||
                 (format === 'mp4' && videoCaps !== null && !h264Usable)
               }

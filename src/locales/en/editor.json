@@ -944,7 +944,25 @@
     "warnSvgEffects": "{{layer}} on {{name}} will be embedded as a PNG to preserve its effects.",
     "warnSvgLayer": "{{name}} — {{layer}}: SVG may simplify this styling. Use PNG for the closest visual match.",
     "showLayer": "Show layer",
-    "unsafeSize": "This output exceeds the canvas limit. Choose a lower scale or smaller artboard."
+    "unsafeSize": "This output exceeds the canvas limit. Choose a lower scale or smaller artboard.",
+    "preflight": {
+      "title": "Before you export",
+      "codes": {
+        "gifTooLong": "GIF stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
+        "gifFrameRate": "GIF plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
+        "htmlMotionFlattened": "{{name}} is drawn as part of an image in HTML, so its own motion is lost.",
+        "htmlRevealFlattened": "{{name}} has effects that HTML draws as an image, so its text reveal plays as a whole.",
+        "revealAsUnit": "{{name}} has text effects, so its word or letter reveal fades in as a whole.",
+        "nestedReveal": "{{name}} is inside a group, so its text reveal does not play. Move it out of the group.",
+        "timingConflict": "{{name}} has timing that does not fit the scene and will be trimmed."
+      },
+      "switchTo": "Export as {{format}} instead",
+      "accept": {
+        "mp4": "Export anyway",
+        "gif": "Export anyway with the GIF limits",
+        "html": "Export anyway with flattened motion"
+      }
+    }
   },
   "recovery": {
     "title": "Import recovery",
@@ -1638,7 +1656,9 @@
       "time": "{{current}} / {{total}}s",
       "scrub": "Playhead",
       "empty": "Add animation to a layer to preview it.",
-      "timingTitle": "Timing"
+      "timingTitle": "Timing",
+      "prevFrame": "Previous frame",
+      "nextFrame": "Next frame"
     },
     "scenes": {
       "title": "Scenes",
@@ -1665,6 +1685,87 @@
       "slot-window-overlap": "Enter and exit overlap in time.",
       "no-layer": "No layer selected.",
       "no-artboard": "No artboard open."
+    },
+    "loop": {
+      "mark": "Set loop",
+      "markHint": "Press once to start the loop at the playhead, again to end it there.",
+      "range": "Loop {{start}}–{{end}}s",
+      "clear": "Clear",
+      "seam": "Check seamless loop",
+      "seamHint": "Play the last and first second back to back to spot a jump at the loop point."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "resize": "Resize timeline",
+      "frame": "Frame {{frame}} / {{total}}",
+      "snapped": "snapped to {{time}}",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "zoomFit": "Zoom to fit",
+      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
+      "locked": "Locked",
+      "poseItem": "{{name}}: pose at {{time}}",
+      "barItem": "{{name}}: {{slot}} from {{start}} to {{end}}",
+      "window": "Custom motion",
+      "expand": "Expand timeline",
+      "collapse": "Collapse timeline"
+    },
+    "stagger": {
+      "open": "Stagger",
+      "needTwo": "Select two or more layers to stagger them.",
+      "title": "Stagger",
+      "cancel": "Cancel",
+      "order": "Order",
+      "orders": {
+        "stack": "Top layer first",
+        "reverse-stack": "Bottom layer first",
+        "left-right": "Left to right",
+        "top-bottom": "Top to bottom"
+      },
+      "interval": "Interval",
+      "skipped_one": "{{names}} has no animation to stagger.",
+      "skipped_other": "{{count}} layers have no animation to stagger: {{names}}.",
+      "overflow": "A layer would no longer fit in the scene. Shorten the interval or lengthen the scene.",
+      "apply": "Apply"
+    },
+    "curve": {
+      "reset": "Reset to default",
+      "segments": "Easing between poses",
+      "segment": "{{from}}s → {{to}}s"
+    },
+    "path": {
+      "label": "Motion path for {{name}}",
+      "point": "Pose position at {{time}}s"
+    },
+    "reuse": {
+      "title": "Reuse motion",
+      "copy": "Copy motion",
+      "paste": "Paste motion",
+      "pasteFrom": "Paste motion from {{name}}",
+      "savePreset": "Save as preset",
+      "copied": "Copied motion from {{name}}",
+      "saved": "Motion preset saved on this device",
+      "nothingApplies": "This preset does not apply to the selected layers.",
+      "pasteTitle": "Paste motion",
+      "timing": "Timing",
+      "modes": {
+        "preserve": "Keep timing",
+        "preserveHint": "Same times in milliseconds; trimmed if the scene is shorter.",
+        "fit": "Fit to scene",
+        "fitHint": "Scale the timing to this scene’s duration."
+      },
+      "skipped": "Not supported",
+      "replaces": "Replaces motion",
+      "adds": "Adds motion",
+      "apply": "Apply",
+      "presetName": "Preset name",
+      "includeStagger": "Include stagger ({{interval}} ms, {{order}})",
+      "privacy": "Saved on this device. Only the motion is kept: no text, images or layer IDs.",
+      "save": "Save",
+      "presets": "Saved motion presets",
+      "applyPreset": "Apply to the selected layers",
+      "staggerBadge": "+{{interval}} ms",
+      "deletePreset": "Delete preset {{name}}"
     }
   },
   "presets": {

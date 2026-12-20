@@ -944,7 +944,25 @@
     "warnSvgEffects": "{{layer}} sur {{name}} sera intégré au format PNG pour conserver ses effets.",
     "warnSvgLayer": "{{name}} — {{layer}} : le SVG peut simplifier ce style. Préférez le PNG pour un rendu fidèle.",
     "showLayer": "Voir le calque",
-    "unsafeSize": "Cette sortie dépasse les limites du canevas. Choisissez une échelle inférieure ou un plan de travail plus petit."
+    "unsafeSize": "Cette sortie dépasse les limites du canevas. Choisissez une échelle inférieure ou un plan de travail plus petit.",
+    "preflight": {
+      "title": "Avant d’exporter",
+      "codes": {
+        "gifTooLong": "Le GIF s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
+        "gifFrameRate": "Le GIF est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
+        "htmlMotionFlattened": "{{name}} est dessiné dans une image en HTML : son propre mouvement est perdu.",
+        "htmlRevealFlattened": "{{name}} a des effets que le HTML dessine en image : son apparition de texte se joue d’un bloc.",
+        "revealAsUnit": "{{name}} a des effets de texte : son apparition par mot ou par lettre se fait d’un bloc.",
+        "nestedReveal": "{{name}} est dans un groupe : son apparition de texte ne se joue pas. Sortez-le du groupe.",
+        "timingConflict": "Le minutage de {{name}} ne tient pas dans la scène et sera raccourci."
+      },
+      "switchTo": "Exporter plutôt en {{format}}",
+      "accept": {
+        "mp4": "Exporter quand même",
+        "gif": "Exporter quand même avec les limites du GIF",
+        "html": "Exporter quand même avec le mouvement aplati"
+      }
+    }
   },
   "recovery": {
     "title": "Récupération d'import",
@@ -1638,7 +1656,9 @@
       "time": "{{current}} / {{total}} s",
       "scrub": "Tête de lecture",
       "empty": "Ajoutez une animation à un calque pour la prévisualiser.",
-      "timingTitle": "Chronologie"
+      "timingTitle": "Chronologie",
+      "prevFrame": "Image précédente",
+      "nextFrame": "Image suivante"
     },
     "scenes": {
       "title": "Scènes",
@@ -1665,6 +1685,87 @@
       "slot-window-overlap": "L'entrée et la sortie se chevauchent.",
       "no-layer": "Aucun calque sélectionné.",
       "no-artboard": "Aucun plan de travail ouvert."
+    },
+    "loop": {
+      "mark": "Définir la boucle",
+      "markHint": "Appuyez une fois pour commencer la boucle à la tête de lecture, une seconde fois pour la terminer.",
+      "range": "Boucle {{start}}–{{end}} s",
+      "clear": "Effacer",
+      "seam": "Vérifier la boucle",
+      "seamHint": "Lit la dernière et la première seconde à la suite pour repérer un saut au point de boucle."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "resize": "Redimensionner la timeline",
+      "frame": "Image {{frame}} / {{total}}",
+      "snapped": "aimanté à {{time}}",
+      "zoomOut": "Dézoomer",
+      "zoomIn": "Zoomer",
+      "zoomFit": "Ajuster à la largeur",
+      "keyboardHint": "Les flèches déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
+      "locked": "Verrouillé",
+      "poseItem": "{{name}} : pose à {{time}}",
+      "barItem": "{{name}} : {{slot}} de {{start}} à {{end}}",
+      "window": "Mouvement personnalisé",
+      "expand": "Agrandir la timeline",
+      "collapse": "Réduire la timeline"
+    },
+    "stagger": {
+      "open": "Décaler",
+      "needTwo": "Sélectionnez au moins deux calques pour les décaler.",
+      "title": "Décalage",
+      "cancel": "Annuler",
+      "order": "Ordre",
+      "orders": {
+        "stack": "Calque du dessus d’abord",
+        "reverse-stack": "Calque du dessous d’abord",
+        "left-right": "De gauche à droite",
+        "top-bottom": "De haut en bas"
+      },
+      "interval": "Intervalle",
+      "skipped_one": "{{names}} n’a pas d’animation à décaler.",
+      "skipped_other": "{{count}} calques n’ont pas d’animation à décaler : {{names}}.",
+      "overflow": "Un calque ne tiendrait plus dans la scène. Réduisez l’intervalle ou allongez la scène.",
+      "apply": "Appliquer"
+    },
+    "curve": {
+      "reset": "Rétablir la valeur par défaut",
+      "segments": "Accélération entre les poses",
+      "segment": "{{from}} s → {{to}} s"
+    },
+    "path": {
+      "label": "Trajectoire de {{name}}",
+      "point": "Position de la pose à {{time}} s"
+    },
+    "reuse": {
+      "title": "Réutiliser le mouvement",
+      "copy": "Copier le mouvement",
+      "paste": "Coller le mouvement",
+      "pasteFrom": "Coller le mouvement de {{name}}",
+      "savePreset": "Enregistrer comme préréglage",
+      "copied": "Mouvement de {{name}} copié",
+      "saved": "Préréglage enregistré sur cet appareil",
+      "nothingApplies": "Ce préréglage ne s’applique pas aux calques sélectionnés.",
+      "pasteTitle": "Coller le mouvement",
+      "timing": "Minutage",
+      "modes": {
+        "preserve": "Garder le minutage",
+        "preserveHint": "Mêmes durées en millisecondes ; coupé si la scène est plus courte.",
+        "fit": "Adapter à la scène",
+        "fitHint": "Met le minutage à l’échelle de la durée de cette scène."
+      },
+      "skipped": "Non pris en charge",
+      "replaces": "Remplace le mouvement",
+      "adds": "Ajoute un mouvement",
+      "apply": "Appliquer",
+      "presetName": "Nom du préréglage",
+      "includeStagger": "Inclure le décalage ({{interval}} ms, {{order}})",
+      "privacy": "Enregistré sur cet appareil. Seul le mouvement est conservé : ni texte, ni image, ni identifiant de calque.",
+      "save": "Enregistrer",
+      "presets": "Préréglages de mouvement",
+      "applyPreset": "Appliquer aux calques sélectionnés",
+      "staggerBadge": "+{{interval}} ms",
+      "deletePreset": "Supprimer le préréglage {{name}}"
     }
   },
   "presets": {

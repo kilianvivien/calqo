@@ -303,3 +303,83 @@ export function hasMotionKeyframeAt(
   const rounded = Math.round(timeMs);
   return motionKeyframeTimes(animation, sceneDurationMs).includes(rounded);
 }
+
+/** One interpolated stretch between two consecutive poses. */
+export interface MotionSegment {
+  /** Index of the pose the segment eases *into*. */
+  index: number;
+  from: number;
+  to: number;
+  easing: Easing;
+}
+
+/** Default easing into a pose when the document leaves it unset. */
+export const DEFAULT_SEGMENT_EASING: Easing = 'ease-in-out';
+
+/** Scene-relative segments of a compact motion, with their resolved easing. */
+export function motionSegments(
+  animation: LayerAnimation | undefined,
+  sceneDurationMs: number,
+): MotionSegment[] {
+  if (!isEditableMotion(animation, sceneDurationMs)) return [];
+  const keyframes = animation.windows[0].tracks[0].keyframes;
+  return keyframes.slice(1).map((keyframe, i) => ({
+    index: i + 1,
+    from: Math.round(keyframes[i].t * sceneDurationMs),
+    to: Math.round(keyframe.t * sceneDurationMs),
+    easing: keyframe.easing ?? DEFAULT_SEGMENT_EASING,
+  }));
+}
+
+/** Set the easing into pose `index` on every aligned track. */
+export function setMotionSegmentEasing(
+  animation: LayerAnimation | undefined,
+  sceneDurationMs: number,
+  index: number,
+  easing: Easing,
+): Extract<LayerAnimation, { mode: 'custom' }> | null {
+  if (!isEditableMotion(animation, sceneDurationMs)) return null;
+  const count = animation.windows[0].tracks[0].keyframes.length;
+  if (index < 1 || index >= count) return null;
+  const next = cloneMotion(animation);
+  for (const track of next.windows[0].tracks) {
+    track.keyframes[index] = { ...track.keyframes[index], easing };
+  }
+  return next;
+}
+
+/** Change only the position of the pose at `timeMs`, keeping its rotation,
+ * scale and opacity and every other pose untouched. */
+export function setMotionPosePosition(
+  animation: LayerAnimation | undefined,
+  sceneDurationMs: number,
+  timeMs: number,
+  dx: number,
+  dy: number,
+): Extract<LayerAnimation, { mode: 'custom' }> | null {
+  if (!hasMotionKeyframeAt(animation, sceneDurationMs, timeMs)) return null;
+  const motion = animation as Extract<LayerAnimation, { mode: 'custom' }>;
+  const times = motionKeyframeTimes(motion, sceneDurationMs);
+  const index = times.indexOf(Math.round(timeMs));
+  const next = cloneMotion(motion);
+  for (const track of next.windows[0].tracks) {
+    if (track.prop === 'dx') track.keyframes[index] = { ...track.keyframes[index], value: dx };
+    if (track.prop === 'dy') track.keyframes[index] = { ...track.keyframes[index], value: dy };
+  }
+  return next;
+}
+
+/** Read the stored pose (not the interpolated one) at keyframe `index`. */
+export function motionPoseAtIndex(
+  animation: Extract<LayerAnimation, { mode: 'custom' }>,
+  index: number,
+): MotionPose {
+  const pose = { ...IDENTITY_MOTION_POSE } as MotionPose;
+  for (const track of animation.windows[0].tracks) {
+    const keyframe = track.keyframes[index];
+    if (keyframe && (MOTION_PROPS as readonly string[]).includes(track.prop)) {
+      pose[track.prop as MotionProp] = keyframe.value;
+    }
+  }
+  return pose;
+}
