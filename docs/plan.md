@@ -4,8 +4,359 @@
 > All six automated scenarios across phases 1–5 passed in Chrome and WebKit
 > (12 runs). Manual acceptance checks remain open. Phase 6 is planned.
 > Claude Code is deferred beyond 1.2.0.
-> Next up is the [1.3.0 plan](plan-1.3.0.md) for design file exchange,
-> performance and campaign production.
+> Next up is [1.3.0](plan-1.3.0.md): speed, Mac integration, themes, design
+> file exchange and campaigns. The [roadmap to 1.5.0](#roadmap-to-150) covers
+> motion with light 3D (1.4.0) and the AI studio (1.5.0).
+
+## Roadmap to 1.5.0
+
+> Proposed 2026-12-21. Nothing in 1.3.0, 1.4.0 or 1.5.0 has shipped.
+
+**Where we are going** — Calqo becomes the fastest way to make a social
+graphic on a Mac, still or animated. You start from a sentence, a photo, a
+Photoshop file or a template. Every step stays editable, works offline unless
+you choose an online AI provider, and responds as fast as you can move.
+
+| Release | Theme | The moment it has to deliver |
+| --- | --- | --- |
+| [1.3.0](#130--fast-native-and-open) | Fast, native and open | Double-click a design in Finder, fix the headline, restyle it with a theme and send a layered file back. |
+| [1.4.0](#140--motion-with-depth) | Motion with depth | Turn a finished post into a polished loop in under a minute, with 3D depth if you want it. |
+| [1.5.0](#150--the-smart-studio) | The smart studio | Describe a campaign and get editable, on-brand posts in every size and language, still and animated. |
+
+### What every release must respect
+
+1. **Speed is a feature.** Each release has measured budgets (below). A
+   feature that breaks one is fixed, narrowed or held back.
+2. **It just works.** No setup before first use. Each feature needs a sensible
+   default, one undo, a cancel, and an error message that says what to do next.
+3. **It belongs on the Mac.** Use the system's menus, shortcuts, sheets,
+   file handling, materials and accessibility settings. If macOS already has
+   a way to do something, use that.
+4. **AI makes layers, not pictures.** AI results are valid Calqo content that
+   you can edit, compare and undo. Show what leaves the device before sending.
+5. **One result everywhere.** The canvas, PNG, MP4, GIF and HTML agree, or
+   preflight says what will differ.
+6. **Stay focused.** Do the common job in one step and keep the depth one
+   level down. New controls must replace or simplify something where possible.
+
+### Decisions for this roadmap (2026-12-21)
+
+- **1.3.0 keeps its design file exchange scope** and gains speed, Mac and
+  theme work. It is a large release, so it is built in order and unfinished
+  format directions wait rather than delay the rest.
+- **Motion means graphics.** Text, shapes, photos, themes and light 3D.
+  Imported video, soundtracks and multi-track editing are out of scope.
+- **The Mac app stays ad-hoc signed and is not notarized.** The plan only
+  relies on what runs inside the main app. Quick Look, Share and other app
+  extensions are not promised. Shortcuts support is limited to links.
+- **One product, two builds.** The web and Mac apps share the editor and nearly
+  every feature. Mac-only additions need a sensible web equivalent, or are
+  listed as Mac-only.
+- **Rust where it is measurably faster.** A shared core runs natively on the
+  Mac and as WebAssembly on the web. See the
+  [adoption rule](plan-1.3.0.md#shared-rust-core-where-it-wins).
+- **Konva is tuned first.** A GPU renderer is prototyped in 1.4.0 and adopted
+  only if it passes the gate below. No feature may depend on it before then,
+  except the ones marked *needs GPU*.
+
+### Performance budgets
+
+Proposed targets, measured with the
+[1.3.0 baselines](plan-1.3.0.md#1-establish-performance-and-fidelity-baselines)
+on the 16 GB Apple Silicon reference Mac. Revise them once, with the measured
+values and a reason, before work starts on each release.
+
+| What the user feels | 1.3.0 | 1.4.0 | 1.5.0 |
+| --- | --- | --- | --- |
+| Launch to usable window, warm | ≤ 1.5 s | ≤ 1.2 s | ≤ 1 s |
+| Input to paint, 150-layer poster (p95) | ≤ 50 ms | ≤ 25 ms | ≤ 25 ms |
+| Pan and zoom frame, same poster (p95) | ≤ 20 ms | ≤ 8.3 ms with the GPU renderer, ≤ 16.7 ms without | no regression |
+| Undo or redo, same poster (p95) | ≤ 50 ms | ≤ 25 ms | no regression |
+| Playback of the ten-second fixture | baseline recorded | 60 fps, under 1% dropped frames | no regression |
+| Visible response after starting an AI action | baseline recorded | ≤ 100 ms | ≤ 100 ms, and the canvas stays usable |
+
+Each release below lists **Core** work, which must ship, **Next** work, which
+ships only if it passes its own test, and **Research**, which ends in a written
+decision.
+
+## 1.3.0 · Fast, native and open
+
+The [1.3.0 plan](plan-1.3.0.md) has the full scope and tests. It keeps design
+file exchange and campaigns, and adds:
+
+- **Instant editing** — undo without copying the project, redraw only what
+  changed, clear out dead code, and move proven hot spots to a shared Rust core.
+- **At home on the Mac** — open `.calqo` files from Finder, recent files,
+  system materials and accent color, drag artwork out to other apps, and
+  one-click cutouts with Apple's own subject detection.
+- **Themes** — restyle a whole design in one click, a larger and better
+  animated template library, and the first four animation themes.
+- **Everyday shortcuts** — a command palette, copy and paste style, QR codes
+  and crops that keep the subject in frame.
+
+**Build order** — Baselines, dead code, instant editing, Mac integration, the shared
+import and export workflow, themes, PSD, SVG and PDF, Figma, campaigns, then
+the remaining formats.
+
+## 1.4.0 · Motion with depth
+
+**Goal** — Give a still post convincing motion in one click, then let people
+refine it without learning animation software.
+
+**First usable milestone** — Pick an animation theme on a finished post,
+flip one card in 3D, change the pace, and export an MP4 that matches the
+preview.
+
+### 1. GPU renderer gate · Core
+
+- [ ] Define a renderer interface covering drawing, hit testing, text, blends,
+      masks, effects and frame capture. Put today's Konva renderer behind it
+      without visible changes.
+- [ ] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
+      textures and keep Calqo's existing text and path engines as the source
+      of shapes, so line breaks and outlines cannot drift. Start with photo
+      adjustments and close the open
+      [GPU adjustments spike](spikes/gpu-adjustments.md).
+- [ ] Test it in the packaged app on macOS 26 and later as well as in Chrome
+      and Safari. Check workers, GPU reset, sleep and wake, and two displays.
+- [ ] Record a decision. **Adopt** only if it meets the 1.4.0 budgets, matches
+      reference images within the documented tolerance, recovers from a lost
+      GPU, and uses no more than 1.25× the memory. Otherwise keep it for photo
+      adjustments and 3D effects only, and stay on Konva for the rest.
+- [ ] Keep Konva as the automatic fallback where WebGPU is missing. Never lose
+      a design or an export because of the graphics hardware.
+
+### 2. A timeline that can do more · Core
+
+- [ ] Show a track per property when a layer is expanded. The project format
+      already stores tracks separately; today a pose diamond moves position,
+      scale, rotation and opacity together. Keep that as the simple view.
+- [ ] Add custom curves and springs. This needs the schema version, migration
+      and MCP changes listed in [Phase 1](#phase-1--animate).
+- [ ] Animate color, gradients, corner radius, stroke drawing, masks, blur,
+      photo adjustments and letter spacing. Add shape morphing between paths
+      with a compatible structure, and explain when two shapes cannot morph.
+- [ ] Animate a group as a whole while its children keep their own motion.
+      Animate the parts of a component once and reuse the motion in every
+      instance.
+- [ ] Remove the current limit where styled text reveals as one block. Split
+      by line, word or letter and keep emphasis, kerning and curved text.
+
+### 3. Animation themes · Core
+
+An animation theme gives a whole design one coordinated way of moving. It
+sets entrances, emphasis, exits, stagger, easing and board transitions by
+**role** (headline, supporting text, photo, logo, button, background), so it
+works on any design. 1.3.0 ships four themes built on today's presets.
+
+- [ ] Expand to 12 themes. Each must read as a distinct personality:
+
+  | Theme | Character | Ships in |
+  | --- | --- | --- |
+  | Calm | Soft fades, slow drift | 1.3.0 |
+  | Snap | Quick slides, firm stops | 1.3.0 |
+  | Bounce | Playful pops with overshoot | 1.3.0 |
+  | Editorial | Line-by-line wipes, long holds | 1.3.0 |
+  | Neon | Flicker, glow and pulse | 1.4.0 |
+  | Paper | Cutouts that drop, tilt and settle | 1.4.0 |
+  | Kinetic | Large type that drives the layout | 1.4.0 |
+  | Retro | Stepped frames and hard cuts | 1.4.0 |
+  | Launch | Product reveal with a light sweep | 1.4.0 |
+  | Parallax | Layers at different depths *(3D)* | 1.4.0 |
+  | Card deck | Boards that flip and stack *(3D)* | 1.4.0 |
+  | Showcase | Slow orbit around tilted cards *(3D)* | 1.4.0 |
+
+- [ ] Preview themes on the user's own design, with **Pace** and **Intensity**
+      controls. Detect roles automatically and let the user correct them.
+      Lock layers that should not move.
+- [ ] Keep every result editable in the timeline. Switching themes replaces
+      only the motion the theme created and asks before touching manual edits.
+- [ ] Let users save a theme from an animated design and attach one to a brand.
+- [ ] Adapt timing to text length, language and format so that copy stays
+      readable. Reuse the reading-time and loop checks from
+      [Phase 5](#phase-5--design-quality-and-preflight).
+
+### 4. Light 3D · Core for the first group
+
+Flat layers placed and moved in space. This is not a 3D modeling tool, and
+layers do not cut through each other.
+
+- [ ] **Shared model** — Add tilt X, tilt Y, depth, pivot, perspective and
+      back-face visibility as optional layer properties that can be animated.
+      Add one camera per board. Provide an on-canvas tilt handle and a reset.
+- [ ] **First group** — Card flip with a different back, perspective tilt and
+      swing, layered depth with camera push or pan, folding panels, and flip,
+      cube and stack transitions between boards.
+- [ ] **Photo depth** — Separate the subject from its background, fill the gap
+      behind it and move the two planes. Limit the movement to what the fill
+      can hide.
+- [ ] **3D type** — Letters that turn or fold in one after another, and a
+      layered extrusion with an adjustable angle and color.
+- [ ] **Next** *(needs GPU)* — Page curl, cloth-like waves, a light that moves
+      across tilted cards, depth of field, and a tilted phone or poster mockup
+      that shows another board.
+- [ ] **Rendering check first** — Konva has no perspective transform. Compare a
+      textured mesh with a WebGPU plane on a card flip and a tilted photo
+      before building the interface. If neither is sharp and fast enough on
+      machines without WebGPU, show those effects as unavailable there.
+- [ ] **Export rules** — MP4 and GIF use the same renderer as the preview.
+      Animated HTML uses CSS 3D where it matches, or a labeled image fallback.
+      PNG captures the chosen frame. SVG and PDF rasterize tilted layers, and
+      preflight says so. Reduced motion shows the resting pose.
+
+**Exit test** — Flip a price card, tilt a photo stack and push the camera
+through three depths. Compare preview, MP4, GIF and HTML at the start, at 45°,
+edge-on, at 135° and across the loop. Check sharp text, correct front and back
+order, clicking on a tilted layer, and reopening in EN and FR.
+
+### 5. Scenes, loops and data · Core
+
+- [ ] **Match move** — When two boards share a layer, component or linked
+      variant, move it from one layout to the next instead of cutting.
+- [ ] **Perfect loop** — Adjust the last pose or crossfade so that a clip
+      repeats without a jump. Show the change before applying it.
+- [ ] Copy motion to other formats and languages when resizing. Scale travel
+      with the format and time with the reading length.
+- [ ] Add simple charts, progress bars, counters and countdowns as editable
+      layers. They read from a small table, follow the theme and grow or count
+      up when animated. Format numbers for each content language.
+
+### 6. Motion exports · Next
+
+- [ ] Improve GIF color with better palettes and dithering, and show the real
+      file size before saving. Add animated WebP and APNG if the encoders pass
+      size, license and offline checks.
+- [ ] Export video with transparency from the Mac app, after checking that the
+      result opens in at least two other video apps.
+- [ ] Render several boards, languages and formats in one resumable queue.
+- [ ] Bring presets, animation themes, playback and MP4 export to the phone
+      layout. Keep the full timeline on desktop.
+- [ ] **Research** — Lottie export for the subset that survives accurately.
+
+### 7. Mac · Core
+
+- [ ] Open projects in separate windows and restore them after a restart.
+      Give each project one owner window, so two windows never save over each
+      other. Add a clean playback window for a second display.
+- [ ] Pick colors from anywhere on screen with the system color picker. Insert
+      a photo from an iPhone through the system menu.
+- [ ] Add haptic ticks when layers snap, and rotate with two fingers, where the
+      trackpad supports it. Both follow the system settings.
+- [ ] Add named versions with previews, side-by-side comparison and restore.
+      Restoring creates a new version and never discards the current one.
+
+**Release test** — Animate a finished five-layer post with a theme in under
+60 seconds, starting from the canvas. Adjust one curve, add a card flip and
+turn it into three formats and two languages. Export MP4, GIF and HTML, quit
+during an export, reopen and resume. Run it on a Mac with WebGPU and one
+without.
+
+## 1.5.0 · The smart studio
+
+**Goal** — Remove the repetitive work between an idea and a finished campaign
+while the person keeps control of every layer.
+
+**First usable milestone** — Select a card, type “calmer, and shorter in
+French”, see the proposed result on the canvas and keep it or undo it.
+
+### 1. Ask Calqo · Core
+
+- [ ] Extend the 1.3.0 command palette so that <kbd>⌘K</kbd> takes a command or a
+      request. It knows the selection, board, language and brand. Replace the
+      separate prompt, edit and translate dialogs once it covers their tasks.
+- [ ] Show each proposal as a ghosted preview with a short list of changes.
+      Accept all, accept some, or refine. An accepted proposal is one undo.
+- [ ] Route simple requests to Apple's on-device model when available. Use the
+      user's provider or installed agent for the rest. Name the destination,
+      show what is shared, and never switch to a paid provider silently.
+- [ ] Turn unambiguous requests such as “align these” into ordinary commands
+      with no AI call. Keep the canvas usable, stream progress and cancel fast.
+
+### 2. From brief to campaign · Core
+
+- [ ] Start from a sentence, pasted text, a document or photos. Ask at most
+      three questions, then propose four clearly different directions as
+      editable designs.
+- [ ] Turn the chosen direction into a campaign: a post, story, carousel and
+      banner, in the chosen languages, with a design theme and an animation
+      theme. Build on Magic Resize, components and the campaign tools.
+- [ ] Draft the caption, alternative text and hashtags for each platform and
+      language. Export them with the images.
+- [ ] Keep facts safe. Never invent prices, dates, quotes or claims. Mark
+      missing facts as placeholders that preflight will catch.
+
+### 3. Make anything editable · Core
+
+- [ ] **Image to layers** — Turn a flat poster or screenshot into text, shapes,
+      cutout subjects and a repaired background. Show confidence per layer and
+      keep the original underneath for comparison. Ask users to confirm that
+      they have the right to reuse the image.
+- [ ] **Style from a reference** — Extract the palette, type feeling, spacing
+      and composition into a design theme without copying logos or artwork.
+- [ ] **Select by describing** — “All the prices” or “the person on the left”.
+      Run on the device wherever the model quality allows.
+
+### 4. A brand that looks after itself · Core
+
+- [ ] Propose a brand from existing projects: colors, type, spacing, logo use,
+      tone and motion. Analyze locally and let the user edit each part.
+- [ ] **Fix with review** — Offer fixes for preflight issues such as overflow,
+      poor contrast, collisions and drift from the brand. Show them as a
+      before/after list. Apply only the approved ones.
+- [ ] Check contrast for text over photos, which preflight does not do yet.
+- [ ] **Fit copy** — Shorten or rephrase to fit the box in each language while
+      respecting the glossary. Offer three options with their line breaks.
+- [ ] Add Apple's on-device translation as a provider on supported macOS
+      versions. Say when a language must be downloaded first.
+
+### 5. Direct motion with words · Next
+
+- [ ] Change animation in plain language: “bring the price in last”, “less
+      bouncy”, “make it loop”, “tilt the cards toward me”. The result is normal
+      timeline and 3D edits.
+- [ ] Suggest an animation theme from the content and brand, with a reason.
+      Offer three short previews made by the theme engine without an AI call.
+- [ ] Create variations for testing, such as three hooks or two paces, and
+      label them in the campaign view.
+
+### 6. Mac · Next
+
+- [ ] **Quick make** — A global shortcut opens a small window. Drop a photo or
+      paste text, pick a design and copy or drag out the result. Users choose
+      the shortcut, and it is off by default.
+- [ ] Accept text and images from other apps through the Services menu. Offer
+      documented `calqo://` links for opening templates and starting exports
+      from Shortcuts. Ask before a link writes a file or starts an AI request.
+- [ ] Notify when a long export or AI task finishes in the background.
+- [ ] **Research** — Test Quick Look previews, Shortcuts actions and Spotlight
+      on a downloaded, quarantined, ad-hoc signed build. Ship one only if it
+      loads reliably on a second Mac. Otherwise list it as blocked by signing.
+
+### 7. Prove the AI is good · Core
+
+- [ ] Build a fixed set of 60 tasks: briefs, edits, translations, motion
+      requests and flat images, in English and French. Include refusals,
+      missing facts and hostile text inside imported files.
+- [ ] Score valid output, instruction following, readable layout, brand match,
+      preserved content, time and cost. Compare each model with the version
+      that shipped before it, and use human review for visual quality.
+- [ ] Set the pass marks from a 1.4.0 baseline before building. No AI feature
+      leaves preview if it damages unrelated layers or sends undisclosed data.
+
+**Release test** — From a two-sentence brief and three photos, produce a
+product launch in four formats and three languages, still and animated.
+Record the time to the first usable direction and to the final export. Then
+disconnect from the network and confirm that every design, theme, export and
+on-device feature still works.
+
+## Not planned through 1.5.0
+
+- Video or audio layers, multi-track editing, music or voice generation.
+- 3D models, scenes with lights and materials, or a general 3D editor.
+- Accounts, hosted storage, real-time collaboration and automatic posting.
+- App extensions that require notarization or an Apple Developer membership.
+- Local image generation models. Image generation keeps using the user's
+  own provider.
 
 ## 1.2.1
 
@@ -435,6 +786,8 @@ screen offline, fix the source, rerun checks and verify the warnings clear.
   are estimates.
 
 ## Phase 6 · Campaigns and bulk creation
+
+> Scheduled for 1.3.0. See [section 5 of its plan](plan-1.3.0.md#5-turn-imported-work-into-campaigns).
 
 **Goal** — Produce a coordinated set of posts from one editable template.
 
