@@ -193,6 +193,24 @@ layers to it; updating the style previews every affected layer first. Turn on
 column and baseline guides under **Layout grid**, and **Spacing suggestions**
 to find lone last words and almost-even gaps.
 
+## Components and brand variables
+
+Select a group, or a few layers, and choose **Create component**. That group
+becomes the main: edit it and every copy follows. In a copy you can change
+text, images, colours and visibility, so each language keeps its own call to
+action. Everything else stays in sync, and **Protect in instances** locks a
+part completely. **Reset overrides** and **Detach** are one click away.
+
+The **Library** tab keeps components, images and templates for every project
+on this device. Inserting a component copies it into the project, so the file
+opens anywhere. When you publish a new version, other projects show an update
+and change only if you accept it. Their localized text survives the update.
+
+Under **Style ▸ Variables**, name colours and spacing, link fills, text,
+gaps and padding to them, and preview a change on the canvas before it
+applies. A brand profile can hold the same variables and text styles, and
+projects take them on by name.
+
 ## Animate mode
 
 On desktop, switch from **Design** to **Animate** and select a layer.

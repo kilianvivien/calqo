@@ -5,6 +5,11 @@ import {
 } from '@/editor/utils/shapeParams';
 import { resizeCopy } from '@/editor/resize/magicResize';
 import { normalizeEdit } from './editNormalize';
+import {
+  applyBrandChanges,
+  brandChanges,
+  type BrandVariables,
+} from '@/editor/brand/variables';
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
@@ -317,9 +322,10 @@ export function editProject(
   if (fixes) {
     projectStore.getState().patchProject(id, (draft) => {
       draft.artboards.forEach((board, i) => {
-        const next = fixes.get(board.id);
+        const next = fixes.artboards.get(board.id);
         if (next) draft.artboards[i] = next;
       });
+      if (fixes.components) draft.components = fixes.components;
     });
   }
   desktopFileStore.getState().markUnsaved(id);
@@ -3253,6 +3259,7 @@ export function applyBrandProfile(
     glossary: GlossaryEntry[];
     headingFont?: string;
     bodyFont?: string;
+    variables?: BrandVariables;
   },
 ): void {
   editProject(
@@ -3261,6 +3268,9 @@ export function applyBrandProfile(
       if (profile.palette.length > 0) {
         draft.palette = [...profile.palette];
       }
+      // Named colour, spacing and typography variables (1.2).
+      if (profile.variables)
+        applyBrandChanges(draft, brandChanges(draft as CalqoProject, profile.variables));
       const existing = new Set(
         draft.glossary.map((entry) => entry.source.toLowerCase()),
       );

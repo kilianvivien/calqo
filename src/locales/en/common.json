@@ -247,7 +247,16 @@
       "doNotTranslate": "Do not translate",
       "preferred": "Preferred",
       "preferredValue": "Preferred translation",
-      "removeTerm": "Remove term"
+      "removeTerm": "Remove term",
+      "variables": "Variables",
+      "variablesFromProject": "Take from current project",
+      "variablesHint": "Named colours, spacing and text styles. Projects pick them up by name from the Style pane.",
+      "variableName": "Variable name",
+      "removeVariable": "Remove variable",
+      "newColorName": "Colour",
+      "newSpacingName": "Spacing",
+      "addColorVariable": "Colour",
+      "addSpacingVariable": "Spacing"
     },
     "imageModels": {
       "title": "Image models",

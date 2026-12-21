@@ -728,6 +728,22 @@ export const layoutItemSchema = z.object({
 });
 export type LayoutItem = z.infer<typeof layoutItemSchema>;
 
+const variableIdSchema = z.string().min(1).max(128);
+/** Links from a layer's colours or spacing to project variables (1.2). The
+ * layer keeps the resolved value, so renderers never look variables up; the
+ * link says which variable an update rewrites. */
+export const variableBindingsSchema = z.object({
+  /** Shape fill, or the tint of an SVG. */
+  fill: variableIdSchema.optional(),
+  stroke: variableIdSchema.optional(),
+  /** Text or list colour. */
+  text: variableIdSchema.optional(),
+  /** Auto-layout gap and padding. */
+  gap: variableIdSchema.optional(),
+  padding: variableIdSchema.optional(),
+});
+export type VariableBindings = z.infer<typeof variableBindingsSchema>;
+
 const layoutLength = z.number().min(0).max(10_000);
 export const layoutPaddingSchema = z.object({
   top: layoutLength.default(0),
@@ -753,6 +769,10 @@ const baseLayerShape = {
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
+  /** Colour and spacing variables this layer follows (1.2). */
+  variables: variableBindingsSchema.optional(),
+  /** Inside a component instance: the component part this layer shows (1.2). */
+  componentKey: z.string().min(1).max(128).optional(),
   resizeLink: z.string().min(1).max(128).optional(),
   id: z.string(),
   name: z.string(),
@@ -857,6 +877,46 @@ export const textRunSchema = z
   })
   .refine((run) => run.end > run.start, 'A run must cover text.');
 export type TextRun = z.infer<typeof textRunSchema>;
+
+/** What one instance changes on one component part (1.2). Everything else
+ * follows the component. */
+export const componentOverrideSchema = z.object({
+  text: z.record(localeCodeSchema, z.string()).optional(),
+  runs: z
+    .record(localeCodeSchema, z.array(textRunSchema).max(TEXT_RUN_LIMIT))
+    .optional(),
+  image: z
+    .object({
+      assetId: z.string().min(1),
+      crop: z
+        .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+        .optional(),
+      focalPoint: z
+        .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+        .optional(),
+    })
+    .optional(),
+  /** Text, list or SVG colour. */
+  color: hexish.optional(),
+  /** Solid shape fill. */
+  fill: hexish.optional(),
+  visible: z.boolean().optional(),
+});
+export type ComponentOverride = z.infer<typeof componentOverrideSchema>;
+
+/** Marks a group as an instance of a project component (1.2). Its children
+ * are generated from the component and the overrides below. */
+export const componentInstanceSchema = z.object({
+  id: z.string().min(1).max(128),
+  /** The one instance whose edits update the component. */
+  main: z.boolean().optional(),
+  /** Scale of this instance relative to the component. */
+  scale: z.object({ x: z.number().positive(), y: z.number().positive() }).optional(),
+  /** Size after the last sync, so a resize can be told apart. */
+  size: z.object({ w: z.number(), h: z.number() }).optional(),
+  overrides: z.record(z.string(), componentOverrideSchema).optional(),
+});
+export type ComponentInstance = z.infer<typeof componentInstanceSchema>;
 
 /** A named typography style shared by the project's text layers (1.2). Linked
  * layers keep a resolved copy in `style`, so every renderer reads them as
@@ -1216,6 +1276,10 @@ export interface GroupLayer {
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */
   layout?: AutoLayout;
+  variables?: VariableBindings;
+  componentKey?: string;
+  /** Component instance (1.2). */
+  component?: ComponentInstance;
   resizeLink?: string;
   id: string;
   name: string;
@@ -1252,6 +1316,7 @@ export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
     ...baseLayerShape,
     type: z.literal('group'),
     layout: autoLayoutSchema.optional(),
+    component: componentInstanceSchema.optional(),
     expanded: z.boolean().optional(),
     isolated: z.boolean().optional(),
     children: z.array(layerSchema),
@@ -1361,6 +1426,8 @@ export const artboardSchema = z
     width: z.number().positive(),
     height: z.number().positive(),
     background: backgroundFillSchema,
+    /** Colour variable a solid background follows (1.2). */
+    backgroundVariable: z.string().min(1).max(128).optional(),
     layers: z.array(layerSchema).default([]),
     guides: z.array(guideSchema).optional(),
     grid: gridSettingsSchema.optional(),
@@ -1410,6 +1477,51 @@ export function sceneTransitionDurationMs(entry: SceneEntry): number {
   return Math.min(entry.transitionDurationMs ?? DEFAULT_TRANSITION_MS, MAX_TRANSITION_MS);
 }
 
+const variableNameSchema = z.string().trim().min(1).max(64);
+/** Named project variables (1.2). Layers keep resolved values and link to a
+ * variable through `variables`; typography variables are the project's
+ * typography styles. */
+export const colorVariableSchema = z.object({
+  id: z.string().min(1).max(128),
+  name: variableNameSchema,
+  value: hexish,
+});
+export type ColorVariable = z.infer<typeof colorVariableSchema>;
+export const spacingVariableSchema = z.object({
+  id: z.string().min(1).max(128),
+  name: variableNameSchema,
+  value: z.number().min(0).max(10_000),
+});
+export type SpacingVariable = z.infer<typeof spacingVariableSchema>;
+export const projectVariablesSchema = z.object({
+  colors: z.array(colorVariableSchema).max(COLLECTION_LIMITS.colors).default([]),
+  spacing: z.array(spacingVariableSchema).max(COLLECTION_LIMITS.spacing).default([]),
+});
+export type ProjectVariables = z.infer<typeof projectVariablesSchema>;
+
+/** A reusable group (1.2). Children use group-relative coordinates and their
+ * ids are the part keys instances refer to. */
+export const componentDefinitionSchema = z.object({
+  id: z.string().min(1).max(128),
+  name: variableNameSchema,
+  w: z.number().positive(),
+  h: z.number().positive(),
+  layout: autoLayoutSchema.optional(),
+  /** Spacing variables the group's layout follows. */
+  variables: variableBindingsSchema.optional(),
+  children: z.array(layerSchema),
+  /** Parts that instances cannot change. */
+  fixed: z.array(z.string().min(1).max(128)).max(DOCUMENT_LIMITS.layers).optional(),
+  /** The local library entry this component was inserted from. */
+  source: z
+    .object({
+      libraryId: z.string().min(1).max(128),
+      version: z.number().int().positive(),
+    })
+    .optional(),
+});
+export type ComponentDefinition = z.infer<typeof componentDefinitionSchema>;
+
 export const projectSchema = z
   .object({
     schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
@@ -1428,6 +1540,13 @@ export const projectSchema = z
     typographyStyles: z
       .array(typographyStyleSchema)
       .max(COLLECTION_LIMITS.typographyStyles)
+      .optional(),
+    /** Colour and spacing variables (1.2). */
+    variables: projectVariablesSchema.optional(),
+    /** Reusable components (1.2). */
+    components: z
+      .array(componentDefinitionSchema)
+      .max(COLLECTION_LIMITS.components)
       .optional(),
     /** Optional clip-level animation settings (schema v2). Absent on a static
      * project; `fps` defaults to 30 once present. */

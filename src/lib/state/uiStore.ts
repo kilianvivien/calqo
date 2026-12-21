@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
 import type { TypographyPreview } from '@/editor/typography/typographyStyles';
+import type { CalqoProject } from '@/lib/schema';
+
+export interface DocumentPreview {
+  projectId: string;
+  project: CalqoProject;
+  /** Layers to outline on the active artboard. */
+  layerIds: string[];
+}
 import {
   DEFAULT_VIDEO_ENCODER_PREFERENCE,
   type VideoEncoderPreference,
@@ -171,6 +179,9 @@ interface UiState {
   booleanPreview: BooleanPreview | null;
   /** Typography style update shown on linked layers before it is applied. */
   typographyPreview: TypographyPreview | null;
+  /** A proposed version of a project shown on the canvas before it is
+   * applied (variable, brand and library updates, 1.2). */
+  documentPreview: DocumentPreview | null;
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
@@ -215,6 +226,7 @@ interface UiState {
   setGuides: (guides: CanvasGuide[]) => void;
   setBooleanPreview: (preview: BooleanPreview | null) => void;
   setTypographyPreview: (preview: TypographyPreview | null) => void;
+  setDocumentPreview: (preview: DocumentPreview | null) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
@@ -246,6 +258,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   guides: [],
   booleanPreview: null,
   typographyPreview: null,
+  documentPreview: null,
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
@@ -301,6 +314,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setGuides: (guides) => set({ guides }),
   setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
   setTypographyPreview: (typographyPreview) => set({ typographyPreview }),
+  setDocumentPreview: (documentPreview) => set({ documentPreview }),
   setShapeDefaults: (patch) =>
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),

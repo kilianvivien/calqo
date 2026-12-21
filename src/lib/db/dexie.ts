@@ -1,6 +1,11 @@
 import type { AgentChat } from '@/lib/adapters/agentHost';
 import Dexie, { type Table } from 'dexie';
-import type { CalqoProject, GlossaryEntry } from '@/lib/schema';
+import type {
+  CalqoProject,
+  ComponentDefinition,
+  GlossaryEntry,
+  TypographyStyle,
+} from '@/lib/schema';
 import type { CalqoFile } from '@/lib/adapters/file/FileImportExportAdapter';
 
 export interface ProjectRecord {
@@ -53,8 +58,42 @@ export interface BrandProfileRecord {
   logoAssetId?: string;
   styleIds?: string[];
   glossary: GlossaryEntry[];
+  /** Named variables a project can take on (1.2), matched by name. */
+  variables?: {
+    colors?: { name: string; value: string }[];
+    spacing?: { name: string; value: number }[];
+    typography?: { name: string; style: TypographyStyle['style'] }[];
+  };
   createdAt: string;
   updatedAt: string;
+}
+
+/** An asset carried by a library item, inlined like `.calqo` assets. */
+export interface LibraryAsset {
+  id: string;
+  name: string;
+  mimeType: string;
+  kind: 'raster' | 'svg';
+  width?: number;
+  height?: number;
+  dataUrl: string;
+}
+
+/** A saved component or asset in the local cross-project library (1.2).
+ * Projects copy what they insert and link back by id and version, so an
+ * update reaches a project only when it accepts it. */
+export interface LibraryItemRecord {
+  id: string;
+  kind: 'component' | 'asset';
+  name: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  /** PNG data URL rendered at save time. */
+  thumbnail?: string;
+  /** Component content; its asset ids refer to `assets`. */
+  component?: ComponentDefinition;
+  assets: LibraryAsset[];
 }
 
 export class CalqoDatabase extends Dexie {
@@ -64,6 +103,7 @@ export class CalqoDatabase extends Dexie {
   settings!: Table<SettingRecord, string>;
   starters!: Table<StarterRecord, string>;
   brandProfiles!: Table<BrandProfileRecord, string>;
+  library!: Table<LibraryItemRecord, string>;
 
   constructor() {
     super('calqo');
@@ -78,6 +118,8 @@ export class CalqoDatabase extends Dexie {
       brandProfiles: 'id, name, updatedAt, createdAt',
     });
     this.version(3).stores({ agentChats: 'id, projectId, updated' });
+    // v4: local component and asset library (1.2).
+    this.version(4).stores({ library: 'id, kind, name, updatedAt' });
   }
 }
 

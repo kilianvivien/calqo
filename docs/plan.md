@@ -280,21 +280,68 @@ Verify line breaks and inline emphasis in preview, PNG and editable HTML.
 
 ## Phase 4 · Components and reusable design systems
 
+> **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
+> All three items are implemented with unit tests and a Chromium E2E run of
+> the acceptance flow (`e2e/componentsLibrary.spec.ts`). Not yet done: a
+> real two-machine check, Safari/WebKit and the packaged Mac app. Open items
+> stay unchecked below.
+
 **Goal** — Turn a recurring design into a template whose branding can be
 updated without overwriting local content.
 
-- [ ] Extend Brand Lite with named color, typography and spacing variables.
+- [x] Extend Brand Lite with named color, typography and spacing variables.
       Preview affected layers before applying a change and support one undo.
-- [ ] Turn a group into a reusable component with linked instances. Expose
+      *Projects get optional `variables` (named colours and spacing).
+      Typography variables are the Phase 3 typography styles. Layers link a
+      fill, stroke, text colour, gap or padding through `variables`, and an
+      artboard background through `backgroundVariable`. Like linked text
+      styles, a layer keeps the resolved value, so renderers are unchanged.
+      Setting a linked value by hand drops the link. Changing a variable
+      previews it on the canvas, then rewrites every linked layer, component
+      parts included, in one undo step. A scaled spacing moves by the same
+      ratio. Brand profiles store the same variables. Applying a brand matches
+      them by name, previews the change and applies it in one step. New
+      projects created from a brand take them on.*
+- [x] Turn a group into a reusable component with linked instances. Expose
       text, image and color overrides, protect fixed elements and let users
       reset overrides or detach an instance.
-- [ ] Save components, assets and templates in a local cross-project library.
+      *Components live in `project.components`. Instances are groups with a
+      `component` link, and their children carry `componentKey`. After every
+      edit (`normalizeComponents`), edits to the main update the component.
+      Instance edits to text, emphasis, image, colour or visibility become
+      overrides, and other edits are undone. Instances rebuild with their own
+      scale, so resizes and Magic Resize keep working. Copies never duplicate
+      the main. The inspector shows overrides, resets them per part or all at
+      once, protects parts ("Protect in instances"), detaches, switches the
+      main and deletes the component. Auto layout inside components reflows
+      per locale. Schema fields are additive, so there is no migration.*
+- [x] Save components, assets and templates in a local cross-project library.
       Make library updates opt-in per project. Embed the resources needed to
       open a portable project independently of the original library.
+      *A new Dexie table (v4, `LibraryAdapter`) stores components and images
+      with their assets inlined. Templates reuse the starter library. The new
+      Library tab saves and publishes versions, and inserts components,
+      images and templates. Inserting copies the component and its assets into
+      the project with fresh ids, linked by `source {libraryId, version}`.
+      Projects list newer versions and update only when accepted, keeping
+      overrides by part. Component assets count as used, so `.calqo` export,
+      import remapping and cleanup keep them. App backups include the
+      library.*
 
 **Acceptance** — Reuse a branded footer in two projects. Accept a logo update
 in one and keep the other unchanged. Verify localized calls to action survive
 the update and the exported project opens on a second machine.
+
+- [x] Automated: the footer flow runs in unit tests and in Chromium E2E.
+      One project takes the version 2 logo and keeps its French call to
+      action, and the other stays on version 1. The exported project imports
+      again with the library deleted and its own copy of the new logo.
+- [ ] Manual: open the exported `.calqo` on a second machine, and repeat
+      the flow in Safari/WebKit and the packaged Mac app.
+- Known limits: instance parts cannot be moved or restyled beyond the
+  overrides above, and nested instances become plain content inside a new
+  component. Pasting an instance into a project without its component
+  detaches it.
 
 ## Phase 5 · Design quality and preflight
 

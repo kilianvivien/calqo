@@ -247,7 +247,16 @@
       "doNotTranslate": "Ne pas traduire",
       "preferred": "Préférée",
       "preferredValue": "Traduction préférée",
-      "removeTerm": "Retirer le terme"
+      "removeTerm": "Retirer le terme",
+      "variables": "Variables",
+      "variablesFromProject": "Reprendre du projet actuel",
+      "variablesHint": "Couleurs, espacements et styles de texte nommés. Les projets les reprennent par nom depuis le panneau Style.",
+      "variableName": "Nom de la variable",
+      "removeVariable": "Retirer la variable",
+      "newColorName": "Couleur",
+      "newSpacingName": "Espacement",
+      "addColorVariable": "Couleur",
+      "addSpacingVariable": "Espacement"
     },
     "imageModels": {
       "title": "Modèles d’image",

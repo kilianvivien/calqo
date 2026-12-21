@@ -555,17 +555,26 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     [project, artboard],
   );
   const typographyPreview = useUiStore((s) => s.typographyPreview);
+  const documentPreview = useUiStore((s) => s.documentPreview);
+  const previewView = useMemo(() => {
+    if (documentPreview?.projectId !== project.id) return view;
+    const board = documentPreview.project.artboards.find((a) => a.id === artboard.id);
+    return board ? carouselView(documentPreview.project, board) : view;
+  }, [documentPreview, project.id, artboard.id, view]);
   const renderedLayers = useMemo(
-    () => resolveMasks(previewTypography(view.layers, typographyPreview)),
-    [view.layers, typographyPreview],
+    () => resolveMasks(previewTypography(previewView.layers, typographyPreview)),
+    [previewView.layers, typographyPreview],
   );
   const gridLines = useMemo(() => {
     const grid = gridGeometry(artboard);
     return grid ? { xs: grid.xs, ys: grid.ys } : undefined;
   }, [artboard]);
   const typographyPreviewIds = useMemo(
-    () => (typographyPreview ? linkedLayerIds(artboard.layers, typographyPreview.styleId) : []),
-    [artboard.layers, typographyPreview],
+    () => [
+      ...(typographyPreview ? linkedLayerIds(artboard.layers, typographyPreview.styleId) : []),
+      ...(documentPreview?.projectId === project.id ? documentPreview.layerIds : []),
+    ],
+    [artboard.layers, typographyPreview, documentPreview, project.id],
   );
   const selectedLayers = useMemo(
     () =>
@@ -2099,7 +2108,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           >
             {/* Blend modes sample only pixels in the same canvas. */}
             <ArtboardBackground
-              background={view.background}
+              background={previewView.background}
               width={artboard.width}
               height={artboard.height}
             />

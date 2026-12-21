@@ -41,8 +41,12 @@ function forEachText(
   project: Draft<CalqoProject>,
   fn: (layer: Draft<TextLayer>) => void,
 ) {
-  for (const board of project.artboards)
-    for (const layer of flattenLayers(board.layers as CalqoLayer[]))
+  // Component content too, so instances follow after the sync.
+  for (const layers of [
+    ...project.artboards.map((board) => board.layers),
+    ...(project.components ?? []).map((def) => def.children),
+  ])
+    for (const layer of flattenLayers(layers as CalqoLayer[]))
       if (layer.type === 'text') fn(layer as Draft<TextLayer>);
 }
 

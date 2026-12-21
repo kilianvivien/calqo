@@ -3,6 +3,7 @@ import type {
   CalqoArtboard,
   CalqoLayer,
   CalqoProject,
+  ComponentDefinition,
   GroupLayer,
   TextLayer,
 } from '@/lib/schema';
@@ -13,39 +14,89 @@ import {
   reorderByPosition,
 } from '@/editor/layout/autoLayout';
 import { carryRuns, remapRuns } from '@/editor/typography/textRuns';
+import { dropStaleBindings } from '@/editor/brand/variables';
+import { normalizeComponents, recordInstanceSizes } from '@/editor/components/components';
 
 /** Follow-up fixes after an edit (1.2), applied in the same undo step:
  *
  * - styled ranges move with the text of their locale, whoever edited it (the
  *   inspector, the canvas, MCP or a translation), and a new locale picks up
  *   the emphasis it can;
+ * - a colour or spacing set by hand away from its variable drops the link;
+ * - component instances record overrides and follow their component, and
+ *   edits to a main instance update the component;
  * - auto-layout groups reflow for the active locale, and a child dragged
  *   inside one reorders the flow.
  *
- * Returns replacement artboards, or null when nothing needs to change. */
+ * Returns replacement artboards (and components), or null when nothing needs
+ * to change. */
+export interface EditFixes {
+  artboards: Map<string, CalqoArtboard>;
+  components?: ComponentDefinition[];
+}
+
 export function normalizeEdit(
   before: CalqoProject | undefined,
   after: CalqoProject,
-): Map<string, CalqoArtboard> | null {
+): EditFixes | null {
   const previous = new Map(before?.artboards.map((board) => [board.id, board]));
   const localeChanged = before?.activeContentLocale !== after.activeContentLocale;
-  const out = new Map<string, CalqoArtboard>();
-  for (const board of after.artboards) {
-    const old = previous.get(board.id);
-    const layoutBoard = hasAutoLayout(board.layers);
-    if (old === board && !(localeChanged && layoutBoard)) continue;
-    const oldLayers = old ? new Map(flattenLayers(old.layers).map((l) => [l.id, l])) : new Map<string, CalqoLayer>();
-    const next = produce(board, (draft) => {
-      remapLayerRuns(draft.layers as Draft<CalqoLayer>[], oldLayers);
-      if (!layoutBoard) return;
-      reorderMovedChildren(draft.layers as Draft<CalqoLayer>[], oldLayers);
-      applyAutoLayoutTree(draft.layers as Draft<CalqoLayer>[], {
-        locale: after.activeContentLocale,
-      });
+  const oldMaps = new Map<string, Map<string, CalqoLayer>>();
+  const oldLayers = (id: string) => {
+    let map = oldMaps.get(id);
+    if (!map) {
+      const old = previous.get(id);
+      map = new Map(old ? flattenLayers(old.layers).map((l) => [l.id, l]) : []);
+      oldMaps.set(id, map);
+    }
+    return map;
+  };
+
+  let boards = after.artboards.map((board) => {
+    if (previous.get(board.id) === board) return board;
+    const old = oldLayers(board.id);
+    return produce(board, (draft) => {
+      const layers = draft.layers as Draft<CalqoLayer>[];
+      remapLayerRuns(layers, old);
+      dropStaleBindings(layers, old, after);
+      reorderMovedChildren(layers, old);
+      // A background set by hand no longer follows its colour variable.
+      const bound = draft.backgroundVariable;
+      if (bound) {
+        const value = after.variables?.colors.find((v) => v.id === bound)?.value;
+        if (
+          value === undefined ||
+          draft.background.type !== 'solid' ||
+          draft.background.color.toLowerCase() !== value.toLowerCase()
+        )
+          delete draft.backgroundVariable;
+      }
     });
-    if (next !== board) out.set(board.id, next);
-  }
-  return out.size ? out : null;
+  });
+
+  const staged = boards.some((board, i) => board !== after.artboards[i])
+    ? { ...after, artboards: boards }
+    : after;
+  const components = normalizeComponents(before, staged);
+  if (components) boards = components.artboards;
+
+  boards = boards.map((board, i) => {
+    const touched = board !== after.artboards[i] || previous.get(board.id) !== board;
+    const layoutBoard = hasAutoLayout(board.layers);
+    if (!touched && !(localeChanged && layoutBoard)) return board;
+    return produce(board, (draft) => {
+      const layers = draft.layers as Draft<CalqoLayer>[];
+      if (layoutBoard) applyAutoLayoutTree(layers, { locale: after.activeContentLocale });
+      recordInstanceSizes(layers as CalqoLayer[]);
+    });
+  });
+
+  const out = new Map<string, CalqoArtboard>();
+  boards.forEach((board, i) => {
+    if (board !== after.artboards[i]) out.set(board.id, board);
+  });
+  if (!out.size && !components?.components) return null;
+  return { artboards: out, components: components?.components };
 }
 
 function remapLayerRuns(

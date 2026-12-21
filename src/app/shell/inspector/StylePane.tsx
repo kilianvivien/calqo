@@ -9,6 +9,7 @@ import type { CalqoLayer } from '@/lib/schema';
 import { DocumentControls } from './PropertiesPane';
 import { ColorSwatchButton } from './ColorSwatchButton';
 import { ContentLocalesSection } from './ContentControls';
+import { BrandVariablesSection, VariablesSection } from './DesignSystemControls';
 
 /** Project-level style: artboard setup, background, and brand palette. */
 export function StylePane() {
@@ -138,6 +139,9 @@ export function StylePane() {
           </button>
         </div>
       </section>
+
+      <VariablesSection project={project} artboard={artboard} />
+      <BrandVariablesSection project={project} artboard={artboard} />
 
       <ContentLocalesSection />
     </div>

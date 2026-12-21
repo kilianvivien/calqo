@@ -87,6 +87,31 @@ export function collectAssetUsage(
     };
     visit(artboard.layers);
   }
+  // Component content (1.2) keeps its assets alive and travels with the
+  // project, even when no instance shows them right now.
+  for (const def of project.components ?? []) {
+    const visit = (layers: CalqoLayer[]) => {
+      for (const layer of layers) {
+        const base = {
+          artboardId: def.id,
+          artboardName: def.name,
+          layerId: layer.id,
+          layerName: layer.name,
+        };
+        if (layer.type === 'image' || layer.type === 'svg') add(layer.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'image' && layer.backgroundRemoval)
+          add(layer.backgroundRemoval.source.assetId, { ...base, role: 'layer' });
+        if (layer.type === 'shape' && layer.fill.type === 'image')
+          add(layer.fill.assetId, { ...base, role: 'fill' });
+        if (layer.type === 'text' && layer.textEffects?.fill?.type === 'image')
+          add(layer.textEffects.fill.assetId, { ...base, role: 'fill' });
+        if (layer.type === 'list' && layer.marker.kind === 'asset' && layer.marker.assetId)
+          add(layer.marker.assetId, { ...base, role: 'marker' });
+        if (isGroupLayer(layer)) visit(layer.children);
+      }
+    };
+    visit(def.children);
+  }
   return usage;
 }
 

@@ -316,14 +316,18 @@ export function cloneLayerWithNewIds(layer: CalqoLayer): CalqoLayer {
 /** Rebind a clip when both halves are copied together, including in groups. */
 export function cloneLayersWithNewIds(layers: CalqoLayer[]): CalqoLayer[] {
   const copies = structuredClone(layers);
-  const reassign = (siblings: CalqoLayer[]) => {
+  // A copy of a component instance stays linked, but only one instance can be
+  // the main; a part copied out of an instance is plain content.
+  const reassign = (siblings: CalqoLayer[], inInstance = false) => {
     const ids = new Map(siblings.map(layer => [layer.id, createId('layer')]));
     for (const layer of siblings) {
       layer.id = ids.get(layer.id)!;
       delete layer.resizeLink;
+      if (!inInstance) delete layer.componentKey;
+      if (isGroupLayer(layer) && layer.component) delete layer.component.main;
       const mask = layer.layerMask;
       if (mask?.kind === 'clip') mask.sourceId = ids.get(mask.sourceId) ?? mask.sourceId;
-      if (isGroupLayer(layer)) reassign(layer.children);
+      if (isGroupLayer(layer)) reassign(layer.children, inInstance || Boolean(layer.component));
       if (layer.type === 'list') layer.items.forEach((item) => (item.id = createId('item')));
     }
   };

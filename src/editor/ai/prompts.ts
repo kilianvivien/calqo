@@ -58,6 +58,12 @@ align:"start|center|end|stretch",width and height:"hug"|"fixed"}; children
 then flow in array order, text hugs its copy, and a child's layoutItem
 ({width,height:"fixed|hug|fill",absolute}) changes that. An absolute child
 with fill on both axes is a background, such as a button's shape.
+A group with a component field is an instance of a project component: its
+parts follow the component, and only their text, runs, image, colour and
+visibility can change; other edits are undone, and parts in the component's
+fixed list never change. A layer's variables field links its fill, stroke,
+text colour, gap or padding to project variables; keep the value equal to
+the variable's, or drop the link.
 Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
 {color,width} rings behind the glyphs, innermost first), highlight
 ({color,padding,radius,opacity}: a box behind each line of straight text) and

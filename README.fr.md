@@ -219,6 +219,27 @@ calque concerné. Activez les repères de colonnes et de ligne de base dans
 **Grille de mise en page**, et les **Suggestions d’espacement** pour repérer
 les mots isolés et les écarts presque égaux.
 
+## Composants et variables de marque
+
+Sélectionnez un groupe, ou quelques calques, et choisissez **Créer un
+composant**. Ce groupe devient le principal : modifiez-le et chaque copie
+suit. Dans une copie, vous pouvez changer le texte, les images, les couleurs
+et la visibilité, pour que chaque langue garde son propre appel à l’action.
+Le reste reste synchronisé, et **Protéger dans les instances** verrouille un
+élément entièrement. **Rétablir les remplacements** et **Détacher** sont à un
+clic.
+
+L’onglet **Bibliothèque** garde composants, images et modèles pour tous les
+projets de cet appareil. Insérer un composant le copie dans le projet, qui
+s’ouvre donc partout. Quand vous publiez une nouvelle version, les autres
+projets proposent une mise à jour et ne changent que si vous l’acceptez.
+Leur texte traduit est conservé.
+
+Dans **Style ▸ Variables**, nommez des couleurs et des espacements, liez-y
+remplissages, texte, écarts et marges, et prévisualisez une modification sur
+le canevas avant de l’appliquer. Un profil de marque peut contenir les mêmes
+variables et styles de texte, que les projets reprennent par nom.
+
 ## Mode Animation
 
 Sur ordinateur, passez de **Création** à **Animation** et sélectionnez un

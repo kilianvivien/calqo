@@ -9,6 +9,11 @@ import { defaultEffects } from '@/editor/brand/layerStyles';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { StyleLibrary } from './StyleLibrary';
 import {
+  ComponentControls,
+  CreateComponentButton,
+  VariableBindingControls,
+} from './DesignSystemControls';
+import {
   AddAutoLayoutButton,
   AutoLayoutControls,
   LayoutGridControls,
@@ -1438,6 +1443,7 @@ function MultiControls({
         </Section>
       )}
       <AddAutoLayoutButton projectId={projectId} />
+      <CreateComponentButton projectId={projectId} />
       <Section title={t('properties.sectionLayout')}>
         <SliderField
           label={t('properties.opacity')}
@@ -1699,9 +1705,16 @@ function LayerControls({
   const parent = artboard ? parentGroup(artboard.layers, layer.id) : null;
   const update = (patch: Parameters<typeof updateLayerInActiveArtboard>[2]) =>
     updateLayerInActiveArtboard(projectId, layer.id, patch);
+  const project = useActiveProject();
+  // An instance's layout comes from its component; edit it on the main.
+  const ownLayout = layer.type === 'group' && (!layer.component || layer.component.main);
   return (
     <>
-      {layer.type === 'group' && <AutoLayoutControls projectId={projectId} group={layer} />}
+      {project && artboard && (
+        <ComponentControls project={project} artboard={artboard} layer={layer} />
+      )}
+      {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
+      {project && <VariableBindingControls project={project} layer={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
       <Section
         title={t('properties.sectionLayout')}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Clapperboard,
+  Library,
   SlidersHorizontal,
   Layers,
   Palette,
@@ -14,11 +15,12 @@ import { PropertiesPane } from './inspector/PropertiesPane';
 import { LayersPane } from './inspector/LayersPane';
 import { StylePane } from './inspector/StylePane';
 import { AnimationInspector } from './animation/AnimationInspector';
+import { LibraryPane } from './LibraryPane';
 
 import { AgentPane } from './agent/AgentPane';
 import { appSettings } from '@/lib/adapters';
 
-type PaneId = 'agent' | 'properties' | 'layers' | 'style' | 'animate';
+type PaneId = 'agent' | 'properties' | 'layers' | 'style' | 'library' | 'animate';
 
 /** The single right-hand inspector (GeoCarto §4.4): a tabbed panel with a
  * persistent header. In Animate mode the Properties/Style tabs are replaced by
@@ -46,7 +48,7 @@ export function Inspector() {
     setPane((current) => {
       if (current === 'agent') return current;
       if (animate) return current === 'layers' ? current : 'animate';
-      return current === 'layers' ? current : 'properties';
+      return current === 'layers' || current === 'library' ? current : 'properties';
     });
   }, [animate]);
 
@@ -73,6 +75,7 @@ export function Inspector() {
         },
         { id: 'layers', icon: Layers, label: t('panels.layers') },
         { id: 'style', icon: Palette, label: t('panels.style') },
+        { id: 'library', icon: Library, label: t('panels.library') },
       ];
 
   tabs.push({ id: 'agent', icon: Sparkles, label: t('chat.tab') });
@@ -88,7 +91,7 @@ export function Inspector() {
         aria-label={t('panels.inspector')}
         className={cn(
           'grid shrink-0 gap-1 border-b border-[var(--calqo-divider)] p-1.5',
-          animate ? 'grid-cols-3' : 'grid-cols-4',
+          animate ? 'grid-cols-3' : 'grid-cols-5',
         )}
       >
         {tabs.map(({ id, icon: Icon, label }) => {
@@ -153,6 +156,7 @@ export function Inspector() {
         )}
         {pane === 'layers' && <LayersPane />}
         {pane === 'style' && <StylePane />}
+        {pane === 'library' && <LibraryPane />}
         {pane === 'animate' && <AnimationInspector />}
       </div>
     </aside>

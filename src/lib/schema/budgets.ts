@@ -45,6 +45,11 @@ export const COLLECTION_LIMITS = {
   kerningPairs: 256,
   /** Project typography styles that text layers can link to (1.2). */
   typographyStyles: 100,
+  /** Project colour and spacing variables (1.2). */
+  colors: 200,
+  spacing: 100,
+  /** Project components (1.2). */
+  components: 200,
 } as const;
 
 /** Styled ranges per locale on one text layer (1.2). They sit under locale
