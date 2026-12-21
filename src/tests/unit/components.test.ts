@@ -28,7 +28,11 @@ const memoryAssets = vi.hoisted(() => {
         };
       },
       async getAssetBlob(id: string) {
-        return blobs.get(id)?.blob ?? null;
+        const blob = blobs.get(id)?.blob;
+        if (!blob) return null;
+        // Node 22 fetch can return a Node Blob. Like a browser storage read,
+        // return the bytes in the same realm as jsdom's FileReader.
+        return new window.Blob([await blob.arrayBuffer()], { type: blob.type });
       },
       async getAssetMeta(id: string) {
         return (blobs.get(id)?.meta as never) ?? null;
@@ -445,6 +449,10 @@ describe('library', () => {
     expect(usage.every((id) => restored.assets.some((a) => a.id === id))).toBe(true);
     expect(usage).not.toContain(updated);
     const instance = collectInstances(restored.artboards[0].layers)[0] as ComponentInstanceLayer;
+    const restoredLogo = part(instance, 'logo') as SvgLayer;
+    const restoredBlob = await memoryAssets.adapter.getAssetBlob(restoredLogo.assetId);
+    expect(restoredBlob?.type).toBe('image/svg+xml');
+    expect(await restoredBlob?.text()).toContain('logo v2');
     expect((part(instance, 'cta') as TextLayer).text.fr).toBe('Réservez');
     expect(restored.components?.[0].source).toEqual({ libraryId: saved.id, version: 2 });
   });
