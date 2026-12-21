@@ -211,6 +211,28 @@ gaps and padding to them, and preview a change on the canvas before it
 applies. A brand profile can hold the same variables and text styles, and
 projects take them on by name.
 
+## Review before you export
+
+Click **Review** in the status bar to check every format and language at
+once. Calqo flags text cut off by its box, missing translations, missing
+files, images enlarged past their resolution, overlapping text, low
+contrast, text that drifts from its linked style and text under a
+platform's interface. For animations it checks that each line stays on
+screen long enough to read and that the loop does not jump. **Show on
+canvas** opens the right format, language and layer. Overlaps and other
+warnings you meant can be marked as intended; things that must be fixed
+cannot. The checks run on your device and work offline.
+
+**Platforms** shows feed crops, interface zones and a safe area for
+Instagram, TikTok, YouTube and others. These guides are approximate and stay
+in the editor; they never appear in exports. **Export** encodes the artboard
+in several formats so you can compare file size and quality side by side.
+
+**AI critique** is optional. Calqo shows exactly what it would send, a text
+description of the artboard and, if you allow it, a small preview image,
+before anything leaves your device. You apply suggestions one at a time, and
+each can be undone.
+
 ## Animate mode
 
 On desktop, switch from **Design** to **Animate** and select a layer.

@@ -240,6 +240,32 @@ remplissages, texte, écarts et marges, et prévisualisez une modification sur
 le canevas avant de l’appliquer. Un profil de marque peut contenir les mêmes
 variables et styles de texte, que les projets reprennent par nom.
 
+## Vérifier avant d’exporter
+
+Cliquez sur **Vérifier** dans la barre d’état pour contrôler tous les formats
+et toutes les langues d’un coup. Calqo signale le texte coupé par son cadre,
+les traductions manquantes, les fichiers manquants, les images agrandies
+au-delà de leur résolution, le texte qui se chevauche, le contraste trop
+faible, le texte qui s’écarte de son style lié et le texte placé sous
+l’interface d’une plateforme. Pour les animations, il vérifie que chaque
+ligne reste assez longtemps à l’écran pour être lue et que la boucle ne
+saute pas. **Afficher sur le canevas** ouvre le bon format, la bonne langue
+et le bon calque. Les chevauchements et autres avertissements voulus peuvent
+être marqués comme tels ; ce qui doit être corrigé ne peut pas l’être. Les
+contrôles tournent sur votre appareil et fonctionnent hors ligne.
+
+**Plateformes** affiche les recadrages des fils, les zones d’interface et
+une zone de sécurité pour Instagram, TikTok, YouTube et d’autres. Ces
+repères sont approximatifs et restent dans l’éditeur ; ils n’apparaissent
+jamais dans les exports. **Export** encode le plan de travail dans plusieurs
+formats pour comparer poids et qualité côte à côte.
+
+La **critique IA** est facultative. Calqo montre exactement ce qu’il
+enverrait, une description textuelle du plan de travail et, si vous
+l’autorisez, un petit aperçu, avant que quoi que ce soit ne quitte votre
+appareil. Vous appliquez les suggestions une par une, et chacune peut être
+annulée.
+
 ## Mode Animation
 
 Sur ordinateur, passez de **Création** à **Animation** et sélectionnez un

@@ -14,6 +14,8 @@ import { rasterBudgetError } from '@/lib/schema/budgets';
 import { getActiveProvider } from '@/editor/ai/providerRegistry';
 import { suggestAnchors } from '@/editor/resize/resizeAssist';
 import { inferHints, resizeWarnings } from '@/editor/resize/magicResize';
+import { openIssues, runPreflight } from '@/editor/preflight/preflight';
+import { useUiStore } from '@/lib/state/uiStore';
 import {
   magicResize,
   setActiveArtboard,
@@ -130,14 +132,31 @@ export function MagicResize({
     }
   };
   const boards = project.artboards.filter((b) => ids.includes(b.id));
+  // The full preflight for the new sizes: clipping, collisions, contrast,
+  // platform zones and the rest, in every language.
+  const checks = boards.length
+    ? openIssues(project, runPreflight(project, { artboardIds: ids })).filter(
+        (issue) => issue.severity !== 'info',
+      )
+    : [];
   return (
     <GlassDisclosure icon={Maximize} title={t('resize.title')} className="mb-3">
       {boards.length > 0 && (
         <div className="mb-3">
-          <p className="mb-1 font-semibold">{t('resize.review')}</p>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <p className="font-semibold">{t('resize.review')}</p>
+            <GlassButton
+              variant="ghost"
+              className="h-6 px-2 text-[11px]"
+              onClick={() => useUiStore.getState().setReviewOpen(true)}
+            >
+              {t('resize.openReview')}
+            </GlassButton>
+          </div>
           <div className="grid grid-cols-2 gap-1">
             {boards.map((board) => {
               const warnings = resizeWarnings(board, project.contentLocales);
+              const count = checks.filter((issue) => issue.artboardId === board.id).length;
               return (
                 <button
                   type="button"
@@ -160,6 +179,9 @@ export function MagicResize({
                   <span>
                     {board.width} × {board.height}
                   </span>
+                  {count > 0 && (
+                    <span className="text-[#B7791F]">{t('resize.checks', { count })}</span>
+                  )}
                   {warnings.length > 0 && (
                     <span className="text-[var(--calqo-text-2)]">
                       {t('resize.warning', {

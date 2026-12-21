@@ -192,7 +192,10 @@
     "aiFailed": "Could not validate suggestions. Retry or turn off AI.",
     "failed": "Check the source and project limits, then try fewer sizes.",
     "create_one": "Create {{count}} copy",
-    "create_other": "Create {{count}} copies"
+    "create_other": "Create {{count}} copies",
+    "openReview": "Open review",
+    "checks_one": "{{count}} check to review",
+    "checks_other": "{{count}} checks to review"
   },
   "paths": {
     "nodes": "{{count}} anchors",
@@ -2070,5 +2073,120 @@
     "templateSaved": "{{name}} saved as a template.",
     "emptyTemplates": "No templates yet.",
     "newFromTemplate": "New project"
+  },
+  "review": {
+    "button": "Review",
+    "badge_one": "Review · {{count}} issue",
+    "badge_other": "Review · {{count}} issues",
+    "title": "Review",
+    "close": "Close review",
+    "tabs": {
+      "issues": "Checks",
+      "platform": "Platforms",
+      "export": "Export",
+      "critique": "AI critique"
+    },
+    "summary": "{{errors}} to fix · {{warnings}} warnings · {{notes}} notes",
+    "allClear": "No issues found in any format or language.",
+    "rerun": "Run again",
+    "stale": "The document changed since the last check. Run again to update.",
+    "localOnly": "Checks run on this device and cover every artboard and language.",
+    "jump": "Show on canvas",
+    "dismiss": "Mark as intended",
+    "restore": "Restore",
+    "restoreAll": "Restore all",
+    "dismissedToggle_one": "{{count}} marked as intended",
+    "dismissedToggle_other": "{{count}} marked as intended",
+    "severity": {
+      "error": "Must fix",
+      "warning": "Warning",
+      "info": "Note"
+    },
+    "kinds": {
+      "textOverflow": "“{{layer}}” is cut off: the text does not fit its box.",
+      "missingTranslation": "“{{layer}}” has no translation.",
+      "missingAsset": "“{{layer}}” uses a file that is missing.",
+      "resolution": "“{{layer}}” is enlarged {{scale}}×: the source is {{source}} px, it needs about {{needed}} px to stay sharp.",
+      "collision": "“{{layer}}” overlaps “{{other}}”.",
+      "contrast": "“{{layer}}” has low contrast ({{ratio}}:1, needs {{needed}}:1): {{color}} on {{background}}.",
+      "brandStyle": "“{{layer}}” differs from its style “{{style}}” ({{keys}}).",
+      "platformZone": "“{{layer}}” sits under the {{zone}} on {{platform}}.",
+      "platformCrop": "“{{layer}}” is cut off in the {{crop}}.",
+      "offCanvas": "“{{layer}}” extends past the edge of the artboard.",
+      "readingTime": "“{{layer}}” is visible for {{seconds}} s but needs about {{needed}} s to read.",
+      "sceneReadingTime": "The scene lasts {{seconds}} s but its text needs about {{needed}} s to read.",
+      "loopJump": "“{{layer}}” jumps when the animation loops: the end differs from the start."
+    },
+    "platform": {
+      "label": "Preview on",
+      "off": "Off",
+      "auto": "Automatic ({{name}})",
+      "none": "none",
+      "crop": "Feed crop",
+      "ui": "Interface",
+      "safe": "Safe area",
+      "note": "Guides only show in the editor and are never exported. Zones are approximate: platforms change their apps often."
+    },
+    "export": {
+      "hint": "Encode this artboard in several formats to compare sizes and quality.",
+      "compare": "Compare formats",
+      "smallest": "smallest",
+      "motion": "Animated (estimated)",
+      "estimateNote": "Video and GIF sizes are estimates from the export settings; the real size depends on the content.",
+      "settings": {
+        "png-1x": "PNG 1×",
+        "png-2x": "PNG 2×",
+        "jpeg-92": "JPEG 92%",
+        "jpeg-75": "JPEG 75%",
+        "webp-90": "WebP 90%",
+        "webp-70": "WebP 70%",
+        "mp4-h264": "MP4 (H.264)",
+        "mp4-h265": "MP4 (HEVC)",
+        "gif": "GIF"
+      }
+    },
+    "critique": {
+      "noProvider": "AI critique needs an AI provider. Local checks keep working without one.",
+      "openSettings": "Open AI settings",
+      "hint": "Optional. Ask {{provider}} for design feedback. You see exactly what is shared before anything is sent.",
+      "includeImage": "Include a small preview image ({{edge}} px)",
+      "preview": "Preview what will be shared",
+      "shared": "What will be shared",
+      "imageAlt": "Preview image that will be shared",
+      "notShared": "Your files, other artboards, settings and API keys are not shared.",
+      "send": "Send for critique",
+      "cancel": "Cancel",
+      "suggestions": "Suggestions",
+      "none": "No suggestions came back.",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "applied": "Applied. Undo reverts it.",
+      "dismissed": "Dismissed."
+    }
+  },
+  "platforms": {
+    "names": {
+      "instagram-feed": "Instagram feed",
+      "instagram-story": "Instagram Story",
+      "tiktok": "TikTok",
+      "youtube-thumbnail": "YouTube thumbnail",
+      "link-preview": "Link preview (LinkedIn, Facebook)",
+      "wide-feed": "Wide feed (X, Bluesky)",
+      "pinterest": "Pinterest",
+      "portrait-feed": "Portrait feed"
+    },
+    "zones": {
+      "profileBar": "profile bar",
+      "replyBar": "reply bar",
+      "topTabs": "top tabs",
+      "actions": "action buttons",
+      "caption": "caption",
+      "duration": "duration badge"
+    },
+    "crops": {
+      "profileGrid": "profile grid",
+      "feed": "feed preview",
+      "grid": "board grid"
+    }
   }
 }

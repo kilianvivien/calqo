@@ -192,7 +192,10 @@
     "aiFailed": "Suggestions non validées. Réessayez ou désactivez l’IA.",
     "failed": "Vérifiez la source et les limites du projet, puis réduisez le nombre de formats.",
     "create_one": "Créer {{count}} copie",
-    "create_other": "Créer {{count}} copies"
+    "create_other": "Créer {{count}} copies",
+    "openReview": "Ouvrir la vérification",
+    "checks_one": "{{count}} point à vérifier",
+    "checks_other": "{{count}} points à vérifier"
   },
   "paths": {
     "nodes": "{{count}} nœuds",
@@ -2070,5 +2073,120 @@
     "templateSaved": "{{name}} enregistré comme modèle.",
     "emptyTemplates": "Aucun modèle.",
     "newFromTemplate": "Nouveau projet"
+  },
+  "review": {
+    "button": "Vérifier",
+    "badge_one": "Vérifier · {{count}} problème",
+    "badge_other": "Vérifier · {{count}} problèmes",
+    "title": "Vérification",
+    "close": "Fermer la vérification",
+    "tabs": {
+      "issues": "Contrôles",
+      "platform": "Plateformes",
+      "export": "Export",
+      "critique": "Critique IA"
+    },
+    "summary": "{{errors}} à corriger · {{warnings}} avertissements · {{notes}} remarques",
+    "allClear": "Aucun problème dans les formats et les langues.",
+    "rerun": "Relancer",
+    "stale": "Le document a changé depuis le dernier contrôle. Relancez pour mettre à jour.",
+    "localOnly": "Les contrôles tournent sur cet appareil et couvrent tous les plans de travail et toutes les langues.",
+    "jump": "Afficher sur le canevas",
+    "dismiss": "Marquer comme voulu",
+    "restore": "Rétablir",
+    "restoreAll": "Tout rétablir",
+    "dismissedToggle_one": "{{count}} marqué comme voulu",
+    "dismissedToggle_other": "{{count}} marqués comme voulus",
+    "severity": {
+      "error": "À corriger",
+      "warning": "Avertissement",
+      "info": "Remarque"
+    },
+    "kinds": {
+      "textOverflow": "« {{layer}} » est coupé : le texte ne tient pas dans son cadre.",
+      "missingTranslation": "« {{layer}} » n’a pas de traduction.",
+      "missingAsset": "« {{layer}} » utilise un fichier manquant.",
+      "resolution": "« {{layer}} » est agrandi {{scale}}× : la source fait {{source}} px, il faut environ {{needed}} px pour rester net.",
+      "collision": "« {{layer}} » chevauche « {{other}} ».",
+      "contrast": "« {{layer}} » manque de contraste ({{ratio}}:1, {{needed}}:1 requis) : {{color}} sur {{background}}.",
+      "brandStyle": "« {{layer}} » s’écarte de son style « {{style}} » ({{keys}}).",
+      "platformZone": "« {{layer}} » passe sous {{zone}} sur {{platform}}.",
+      "platformCrop": "« {{layer}} » est coupé dans {{crop}}.",
+      "offCanvas": "« {{layer}} » dépasse du plan de travail.",
+      "readingTime": "« {{layer}} » reste visible {{seconds}} s mais il faut environ {{needed}} s pour le lire.",
+      "sceneReadingTime": "La scène dure {{seconds}} s mais son texte demande environ {{needed}} s de lecture.",
+      "loopJump": "« {{layer}} » saute quand l’animation boucle : la fin diffère du début."
+    },
+    "platform": {
+      "label": "Aperçu sur",
+      "off": "Désactivé",
+      "auto": "Automatique ({{name}})",
+      "none": "aucune",
+      "crop": "Recadrage du fil",
+      "ui": "Interface",
+      "safe": "Zone de sécurité",
+      "note": "Les repères ne s’affichent que dans l’éditeur et ne sont jamais exportés. Les zones sont approximatives : les plateformes modifient souvent leurs applis."
+    },
+    "export": {
+      "hint": "Encodez ce plan de travail dans plusieurs formats pour comparer poids et qualité.",
+      "compare": "Comparer les formats",
+      "smallest": "le plus léger",
+      "motion": "Animé (estimation)",
+      "estimateNote": "Les poids vidéo et GIF sont estimés d’après les réglages d’export ; le poids réel dépend du contenu.",
+      "settings": {
+        "png-1x": "PNG 1×",
+        "png-2x": "PNG 2×",
+        "jpeg-92": "JPEG 92 %",
+        "jpeg-75": "JPEG 75 %",
+        "webp-90": "WebP 90 %",
+        "webp-70": "WebP 70 %",
+        "mp4-h264": "MP4 (H.264)",
+        "mp4-h265": "MP4 (HEVC)",
+        "gif": "GIF"
+      }
+    },
+    "critique": {
+      "noProvider": "La critique IA nécessite un fournisseur d’IA. Les contrôles locaux fonctionnent sans.",
+      "openSettings": "Ouvrir les réglages IA",
+      "hint": "Facultatif. Demandez un avis de design à {{provider}}. Vous voyez exactement ce qui est partagé avant tout envoi.",
+      "includeImage": "Joindre un petit aperçu ({{edge}} px)",
+      "preview": "Voir ce qui sera partagé",
+      "shared": "Ce qui sera partagé",
+      "imageAlt": "Aperçu qui sera partagé",
+      "notShared": "Vos fichiers, les autres plans de travail, les réglages et les clés d’API ne sont pas partagés.",
+      "send": "Envoyer pour critique",
+      "cancel": "Annuler",
+      "suggestions": "Suggestions",
+      "none": "Aucune suggestion reçue.",
+      "apply": "Appliquer",
+      "dismiss": "Ignorer",
+      "applied": "Appliqué. Annuler le défait.",
+      "dismissed": "Ignoré."
+    }
+  },
+  "platforms": {
+    "names": {
+      "instagram-feed": "Fil Instagram",
+      "instagram-story": "Story Instagram",
+      "tiktok": "TikTok",
+      "youtube-thumbnail": "Miniature YouTube",
+      "link-preview": "Aperçu de lien (LinkedIn, Facebook)",
+      "wide-feed": "Fil large (X, Bluesky)",
+      "pinterest": "Pinterest",
+      "portrait-feed": "Fil portrait"
+    },
+    "zones": {
+      "profileBar": "la barre de profil",
+      "replyBar": "la barre de réponse",
+      "topTabs": "les onglets du haut",
+      "actions": "les boutons d’action",
+      "caption": "la légende",
+      "duration": "le badge de durée"
+    },
+    "crops": {
+      "profileGrid": "la grille du profil",
+      "feed": "l’aperçu du fil",
+      "grid": "la grille des tableaux"
+    }
   }
 }

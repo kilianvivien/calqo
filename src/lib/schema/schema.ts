@@ -1543,6 +1543,12 @@ export const projectSchema = z
       .optional(),
     /** Colour and spacing variables (1.2). */
     variables: projectVariablesSchema.optional(),
+    /** Review checks the author marked as intended (1.2). */
+    preflight: z
+      .object({
+        dismissed: z.array(z.string().max(600)).max(DOCUMENT_LIMITS.layers).default([]),
+      })
+      .optional(),
     /** Reusable components (1.2). */
     components: z
       .array(componentDefinitionSchema)

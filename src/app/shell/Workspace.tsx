@@ -10,6 +10,7 @@ import { ArtboardDots } from './ArtboardDots';
 import { ArtboardOverview } from './ArtboardOverview';
 import { FormatGrid } from './FormatGrid';
 import { ZoomControl } from './ZoomControl';
+import { ReviewPanel } from './ReviewPanel';
 import { AnimationTransport } from './animation/AnimationTransport';
 
 /** Thumbnails fanned out on the template banner of the empty workspace. */
@@ -90,6 +91,7 @@ export function Workspace() {
           {!overviewMode && <ZoomControl />}
           <ArtboardOverview />
           {animate && !overviewMode && <AnimationTransport />}
+          {!overviewMode && <ReviewPanel />}
         </>
       )}
     </div>

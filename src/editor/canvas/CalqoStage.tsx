@@ -1,6 +1,7 @@
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
+import { PlatformOverlay } from '@/editor/canvas/PlatformOverlay';
 import { gridGeometry } from '@/editor/layout/layoutGrid';
 import { runsFor } from '@/editor/typography/richText';
 import { linkedLayerIds, previewTypography } from '@/editor/typography/typographyStyles';
@@ -2192,6 +2193,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
               ))}
             <CarouselGuides artboard={artboard} />
             <LayoutGridOverlay artboard={artboard} zoom={zoom} />
+            <PlatformOverlay artboard={artboard} zoom={zoom} />
             {typographyPreviewIds.map((id) => (
               <LayerOutline
                 key={`typo-${id}`}

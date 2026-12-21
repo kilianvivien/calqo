@@ -15,6 +15,15 @@ import {
 } from '@/lib/adapters/video/VideoExportAdapter';
 
 export type ThemeMode = 'light' | 'dark';
+
+/** Editor-only platform overlay (1.2, Phase 5). Never exported. */
+export interface PlatformPreview {
+  /** `auto` picks a profile from the artboard preset; `off` hides it. */
+  platform: string;
+  crop: boolean;
+  ui: boolean;
+  safe: boolean;
+}
 export type TransparencyMode = 'auto' | 'glass' | 'solid';
 export type EditorTool =
   | 'select'
@@ -182,6 +191,9 @@ interface UiState {
   /** A proposed version of a project shown on the canvas before it is
    * applied (variable, brand and library updates, 1.2). */
   documentPreview: DocumentPreview | null;
+  /** Whether the preflight review panel is open. */
+  reviewOpen: boolean;
+  platformPreview: PlatformPreview;
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
@@ -227,6 +239,8 @@ interface UiState {
   setBooleanPreview: (preview: BooleanPreview | null) => void;
   setTypographyPreview: (preview: TypographyPreview | null) => void;
   setDocumentPreview: (preview: DocumentPreview | null) => void;
+  setReviewOpen: (open: boolean) => void;
+  setPlatformPreview: (patch: Partial<PlatformPreview>) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
@@ -259,6 +273,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   booleanPreview: null,
   typographyPreview: null,
   documentPreview: null,
+  reviewOpen: false,
+  platformPreview: { platform: 'off', crop: true, ui: true, safe: true },
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
@@ -315,6 +331,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
   setTypographyPreview: (typographyPreview) => set({ typographyPreview }),
   setDocumentPreview: (documentPreview) => set({ documentPreview }),
+  setReviewOpen: (reviewOpen) => set({ reviewOpen }),
+  setPlatformPreview: (patch) =>
+    set({ platformPreview: { ...get().platformPreview, ...patch } }),
   setShapeDefaults: (patch) =>
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),

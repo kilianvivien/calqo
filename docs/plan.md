@@ -345,22 +345,77 @@ the update and the exported project opens on a second machine.
 
 ## Phase 5 · Design quality and preflight
 
+> **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
+> All four items are implemented with unit tests and a Chromium E2E run of
+> the acceptance flow (`e2e/preflightReview.spec.ts`). Not yet done:
+> Safari/WebKit, the packaged Mac app and a live AI critique run against a
+> real provider. Open items stay unchecked below.
+
 **Goal** — Find issues across formats and languages before exporting.
 
-- [ ] Preview platform crops, interface overlays and safe areas. Let users
+- [x] Preview platform crops, interface overlays and safe areas. Let users
       toggle guides without including them in the artwork.
-- [ ] Extend resize fit checks to flag text overflow, possible collisions,
+      *`src/editor/preflight/platforms.ts` defines schematic profiles: the
+      Instagram profile grid crop, Story and TikTok interface zones, the
+      YouTube duration badge, and link-preview, wide-feed and Pinterest
+      crops. Each artboard picks a profile from its preset, or the author
+      picks one. `PlatformOverlay` draws the crop, zones and safe area on the
+      editor stage only, like the layout grid. The settings live in
+      `uiStore`, not in the project, and an E2E test checks that a PNG export
+      is byte-identical with guides on and off.*
+- [x] Extend resize fit checks to flag text overflow, possible collisions,
       low contrast, insufficient image resolution, missing translations and
       deviations from linked brand styles. Jump to the affected layer and
       allow intentional overlaps to be dismissed.
-- [ ] Check animated text reading time and loop boundaries. Compare quality
+      *`runPreflight` is a pure local engine. For every artboard and content
+      locale, on the auto-layout result, it checks text overflow, missing
+      translations, missing files, upscaling past 1.25× (using asset size,
+      crop and fit), ink-box collisions (ignoring backdrops that contain the
+      text), WCAG contrast against solid shapes and the background,
+      typography-style drift, platform zones and crops, and off-canvas
+      layers. Issues have stable ids. Errors (overflow, missing translation,
+      missing file) cannot be dismissed. Other issues can, and the dismissal
+      is saved in `project.preflight.dismissed` as one undo step. The Review
+      panel, opened from the status bar or Magic Resize, groups issues by
+      artboard. **Show on canvas** switches artboard and locale and selects
+      the layer. Magic Resize's review grid counts the checks for each new
+      size.*
+- [x] Check animated text reading time and loop boundaries. Compare quality
       and estimated file size across export settings.
-- [ ] Keep core checks local. Offer optional AI critique with a preview of
+      *Reading time is about 3.3 words per second plus 0.5 s (CJK
+      characters at 2.5 per second), sampled from the compiled clip every
+      50 ms against opacity and wipe. The scene is also checked as a whole.
+      A loop jump is flagged when opacity, reveal or offset differ between
+      the first and last frames. The Export tab encodes PNG 1×/2×, JPEG
+      92/75 and WebP 90/70 for real, with a 1:1 preview. It estimates MP4
+      (H.264/HEVC) from the encoder's bitrate policy and GIF from its caps.*
+- [x] Keep core checks local. Offer optional AI critique with a preview of
       what will be shared and let users approve suggestions individually.
+      *Every check above runs offline. `aiCritique.ts` builds the full
+      request first: artboard size, layers (ids, boxes, text, fonts, colours)
+      and local findings, with no asset bytes, file names, other artboards,
+      settings or keys. An optional preview image (768 px PNG) can be added.
+      The panel shows exactly that before sending. Replies are validated:
+      layer ids must exist, numbers are clamped and colours must be hex.
+      Each suggestion is applied or dismissed on its own, and an applied
+      one is a single undo step.*
 
 **Acceptance** — Seed a clipped French headline, a missing translation and
 a low-resolution photo across three formats. Find each from one review
 screen offline, fix the source, rerun checks and verify the warnings clear.
+
+- [x] Automated: unit tests and Chromium E2E seed all three issues on
+      Instagram square, Story and LinkedIn post. With the browser offline,
+      the Review panel lists each issue for all three formats and jumps to
+      the French headline. After the sources are fixed, **Run again**
+      clears them.
+- [ ] Manual: repeat in Safari/WebKit and the packaged Mac app, and run an
+      AI critique against a real provider.
+- Known limits: platform zones are approximate and need updating when apps
+  change. Contrast is measured against solid fills and the average of
+  gradient stops, not images, so text over photos is not checked.
+  Collisions use measured ink boxes and ignore rotation. Motion file sizes
+  are estimates.
 
 ## Phase 6 · Campaigns and bulk creation
 
