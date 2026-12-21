@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CalqoArtboard, TextStyle } from '@/lib/schema';
 import { flattenLayers } from '@/editor/utils/layers';
+import { runFaces } from '@/editor/typography/richText';
 
 export interface CanvasFontFace {
   family: string;
@@ -35,6 +36,8 @@ export function collectCanvasFontFaces(
       style: layer.style.fontStyle,
     } satisfies CanvasFontFace;
     faces.set(faceKey(face), face);
+    if (layer.type === 'text')
+      for (const extra of runFaces(layer)) faces.set(faceKey(extra), extra);
   }
   return [...faces.values()].sort((a, b) =>
     faceKey(a).localeCompare(faceKey(b)),

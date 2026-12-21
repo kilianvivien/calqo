@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type Konva from 'konva';
-import type { TextStyle } from '@/lib/schema';
+import type { TextRun, TextStyle } from '@/lib/schema';
+import { remapRuns } from '@/editor/typography/textRuns';
+import { TextRunToolbar } from './TextRunToolbar';
+import {
+  applyRunAction,
+  shortcutAction,
+  type RunAction,
+} from '@/editor/typography/runActions';
 
 interface TextEditOverlayProps {
   initialValue: string;
@@ -14,7 +21,11 @@ interface TextEditOverlayProps {
   /** Canvas position of the artboard; moves the editor along when panning. */
   stageX: number;
   stageY: number;
-  onCommit: (value: string) => void;
+  /** Styled ranges of the edited locale (1.2). When set, a toolbar styles
+   * the selection and the runs commit with the text. */
+  runs?: TextRun[];
+  swatches?: string[];
+  onCommit: (value: string, runs?: TextRun[]) => void;
   onCancel: () => void;
 }
 
@@ -27,6 +38,8 @@ export function TextEditOverlay({
   stageScale,
   stageX,
   stageY,
+  runs: initialRuns,
+  swatches,
   onCommit,
   onCancel,
 }: TextEditOverlayProps) {
@@ -35,12 +48,31 @@ export function TextEditOverlay({
   const valueRef = useRef(initialValue);
   const [style, setStyle] = useState<React.CSSProperties | null>(null);
 
+  const runsRef = useRef<TextRun[] | undefined>(initialRuns);
+  const [, setRunsVersion] = useState(0);
+
   // Keep a ref in sync so onBlur/keydown always commit the latest value even
   // if a stale render closure is active.
   const update = (next: string) => {
+    if (runsRef.current) runsRef.current = remapRuns(runsRef.current, valueRef.current, next);
     valueRef.current = next;
     setValue(next);
   };
+
+  const styleSelection = (action: RunAction) => {
+    const textarea = ref.current;
+    if (!textarea || !runsRef.current) return;
+    runsRef.current = applyRunAction(
+      textStyle,
+      valueRef.current,
+      runsRef.current,
+      textarea.selectionStart,
+      textarea.selectionEnd,
+      action,
+    );
+    setRunsVersion((n) => n + 1);
+  };
+  const [hasSelection, setHasSelection] = useState(false);
 
   useEffect(() => {
     const textNode = node;
@@ -97,16 +129,28 @@ export function TextEditOverlay({
 
   if (!style) return null;
 
-  const commit = () => onCommit(valueRef.current);
+  const commit = () =>
+    runsRef.current
+      ? onCommit(valueRef.current, runsRef.current)
+      : onCommit(valueRef.current);
 
-  return (
+  const textarea = (
     <textarea
       ref={ref}
       value={value}
       onChange={(event) => update(event.target.value)}
       onBlur={commit}
+      onSelect={(event) =>
+        setHasSelection(event.currentTarget.selectionEnd > event.currentTarget.selectionStart)
+      }
       onKeyDown={(event) => {
         event.stopPropagation();
+        const shortcut = runsRef.current ? shortcutAction(event) : null;
+        if (shortcut) {
+          event.preventDefault();
+          styleSelection(shortcut);
+          return;
+        }
         if (event.key === 'Escape') {
           event.preventDefault();
           onCancel();
@@ -119,5 +163,22 @@ export function TextEditOverlay({
       className="z-50 resize-none rounded-[var(--calqo-radius-xs)] border border-[var(--calqo-accent)] bg-white/95 p-1 outline-none ring-4 ring-[var(--calqo-accent-ring)]"
       style={style}
     />
+  );
+  if (!initialRuns) return textarea;
+  return (
+    <>
+      <TextRunToolbar
+        disabled={!hasSelection}
+        swatches={swatches}
+        onAction={styleSelection}
+        className="glass z-50 rounded-[var(--calqo-radius-sm)] p-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
+        style={{
+          position: 'fixed',
+          left: style.left,
+          top: Math.max(4, Number(style.top) - 40),
+        }}
+      />
+      {textarea}
+    </>
   );
 }

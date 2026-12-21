@@ -1,5 +1,6 @@
 import {
   COLLECTION_LIMITS,
+  TEXT_RUN_LIMIT,
   DOCUMENT_LIMITS,
   RETOUCH_LIMITS,
   rasterBudgetError,
@@ -715,8 +716,43 @@ export const resizeHintsSchema = z.object({
 });
 export type ResizeHints = z.infer<typeof resizeHintsSchema>;
 
+/** How a child of an auto-layout group is sized on each axis (1.2). `hug`
+ * follows its content (text and nested auto-layout groups), `fill` takes the
+ * space the group has left, `fixed` keeps the stored size. `absolute` children
+ * stay out of the flow; with `fill` they cover the whole group, which is how a
+ * button's background follows its label. */
+export const layoutItemSchema = z.object({
+  width: z.enum(['fixed', 'hug', 'fill']).optional(),
+  height: z.enum(['fixed', 'hug', 'fill']).optional(),
+  absolute: z.boolean().optional(),
+});
+export type LayoutItem = z.infer<typeof layoutItemSchema>;
+
+const layoutLength = z.number().min(0).max(10_000);
+export const layoutPaddingSchema = z.object({
+  top: layoutLength.default(0),
+  right: layoutLength.default(0),
+  bottom: layoutLength.default(0),
+  left: layoutLength.default(0),
+});
+
+/** Horizontal or vertical auto-layout for a group (1.2). Children flow in
+ * array order. The group hugs its content or keeps a fixed size per axis. */
+export const autoLayoutSchema = z.object({
+  direction: z.enum(['horizontal', 'vertical']),
+  gap: layoutLength.default(0),
+  padding: layoutPaddingSchema.default({ top: 0, right: 0, bottom: 0, left: 0 }),
+  /** Cross-axis alignment of the children. */
+  align: z.enum(['start', 'center', 'end', 'stretch']).default('start'),
+  width: z.enum(['hug', 'fixed']).default('hug'),
+  height: z.enum(['hug', 'fixed']).default('hug'),
+});
+export type AutoLayout = z.infer<typeof autoLayoutSchema>;
+
 const baseLayerShape = {
   resizeHints: resizeHintsSchema.optional(),
+  /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
+  layoutItem: layoutItemSchema.optional(),
   resizeLink: z.string().min(1).max(128).optional(),
   id: z.string(),
   name: z.string(),
@@ -770,6 +806,16 @@ export const pathSegmentsSchema = z
     'Each contour needs at least two anchors and a move after closing.',
   );
 
+/** A spacing adjustment between two characters, in thousandths of an em,
+ * applied wherever the pair occurs, so it survives edits and translation. */
+export const kerningPairSchema = z.object({
+  pair: z
+    .string()
+    .refine((pair) => Array.from(pair).length === 2, 'A pair has two characters.'),
+  value: z.number().min(-1000).max(1000),
+});
+export type KerningPair = z.infer<typeof kerningPairSchema>;
+
 export const textStyleSchema = z.object({
   fontFamily: z.string().default('Inter'),
   fontSize: z.number().positive().default(48),
@@ -783,7 +829,65 @@ export const textStyleSchema = z.object({
   letterSpacing: z.number().default(0),
   stroke: strokeSchema.optional(),
   shadow: shadowSchema.optional(),
+  /** Extra space after each paragraph (line break), in px (1.2). */
+  paragraphSpacing: z.number().min(0).max(2000).optional(),
+  kerningPairs: z
+    .array(kerningPairSchema)
+    .max(COLLECTION_LIMITS.kerningPairs)
+    .optional(),
+  /** `balance` evens out line lengths, like CSS `text-wrap: balance`. */
+  textWrap: z.enum(['wrap', 'balance']).optional(),
+  /** Hang edge punctuation and trim side bearings at the aligned edge. */
+  opticalAlign: z.boolean().optional(),
 });
+
+/** A styled range of one locale's string (1.2). Offsets are UTF-16 indices,
+ * end exclusive. Later runs win where they overlap. */
+export const textRunSchema = z
+  .object({
+    start: z.number().int().min(0),
+    end: z.number().int().min(0),
+    fontFamily: z.string().optional(),
+    fontWeight: z.union([z.number(), z.string()]).optional(),
+    fontStyle: z.enum(['normal', 'italic']).optional(),
+    textDecoration: z.enum(['none', 'underline']).optional(),
+    color: hexish.optional(),
+    /** Range-level tracking, in px; replaces the layer's letter spacing. */
+    letterSpacing: z.number().min(-100).max(400).optional(),
+  })
+  .refine((run) => run.end > run.start, 'A run must cover text.');
+export type TextRun = z.infer<typeof textRunSchema>;
+
+/** A named typography style shared by the project's text layers (1.2). Linked
+ * layers keep a resolved copy in `style`, so every renderer reads them as
+ * plain text; updating the style rewrites those copies. */
+export const TYPOGRAPHY_STYLE_KEYS = [
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'fontStyle',
+  'textDecoration',
+  'lineHeight',
+  'letterSpacing',
+  'paragraphSpacing',
+  'textWrap',
+] as const;
+export const typographyStyleSchema = z.object({
+  id: z.string().min(1).max(128),
+  name: z.string().trim().min(1).max(64),
+  style: z.object({
+    fontFamily: z.string(),
+    fontSize: z.number().positive(),
+    fontWeight: z.union([z.number(), z.string()]),
+    fontStyle: z.enum(['normal', 'italic']),
+    textDecoration: z.enum(['none', 'underline']).optional(),
+    lineHeight: z.number().positive(),
+    letterSpacing: z.number(),
+    paragraphSpacing: z.number().min(0).max(2000).optional(),
+    textWrap: z.enum(['wrap', 'balance']).optional(),
+  }),
+});
+export type TypographyStyle = z.infer<typeof typographyStyleSchema>;
 
 const textOverflowSchema = z.object({
   hasOverflow: z.boolean(),
@@ -859,6 +963,12 @@ export const textLayerSchema = z.object({
   autoFit: z.boolean().optional(),
   overflow: textOverflowSchema.optional(),
   textEffects: textEffectsSchema.optional(),
+  /** Mixed styles per content locale (1.2). */
+  runs: z
+    .record(localeCodeSchema, z.array(textRunSchema).max(TEXT_RUN_LIMIT))
+    .optional(),
+  /** Linked project typography style (1.2). */
+  typographyStyleId: z.string().min(1).max(128).optional(),
 });
 
 /** Arrow head configuration for `shape: 'arrow'` layers. */
@@ -1103,6 +1213,9 @@ export const listLayerSchema = z.object({
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
   resizeHints?: ResizeHints;
+  layoutItem?: LayoutItem;
+  /** Auto-layout (1.2): children flow along one axis. */
+  layout?: AutoLayout;
   resizeLink?: string;
   id: string;
   name: string;
@@ -1138,6 +1251,7 @@ export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
   z.object({
     ...baseLayerShape,
     type: z.literal('group'),
+    layout: autoLayoutSchema.optional(),
     expanded: z.boolean().optional(),
     isolated: z.boolean().optional(),
     children: z.array(layerSchema),
@@ -1167,6 +1281,18 @@ const gridSettingsSchema = z.object({
   enabled: z.boolean().default(false),
   size: z.number().positive().default(8),
 });
+
+/** Column and baseline guides (1.2). Editor-only: never exported. */
+export const layoutGridSchema = z.object({
+  columns: z.number().int().min(1).max(24).default(4),
+  gutter: z.number().min(0).max(2000).default(24),
+  margin: z.number().min(0).max(4000).default(64),
+  /** Baseline step in px; absent hides the baseline grid. */
+  baseline: z.number().min(2).max(400).optional(),
+  baselineOffset: z.number().min(0).max(4000).default(0),
+  visible: z.boolean().default(true),
+});
+export type LayoutGrid = z.infer<typeof layoutGridSchema>;
 
 const guideSchema = z.object({
   id: z.string(),
@@ -1238,6 +1364,7 @@ export const artboardSchema = z
     layers: z.array(layerSchema).default([]),
     guides: z.array(guideSchema).optional(),
     grid: gridSettingsSchema.optional(),
+    layoutGrid: layoutGridSchema.optional(),
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
   })
@@ -1297,6 +1424,11 @@ export const projectSchema = z
     assets: z.array(assetRefSchema).default([]),
     /** Project-wide translation glossary / do-not-translate list (plan §13.5). */
     glossary: z.array(glossaryEntrySchema).default([]),
+    /** Typography styles text layers can link to (1.2). */
+    typographyStyles: z
+      .array(typographyStyleSchema)
+      .max(COLLECTION_LIMITS.typographyStyles)
+      .optional(),
     /** Optional clip-level animation settings (schema v2). Absent on a static
      * project; `fps` defaults to 30 once present. */
     clipSettings: clipSettingsSchema.optional(),

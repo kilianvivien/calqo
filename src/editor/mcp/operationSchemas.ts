@@ -6,6 +6,9 @@ import {
   cornerRadiiSchema,
   polygonSpecSchema,
   textEffectsSchema,
+  textRunSchema,
+  autoLayoutSchema,
+  layoutItemSchema,
   resizeHintsSchema,
   imageFiltersSchema,
   layerMaskSchema,
@@ -101,6 +104,11 @@ export const layerPatchSchema = z
     text: z.record(localeCodeSchema, z.string()),
     style: patchOf(textStyleSchema),
     textEffects: textEffectsSchema.nullable(),
+    /** Styled ranges per locale (1.2); an empty list clears a locale. */
+    runs: z.record(localeCodeSchema, z.array(textRunSchema).max(500)).nullable(),
+    // Auto-layout (1.2): on a group, and a child's sizing inside one.
+    layout: autoLayoutSchema.nullable(),
+    layoutItem: layoutItemSchema.nullable(),
     resizeHints: resizeHintsSchema,
     // Shape fields.
     fill: fillSchema,

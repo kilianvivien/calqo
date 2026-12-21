@@ -218,23 +218,65 @@ and compare stroke widths, corners and cutouts in the editor, SVG and PNG.
 
 ## Phase 3 · Typography and layout
 
+> **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
+> All four items are implemented with unit tests and a Chromium E2E run of
+> the acceptance flow (`e2e/typographyLayout.spec.ts`). Not yet done: a
+> side-by-side visual check of preview, PNG and editable HTML, Safari/WebKit,
+> the packaged Mac app and phone. Open items stay unchecked below.
+
 **Goal** — Keep a headline, supporting copy and call to action balanced when
 the language or format changes.
 
-- [ ] Extend letter spacing with per-pair kerning, range-level tracking and
+- [x] Extend letter spacing with per-pair kerning, range-level tracking and
       paragraph spacing. Support mixed styles within a text layer and
       preserve emphasis when editing each locale.
-- [ ] Add balanced headline wrapping, optical alignment, column and baseline
+      *Schema: optional `paragraphSpacing`, `kerningPairs` (thousandths of an
+      em), `textWrap` and `opticalAlign` on the text style, and per-locale
+      `runs` (weight, italic, underline, colour, font, tracking) on text
+      layers. All fields are additive and optional, so there is no
+      migration; older Calqo versions drop them. A layer switches to the
+      typographic engine (`richText.ts`) only when it uses one of these
+      features, so existing text renders as before. Canvas, PNG, SVG, PDF
+      and editable HTML share that layout. ⌘B/I/U and a toolbar style the
+      selection on the canvas and in the inspector. Typing remaps ranges,
+      and a new locale picks up whole-text or matching emphasis.*
+- [x] Add balanced headline wrapping, optical alignment, column and baseline
       guides, and optional suggestions for uneven spacing.
-- [ ] Introduce horizontal and vertical auto-layout groups with padding,
+      *Balanced wrapping keeps the line count and narrows the widest line.
+      Optical alignment hangs quotes and punctuation into the margin. Each
+      artboard has an optional `layoutGrid` (columns, gutter, margin,
+      baseline). Guides are editor-only, layers snap to columns, and text can
+      snap to the baseline. The artboard inspector suggests fixes for widows
+      and uneven gaps between three or more aligned layers.*
+- [x] Introduce horizontal and vertical auto-layout groups with padding,
       gaps, alignment and sizing that follows content or fills available
       space. Respect these constraints during Magic Resize.
-- [ ] Let users link text to a saved typography style, preview an update
+      *Groups get an optional `layout` and children an optional `layoutItem`
+      (hug, fixed or fill, or absolute). "Auto layout" groups a selection in
+      one undo step. Layout is resolved after every edit for the active
+      locale, and per locale when exporting, so each language gets its own
+      spacing. Dragging a child reorders it. Magic Resize scales padding,
+      gaps and type, then lays the groups out again.*
+- [x] Let users link text to a saved typography style, preview an update
       across the project and detach individual layers.
+      *Project-level `typographyStyles`. The inspector links, resets,
+      detaches, renames and deletes styles. "Update style" previews the
+      change on the canvas and lists affected layers before applying. Local
+      font-size changes scale with the style. MCP and agent prompts can
+      edit `runs`, `layout` and `layoutItem`.*
 
 **Acceptance** — Switch a square announcement to a longer French headline
 and resize it to a story. The button follows the copy without overlap.
 Verify line breaks and inline emphasis in preview, PNG and editable HTML.
+
+- [x] Automated: the French switch, story resize and button placement run
+      in unit tests and in Chromium E2E. Emphasis survives the locale switch
+      and appears in the SVG and HTML output.
+- [ ] Manual: compare line breaks and emphasis in the preview, PNG and
+      editable HTML side by side, including Safari/WebKit and the packaged
+      Mac app.
+- Known limit: text reveal animations on typographic text play as one
+  unit, not by word or letter.
 
 ## Phase 4 · Components and reusable design systems
 

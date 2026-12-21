@@ -1,3 +1,4 @@
+import { isRichText } from '@/editor/typography/richText';
 import {
   DEFAULT_SCENE_DURATION_MS,
   type AnimProp,
@@ -233,13 +234,15 @@ function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack
 // Layer compilation
 // ---------------------------------------------------------------------------
 
-/** Text effects draw their own glyph stack, which fragments cannot split, so
+/** Text effects and typographic text (1.2) draw their own glyph stack, which
+ * fragments cannot split, so
  * a word or letter reveal on such text fades the whole layer in instead. */
 function revealAsUnit(
   layer: CalqoLayer,
   anim: Extract<LayerAnimation, { mode: 'preset' }>,
 ): Extract<LayerAnimation, { mode: 'preset' }> {
-  if (layer.type !== 'text' || !layer.textEffects || !anim.enter) return anim;
+  if (layer.type !== 'text' || !(layer.textEffects || isRichText(layer)) || !anim.enter)
+    return anim;
   if (!isTextRevealKind(anim.enter.kind)) return anim;
   return { ...anim, enter: { ...anim.enter, kind: 'fade' } };
 }
@@ -397,8 +400,9 @@ function compileFragments(
 ): void {
   const preset = textRevealEnterPreset(layer);
   if (!preset) return;
-  // Text effects draw their own glyph stack, so the layer reveals as one unit.
-  if (layer.type === 'text' && layer.textEffects) return;
+  // Text effects and typographic text draw their own glyph stack, so the
+  // layer reveals as one unit.
+  if (layer.type === 'text' && (layer.textEffects || isRichText(layer))) return;
   const text = layerText(layer, locale);
   const style = layerTextStyle(layer);
   if (text === null || !style) return;

@@ -1,3 +1,4 @@
+import { artboardForLocale } from '@/editor/layout/autoLayout';
 import {
   layerCornerRadii,
   roundedRectPath,
@@ -7,6 +8,7 @@ import { layerPath } from '@/editor/paths/geometry';
 import { svgMask } from './maskSvg';
 import { layoutTextLines } from '@/editor/typography/textLines';
 import { textEffectsNeedRaster, textEffectsSvg } from './textEffectsSvg';
+import { needsTextSpecs } from '@/editor/typography/textEffectsRender';
 import { resolveMasks } from '../canvas/layerMask';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
 import { isGroupLayer } from '@/editor/utils/layers';
@@ -210,8 +212,8 @@ export function serializeLayer(
     return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
   }
   if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
-  if (layer.type === 'text' && layer.textEffects) {
-    // Image and pattern fills are baked before this in the SVG export. Mask
+  if (layer.type === 'text' && needsTextSpecs(layer)) {
+    // Typographic text (1.2) shares this path. Image and pattern fills are baked before this in the SVG export. Mask
     // sources and inline HTML reach here unbaked and use the text colour.
     return `${open}${textEffectsSvg(layer, locale, warnings)}${close}`;
   }
@@ -457,9 +459,10 @@ export function loadAssetDataUrls(artboard: CalqoArtboard, includeBackground = f
 }
 
 export async function exportArtboardSvg(
-  artboard: CalqoArtboard,
+  source: CalqoArtboard,
   locale: string,
 ): Promise<SvgExportResult> {
+  const artboard = artboardForLocale(source, locale);
   const warnings: string[] = [];
   const [assets, fontCss] = await Promise.all([
     loadAssetDataUrls(artboard),

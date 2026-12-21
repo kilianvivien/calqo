@@ -18,6 +18,9 @@ function collectFontFamilies(artboard: CalqoArtboard): Set<string> {
   const visit = (layer: CalqoLayer) => {
     if (layer.type === 'text' || layer.type === 'list') {
       families.add(layer.style.fontFamily);
+      if (layer.type === 'text')
+        for (const runs of Object.values(layer.runs ?? {}))
+          for (const run of runs) if (run.fontFamily) families.add(run.fontFamily);
     }
     if (layer.type === 'image' && layer.frame?.caption) families.add('Inter');
     if (isGroupLayer(layer)) layer.children.forEach(visit);

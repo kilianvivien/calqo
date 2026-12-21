@@ -8,6 +8,25 @@ import { BLEND_MODES, type StackEffect } from '@/lib/schema';
 import { defaultEffects } from '@/editor/brand/layerStyles';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { StyleLibrary } from './StyleLibrary';
+import {
+  AddAutoLayoutButton,
+  AutoLayoutControls,
+  LayoutGridControls,
+  LayoutItemControls,
+  SpacingSuggestionsControls,
+  TextRangeList,
+  TextSpacingControls,
+  TypographyStyleControls,
+} from './TypographyLayoutControls';
+import {
+  InlineButton,
+  NumberField,
+  Row,
+  Section,
+  SelectField,
+  SliderField,
+  TextField,
+} from './inspectorFields';
 import { PhotoControls } from './PhotoControls';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +50,6 @@ import {
   Columns3,
   Rows3,
   Brush,
-  ChevronRight,
   Circle,
   Crop,
   Diamond,
@@ -76,8 +94,6 @@ import {
   alignSelectedLayers,
   distributeSelectedLayers,
   stackSelectedLayers,
-  beginHistoryCoalescing,
-  endHistoryCoalescing,
   applyImageBackgroundRemovalPasses,
   resetImageBackgroundRemoval,
   replaceLayerAsset,
@@ -101,6 +117,7 @@ import type {
   ArrowStyle,
   BackgroundFill,
   CalqoLayer,
+  GroupLayer,
   CalqoAssetRef,
   Fill,
   ImageLayer,
@@ -1420,6 +1437,7 @@ function MultiControls({
           <PhotoControls projectId={projectId} layers={photos} />
         </Section>
       )}
+      <AddAutoLayoutButton projectId={projectId} />
       <Section title={t('properties.sectionLayout')}>
         <SliderField
           label={t('properties.opacity')}
@@ -1617,6 +1635,7 @@ export function DocumentControls() {
         projectId={project.id}
         artboardId={artboard.id}
         artboard={{ ...artboard, background: carouselBackground(project, artboard) }}
+        locale={project.activeContentLocale}
       />
     </div>
   );
@@ -1626,10 +1645,12 @@ function ArtboardControls({
   projectId,
   artboardId,
   artboard,
+  locale,
 }: {
   projectId: string;
   artboardId: string;
   artboard: NonNullable<ReturnType<typeof useActiveArtboard>>;
+  locale?: string;
 }) {
   const { t } = useTranslation('editor');
 
@@ -1652,6 +1673,10 @@ function ArtboardControls({
           }
         />
       </Section>
+      <LayoutGridControls projectId={projectId} artboard={artboard} />
+      {locale && (
+        <SpacingSuggestionsControls projectId={projectId} artboard={artboard} locale={locale} />
+      )}
     </>
   );
 }
@@ -1670,10 +1695,14 @@ function LayerControls({
   locales: string[];
 }) {
   const { t } = useTranslation('editor');
+  const artboard = useActiveArtboard();
+  const parent = artboard ? parentGroup(artboard.layers, layer.id) : null;
   const update = (patch: Parameters<typeof updateLayerInActiveArtboard>[2]) =>
     updateLayerInActiveArtboard(projectId, layer.id, patch);
   return (
     <>
+      {layer.type === 'group' && <AutoLayoutControls projectId={projectId} group={layer} />}
+      {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
       <Section
         title={t('properties.sectionLayout')}
         collapsible
@@ -2800,6 +2829,8 @@ function TextControls({
   update: (patch: Parameters<typeof updateLayerInActiveArtboard>[2]) => void;
 }) {
   const { t } = useTranslation('editor');
+  const project = useActiveProject();
+  const artboard = useActiveArtboard();
   const shadow = layer.style.shadow;
   return (
     <>
@@ -2810,12 +2841,24 @@ function TextControls({
           locales={locales}
           activeLocale={locale}
         />
+        <TextRangeList layer={layer} locale={locale} update={update} />
       </Section>
+
+      {project && <TypographyStyleControls project={project} layer={layer} />}
 
       <TypographyControls
         style={layer.style}
         onChange={(style) => update({ style })}
       />
+
+      {artboard && (
+        <TextSpacingControls
+          projectId={projectId}
+          layer={layer}
+          artboard={artboard}
+          update={update}
+        />
+      )}
 
       <Section title={t('properties.presets')}>
         <TextPresetRow
@@ -3879,58 +3922,6 @@ function ReplaceAssetButton({
   );
 }
 
-function Section({
-  title,
-  children,
-  collapsible = true,
-  defaultOpen = true,
-}: {
-  title: string;
-  children: React.ReactNode;
-  /** When set (default), the section header toggles its body open/closed. */
-  collapsible?: boolean;
-  /** Initial open state for a collapsible section. */
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  if (!collapsible) {
-    return (
-      <section>
-        <div className="mb-2">
-          <span className="eyebrow">{title}</span>
-        </div>
-        <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
-          {children}
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section>
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="mb-2 flex w-full items-center gap-1 text-left"
-      >
-        <ChevronRight
-          size={12}
-          className={`shrink-0 text-[var(--calqo-text-3)] transition-transform ${
-            open ? 'rotate-90' : ''
-          }`}
-        />
-        <span className="eyebrow">{title}</span>
-      </button>
-      {open && (
-        <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
-          {children}
-        </div>
-      )}
-    </section>
-  );
-}
 
 type ShapeUpdate = (patch: LayerPatch) => void;
 
@@ -4081,134 +4072,9 @@ function PolygonControls({
   );
 }
 
-function Row({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
-  return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1.5 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <span
-        className={`truncate text-[var(--calqo-text-2)] ${mono ? 'mono text-[11px]' : ''}`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
 
-function NumberField({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min?: number;
-  max?: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <input
-        type="number"
-        value={Number.isFinite(value) ? Math.round(value * 100) / 100 : 0}
-        min={min}
-        max={max}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          if (Number.isFinite(next)) onChange(next);
-        }}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
-      />
-    </label>
-  );
-}
 
-function TextField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <input
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
-      />
-    </label>
-  );
-}
 
-/** Paired slider + number field for high-frequency numeric values. The slider
- * gives a fast tactile sweep; the number keeps exact entry (plan Phase I/J). */
-function SliderField({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (value: number) => void;
-}) {
-  const clamp = (next: number) => Math.min(max, Math.max(min, next));
-  const safe = Number.isFinite(value) ? value : min;
-  return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <div className="flex min-w-0 items-center gap-2">
-        <input
-          type="range"
-          aria-label={label}
-          value={safe}
-          min={min}
-          max={max}
-          step={step}
-          // A drag fires many change events; coalesce them into one undo step.
-          onPointerDown={beginHistoryCoalescing}
-          onPointerUp={endHistoryCoalescing}
-          onBlur={endHistoryCoalescing}
-          onChange={(event) => onChange(clamp(Number(event.target.value)))}
-          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--calqo-accent)]"
-        />
-        <input
-          type="number"
-          aria-label={`${label} value`}
-          value={Math.round(safe * 100) / 100}
-          min={min}
-          max={max}
-          step={step}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            if (Number.isFinite(next)) onChange(clamp(next));
-          }}
-          className="h-8 w-14 shrink-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
-        />
-      </div>
-    </div>
-  );
-}
 
 /** Square icon button for the multi-selection align/distribute/stack grid. */
 function ArrangeButton({
@@ -4236,62 +4102,7 @@ function ArrangeButton({
   );
 }
 
-/** A quiet full-width text button used for inline image actions. An optional
- * leading icon keeps the image-tool buttons (crop, replace, cut-out) coherent. */
-function InlineButton({
-  label,
-  onClick,
-  disabled,
-  icon: Icon,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  icon?: LucideIcon;
-}) {
-  return (
-    <div className="px-2 py-1.5">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-      >
-        {Icon && <Icon size={13} className="shrink-0" />}
-        {label}
-      </button>
-    </div>
-  );
-}
 
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]"
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 const ALIGN_OPTIONS: {
   value: TextLayer['style']['align'];
@@ -4516,4 +4327,15 @@ export function ColorField({
       </div>
     </div>
   );
+}
+
+/** The group that directly contains a layer, or null at the top level. */
+function parentGroup(layers: readonly CalqoLayer[], id: string): GroupLayer | null {
+  for (const layer of layers) {
+    if (layer.type !== 'group') continue;
+    if (layer.children.some((child) => child.id === id)) return layer;
+    const nested = parentGroup(layer.children, id);
+    if (nested) return nested;
+  }
+  return null;
 }

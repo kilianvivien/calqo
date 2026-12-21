@@ -1,3 +1,4 @@
+import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import { assertRasterBudget } from '@/lib/schema/budgets';
 // Import from Konva's browser-safe modules (matches rasterExport.ts), which
@@ -143,7 +144,8 @@ function topLevelBoxes(layers: CalqoLayer[]): Map<string, LayerBox> {
  * once; the frame loop drives it many times through {@link OffscreenScene}.
  */
 export const createOffscreenScene: CreateOffscreenScene = async (input) => {
-  const { artboard, locale } = input;
+  const { locale } = input;
+  const artboard = artboardForLocale(input.artboard, locale);
   const width = toEven(input.outputWidth ?? artboard.width);
   const height = toEven(input.outputHeight ?? artboard.height);
   const opaque = input.opaqueBackground ?? true;

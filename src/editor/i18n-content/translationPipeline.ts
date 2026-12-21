@@ -1,3 +1,4 @@
+import { isRichText, layoutRichText, runsFor } from '@/editor/typography/richText';
 import {
   CURVE_FIT_WARNING,
   canvasGlyphMeasurer,
@@ -184,6 +185,14 @@ export function measureText(
   layer: TextLayer,
   value: string,
 ): { width: number; height: number } | null {
+  if (isRichText(layer)) {
+    // Typographic text (1.2) measures with the engine that draws it.
+    const locale = Object.keys(layer.text).find((key) => layer.text[key] === value);
+    const layout = layoutRichText(layer, value, locale ? runsFor(layer, locale) : [], {
+      height: null,
+    });
+    return { width: layout.contentWidth, height: layout.contentHeight };
+  }
   return measureTextSized(value, layer.w, layer.style);
 }
 

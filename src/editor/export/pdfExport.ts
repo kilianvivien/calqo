@@ -1,3 +1,5 @@
+import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { isRichText } from '@/editor/typography/richText';
 import { exportBudget } from './exportBudget';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -27,8 +29,9 @@ function plain(layer: CalqoLayer) {
 
 // Load this module only when exporting a PDF. Each document embeds at most
 // two subsets, shared across every page. Coordinates start at the bottom left.
-export async function exportPdf(boards: CalqoArtboard[], locale: string) {
-  if (!boards.length) throw Error('Empty PDF');
+export async function exportPdf(sources: CalqoArtboard[], locale: string) {
+  if (!sources.length) throw Error('Empty PDF');
+  const boards = sources.map((board) => artboardForLocale(board, locale));
   const budget = exportBudget();
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -120,7 +123,8 @@ export async function exportPdf(boards: CalqoArtboard[], locale: string) {
         !composite &&
         plain(layer) &&
         layer.type === 'text' &&
-        !layer.textEffects
+        !layer.textEffects &&
+        !isRichText(layer)
       ) {
         const style = layer.style,
           fill = color(style.color);

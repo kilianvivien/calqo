@@ -1,3 +1,4 @@
+import { isRichText } from '@/editor/typography/richText';
 import type { CalqoArtboard, CalqoLayer } from '@/lib/schema';
 import { compileClip } from '@/editor/animation/compiler';
 import { textRevealEnterPreset } from '@/editor/animation/fragmentCompiler';
@@ -76,7 +77,7 @@ export function animationPreflight(
         layerName: layer.name,
       });
     }
-    if (reveal && layer.type === 'text' && layer.textEffects) {
+    if (reveal && layer.type === 'text' && (layer.textEffects || isRichText(layer))) {
       issues.push({
         code: 'revealAsUnit',
         formats: ['mp4', 'gif', 'html'],

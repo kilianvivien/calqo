@@ -176,6 +176,23 @@ overlapping layers, and ⌘-click selects a layer inside a group. Drag on
 empty canvas to select: ⇧ adds, ⌥ removes, and ⌘ picks only layers fully
 inside. Press Escape to cancel a selection drag, a move or a handle drag.
 
+## Typography and layout
+
+Select words in a text layer, on the canvas or in the inspector, and press
+⌘B, ⌘I or ⌘U, or use the small toolbar, to bold, italicise, underline,
+recolour or track just that range. Each language keeps its own emphasis, and
+edits move it along with the text. Under **Spacing and alignment**, set
+paragraph spacing, per-pair kerning, **Balanced lines** for headlines and
+**Optical alignment** to hang quotes and punctuation.
+
+Select a few layers and choose **Add auto layout** to stack them with a
+fixed gap and padding. Text grows with its copy, so a longer translation
+pushes the button below it down instead of overlapping it, and Magic Resize
+keeps the stack. Save a layer's type as a **Typography style** to link other
+layers to it; updating the style previews every affected layer first. Turn on
+column and baseline guides under **Layout grid**, and **Spacing suggestions**
+to find lone last words and almost-even gaps.
+
 ## Animate mode
 
 On desktop, switch from **Design** to **Animate** and select a layer.

@@ -198,6 +198,27 @@ Faites glisser sur une zone vide pour sélectionner : ⇧ ajoute, ⌥ retire et
 ⌘ ne prend que les calques entièrement inclus. Échap annule une sélection,
 un déplacement ou une poignée en cours.
 
+## Typographie et mise en page
+
+Sélectionnez des mots dans un calque de texte, sur le canevas ou dans
+l’inspecteur, puis appuyez sur ⌘B, ⌘I ou ⌘U, ou utilisez la petite barre
+d’outils, pour mettre cette seule plage en gras, en italique, la souligner,
+la recolorer ou changer son approche. Chaque langue garde sa propre mise en
+valeur, qui suit le texte quand vous le modifiez. Dans **Espacement et
+alignement**, réglez l’espace entre paragraphes, le crénage par paire, les
+**Lignes équilibrées** pour les titres et l’**Alignement optique** qui fait
+déborder guillemets et ponctuation.
+
+Sélectionnez quelques calques et choisissez **Ajouter une mise en page
+auto** pour les empiler avec un écart et des marges fixes. Le texte suit sa
+longueur : une traduction plus longue pousse le bouton vers le bas au lieu
+de le chevaucher, et le redimensionnement magique conserve la pile.
+Enregistrez la typographie d’un calque comme **Style typographique** pour y
+lier d’autres calques ; une mise à jour du style prévisualise d’abord chaque
+calque concerné. Activez les repères de colonnes et de ligne de base dans
+**Grille de mise en page**, et les **Suggestions d’espacement** pour repérer
+les mots isolés et les écarts presque égaux.
+
 ## Mode Animation
 
 Sur ordinateur, passez de **Création** à **Animation** et sélectionnez un

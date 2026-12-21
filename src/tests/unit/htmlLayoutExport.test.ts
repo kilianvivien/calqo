@@ -4,6 +4,7 @@ import {
   type CalqoArtboard,
   type CalqoLayer,
   type CalqoProject,
+  type TextLayer,
 } from '@/lib/schema';
 
 const adapterMocks = vi.hoisted(() => ({
@@ -93,6 +94,25 @@ beforeEach(() => {
 });
 
 describe('exportArtboardHtmlLayout', () => {
+  it('keeps inline emphasis per locale as positioned spans', async () => {
+    const layer = {
+      ...textLayer(),
+      rotation: 0,
+      style: { ...(textLayer() as TextLayer).style, fontWeight: 400 },
+      text: { en: 'Hello world', fr: 'Bonjour le monde' },
+      runs: {
+        en: [{ start: 0, end: 5, fontWeight: 700 }],
+        fr: [{ start: 0, end: 7, fontWeight: 700 }],
+      },
+    } as CalqoLayer;
+    const fr = await exportArtboardHtmlLayout(artboard([layer]), 'fr');
+    const doc = new DOMParser().parseFromString(fr.html, 'text/html');
+    const spans = [...doc.querySelectorAll<HTMLElement>('[data-layer="Headline"] span')];
+    const bold = spans.filter((span) => span.style.fontWeight === '700');
+    expect(bold.map((span) => span.textContent).join('')).toBe('Bonjour');
+    expect(spans.map((span) => span.textContent).join('')).toContain('le monde');
+  });
+
   it('emits real, escaped text nodes with absolute geometry and rotation', async () => {
     const { html } = await exportArtboardHtmlLayout(artboard([textLayer()]), 'en');
     expect(html).toContain('Hello &lt;world&gt;');

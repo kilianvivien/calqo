@@ -2,6 +2,8 @@ import { parametricPolygonPoints } from './shapeParams';
 import { createId } from '@/lib/utils/ids';
 import type {
   ArrowStyle,
+  AutoLayout,
+  LayoutItem,
   CalqoArtboard,
   CalqoLayer,
   Fill,
@@ -18,8 +20,20 @@ import type {
 } from '@/lib/schema';
 
 export type LayerPatch = Partial<
-  Omit<CalqoLayer, 'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker'>
+  Omit<
+    CalqoLayer,
+    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem'
+  >
 > & {
+  /** Text-only styled ranges per locale (1.2). `null` clears them all; a
+   * locale mapped to an empty list clears that locale. */
+  runs?: TextLayer['runs'] | null;
+  /** Text-only linked typography style (1.2). `null` detaches. */
+  typographyStyleId?: string | null;
+  /** Group-only auto-layout (1.2). `null` turns it off. */
+  layout?: AutoLayout | null;
+  /** Sizing inside an auto-layout parent (1.2). `null` resets it. */
+  layoutItem?: LayoutItem | null;
   text?: TextLayer['text'];
   style?: Partial<TextLayer['style']>;
   /** Text-only effects (1.0 B7). `null` clears them. */
@@ -146,8 +160,26 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (patch.visible !== undefined) layer.visible = patch.visible;
   if (patch.locked !== undefined) layer.locked = patch.locked;
 
+  if (patch.layoutItem !== undefined) {
+    if (patch.layoutItem === null || !Object.values(patch.layoutItem).some((v) => v !== undefined))
+      delete layer.layoutItem;
+    else layer.layoutItem = patch.layoutItem;
+  }
   if (layer.type === 'text') {
     if (patch.text) layer.text = { ...layer.text, ...patch.text };
+    if (patch.runs !== undefined) {
+      if (patch.runs === null) delete layer.runs;
+      else {
+        const runs = { ...layer.runs, ...patch.runs };
+        for (const key of Object.keys(runs)) if (!runs[key]?.length) delete runs[key];
+        if (Object.keys(runs).length) layer.runs = runs;
+        else delete layer.runs;
+      }
+    }
+    if (patch.typographyStyleId !== undefined) {
+      if (patch.typographyStyleId === null) delete layer.typographyStyleId;
+      else layer.typographyStyleId = patch.typographyStyleId;
+    }
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
     if (patch.textEffects !== undefined) {
       const fx = patch.textEffects && pruneTextEffects(patch.textEffects);
@@ -202,6 +234,10 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.arrow !== undefined) layer.arrow = patch.arrow;
   }
   if (layer.type === 'group' && patch.isolated !== undefined) layer.isolated = patch.isolated;
+  if (layer.type === 'group' && patch.layout !== undefined) {
+    if (patch.layout === null) delete layer.layout;
+    else layer.layout = patch.layout;
+  }
   if (patch.blendMode !== undefined) layer.blendMode = patch.blendMode;
   if (patch.layerMask === null) delete layer.layerMask;
   else if (patch.layerMask) layer.layerMask = patch.layerMask;
@@ -327,6 +363,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   if (layer.type === 'text') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
     if (layer.textEffects) scaleTextEffects(layer.textEffects, Math.sqrt(sx * sy));
+    scaleTypography(layer, Math.sqrt(sx * sy));
   }
   if (layer.type === 'list') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
@@ -335,6 +372,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
     layer.points = layer.points.map((value, i) => value * (i % 2 === 0 ? sx : sy));
   }
   if (isGroupLayer(layer)) {
+    scaleAutoLayout(layer, sx, sy);
     layer.children.forEach((child) => scaleLayerTree(child, sx, sy));
   }
 }
@@ -375,6 +413,31 @@ export function scaleTextEffects(fx: TextEffects, scale: number): void {
     };
   if (fx.shape && (fx.shape.kind === 'arc' || fx.shape.kind === 'circle'))
     fx.shape = { ...fx.shape, radius: clamp(fx.shape.radius * scale, 8, 20_000) };
+}
+
+/** Scale the 1.2 spacing on a text layer: paragraph spacing and range
+ * tracking (kerning is in ems and scales with the font). */
+export function scaleTypography(layer: TextLayer, scale: number): void {
+  if (layer.style.paragraphSpacing)
+    layer.style.paragraphSpacing = clamp(layer.style.paragraphSpacing * scale, 0, 2000);
+  for (const runs of Object.values(layer.runs ?? {}))
+    for (const run of runs)
+      if (run.letterSpacing !== undefined)
+        run.letterSpacing = clamp(run.letterSpacing * scale, -100, 400);
+}
+
+/** Scale an auto-layout group's gap and padding. */
+export function scaleAutoLayout(group: GroupLayer, sx: number, sy = sx): void {
+  const layout = group.layout;
+  if (!layout) return;
+  const len = (n: number, k: number) => clamp(n * k, 0, 10_000);
+  layout.gap = len(layout.gap, layout.direction === 'vertical' ? sy : sx);
+  layout.padding = {
+    top: len(layout.padding.top, sy),
+    right: len(layout.padding.right, sx),
+    bottom: len(layout.padding.bottom, sy),
+    left: len(layout.padding.left, sx),
+  };
 }
 
 /** Why a clip mask would have no effect, or null when it works. The renderer

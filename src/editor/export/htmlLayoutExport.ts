@@ -1,4 +1,7 @@
+import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { layerCornerRadii } from '@/editor/utils/shapeParams';
+import { isRichText } from '@/editor/typography/richText';
+import { richLayout } from '@/editor/typography/textEffectsRender';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { loadMask } from './rasterExport';
 import { resolveMasks } from '../canvas/layerMask';
@@ -265,6 +268,15 @@ export function rasterReasonForLayer(
   }
   if (layer.type === 'text' && layer.textEffects && !textEffectsCssNative(layer))
     return 'textEffects';
+  // Typographic text is laid out run by run; a clipped gradient cannot span
+  // positioned runs, so that combination rasterizes.
+  if (
+    layer.type === 'text' &&
+    isRichText(layer) &&
+    layer.textEffects?.fill &&
+    layer.textEffects.fill.type !== 'solid'
+  )
+    return 'textEffects';
   return null;
 }
 
@@ -321,7 +333,61 @@ function fragmentTextHtml(
   return `<div data-layer="${escapeMarkup(layer.name)}" data-calqo-fragments="${fragmentAnim.unit}" style="${containerCss}">${spans}</div>`;
 }
 
+/** Typographic text (1.2) as positioned runs: the same line breaks and
+ * emphasis as the canvas, still real, selectable text. */
+function richTextHtml(layer: TextLayer, locale: string): string {
+  const layout = richLayout(layer, locale);
+  if (!layout) return '';
+  const fx = layer.textEffects;
+  const base = layer.style;
+  const solid = fx?.fill?.type === 'solid' ? fx.fill.color : undefined;
+  const css =
+    boxCss(layer) +
+    commonEffectsCss(layer) +
+    textStyleToCss(base) +
+    (solid ? `color:${solid};` : '') +
+    'white-space:pre;overflow:visible;margin:0;';
+  const lh = layout.lineHeightPx;
+  let content = '';
+  const highlight = fx?.highlight;
+  if (highlight) {
+    const color =
+      highlight.opacity < 1
+        ? `color-mix(in srgb, ${highlight.color} ${round(highlight.opacity * 100)}%, transparent)`
+        : highlight.color;
+    for (const line of layout.lines) {
+      if (!line.text.trim() || line.width <= 0) continue;
+      content += `<span aria-hidden="true" style="position:absolute;left:${round(line.x - highlight.padding)}px;top:${round(line.y)}px;width:${round(line.width + highlight.padding * 2)}px;height:${round(lh)}px;background:${color};border-radius:${round(highlight.radius)}px"></span>`;
+    }
+  }
+  const perChar = Boolean(base.kerningPairs?.length) || base.align === 'justify';
+  for (const run of layout.runs) {
+    const s = run.style;
+    let runCss = `position:absolute;top:${round(run.y - lh / 2)}px;line-height:${round(lh)}px;height:${round(lh)}px;`;
+    if (s.fontFamily !== base.fontFamily)
+      runCss += `font-family:'${s.fontFamily.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', system-ui, sans-serif;`;
+    if (String(s.fontWeight) !== String(base.fontWeight)) runCss += `font-weight:${s.fontWeight};`;
+    if (s.fontStyle !== base.fontStyle) runCss += `font-style:${s.fontStyle};`;
+    if (s.textDecoration !== base.textDecoration) runCss += `text-decoration:${s.textDecoration};`;
+    if (s.letterSpacing !== base.letterSpacing) runCss += `letter-spacing:${round(s.letterSpacing)}px;`;
+    if (run.color) runCss += `color:${run.color};`;
+    if (run.charX && perChar) {
+      const chars = Array.from(run.text);
+      content += chars
+        .map(
+          (ch, k) =>
+            `<span style="${runCss}left:${round(run.x + run.charX![k])}px">${escapeMarkup(ch)}</span>`,
+        )
+        .join('');
+    } else {
+      content += `<span style="${runCss}left:${round(run.x)}px">${escapeMarkup(run.text)}</span>`;
+    }
+  }
+  return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${content}</p>`;
+}
+
 function textLayerHtml(layer: TextLayer, locale: string): string {
+  if (isRichText(layer)) return richTextHtml(layer, locale);
   const value = layer.text[locale] ?? Object.values(layer.text)[0] ?? '';
   const vAlign = layer.style.verticalAlign ?? 'top';
   const align =
@@ -640,10 +706,11 @@ export function analyzeHtmlFidelity(artboards: CalqoArtboard[]): HtmlExportWarni
 }
 
 export async function exportArtboardHtmlLayout(
-  artboard: CalqoArtboard,
+  source: CalqoArtboard,
   locale: string,
   options: HtmlLayoutOptions = {},
 ): Promise<HtmlLayoutResult> {
+  const artboard = artboardForLocale(source, locale);
   const warnings: HtmlExportWarning[] = [{ tier: 'caveat', code: 'fontFallback' }];
   const [assets, fontCss] = await Promise.all([
     loadAssetDataUrls(artboard, true),

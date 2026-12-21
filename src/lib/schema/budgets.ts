@@ -41,7 +41,15 @@ export const COLLECTION_LIMITS = {
   outlines: 4,
   /** Path baseline copied into a text layer (B7), as `pathSegments`. */
   segments: 20_000,
+  /** Per-pair kerning adjustments on one text style (1.2). */
+  kerningPairs: 256,
+  /** Project typography styles that text layers can link to (1.2). */
+  typographyStyles: 100,
 } as const;
+
+/** Styled ranges per locale on one text layer (1.2). They sit under locale
+ * keys, so the raw walk above cannot see them; the schema enforces this. */
+export const TEXT_RUN_LIMIT = 500;
 
 const COLLECTION_LIMIT_ENTRIES = Object.entries(COLLECTION_LIMITS) as [
   keyof typeof COLLECTION_LIMITS,

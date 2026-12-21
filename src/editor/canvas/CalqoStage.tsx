@@ -1,5 +1,9 @@
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
+import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
+import { gridGeometry } from '@/editor/layout/layoutGrid';
+import { runsFor } from '@/editor/typography/richText';
+import { linkedLayerIds, previewTypography } from '@/editor/typography/typographyStyles';
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
@@ -550,9 +554,18 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     () => carouselView(project, artboard),
     [project, artboard],
   );
+  const typographyPreview = useUiStore((s) => s.typographyPreview);
   const renderedLayers = useMemo(
-    () => resolveMasks(view.layers),
-    [view.layers],
+    () => resolveMasks(previewTypography(view.layers, typographyPreview)),
+    [view.layers, typographyPreview],
+  );
+  const gridLines = useMemo(() => {
+    const grid = gridGeometry(artboard);
+    return grid ? { xs: grid.xs, ys: grid.ys } : undefined;
+  }, [artboard]);
+  const typographyPreviewIds = useMemo(
+    () => (typographyPreview ? linkedLayerIds(artboard.layers, typographyPreview.styleId) : []),
+    [artboard.layers, typographyPreview],
   );
   const selectedLayers = useMemo(
     () =>
@@ -1544,6 +1557,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       others,
       { width: artboard.width, height: artboard.height },
       SNAP_DISTANCE,
+      // Layout-grid lines are in artboard space, so only top-level layers use them.
+      artboard.layers.some((top) => top.id === layer.id) ? gridLines : undefined,
     );
     if (dx || dy) node.position({ x: node.x() + dx, y: node.y() + dy });
     setGuides(nextGuides);
@@ -2167,6 +2182,15 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 </Group>
               ))}
             <CarouselGuides artboard={artboard} />
+            <LayoutGridOverlay artboard={artboard} zoom={zoom} />
+            {typographyPreviewIds.map((id) => (
+              <LayerOutline
+                key={`typo-${id}`}
+                node={nodeRefs.current.get(id)}
+                layerNode={contentLayerRef.current}
+                zoom={zoom}
+              />
+            ))}
             {booleanPreview && (
               <Path
                 data={booleanPreview.d}
@@ -2670,7 +2694,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           stageScale={zoom}
           stageX={artboardX}
           stageY={artboardY}
-          onCommit={(value) => {
+          runs={
+            editingLayer.type === 'text'
+              ? runsFor(editingLayer, project.activeContentLocale)
+              : undefined
+          }
+          swatches={[...new Set([editingLayer.style.color, ...project.palette])]}
+          onCommit={(value, runs) => {
             if (editingLayer.type === 'list') {
               commitListInlineEdit(
                 project.id,
@@ -2681,6 +2711,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             } else {
               updateLayerInActiveArtboard(project.id, editingLayer.id, {
                 text: { [project.activeContentLocale]: value },
+                ...(runs ? { runs: { [project.activeContentLocale]: runs } } : {}),
               });
             }
             setEditingTextId(null);

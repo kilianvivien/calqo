@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
+import type { TypographyPreview } from '@/editor/typography/typographyStyles';
 import {
   DEFAULT_VIDEO_ENCODER_PREFERENCE,
   type VideoEncoderPreference,
@@ -168,6 +169,8 @@ interface UiState {
   /** Transient boolean-operation result shown on the canvas while a
    * union/subtract/intersect/exclude button is hovered or focused. */
   booleanPreview: BooleanPreview | null;
+  /** Typography style update shown on linked layers before it is applied. */
+  typographyPreview: TypographyPreview | null;
   shapeDefaults: ShapeDefaults;
   fitRequest: number;
   aiDialog: AiDialog;
@@ -211,6 +214,7 @@ interface UiState {
   setSnapEnabled: (enabled: boolean) => void;
   setGuides: (guides: CanvasGuide[]) => void;
   setBooleanPreview: (preview: BooleanPreview | null) => void;
+  setTypographyPreview: (preview: TypographyPreview | null) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
@@ -241,6 +245,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   snapEnabled: true,
   guides: [],
   booleanPreview: null,
+  typographyPreview: null,
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
@@ -295,6 +300,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
   setGuides: (guides) => set({ guides }),
   setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
+  setTypographyPreview: (typographyPreview) => set({ typographyPreview }),
   setShapeDefaults: (patch) =>
     set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),

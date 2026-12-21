@@ -4,6 +4,7 @@ import {
   type PolygonSpec,
 } from '@/editor/utils/shapeParams';
 import { resizeCopy } from '@/editor/resize/magicResize';
+import { normalizeEdit } from './editNormalize';
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
@@ -114,7 +115,9 @@ import {
   isGroupLayer,
   moveInArray,
   removeLayer,
+  scaleAutoLayout,
   scaleTextEffects,
+  scaleTypography,
   updateLayer,
   type LayerPatch,
 } from '@/editor/utils/layers';
@@ -309,6 +312,16 @@ export function editProject(
     recipe(draft);
     syncLinkedContent(before, draft);
   });
+  const after = projectStore.getState().projects[id];
+  const fixes = after && normalizeEdit(before, after);
+  if (fixes) {
+    projectStore.getState().patchProject(id, (draft) => {
+      draft.artboards.forEach((board, i) => {
+        const next = fixes.get(board.id);
+        if (next) draft.artboards[i] = next;
+      });
+    });
+  }
   desktopFileStore.getState().markUnsaved(id);
   scheduleAutosave(id);
 }
@@ -2895,6 +2908,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
     if (target.type === 'text') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
       if (target.textEffects) scaleTextEffects(target.textEffects, scale);
+      scaleTypography(target, scale);
     }
     if (target.type === 'list') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
@@ -2905,7 +2919,10 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
         target.pointWidths = target.pointWidths.map((value) => value * scale);
       }
     }
-    if (isGroupLayer(target)) target.children.forEach(apply);
+    if (isGroupLayer(target)) {
+      scaleAutoLayout(target, scale);
+      target.children.forEach(apply);
+    }
   };
   apply(next);
   return next;

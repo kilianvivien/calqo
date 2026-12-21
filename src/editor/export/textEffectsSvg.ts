@@ -3,8 +3,10 @@ import { fillProps } from '@/editor/canvas/shapeStyle';
 import { placeTextLines } from '@/editor/typography/textLines';
 import {
   layerTextValue,
+  richLayout,
   shapedLayout,
 } from '@/editor/typography/textEffectsRender';
+import type { RichGlyphRun } from '@/editor/typography/richText';
 import type { GlyphMeasurer } from '@/editor/typography/textWarp';
 import { EXPORT_WARNINGS } from './exportWarnings';
 import { escapeMarkup as esc, round } from './styleConversions';
@@ -62,6 +64,7 @@ export function textEffectsSvg(
   } else if (fill?.type === 'solid') paint = esc(fill.color);
 
   const warp = shapedLayout(layer, locale, measure);
+  const rich = warp ? null : richLayout(layer, locale);
   // WebKit ignores the central baseline on textPath. An alphabetic
   // baseline with an explicit offset matches the canvas middle baseline.
   const fontAttrs = (size: number, spacing: number, alongPath = false) =>
@@ -73,8 +76,15 @@ export function textEffectsSvg(
     (spacing ? ` letter-spacing="${round(spacing)}"` : '') +
     (alongPath ? ' dominant-baseline="alphabetic" dy="0.3em"' : ' dominant-baseline="central"');
 
-  let glyphs: (attrs: string) => string;
-  if (warp && fx.shape?.kind === 'warp') {
+  let glyphs: (attrs: string, main?: boolean) => string;
+  if (rich) {
+    // Each run is a positioned tspan, with per-character x when tracking,
+    // kerning or justification moves glyphs off the font's own advances.
+    glyphs = (attrs, main = false) =>
+      `<text ${fontAttrs(style.fontSize, 0)} xml:space="preserve"${attrs}>` +
+      rich.runs.map((run) => runTspan(run, main, style)).join('') +
+      '</text>';
+  } else if (warp && fx.shape?.kind === 'warp') {
     // Warps bend single glyphs, which <textPath> cannot express. Each glyph is
     // its own positioned <text>, still vector and still readable.
     glyphs = (attrs) =>
@@ -119,7 +129,7 @@ export function textEffectsSvg(
   const parts: string[] = [];
   if (fx.highlight && !warp) {
     const h = fx.highlight;
-    const { lines, lineHeightPx } = placeTextLines(layer, value);
+    const { lines, lineHeightPx } = rich ?? placeTextLines(layer, value);
     for (const line of lines) {
       if (!line.text.trim() || line.width <= 0) continue;
       parts.push(
@@ -144,7 +154,21 @@ export function textEffectsSvg(
     style.stroke && ownStroke > 0
       ? ` stroke="${esc(style.stroke.color)}" stroke-width="${ownStroke}"`
       : '';
-  parts.push(glyphs(` fill="${paint}"${stroke}`));
+  parts.push(glyphs(` fill="${paint}"${stroke}`, true));
   if (style.shadow) warnings.push(EXPORT_WARNINGS.shadowBlur);
   return (defs.length ? `<defs>${defs.join('')}</defs>` : '') + parts.join('');
+}
+
+function runTspan(run: RichGlyphRun, main: boolean, base: TextLayer['style']): string {
+  const s = run.style;
+  let attrs = '';
+  if (s.fontFamily !== base.fontFamily) attrs += ` font-family="${esc(s.fontFamily)}"`;
+  if (String(s.fontWeight) !== String(base.fontWeight)) attrs += ` font-weight="${esc(String(s.fontWeight))}"`;
+  if (s.fontStyle !== base.fontStyle) attrs += ` font-style="${s.fontStyle}"`;
+  attrs += ` text-decoration="${s.textDecoration === 'underline' ? 'underline' : 'none'}"`;
+  if (main && run.color) attrs += ` fill="${esc(run.color)}"`;
+  const x = run.charX
+    ? run.charX.map((dx) => round(run.x + dx)).join(' ')
+    : String(round(run.x));
+  return `<tspan x="${x}" y="${round(run.y)}"${attrs}>${esc(run.text)}</tspan>`;
 }

@@ -52,6 +52,8 @@ export function computeSnap(
   others: SnapRect[],
   artboard: { width: number; height: number },
   threshold: number,
+  /** Extra alignment lines, e.g. layout-grid columns and baselines (1.2). */
+  extra?: { xs: number[]; ys: number[] },
 ): SnapResult {
   const guides: CanvasGuide[] = [];
 
@@ -63,6 +65,10 @@ export function computeSnap(
   for (const o of others) {
     targetsX.push(o.x, o.x + o.width / 2, o.x + o.width);
     targetsY.push(o.y, o.y + o.height / 2, o.y + o.height);
+  }
+  if (extra) {
+    targetsX.push(...extra.xs);
+    targetsY.push(...extra.ys);
   }
 
   let dx = 0;

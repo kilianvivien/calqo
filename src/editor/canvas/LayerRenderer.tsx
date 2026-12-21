@@ -6,7 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
 import { CalqoText } from './CalqoText';
 import { WARP_TEXT_NODE, type WarpTextConfig } from './warpText';
-import { textNodeSpecs, type TextNodeSpec } from '@/editor/typography/textEffectsRender';
+import { RICH_TEXT_NODE, type RichTextConfig } from './richTextNode';
+import {
+  needsTextSpecs,
+  textNodeSpecs,
+  type TextNodeSpec,
+} from '@/editor/typography/textEffectsRender';
 import type Konva from 'konva';
 import type { ArrowStyle, CalqoLayer, ImageLayer, ListLayer } from '@/lib/schema';
 import { loadMask } from '../export/rasterExport';
@@ -27,10 +32,12 @@ export type NodeRegistry = Map<string, Konva.Node>;
 
 // react-konva resolves this registered class by name.
 const WarpTextNode = WARP_TEXT_NODE as unknown as React.FC<WarpTextConfig>;
+const RichTextNode = RICH_TEXT_NODE as unknown as React.FC<RichTextConfig>;
 
 function TextSpecNode({ spec }: { spec: TextNodeSpec }) {
   if (spec.kind === 'rect') return <Rect {...spec.config} />;
   if (spec.kind === 'warp') return <WarpTextNode {...spec.config} />;
+  if (spec.kind === 'rich') return <RichTextNode {...spec.config} />;
   return <CalqoText {...spec.config} />;
 }
 
@@ -516,7 +523,7 @@ export function LayerRenderer(props: LayerRendererProps) {
       onDblTap: interactive ? () => onTextEdit(layer) : undefined,
     };
 
-    if (layer.textEffects) {
+    if (needsTextSpecs(layer)) {
       return (
         <Group {...base} {...blendProps(layer)} {...editHandlers}>
           <LocalHitRect layer={layer} interactive={interactive} onSelect={onSelect} />

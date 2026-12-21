@@ -202,6 +202,16 @@ For type "shape", shape "path", set pathSegments to 2–20000 anchors.
 x,y are fractions of w,h. Optional inX,inY and outX,outY are relative cubic
 handle vectors in those units. Use close:true on the last anchor of a closed
 contour, move:true on each new contour, and fillRule "evenodd" or "nonzero".
+Text styles may add paragraphSpacing (px), kerningPairs ([{pair:"AV",
+value}] in thousandths of an em), textWrap:"balance" for headlines and
+opticalAlign:true. Text layers may add runs: {locale:[{start,end,fontWeight,
+fontStyle,textDecoration,color,letterSpacing,fontFamily}]} to style part of
+one locale's string (UTF-16 offsets, end exclusive). A group may add layout:
+{direction:"vertical"|"horizontal",gap,padding:{top,right,bottom,left},
+align:"start|center|end|stretch",width and height:"hug"|"fixed"}; children
+then flow in array order, text hugs its copy, and a child's layoutItem
+({width,height:"fixed|hug|fill",absolute}) changes that. An absolute child
+with fill on both axes is a background, such as a button's shape.
 Text may add textEffects: fill (linear or radial Fill), outlines (up to 4
 {color,width} rings behind the glyphs, innermost first), highlight
 ({color,padding,radius,opacity}: a box behind each line of straight text) and
