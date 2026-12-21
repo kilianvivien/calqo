@@ -1,3 +1,4 @@
+import { BrowserMenu } from '../commands/CommandMenu';
 import { GithubIcon } from '@/components/GithubIcon';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,6 +80,7 @@ export function TitleBar() {
     >
       {!isTauri && (
         <div className="flex shrink-0 items-center gap-2" data-tauri-drag-region>
+          <BrowserMenu />
           <img
             src="/calqo-icon.png"
             srcSet="/calqo-icon.png 1x, /calqo-icon@2x.png 2x"

@@ -15,6 +15,7 @@ import {
   endHistoryCoalescing,
   setClipFps,
   setLayerPreset,
+  setLayerMotionSegmentEasing,
   setSceneDuration,
   updateLayerPresetParams,
 } from '@/editor/commands/projectCommands';
@@ -39,18 +40,17 @@ import {
   type PresetSlot,
 } from '@/editor/animation/presets';
 import { defaultPresetInstance } from '@/editor/animation/validate';
-import { isEditableMotion, motionKeyframeTimes } from '@/editor/animation/keyframes';
+import {
+  DEFAULT_SEGMENT_EASING,
+  isEditableMotion,
+  motionKeyframeTimes,
+  motionSegments,
+} from '@/editor/animation/keyframes';
 import { ScenesPanel } from './ScenesPanel';
+import { EasingPicker } from './EasingCurve';
+import { MotionReuse } from './MotionReuse';
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
-const EASINGS: Easing[] = [
-  'linear',
-  'ease-in',
-  'ease-out',
-  'ease-in-out',
-  'overshoot',
-  'bounce',
-];
 const DIRECTIONS: PresetDirection[] = ['up', 'down', 'left', 'right'];
 const FPS_OPTIONS: ClipSettings['fps'][] = [24, 30, 60];
 type AuthoringMode = 'effects' | 'keyframes';
@@ -79,6 +79,7 @@ export function AnimationInspector() {
   const setToast = useUiStore((s) => s.setToast);
   const setPreview = useAnimationPlaybackStore((s) => s.setPreview);
   const play = useAnimationPlaybackStore((s) => s.play);
+  const seek = useAnimationPlaybackStore((s) => s.seek);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
   const [authoringChoice, setAuthoringChoice] = useState<{
     layerId: string;
@@ -184,7 +185,9 @@ export function AnimationInspector() {
       {/* Per-layer slots --------------------------------------------------- */}
       {!layer ? (
         <p className="text-[12px] text-[var(--calqo-text-3)]">
-          {t('animate.inspector.empty')}
+          {selectedIds.length > 1
+            ? t('animate.inspector.multiple', { count: selectedIds.length })
+            : t('animate.inspector.empty')}
         </p>
       ) : (
         <>
@@ -261,11 +264,49 @@ export function AnimationInspector() {
                 </div>
               </div>
               {editableMotion ? (
-                <p className="rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-hover)] px-2.5 py-2 text-[11.5px] text-[var(--calqo-text-2)]">
-                  {t('animate.keyframes.count', {
-                    count: motionKeyframeTimes(layer.animation, sceneDuration).length,
-                  })}
-                </p>
+                <>
+                  <p className="rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-hover)] px-2.5 py-2 text-[11.5px] text-[var(--calqo-text-2)]">
+                    {t('animate.keyframes.count', {
+                      count: motionKeyframeTimes(layer.animation, sceneDuration).length,
+                    })}
+                  </p>
+                  <div className="flex flex-col gap-1.5" aria-label={t('animate.curve.segments')}>
+                    <h4 className="text-[11px] font-medium text-[var(--calqo-text-2)]">
+                      {t('animate.curve.segments')}
+                    </h4>
+                    {motionSegments(layer.animation, sceneDuration).map((segment) => (
+                      <div
+                        key={segment.index}
+                        className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[var(--calqo-text-3)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => seek(segment.to)}
+                          className="hover:text-[var(--calqo-text)]"
+                        >
+                          {t('animate.curve.segment', {
+                            from: (segment.from / 1000).toFixed(2),
+                            to: (segment.to / 1000).toFixed(2),
+                          })}
+                        </button>
+                        <EasingPicker
+                          label={t('animate.params.easing')}
+                          value={segment.easing}
+                          defaultValue={DEFAULT_SEGMENT_EASING}
+                          onChange={(easing) => {
+                            const result = setLayerMotionSegmentEasing(
+                              project.id,
+                              layer.id,
+                              segment.index,
+                              easing,
+                            );
+                            if (!result.ok) setToast(t(`animate.errors.${result.code}`));
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </>
               ) : (
                 <>
                   {layer.animation && (
@@ -299,6 +340,10 @@ export function AnimationInspector() {
             </button>
           )}
         </>
+      )}
+
+      {selectedIds.length > 0 && (
+        <MotionReuse project={project} artboard={artboard} selectedIds={selectedIds} />
       )}
 
       <button
@@ -444,20 +489,15 @@ function SlotSection({
             display={timing(current.delay)}
             onChange={(value, coalesce) => onParamChange({ delay: value }, coalesce)}
           />
-          <ParamRow label={t('animate.params.easing')}>
-            <select
-              aria-label={t('animate.params.easing')}
+          <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
+            <span>{t('animate.params.easing')}</span>
+            <EasingPicker
+              label={t('animate.params.easing')}
               value={current.easing ?? meta.defaults.easing}
-              onChange={(e) => onParamChange({ easing: e.target.value as Easing }, false)}
-              className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)]"
-            >
-              {EASINGS.map((easing) => (
-                <option key={easing} value={easing}>
-                  {t(`animate.easings.${easing}`)}
-                </option>
-              ))}
-            </select>
-          </ParamRow>
+              defaultValue={meta.defaults.easing}
+              onChange={(easing: Easing) => onParamChange({ easing }, false)}
+            />
+          </div>
         </div>
       )}
     </section>

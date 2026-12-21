@@ -1,0 +1,21 @@
+export const BRUSH_STYLE_IDS = [
+  'smooth',
+  'marker',
+  'felt-tip',
+  'highlighter',
+  'marker-underline',
+  'glow-pen',
+  'chalk',
+  'crayon',
+  'dashed',
+  'pencil',
+  'wash',
+  'quill',
+  'flick',
+  'petal',
+  'ripple',
+  'beads',
+  'dry',
+  'flat',
+] as const;
+export type BrushStyle = (typeof BRUSH_STYLE_IDS)[number];

@@ -1,4 +1,15 @@
+import {
+  DEFAULT_STAR_INNER,
+  parametricPolygonPoints,
+  type PolygonSpec,
+} from '@/editor/utils/shapeParams';
 import { resizeCopy } from '@/editor/resize/magicResize';
+import { normalizeEdit } from './editNormalize';
+import {
+  applyBrandChanges,
+  brandChanges,
+  type BrandVariables,
+} from '@/editor/brand/variables';
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
@@ -37,6 +48,8 @@ import {
   retouchEditSchema,
   type RetouchEdit,
   type RetouchStroke,
+  type Easing,
+  layerAnimationSchema,
   type LayerAnimation,
   type ListLayer,
   type ListItem,
@@ -68,6 +81,8 @@ import {
   motionPoseAt,
   removeMotionKeyframe,
   rescaleCustomWindows,
+  setMotionPosePosition,
+  setMotionSegmentEasing,
   upsertMotionKeyframe,
   type MotionPose,
 } from '@/editor/animation/keyframes';
@@ -105,7 +120,9 @@ import {
   isGroupLayer,
   moveInArray,
   removeLayer,
+  scaleAutoLayout,
   scaleTextEffects,
+  scaleTypography,
   updateLayer,
   type LayerPatch,
 } from '@/editor/utils/layers';
@@ -300,6 +317,17 @@ export function editProject(
     recipe(draft);
     syncLinkedContent(before, draft);
   });
+  const after = projectStore.getState().projects[id];
+  const fixes = after && normalizeEdit(before, after);
+  if (fixes) {
+    projectStore.getState().patchProject(id, (draft) => {
+      draft.artboards.forEach((board, i) => {
+        const next = fixes.artboards.get(board.id);
+        if (next) draft.artboards[i] = next;
+      });
+      if (fixes.components) draft.components = fixes.components;
+    });
+  }
   desktopFileStore.getState().markUnsaved(id);
   scheduleAutosave(id);
 }
@@ -644,21 +672,13 @@ export interface ShapeStyleDefaults {
   stroke: string;
   strokeWidth: number;
   strokeStyle?: 'solid' | 'dashed' | 'dotted';
+  brushOpacity?: number;
+  brushDynamics?: number;
   brushSize?: number;
   brushStyle?: BrushStyle;
 }
 
-export const BRUSH_STYLE_IDS: BrushStyle[] = [
-  'smooth',
-  'marker',
-  'felt-tip',
-  'highlighter',
-  'marker-underline',
-  'glow-pen',
-  'chalk',
-  'crayon',
-  'dashed',
-];
+export { BRUSH_STYLE_IDS } from '@/lib/schema/brushes';
 
 export type PolygonPreset = 'triangle' | 'diamond' | 'badge' | 'star';
 
@@ -773,27 +793,47 @@ export function createFreehandLayer(
       }),
     );
     if (layer.blendMode === 'normal') delete layer.blendMode;
-    const pairs = relative.length / 2;
-    let widths: number[] | null = null;
-    if (pressures && pressures.length > 0) {
-      // Align the trace to the point pairs: capture can be a sample ahead or
-      // behind the pointer positions, so truncate or pad with the last value.
-      const trace = pressures.slice(0, pairs);
-      while (trace.length < pairs) trace.push(trace[trace.length - 1]);
-      widths = pressuresToWidths(trace, baseWidth);
-    }
-    if (brush.profile) {
-      widths = brushProfileWidths(
-        brush.profile,
-        relative,
-        widths ?? new Array<number>(pairs).fill(baseWidth),
-      );
-    }
-    // A dashed stroke must stay a stroked line — a filled ribbon cannot dash —
-    // so it keeps its constant width even under stylus pressure.
-    if (widths && brush.style !== 'dashed') layer.pointWidths = widths;
+    layer.opacity = (brush.opacity * (defaults?.brushOpacity ?? 100)) / 100;
+    const widths = brushWidths(
+      style,
+      relative,
+      baseWidth,
+      pressures,
+      defaults?.brushDynamics,
+    );
+    if (widths) layer.pointWidths = widths;
   }
   return layer;
+}
+
+export function brushWidths(
+  style: BrushStyle,
+  points: number[],
+  baseWidth: number,
+  pressures?: number[],
+  dynamics = 100,
+) {
+  const brush = BRUSH_STYLES[style];
+  const pairs = points.length / 2;
+  let widths: number[] | null = null;
+  if (pressures && pressures.length > 0) {
+    // Align the trace to the point pairs: capture can be a sample ahead or
+    // behind the pointer positions, so truncate or pad with the last value.
+    const trace = pressures.slice(0, pairs);
+    while (trace.length < pairs) trace.push(trace[trace.length - 1]);
+    widths = pressuresToWidths(trace, baseWidth);
+  }
+  if (brush.profile) {
+    widths = brushProfileWidths(
+      brush.profile,
+      points,
+      widths ?? new Array<number>(pairs).fill(baseWidth),
+    );
+  }
+  // A dashed stroke must stay a stroked line — a filled ribbon cannot dash —
+  // so it keeps its constant width even under stylus pressure.
+  if (brush.style === 'dashed' || !widths) return undefined;
+  return widths.map((w) => baseWidth + ((w - baseWidth) * dynamics) / 100);
 }
 
 /** Freehand feel per brush style: smoothing, line cap, opacity, blend, dashing,
@@ -829,6 +869,15 @@ export const BRUSH_STYLES: Record<
   chalk: { tension: 0.3, cap: 'round', opacity: 0.55, blendMode: 'multiply', profile: 'grain' },
   // Waxy crayon: gently irregular body doubled by the sketch look's ghost.
   crayon: { tension: 0.3, cap: 'round', opacity: 0.85, look: 'sketch', profile: 'grain-soft' },
+  pencil: { tension: 0.2, cap: 'round', opacity: 0.72, profile: 'grain-soft', widthScale: 0.42 },
+  wash: { tension: 0.4, cap: 'round', opacity: 0.24, profile: 'petal', widthScale: 2.4, blendMode: 'multiply' },
+  quill: { tension: 0.3, cap: 'round', opacity: 1, profile: 'reverse' },
+  flick: { tension: 0.3, cap: 'round', opacity: 1, profile: 'flick' },
+  petal: { tension: 0.3, cap: 'round', opacity: 1, profile: 'petal', widthScale: 1.7 },
+  ripple: { tension: 0.3, cap: 'round', opacity: 1, profile: 'ripple' },
+  beads: { tension: 0.3, cap: 'round', opacity: 1, profile: 'beads', widthScale: 1.5 },
+  dry: { tension: 0.1, cap: 'square', opacity: 0.8, profile: 'dry', widthScale: 1.35 },
+  flat: { tension: 0, cap: 'square', opacity: 1, widthScale: 1.8 },
   dashed: { tension: 0.4, cap: 'round', opacity: 1, style: 'dashed' },
 };
 
@@ -840,7 +889,7 @@ export function brushStyleLayerPatch(
    * pressure data is not kept on the layer, so the profile rides a constant
    * base width. */
   geometry?: { points?: number[] },
-): Pick<ShapeLayer, 'tension' | 'opacity'> & {
+): Pick<ShapeLayer, 'brushStyle' | 'tension' | 'opacity'> & {
   stroke: StrokeStyle;
   blendMode: NonNullable<ShapeLayer['blendMode']>;
   pointWidths?: number[] | null;
@@ -849,6 +898,7 @@ export function brushStyleLayerPatch(
   const color = base?.color ?? '#111827';
   const width = base?.width ?? 6;
   const patch: ReturnType<typeof brushStyleLayerPatch> = {
+    brushStyle,
     tension: brush.tension,
     opacity: brush.opacity,
     blendMode: brush.blendMode ?? 'normal',
@@ -919,15 +969,19 @@ export function polygonPoints(preset: PolygonPreset, w: number, h: number): numb
       0, h / 2,
     ];
   }
-  const cx = w / 2;
-  const cy = h / 2;
-  const outer = Math.min(w, h) / 2;
-  const inner = outer * 0.46;
-  return Array.from({ length: 10 }).flatMap((_, i) => {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
-  });
+  return parametricPolygonPoints(presetPolygonSpec('star')!, w, h);
+}
+
+/** Parametric spec behind a polygon preset, so its sides / star depth stay
+ * editable. The badge is a custom outline and has none. */
+export function presetPolygonSpec(
+  preset: PolygonPreset,
+): PolygonSpec | undefined {
+  if (preset === 'triangle') return { kind: 'polygon', sides: 3 };
+  if (preset === 'diamond') return { kind: 'polygon', sides: 4 };
+  if (preset === 'star')
+    return { kind: 'star', sides: 5, innerRatio: DEFAULT_STAR_INNER };
+  return undefined;
 }
 
 function polygonName(preset: PolygonPreset): string {
@@ -947,6 +1001,8 @@ export function createPolygonShapeLayer(
   if (layer.type === 'shape') {
     layer.name = polygonName(preset);
     layer.points = polygonPoints(preset, w, h);
+    const spec = presetPolygonSpec(preset);
+    if (spec) layer.polygon = spec;
   }
   return layer;
 }
@@ -1809,6 +1865,123 @@ export function deleteLayerMotionKeyframe(
     options,
   );
   return { ok: true };
+}
+
+/** Validate one candidate animation against its layer and scene. */
+function validateLayerAnimation(
+  layer: CalqoLayer,
+  animation: LayerAnimation,
+  sceneDuration: number,
+): AnimationCommandResult {
+  if (animation.mode === 'preset') {
+    const validation = validatePresetAnimation(
+      animation,
+      layer.type as PresetLayerKind,
+      sceneDuration,
+    );
+    return validation.ok ? { ok: true } : { ok: false, code: validation.code };
+  }
+  if (!layerAnimationSchema.safeParse(animation).success) {
+    return { ok: false, code: 'invalid' };
+  }
+  const fits = animation.windows.every(
+    (window) => window.start + window.duration <= sceneDuration + 1e-6,
+  );
+  return fits ? { ok: true } : { ok: false, code: 'window-exceeds-scene' };
+}
+
+/**
+ * Replace the animation of several layers at once (timeline drags, stagger,
+ * pasted motion, saved presets). Every candidate is validated first; if any
+ * fails nothing is written. One call is one undo step however many layers it
+ * touches. `null` removes a layer's animation.
+ */
+export function applyLayerAnimations(
+  projectId: string,
+  animations: ReadonlyMap<string, LayerAnimation | null>,
+  options: EditOptions & { artboardId?: string } = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project, options.artboardId);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  if (animations.size === 0) return { ok: true };
+  const sceneDuration = sceneDurationOf(artboard);
+  for (const [layerId, animation] of animations) {
+    const layer = findLayerInArtboard(artboard, layerId);
+    if (!layer) return { ok: false, code: 'no-layer' };
+    if (animation) {
+      const result = validateLayerAnimation(layer, animation, sceneDuration);
+      if (!result.ok) return result;
+    }
+  }
+  editProject(
+    projectId,
+    (draft) => {
+      const ab = getArtboard(draft, artboard.id);
+      if (!ab) return;
+      for (const [layerId, animation] of animations) {
+        updateLayer(ab.layers as CalqoLayer[], layerId, (target) => {
+          if (animation) target.animation = structuredClone(animation);
+          else delete target.animation;
+        });
+      }
+    },
+    options,
+  );
+  return { ok: true };
+}
+
+/** Set the easing into one pose of a compact motion. */
+export function setLayerMotionSegmentEasing(
+  projectId: string,
+  layerId: string,
+  index: number,
+  easing: Easing,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const animation = setMotionSegmentEasing(
+    layer.animation,
+    sceneDurationOf(artboard),
+    index,
+    easing,
+  );
+  if (!animation) return { ok: false, code: 'invalid' };
+  return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
+}
+
+/** Move only the position of one pose, preserving its other properties. */
+export function setLayerMotionPosePosition(
+  projectId: string,
+  layerId: string,
+  timeMs: number,
+  dx: number,
+  dy: number,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  if (!project) return { ok: false, code: 'no-artboard' };
+  const artboard = activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const clamp = (value: number) =>
+    Math.round(Math.max(-ANIM_CAPS.offset, Math.min(ANIM_CAPS.offset, value)) * 100) / 100;
+  const animation = setMotionPosePosition(
+    layer.animation,
+    sceneDurationOf(artboard),
+    timeMs,
+    clamp(dx),
+    clamp(dy),
+  );
+  if (!animation) return { ok: false, code: 'invalid' };
+  return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
 }
 
 /** Strip animation from every layer in an artboard (and its groups). */
@@ -2763,6 +2936,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
     if (target.type === 'text') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
       if (target.textEffects) scaleTextEffects(target.textEffects, scale);
+      scaleTypography(target, scale);
     }
     if (target.type === 'list') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
@@ -2773,7 +2947,10 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
         target.pointWidths = target.pointWidths.map((value) => value * scale);
       }
     }
-    if (isGroupLayer(target)) target.children.forEach(apply);
+    if (isGroupLayer(target)) {
+      scaleAutoLayout(target, scale);
+      target.children.forEach(apply);
+    }
   };
   apply(next);
   return next;
@@ -3104,6 +3281,7 @@ export function applyBrandProfile(
     glossary: GlossaryEntry[];
     headingFont?: string;
     bodyFont?: string;
+    variables?: BrandVariables;
   },
 ): void {
   editProject(
@@ -3112,6 +3290,9 @@ export function applyBrandProfile(
       if (profile.palette.length > 0) {
         draft.palette = [...profile.palette];
       }
+      // Named colour, spacing and typography variables (1.2).
+      if (profile.variables)
+        applyBrandChanges(draft, brandChanges(draft as CalqoProject, profile.variables));
       const existing = new Set(
         draft.glossary.map((entry) => entry.source.toLowerCase()),
       );
@@ -3985,6 +4166,41 @@ function commitPath(
     { undoable: true },
   );
   selectionStore.getState().selectOne(layer.id);
+}
+
+/**
+ * Compute a boolean result without touching the project, for the on-canvas
+ * preview shown before applying it. Returns path data in artboard space, or
+ * null when the selection can't be combined.
+ */
+export async function previewPathOperation(
+  projectId: string,
+  ids: string[],
+  action: 'union' | 'subtract' | 'intersect' | 'exclude',
+  locale: string,
+): Promise<{ d: string; fillRule: 'nonzero' | 'evenodd' } | null> {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  if (!board || ids.length < 2) return null;
+  // Same stacking order as pathOperation, so the preview matches the result.
+  const layers = board.layers.filter(
+    (l): l is ShapeLayer => ids.includes(l.id) && l.type === 'shape',
+  );
+  if (
+    layers.length !== ids.length ||
+    layers.some((l) => l.locked || !l.visible || l.shape === 'arrow')
+  )
+    return null;
+  try {
+    const { operate } = await import('../paths/operations');
+    const { pathData } = await import('../paths/geometry');
+    const { nodes, fillRule } = await operate(layers, action, locale);
+    return nodes.length >= 2 ? { d: pathData(nodes), fillRule } : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function pathOperation(

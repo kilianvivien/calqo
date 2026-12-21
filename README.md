@@ -59,6 +59,14 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
+## What's new in 1.2.0
+
+- **Animation** — Stagger layers, move timing together, edit motion paths and reuse motion presets in the expanded timeline.
+- **Drawing** — Preview 18 brushes in the inspector. Tune size, flow, dynamics and stabilization per brush. Refine paths and shapes directly on the canvas.
+- **Editing** — Right-click a layer to arrange, align, group or lock it. Open the browser's main menu or the macOS menu bar for drawing and review commands.
+- **Layout and reuse** — Style text ranges, adapt layouts to translated copy and reuse components and brand variables across projects.
+- **Review** — Check formats and languages for issues before exporting. Platform guides stay out of the artwork.
+
 ## What's new in 1.1.1
 
 Improvements to agent drawing, based on feedback from Codex after it worked
@@ -124,7 +132,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.1.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.2.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
@@ -163,12 +171,88 @@ background removal needs neither.
 > some tools, such as the pen and Animate mode, need a larger screen. The
 > [roadmap](docs/roadmap-1.0.md) lists open checks.
 
+## Drawing and selection
+
+Set **Stabilization** in the brush settings to smooth shaky strokes; corners
+and stroke ends stay where you drew them. Shape tools show the size as you
+drag: hold ⇧ to keep proportions, ⌥ to draw from the centre or ⌘ to pause
+snapping. Drag the handles on a rectangle, polygon or star to round corners
+or change sides and star depth. Hover a boolean button to preview its result.
+
+Hovering outlines what a click would select. ⌥-click cycles through
+overlapping layers, and ⌘-click selects a layer inside a group. Drag on
+empty canvas to select: ⇧ adds, ⌥ removes, and ⌘ picks only layers fully
+inside. Press Escape to cancel a selection drag, a move or a handle drag.
+
+## Typography and layout
+
+Select words in a text layer, on the canvas or in the inspector, and press
+⌘B, ⌘I or ⌘U, or use the small toolbar, to bold, italicise, underline,
+recolour or track just that range. Each language keeps its own emphasis, and
+edits move it along with the text. Under **Spacing and alignment**, set
+paragraph spacing, per-pair kerning, **Balanced lines** for headlines and
+**Optical alignment** to hang quotes and punctuation.
+
+Select a few layers and choose **Add auto layout** to stack them with a
+fixed gap and padding. Text grows with its copy, so a longer translation
+pushes the button below it down instead of overlapping it, and Magic Resize
+keeps the stack. Save a layer's type as a **Typography style** to link other
+layers to it; updating the style previews every affected layer first. Turn on
+column and baseline guides under **Guides**, and **Spacing suggestions**
+to find lone last words and almost-even gaps.
+
+## Components and brand variables
+
+Select a group, or a few layers, and choose **Create component**. That group
+becomes the main: edit it and every copy follows. In a copy you can change
+text, images, colours and visibility, so each language keeps its own call to
+action. Everything else stays in sync, and **Protect in instances** locks a
+part completely. **Reset overrides** and **Detach** are one click away.
+
+The **Library** tab keeps components, images and templates for every project
+on this device. Inserting a component copies it into the project, so the file
+opens anywhere. When you publish a new version, other projects show an update
+and change only if you accept it. Their localized text survives the update.
+
+Under **Style ▸ Variables**, name colours and spacing, link fills, text,
+gaps and padding to them, and preview a change on the canvas before it
+applies. A brand profile can hold the same variables and text styles, and
+projects take them on by name.
+
+## Review before you export
+
+Click **Review** in the status bar to check every format and language at
+once. Calqo flags text cut off by its box, missing translations, missing
+files, images enlarged past their resolution, overlapping text, low
+contrast, text that drifts from its linked style and text under a
+platform's interface. For animations it checks that each line stays on
+screen long enough to read and that the loop does not jump. **Show layer** opens the right format, language and layer. Overlaps and other
+warnings you meant can be marked as intended; things that must be fixed
+cannot. The checks run on your device and work offline.
+
+**Platforms** (or **Guides** in the inspector) shows feed crops, interface zones and a safe area for
+Instagram, TikTok, YouTube and others. These guides are approximate and stay
+in the editor; they never appear in exports. **Formats** encodes the artboard
+in several formats so you can compare file size and quality side by side.
+
+**AI critique** is optional. Calqo shows exactly what it would send, a text
+description of the artboard and, if you allow it, a small preview image,
+before anything leaves your device. You apply suggestions one at a time, and
+each can be undone.
+
 ## Animate mode
 
 On desktop, switch from **Design** to **Animate** and select a layer.
 Combine an entrance, an emphasis and an exit, or use pose keyframes for
 more control. Scrub the preview, then export locally to MP4, GIF or
 self-contained animated HTML.
+
+Expand the timeline to see every layer on one playhead. Drag or nudge
+timing, stagger several layers, loop a range and check the loop seam.
+Keyframed layers show their motion path on the canvas, and each segment can
+have its own easing. Copy motion between layers or save it as a preset on
+this device. Before exporting, Calqo warns you when a format would lose
+motion.
 
 <details>
 <summary><strong>Motion presets, limits and video encoding</strong></summary>

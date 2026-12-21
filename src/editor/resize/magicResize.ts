@@ -1,8 +1,11 @@
 import {
   cloneLayersWithNewIds,
   flattenLayers,
+  scaleAutoLayout,
   scaleTextEffects,
+  scaleTypography,
 } from '@/editor/utils/layers';
+import { applyAutoLayoutTree, childSizing } from '@/editor/layout/autoLayout';
 import {
   detectTextOverflow,
   detectListOverflow,
@@ -11,6 +14,7 @@ import {
   resolveLocaleValue,
 } from '@/editor/i18n-content/translationPipeline';
 import type {
+  AutoLayout,
   CalqoArtboard,
   CalqoLayer,
   ResizeHints,
@@ -66,7 +70,9 @@ function anchor(
 
 // Use the most restrictive locale so switching languages never changes layout
 // and all export formats consume exactly the same typography.
-function fit(layer: TextLayer | ListLayer, locales: string[]) {
+// Text that hugs its height inside an auto-layout group grows instead of
+// shrinking, so only its width constrains the font size.
+function fit(layer: TextLayer | ListLayer, locales: string[], growsTall = false) {
   delete layer.overflow;
   if (layer.type === 'list') for (const row of layer.items) delete row.overflow;
   const fits = () =>
@@ -83,7 +89,7 @@ function fit(layer: TextLayer | ListLayer, locales: string[]) {
           locale,
         );
       const box = measureText(layer, value);
-      return !box || (box.height <= layer.h && box.width <= layer.w);
+      return !box || ((growsTall || box.height <= layer.h) && box.width <= layer.w + 0.5);
     });
   if (fits()) return;
   let low = 1,
@@ -114,6 +120,7 @@ function reflow(
   to: Size,
   locales: string[],
   suggestion?: ResizeHints,
+  parent?: AutoLayout,
 ) {
   const hints = layer.resizeHints ?? suggestion ?? inferHints(layer, from);
   const sx = to.width / from.width,
@@ -159,23 +166,31 @@ function reflow(
     ay = layer.h / height,
     k = Math.min(ax, ay);
   if (layer.type === 'group') {
+    scaleAutoLayout(layer, k);
     for (const child of layer.children)
       reflow(
         child,
         { width, height },
         { width: layer.w, height: layer.h },
         locales,
+        undefined,
+        layer.layout,
       );
   } else if (layer.type === 'text' || layer.type === 'list') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
     layer.style.letterSpacing *= k;
     if (layer.type === 'text' && layer.textEffects)
       scaleTextEffects(layer.textEffects, k);
+    if (layer.type === 'text') scaleTypography(layer, k);
     if (layer.type === 'list') {
       layer.markerGap *= k;
       if (layer.marker.size) layer.marker.size *= k;
     }
-    fit(layer, locales);
+    fit(
+      layer,
+      locales,
+      Boolean(parent && !layer.layoutItem?.absolute && childSizing(layer, parent, 'h') === 'hug'),
+    );
   } else if (layer.type === 'image' && layer.fit === 'cover') {
     delete layer.crop;
   } else if (layer.type === 'shape') {
@@ -213,6 +228,10 @@ export function resizeCopy(
   copy.layers.forEach((layer, i) =>
     reflow(layer, source, copy, locales, suggestions?.[i]),
   );
+  // Auto-layout groups re-place their children at the new size. The active
+  // locale reflows again after the edit, and every locale reflows when it
+  // renders, so a longer translation never overlaps the next child.
+  if (locales.length) applyAutoLayoutTree(copy.layers, { locale: locales[0] });
   for (const guide of copy.guides ?? [])
     guide.position *=
       guide.axis === 'x'

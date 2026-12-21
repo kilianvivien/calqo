@@ -1,13 +1,21 @@
 import { PenTool, Spline, Type } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
 import { useUiStore } from '@/lib/state/uiStore';
 import type { CalqoLayer } from '@/lib/schema';
 import {
   pathOperation,
+  previewPathOperation,
   updateLayerInActiveArtboard,
 } from '@/editor/commands/projectCommands';
+
+const BOOLEANS = new Set<PathAction>([
+  'union',
+  'subtract',
+  'intersect',
+  'exclude',
+]);
 import type { PathAction } from '@/editor/paths/operations';
 
 export function PathControls({
@@ -24,6 +32,34 @@ export function PathControls({
     [error, setError] = useState(false),
     [warning, setWarning] = useState(false);
   const edit = useUiStore((s) => s.editPath);
+  const setPreview = useUiStore((s) => s.setBooleanPreview);
+  // Each hover bumps the token so a slow, stale result never lands.
+  const previewToken = useRef(0);
+  const clearPreview = () => {
+    previewToken.current += 1;
+    setPreview(null);
+  };
+  const showPreview = (action: PathAction) => {
+    if (!BOOLEANS.has(action)) return;
+    const token = ++previewToken.current;
+    void previewPathOperation(
+      projectId,
+      layers.map((l) => l.id),
+      action as 'union' | 'subtract' | 'intersect' | 'exclude',
+      locale,
+    ).then((result) => {
+      if (token === previewToken.current) setPreview(result);
+    });
+  };
+  const selectionKey = layers.map((l) => l.id).join(',');
+  useEffect(() => {
+    previewToken.current += 1;
+    setPreview(null);
+    return () => {
+      previewToken.current += 1;
+      setPreview(null);
+    };
+  }, [selectionKey, setPreview]);
   if (
     !layers.length ||
     layers.some(
@@ -42,6 +78,7 @@ export function PathControls({
   const path =
     single && layer.type === 'shape' && layer.shape === 'path' ? layer : null;
   async function run(action: PathAction) {
+    clearPreview();
     setBusy(true);
     setError(false);
     try {
@@ -111,7 +148,14 @@ export function PathControls({
           </>
         ))}
       {actions.map((a) => (
-        <GlassButton key={a} onClick={() => void run(a)}>
+        <GlassButton
+          key={a}
+          onClick={() => void run(a)}
+          onPointerEnter={() => showPreview(a)}
+          onPointerLeave={clearPreview}
+          onFocus={() => showPreview(a)}
+          onBlur={clearPreview}
+        >
           {single && <Spline size={14} aria-hidden="true" />}
           {t('paths.' + a)}
         </GlassButton>

@@ -22,6 +22,7 @@
     "back": "Back"
   },
   "menu": {
+    "open": "Main menu",
     "groups": {
       "calqo": "Calqo",
       "file": "File",
@@ -41,6 +42,7 @@
       "saveAs": "Save As…"
     },
     "edit": {
+      "cut": "Cut",
       "copy": "Copy",
       "paste": "Paste",
       "selectAll": "Select All"
@@ -247,7 +249,16 @@
       "doNotTranslate": "Do not translate",
       "preferred": "Preferred",
       "preferredValue": "Preferred translation",
-      "removeTerm": "Remove term"
+      "removeTerm": "Remove term",
+      "variables": "Variables",
+      "variablesFromProject": "Take from current project",
+      "variablesHint": "Named colors, spacing and text styles. Projects pick them up by name from the Style pane.",
+      "variableName": "Variable name",
+      "removeVariable": "Remove variable",
+      "newColorName": "Color",
+      "newSpacingName": "Spacing",
+      "addColorVariable": "Color",
+      "addSpacingVariable": "Spacing"
     },
     "imageModels": {
       "title": "Image models",
@@ -371,7 +382,7 @@
       "photoText": "Fill the headline with water",
       "curved": "Bend the badge text",
       "shape": "Draw a wave with the pen",
-      "shadow": "Add a colour shadow",
+      "shadow": "Add a color shadow",
       "where": "In the editor, press P for the pen. Text and layer effects are under Properties."
     },
     "languages": {

@@ -21,6 +21,7 @@ import {
   Eye,
   EyeOff,
   Folder,
+  Component,
   Group as GroupIcon,
   GripVertical,
   Image as ImageIcon,
@@ -215,7 +216,12 @@ function LayerRow({
   dragHandle?: Record<string, unknown>;
 }) {
   const { t } = useTranslation('editor');
-  const Icon = LAYER_ICON[layer.type];
+  const Icon =
+    layer.type === 'group' && layer.component
+      ? layer.component.main
+        ? Component
+        : Copy
+      : LAYER_ICON[layer.type];
   const selectedIds = useSelectionStore((s) => s.selectedLayerIds);
   const selectOne = useSelectionStore((s) => s.selectOne);
   const toggleSelection = useSelectionStore((s) => s.toggleSelection);

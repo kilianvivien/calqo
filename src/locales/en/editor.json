@@ -192,7 +192,10 @@
     "aiFailed": "Could not validate suggestions. Retry or turn off AI.",
     "failed": "Check the source and project limits, then try fewer sizes.",
     "create_one": "Create {{count}} copy",
-    "create_other": "Create {{count}} copies"
+    "create_other": "Create {{count}} copies",
+    "openReview": "Open review",
+    "checks_one": "{{count}} check to review",
+    "checks_other": "{{count}} checks to review"
   },
   "paths": {
     "nodes": "{{count}} anchors",
@@ -213,7 +216,10 @@
     "join": "Join paths",
     "canvas": "Path editor",
     "drawHint": "Click for corners · Drag for curves · Click first point to close",
-    "editHint": "Drag anchors or handles · Shift locks angles · Alt splits handles",
+    "editHint": "Drag anchors or handles · ⇧-click or box-select several · ⌥ splits handles",
+    "closeHint": "Click to close the path",
+    "resumeHint": "Click to continue drawing from this end",
+    "resumeSelectHint": "Click to select · Click again to continue from this end",
     "insert": "Add anchor",
     "delete": "Delete anchor",
     "corner": "Corner",
@@ -484,7 +490,8 @@
     "style": "Style",
     "diagnostics": "Diagnostics",
     "content": "Content",
-    "assets": "Assets"
+    "assets": "Assets",
+    "library": "Library"
   },
   "tools": {
     "select": "Select",
@@ -527,7 +534,7 @@
     "noBrandProfile": "No brand profile",
     "browseStarters": "Browse the templates",
     "startersTitle": "Start from a template",
-    "startersHint": "Ready-made designs to adapt with your own text, colours and photos."
+    "startersHint": "Ready-made designs to adapt with your own text, colors and photos."
   },
   "title": {
     "rename": "Rename project",
@@ -537,7 +544,27 @@
   },
   "canvas": {
     "missingAsset": "Missing asset",
-    "loadingAsset": "Loading asset"
+    "loadingAsset": "Loading asset",
+    "handles": {
+      "corner": "Corner radius",
+      "depth": "Star depth",
+      "sides": "Number of sides"
+    },
+    "marquee": {
+      "replace_one": "Select {{count}} layer",
+      "replace_other": "Select {{count}} layers",
+      "add_one": "+ Add {{count}} layer",
+      "add_other": "+ Add {{count}} layers",
+      "remove_one": "− Remove {{count}} layer",
+      "remove_other": "− Remove {{count}} layers",
+      "contain": "Fully inside only"
+    },
+    "draft": {
+      "square": "⇧ 1:1",
+      "angle": "⇧ 45°",
+      "center": "⌥ From centre",
+      "noSnap": "⌘ No snap"
+    }
   },
   "color": {
     "pick": "Pick color",
@@ -614,7 +641,21 @@
     "arrowStyle_dot": "Dot",
     "brush": "Brush",
     "brushSize": "Brush size",
+    "brushStabilizer": "Stabilization",
     "brushStyle": "Style",
+    "brushStyle_pencil": "Pencil",
+    "brushStyle_wash": "Wash",
+    "brushStyle_quill": "Quill",
+    "brushStyle_flick": "Flick",
+    "brushStyle_petal": "Petal",
+    "brushStyle_ripple": "Ripple",
+    "brushStyle_beads": "Beads",
+    "brushStyle_dry": "Dry brush",
+    "brushStyle_flat": "Flat",
+    "brushDynamics": "Dynamics",
+    "brushPreview": "Brush preview",
+    "resetBrush": "Reset brush settings",
+    "brushFlow": "Ink flow",
     "brushStyle_smooth": "Smooth",
     "brushStyle_marker": "Marker",
     "brushStyle_highlighter": "Highlighter",
@@ -625,6 +666,14 @@
     "brushStyle_chalk": "Chalk",
     "brushStyle_crayon": "Crayon",
     "cornerRadius": "Corner radius",
+    "independentCorners": "Independent corners",
+    "corner_tl": "Top left",
+    "corner_tr": "Top right",
+    "corner_br": "Bottom right",
+    "corner_bl": "Bottom left",
+    "polygonSides": "Sides",
+    "starPoints": "Points",
+    "starDepth": "Star depth",
     "text": "Text",
     "typography": "Typography",
     "font": "Font",
@@ -944,7 +993,27 @@
     "warnSvgEffects": "{{layer}} on {{name}} will be embedded as a PNG to preserve its effects.",
     "warnSvgLayer": "{{name}} — {{layer}}: SVG may simplify this styling. Use PNG for the closest visual match.",
     "showLayer": "Show layer",
-    "unsafeSize": "This output exceeds the canvas limit. Choose a lower scale or smaller artboard."
+    "unsafeSize": "This output exceeds the canvas limit. Choose a lower scale or smaller artboard.",
+    "preflight": {
+      "title": "Before you export",
+      "codes": {
+        "gifTooLong": "GIF stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
+        "gifFrameRate": "GIF plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
+        "htmlMotionFlattened": "{{name}} is drawn as part of an image in HTML, so its own motion is lost.",
+        "htmlRevealFlattened": "{{name}} has effects that HTML draws as an image, so its text reveal plays as a whole.",
+        "revealAsUnit": "{{name}} has text effects, so its word or letter reveal fades in as a whole.",
+        "nestedReveal": "{{name}} is inside a group, so its text reveal does not play. Move it out of the group.",
+        "timingConflict": "{{name}} has timing that does not fit the scene and will be trimmed."
+      },
+      "switchTo": "Export as {{format}} instead",
+      "accept": {
+        "mp4": "Export anyway",
+        "gif": "Export anyway with the GIF limits",
+        "html": "Export anyway with flattened motion"
+      }
+    },
+    "reviewIssues_one": "The review found {{count}} issue across all formats and languages.",
+    "reviewIssues_other": "The review found {{count}} issues across all formats and languages."
   },
   "recovery": {
     "title": "Import recovery",
@@ -1087,7 +1156,7 @@
     "removeReference": "Remove reference",
     "brandProfile": "Brand",
     "noBrandProfile": "No brand profile",
-    "referenceHint": "With a model that accepts images, the sample is sent so the AI can echo its layout and mood. Otherwise only its colours are used.",
+    "referenceHint": "With a model that accepts images, the sample is sent so the AI can echo its layout and mood. Otherwise only its colors are used.",
     "referenceNote": "Describe the style to aim for (optional)",
     "progressWaiting": "Waiting for the model…",
     "progressThinking": "The model is thinking…",
@@ -1103,7 +1172,7 @@
       "contrast": "Improve text contrast",
       "spacing": "Tidy spacing and alignment",
       "hierarchy": "Make the headline stand out",
-      "palette": "Try a warmer colour palette"
+      "palette": "Try a warmer color palette"
     },
     "scopeSelection": "Applies to the {{count}} selected layer(s) on “{{artboard}}”.",
     "scopeArtboard": "Applies to the whole artboard “{{artboard}}”. Select layers first to target them.",
@@ -1560,6 +1629,7 @@
     "inspector": {
       "title": "Animation",
       "empty": "Select a layer to animate it.",
+      "multiple": "{{count}} layers selected. Pick one to edit its motion, or use Stagger in the timeline to offset them.",
       "noAnimation": "No animation on this layer yet.",
       "sceneTitle": "Scene",
       "sceneDuration": "Duration",
@@ -1638,7 +1708,9 @@
       "time": "{{current}} / {{total}}s",
       "scrub": "Playhead",
       "empty": "Add animation to a layer to preview it.",
-      "timingTitle": "Timing"
+      "timingTitle": "Timing",
+      "prevFrame": "Previous frame",
+      "nextFrame": "Next frame"
     },
     "scenes": {
       "title": "Scenes",
@@ -1665,6 +1737,87 @@
       "slot-window-overlap": "Enter and exit overlap in time.",
       "no-layer": "No layer selected.",
       "no-artboard": "No artboard open."
+    },
+    "loop": {
+      "mark": "Set loop",
+      "markHint": "Press once to start the loop at the playhead, again to end it there.",
+      "range": "Loop {{start}}–{{end}}s",
+      "clear": "Clear",
+      "seam": "Check seamless loop",
+      "seamHint": "Play the last and first second back to back to spot a jump at the loop point."
+    },
+    "timeline": {
+      "title": "Timeline",
+      "resize": "Resize timeline",
+      "frame": "Frame {{frame}} / {{total}}",
+      "snapped": "snapped to {{time}}",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "zoomFit": "Zoom to fit",
+      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
+      "locked": "Locked",
+      "poseItem": "{{name}}: pose at {{time}}",
+      "barItem": "{{name}}: {{slot}} from {{start}} to {{end}}",
+      "window": "Custom motion",
+      "expand": "Expand timeline",
+      "collapse": "Collapse timeline"
+    },
+    "stagger": {
+      "open": "Stagger",
+      "needTwo": "Select two or more layers to stagger them.",
+      "title": "Stagger",
+      "cancel": "Cancel",
+      "order": "Order",
+      "orders": {
+        "stack": "Top layer first",
+        "reverse-stack": "Bottom layer first",
+        "left-right": "Left to right",
+        "top-bottom": "Top to bottom"
+      },
+      "interval": "Interval",
+      "skipped_one": "{{names}} has no animation to stagger.",
+      "skipped_other": "{{count}} layers have no animation to stagger: {{names}}.",
+      "overflow": "A layer would no longer fit in the scene. Shorten the interval or lengthen the scene.",
+      "apply": "Apply"
+    },
+    "curve": {
+      "reset": "Reset to default",
+      "segments": "Easing between poses",
+      "segment": "{{from}}s → {{to}}s"
+    },
+    "path": {
+      "label": "Motion path for {{name}}",
+      "point": "Pose position at {{time}}s"
+    },
+    "reuse": {
+      "title": "Reuse motion",
+      "copy": "Copy motion",
+      "paste": "Paste motion",
+      "pasteFrom": "Paste motion from {{name}}",
+      "savePreset": "Save as preset",
+      "copied": "Copied motion from {{name}}",
+      "saved": "Motion preset saved on this device",
+      "nothingApplies": "This preset does not apply to the selected layers.",
+      "pasteTitle": "Paste motion",
+      "timing": "Timing",
+      "modes": {
+        "preserve": "Keep timing",
+        "preserveHint": "Same times in milliseconds; trimmed if the scene is shorter.",
+        "fit": "Fit to scene",
+        "fitHint": "Scale the timing to this scene’s duration."
+      },
+      "skipped": "Not supported",
+      "replaces": "Replaces motion",
+      "adds": "Adds motion",
+      "apply": "Apply",
+      "presetName": "Preset name",
+      "includeStagger": "Include stagger ({{interval}} ms, {{order}})",
+      "privacy": "Saved on this device. Only the motion is kept: no text, images or layer IDs.",
+      "save": "Save",
+      "presets": "Saved motion presets",
+      "applyPreset": "Apply to the selected layers",
+      "staggerBadge": "+{{interval}} ms",
+      "deletePreset": "Delete preset {{name}}"
     }
   },
   "presets": {
@@ -1735,5 +1888,330 @@
     "placeFailed": "The text and path must be unlocked and in the same group.",
     "warnFill": "Image and pattern text fills are embedded as a PNG in SVG export.",
     "warnHtml": "Curved text and outlines are rasterized in editable HTML."
+  },
+  "textRuns": {
+    "toolbar": "Style selection",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "trackIn": "Tighten tracking",
+    "trackOut": "Loosen tracking",
+    "clear": "Clear styling",
+    "color": "Color {{color}}",
+    "remove": "Remove styled range",
+    "hint": "Select words in the text above, then use the toolbar or ⌘B, ⌘I, ⌘U to style them.",
+    "weight": "Weight {{weight}}",
+    "tracking": "Tracking {{value}}"
+  },
+  "typo": {
+    "spacing": "Spacing and alignment",
+    "paragraphSpacing": "Paragraph",
+    "balance": "Balanced lines",
+    "balanceHint": "Evens out line lengths so a headline never ends on one word.",
+    "optical": "Optical alignment",
+    "opticalHint": "Hangs quotes and punctuation past the edge and trims side bearings.",
+    "kerning": "Kerning pairs",
+    "pair": "Character pair",
+    "pairPlaceholder": "e.g. AV",
+    "addPair": "Add",
+    "removePair": "Remove kerning for {{pair}}",
+    "snapBaseline": "Snap to baseline grid",
+    "styles": "Typography style",
+    "linkedStyle": "Style",
+    "noStyle": "Not linked",
+    "matches": "Matches the style.",
+    "modified": "Changed here: {{keys}}",
+    "reset": "Reset to style",
+    "updateStyle": "Update style…",
+    "previewTitle": "Style update preview",
+    "previewCount_one": "Updates {{count}} layer on {{boards}} artboard(s).",
+    "previewCount_other": "Updates {{count}} layers on {{boards}} artboard(s).",
+    "cancel": "Cancel",
+    "apply": "Apply to all",
+    "detach": "Detach",
+    "deleteStyle": "Delete style",
+    "newStyleName": "New style name",
+    "saveStyle": "Save style",
+    "keys": {
+      "fontFamily": "font",
+      "fontSize": "size",
+      "fontWeight": "weight",
+      "fontStyle": "style",
+      "textDecoration": "underline",
+      "lineHeight": "line height",
+      "letterSpacing": "letter spacing",
+      "paragraphSpacing": "paragraph spacing",
+      "textWrap": "wrapping"
+    }
+  },
+  "autoLayout": {
+    "title": "Auto layout",
+    "enable": "Auto layout",
+    "hint": "Children flow in order and follow their content.",
+    "add": "Add auto layout",
+    "vertical": "Vertical",
+    "horizontal": "Horizontal",
+    "gap": "Gap",
+    "padX": "Padding X",
+    "padY": "Padding Y",
+    "align": "Align",
+    "alignOptions": {
+      "start": "Start",
+      "center": "Center",
+      "end": "End",
+      "stretch": "Stretch"
+    },
+    "width": "Width",
+    "height": "Height",
+    "hug": "Hug contents",
+    "fixed": "Fixed",
+    "fill": "Fill",
+    "item": "In auto layout",
+    "absolute": "Ignore auto layout",
+    "absoluteHint": "Stays out of the flow. With Fill, it covers the group, like a button background."
+  },
+  "layoutGrid": {
+    "title": "Guides",
+    "enable": "Column and baseline guides",
+    "hint": "Editor guides only. They are never exported.",
+    "visible": "Show guides",
+    "columns": "Columns",
+    "gutter": "Gutter",
+    "margin": "Margin",
+    "baseline": "Baseline",
+    "offset": "Offset",
+    "platform": "Platform crop and interface",
+    "platformHint": "Shows where feeds crop this format and where app buttons cover it. Editor only. More choices in Review ▸ Platforms."
+  },
+  "spacing": {
+    "title": "Spacing suggestions",
+    "enable": "Suggest fixes",
+    "hint": "Checks for lone last words and almost-even gaps. Nothing changes until you apply a fix.",
+    "none": "No suggestions for this artboard.",
+    "widow": "“{{layer}}” ends on one word (“{{word}}”).",
+    "gaps": "Gaps between {{layers}} are {{gaps}} px.",
+    "balance": "Balance",
+    "even": "Even to {{target}} px"
+  },
+  "variables": {
+    "title": "Variables",
+    "hint": "Named colors and spacing that layers can follow. Change one to update every linked layer.",
+    "colors": "Colors",
+    "spacing": "Spacing",
+    "name": "Variable name",
+    "uses": "Linked layers",
+    "delete": "Delete variable",
+    "newName": "New variable name",
+    "addColor": "Color",
+    "addSpacing": "Spacing",
+    "background": "Artboard background",
+    "none": "Not linked",
+    "pending": "Pending variable change",
+    "affects_one": "Updates {{count}} linked layer. Preview on canvas.",
+    "affects_other": "Updates {{count}} linked layers. Preview on canvas.",
+    "brand": "Brand variables",
+    "profile": "Brand",
+    "brandChanges_one": "{{count}} change from this brand.",
+    "brandChanges_other": "{{count}} changes from this brand.",
+    "brandMatches": "The project matches this brand.",
+    "previewBrand": "Preview brand update",
+    "saveToBrand": "Save project variables to this brand",
+    "savedToBrand": "Saved to brand",
+    "linked": "Variables",
+    "slots": {
+      "fill": "Fill",
+      "stroke": "Stroke",
+      "text": "Text color",
+      "gap": "Gap",
+      "padding": "Padding"
+    }
+  },
+  "components": {
+    "title": "Component",
+    "create": "Create component",
+    "createHint": "Reuse this group as a component. It becomes the main, and its edits update every copy.",
+    "main": "Main",
+    "instance": "Instance",
+    "mainHint_one": "Edits here update {{count}} other instance.",
+    "mainHint_other": "Edits here update {{count}} other instances.",
+    "instanceHint": "Change text, images, colors and visibility here. Everything else follows the component.",
+    "fromLibrary": "From the library, version {{version}}.",
+    "kinds": {
+      "text": "text",
+      "runs": "emphasis",
+      "image": "image",
+      "color": "color",
+      "fill": "fill",
+      "visible": "visibility"
+    },
+    "reset": "Reset",
+    "resetAll": "Reset overrides",
+    "goToMain": "Go to main",
+    "makeMain": "Make main",
+    "detach": "Detach",
+    "delete": "Delete component",
+    "part": "Part of {{name}}",
+    "mainPartHint": "Edits to this part update every instance.",
+    "partHint": "Text, image, color and visibility changes stay on this instance. Other edits are undone.",
+    "fixedHint": "This part is protected: it always matches the component.",
+    "protect": "Protect in instances",
+    "resetPart": "Reset this part",
+    "mainHint_zero": "No other instances yet. Insert one from the Library tab."
+  },
+  "library": {
+    "failed": "That did not work. Try again.",
+    "updates": "Library updates",
+    "updatesHint": "Newer versions saved from another project. Updating keeps each instance's overrides.",
+    "version": "v{{from}} → v{{to}}",
+    "keeps_one": "{{count}} override kept across {{instances}} instances",
+    "keeps_other": "{{count}} overrides kept across {{instances}} instances",
+    "update": "Update",
+    "updated": "{{name}} updated.",
+    "projectComponents": "This project",
+    "noComponents": "No components yet. Select a group and choose Create component.",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
+    "insert": "Insert",
+    "save": "Save to library",
+    "publish": "Publish update to library",
+    "saved": "{{name}} saved to the library.",
+    "published": "New version of {{name}} published.",
+    "components": "Library components",
+    "emptyComponents": "Components you save appear here, ready for any project.",
+    "inProject": "in this project",
+    "delete": "Delete from library",
+    "deleteTitle": "Delete from library?",
+    "deleteMessage": "“{{name}}” is removed from the library. Projects that use it keep their copy.",
+    "assets": "Library assets",
+    "saveAsset": "Save selected image",
+    "emptyAssets": "Select an image or SVG to save it here.",
+    "insertAsset": "Insert {{name}}",
+    "templates": "Templates",
+    "saveTemplate": "Save project as template",
+    "templateSaved": "{{name}} saved as a template.",
+    "emptyTemplates": "No templates yet.",
+    "newFromTemplate": "New project"
+  },
+  "review": {
+    "button": "Review",
+    "badge_one": "Review · {{count}} issue",
+    "badge_other": "Review · {{count}} issues",
+    "title": "Review",
+    "close": "Close review",
+    "tabs": {
+      "issues": "Checks",
+      "platform": "Platforms",
+      "export": "Formats",
+      "critique": "AI critique"
+    },
+    "allClear": "No issues found in any format or language.",
+    "rerun": "Run again",
+    "stale": "The document changed since the last check. Run again to update.",
+    "localOnly": "Checks run on this device and cover every artboard and language.",
+    "jump": "Show layer",
+    "dismiss": "Mark as intended",
+    "restore": "Restore",
+    "restoreAll": "Restore all",
+    "dismissedToggle_one": "{{count}} marked as intended",
+    "dismissedToggle_other": "{{count}} marked as intended",
+    "severity": {
+      "error": "Must fix",
+      "warning": "Warning",
+      "info": "Note"
+    },
+    "kinds": {
+      "textOverflow": "“{{layer}}” is cut off: the text does not fit its box.",
+      "missingTranslation": "“{{layer}}” has no translation.",
+      "missingAsset": "“{{layer}}” uses a file that is missing.",
+      "resolution": "“{{layer}}” is enlarged {{scale}}×: the source is {{source}} px, it needs about {{needed}} px to stay sharp.",
+      "collision": "“{{layer}}” overlaps “{{other}}”.",
+      "contrast": "“{{layer}}” has low contrast ({{ratio}}:1, needs {{needed}}:1): {{color}} on {{background}}.",
+      "brandStyle": "“{{layer}}” differs from its style “{{style}}” ({{keys}}).",
+      "platformZone": "“{{layer}}” sits under the {{zone}} on {{platform}}.",
+      "platformCrop": "“{{layer}}” is cut off in the {{crop}}.",
+      "offCanvas": "“{{layer}}” extends past the edge of the artboard.",
+      "readingTime": "“{{layer}}” is visible for {{seconds}} s but needs about {{needed}} s to read.",
+      "sceneReadingTime": "The scene lasts {{seconds}} s but its text needs about {{needed}} s to read.",
+      "loopJump": "“{{layer}}” jumps when the animation loops: the end differs from the start."
+    },
+    "platform": {
+      "label": "Preview on",
+      "off": "Off",
+      "auto": "Automatic ({{name}})",
+      "none": "none",
+      "crop": "Feed crop",
+      "ui": "Interface",
+      "safe": "Safe area",
+      "note": "Guides only show in the editor and are never exported. Zones are approximate: platforms change their apps often."
+    },
+    "export": {
+      "hint": "Encode this artboard in several formats to compare sizes and quality.",
+      "compare": "Compare formats",
+      "smallest": "smallest",
+      "motion": "Animated (estimated)",
+      "estimateNote": "Video and GIF sizes are estimates from the export settings; the real size depends on the content.",
+      "settings": {
+        "png-1x": "PNG 1×",
+        "png-2x": "PNG 2×",
+        "jpeg-92": "JPEG 92%",
+        "jpeg-75": "JPEG 75%",
+        "webp-90": "WebP 90%",
+        "webp-70": "WebP 70%",
+        "mp4-h264": "MP4 (H.264)",
+        "mp4-h265": "MP4 (HEVC)",
+        "gif": "GIF"
+      }
+    },
+    "critique": {
+      "noProvider": "AI critique needs an AI provider. Local checks keep working without one.",
+      "openSettings": "Open AI settings",
+      "hint": "Optional. Ask {{provider}} for design feedback. You see exactly what is shared before anything is sent.",
+      "includeImage": "Include a small preview image ({{edge}} px)",
+      "preview": "Preview what will be shared",
+      "shared": "What will be shared",
+      "imageAlt": "Preview image that will be shared",
+      "notShared": "Your files, other artboards, settings and API keys are not shared.",
+      "send": "Send for critique",
+      "cancel": "Cancel",
+      "suggestions": "Suggestions",
+      "none": "No suggestions came back.",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "applied": "Applied. Undo reverts it.",
+      "dismissed": "Dismissed."
+    },
+    "count": {
+      "error_one": "{{count}} to fix",
+      "error_other": "{{count}} to fix",
+      "warning_one": "{{count}} warning",
+      "warning_other": "{{count}} warnings",
+      "info_one": "{{count}} note",
+      "info_other": "{{count}} notes"
+    }
+  },
+  "platforms": {
+    "names": {
+      "instagram-feed": "Instagram feed",
+      "instagram-story": "Instagram Story",
+      "tiktok": "TikTok",
+      "youtube-thumbnail": "YouTube thumbnail",
+      "link-preview": "Link preview (LinkedIn, Facebook)",
+      "wide-feed": "Wide feed (X, Bluesky)",
+      "pinterest": "Pinterest",
+      "portrait-feed": "Portrait feed"
+    },
+    "zones": {
+      "profileBar": "profile bar",
+      "replyBar": "reply bar",
+      "topTabs": "top tabs",
+      "actions": "action buttons",
+      "caption": "caption",
+      "duration": "duration badge"
+    },
+    "crops": {
+      "profileGrid": "profile grid",
+      "feed": "feed preview",
+      "grid": "board grid"
+    }
   }
 }

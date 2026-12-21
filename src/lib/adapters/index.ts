@@ -17,6 +17,7 @@ import { browserUpdaterAdapter } from './updater/browserUpdaterAdapter';
 import { tauriUpdaterAdapter } from './updater/tauriUpdaterAdapter';
 import { dexieStarterLibraryAdapter } from './starters/dexieStarterLibraryAdapter';
 import { dexieBrandProfileAdapter } from './brand/dexieBrandProfileAdapter';
+import { dexieLibraryAdapter } from './library/dexieLibraryAdapter';
 import { webCodecsVideoExportAdapter } from './video/webCodecsVideoExportAdapter';
 import { tauriVideoToolboxAdapter } from './video/tauriVideoToolboxAdapter';
 import { createSelectingVideoExportAdapter } from './video/selectingVideoExportAdapter';
@@ -43,6 +44,7 @@ import type { DialogAdapter } from './dialog/DialogAdapter';
 import type { UpdaterAdapter } from './updater/UpdaterAdapter';
 import type { StarterLibraryAdapter } from './starters/StarterLibraryAdapter';
 import type { BrandProfileAdapter } from './brand/BrandProfileAdapter';
+import type { LibraryAdapter } from './library/LibraryAdapter';
 import type { VideoExportAdapter } from './video/VideoExportAdapter';
 import type { WindowAdapter } from './window/WindowAdapter';
 import type { ComputeAdapter } from './compute/ComputeAdapter';
@@ -76,6 +78,7 @@ export const appWindow: WindowAdapter = isTauri
   : browserWindowAdapter;
 export const starterLibrary: StarterLibraryAdapter = dexieStarterLibraryAdapter;
 export const brandProfiles: BrandProfileAdapter = dexieBrandProfileAdapter;
+export const library: LibraryAdapter = dexieLibraryAdapter;
 // On Tauri, prefer the native VideoToolbox (M-series hardware) encoder and fall
 // back to WebCodecs when it is unavailable; the browser uses WebCodecs directly
 // (plan §7 / AN-4.4).
@@ -134,6 +137,7 @@ export type {
 export type { StarterLibraryAdapter, StarterRecord } from './starters/StarterLibraryAdapter';
 export type { BrandProfileAdapter, BrandProfileRecord } from './brand/BrandProfileAdapter';
 export { BRAND_ASSET_SCOPE } from './brand/BrandProfileAdapter';
+export type { LibraryAdapter, LibraryAsset, LibraryItemRecord } from './library/LibraryAdapter';
 export type {
   VideoExportAdapter,
   VideoCapabilities,

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { PresetInstance } from '@/lib/schema';
+import type { LayerAnimation, PresetInstance } from '@/lib/schema';
 import type { PresetSlot } from '@/editor/animation/presets';
+import type { LoopRange } from '@/editor/animation/timeline';
 
 /** Transport status for Animate-mode playback. */
 export type PlaybackStatus = 'idle' | 'playing' | 'paused';
@@ -38,6 +39,13 @@ interface AnimationPlaybackState {
   durationMs: number;
   /** Active hover/focus preview, or null. */
   preview: PreviewPreset | null;
+  /** Whole-animation replacements previewed before applying (stagger, pasted
+   * motion, saved presets). Never enters the document or history. */
+  previewAnimations: Record<string, LayerAnimation | null> | null;
+  /** Live-preview loop range; null loops the whole scene. Exports ignore it. */
+  loopRange: LoopRange | null;
+  /** True while the loop range is the seam check across the scene boundary. */
+  seamCheck: boolean;
 
   /** Bind the transport to an artboard, resetting time when it changes. */
   bind: (projectId: string, artboardId: string, durationMs: number) => void;
@@ -50,6 +58,10 @@ interface AnimationPlaybackState {
   /** Stop playback and rewind to 0 — used on any edit / context switch. */
   stopAndReset: () => void;
   setPreview: (preview: PreviewPreset | null) => void;
+  setPreviewAnimations: (
+    animations: Record<string, LayerAnimation | null> | null,
+  ) => void;
+  setLoopRange: (range: LoopRange | null, seamCheck?: boolean) => void;
 }
 
 export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
@@ -61,6 +73,9 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
     seekEpoch: 0,
     durationMs: 0,
     preview: null,
+    previewAnimations: null,
+    loopRange: null,
+    seamCheck: false,
 
     bind: (projectId, artboardId, durationMs) => {
       const s = get();
@@ -76,6 +91,16 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
         timeMs: changed ? 0 : Math.min(s.timeMs, durationMs),
         seekEpoch: s.seekEpoch + 1,
         preview: changed ? null : s.preview,
+        previewAnimations: changed ? null : s.previewAnimations,
+        // A loop range belongs to one scene; a context switch or a shorter
+        // scene that no longer contains it drops it.
+        loopRange:
+          changed ||
+          (s.loopRange &&
+            (s.loopRange.start > durationMs || s.loopRange.end > durationMs))
+            ? null
+            : s.loopRange,
+        seamCheck: changed ? false : s.seamCheck,
       });
     },
 
@@ -106,12 +131,30 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
     reportTime: (timeMs) => set({ timeMs }),
 
     stopAndReset: () => {
-      const { status, timeMs, preview, seekEpoch } = get();
-      if (status === 'idle' && timeMs === 0 && preview === null) return;
-      set({ status: 'idle', timeMs: 0, seekEpoch: seekEpoch + 1, preview: null });
+      const { status, timeMs, preview, previewAnimations, seekEpoch } = get();
+      if (
+        status === 'idle' &&
+        timeMs === 0 &&
+        preview === null &&
+        previewAnimations === null
+      )
+        return;
+      set({
+        status: 'idle',
+        timeMs: 0,
+        seekEpoch: seekEpoch + 1,
+        preview: null,
+        previewAnimations: null,
+      });
     },
 
     setPreview: (preview) => set({ preview }),
+
+    setPreviewAnimations: (previewAnimations) =>
+      set({ previewAnimations, seekEpoch: get().seekEpoch + 1 }),
+
+    setLoopRange: (loopRange, seamCheck = false) =>
+      set({ loopRange, seamCheck: loopRange ? seamCheck : false }),
   }),
 );
 

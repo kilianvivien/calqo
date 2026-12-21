@@ -1,6 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pause, Play, SkipBack } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  PanelBottomClose,
+  PanelBottomOpen,
+  Pause,
+  Play,
+  Repeat,
+  SkipBack,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
@@ -8,8 +17,11 @@ import { useSelectionStore } from '@/lib/state/selectionStore';
 import { findLayerInArtboard, flattenLayers } from '@/editor/utils/layers';
 import { isEditableMotion } from '@/editor/animation/keyframes';
 import { isEditableKeyboardTarget } from '@/app/keyboardGuards';
+import { useTimelineStore } from '@/lib/state/timelineStore';
+import { seamLoopRange, stepFrame } from '@/editor/animation/timeline';
 import { TimingOverview } from './TimingOverview';
 import { KeyframeLane } from './KeyframeLane';
+import { ExpandedTimeline } from './ExpandedTimeline';
 
 /** Thin bottom transport for Animate mode (§6.1): play/pause, jump-to-start,
  * scrubber, current/total time, and read-only per-layer timing bars. Mounted
@@ -26,6 +38,28 @@ export function AnimationTransport() {
   const seek = useAnimationPlaybackStore((s) => s.seek);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
   const selectedIds = useSelectionStore((s) => s.selectedLayerIds);
+  const loopRange = useAnimationPlaybackStore((s) => s.loopRange);
+  const seamCheck = useAnimationPlaybackStore((s) => s.seamCheck);
+  const setLoopRange = useAnimationPlaybackStore((s) => s.setLoopRange);
+  const expanded = useTimelineStore((s) => s.expanded);
+  const setExpanded = useTimelineStore((s) => s.setExpanded);
+  const setDockHeight = useTimelineStore((s) => s.setDockHeight);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = dockRef.current;
+    if (!expanded || !node || typeof ResizeObserver === 'undefined') {
+      setDockHeight(0);
+      return undefined;
+    }
+    const observer = new ResizeObserver(() => setDockHeight(node.offsetHeight));
+    observer.observe(node);
+    setDockHeight(node.offsetHeight);
+    return () => {
+      observer.disconnect();
+      setDockHeight(0);
+    };
+  }, [expanded, setDockHeight]);
 
   const hasAnimation =
     !!artboard &&
@@ -64,12 +98,48 @@ export function AnimationTransport() {
       ? selectedLayer
       : null;
 
+  const fps = project.clipSettings?.fps ?? 30;
+  const step = (frames: number) => {
+    pause();
+    seek(stepFrame(timeMs, fps, frames, durationMs));
+  };
+  /** Mark the loop range from the playhead: the first press sets its start,
+   * the second its end; a third press (or the clear button) removes it. */
+  const markLoop = () => {
+    const now = Math.round(Math.min(timeMs, durationMs));
+    if (!loopRange || seamCheck) {
+      setLoopRange({ start: now, end: durationMs });
+    } else if (now > loopRange.start) {
+      setLoopRange({ start: loopRange.start, end: now });
+    } else {
+      setLoopRange({ start: now, end: loopRange.end > now ? loopRange.end : durationMs });
+    }
+  };
+  const toggleSeam = () => {
+    if (seamCheck) {
+      setLoopRange(null);
+      return;
+    }
+    const range = seamLoopRange(durationMs);
+    setLoopRange(range, true);
+    seek(range.start);
+    if (hasAnimation) play();
+  };
+  const smallButton =
+    'flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)] disabled:opacity-40';
+
   const totalSecs = (durationMs / 1000).toFixed(1);
   const currentSecs = (Math.min(timeMs, durationMs) / 1000).toFixed(1);
 
   return (
     <div
-      className="pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-4 py-2.5 backdrop-blur"
+      ref={dockRef}
+      className={cn(
+        'pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-[var(--calqo-divider)] px-4 py-2.5 backdrop-blur',
+        // Expanded, the canvas is laid out above the dock, so it reads as a
+        // solid panel rather than glass over the artboard.
+        expanded ? 'bg-[var(--calqo-glass-strong)]' : 'bg-[var(--calqo-glass)]',
+      )}
       role="group"
       aria-label={t('animate.transport.timingTitle')}
     >
@@ -85,6 +155,16 @@ export function AnimationTransport() {
         </button>
         <button
           type="button"
+          aria-label={t('animate.transport.prevFrame')}
+          title={t('animate.transport.prevFrame')}
+          disabled={!hasAnimation}
+          onClick={() => step(-1)}
+          className={cn(smallButton, 'hidden sm:flex')}
+        >
+          <ChevronLeft size={15} />
+        </button>
+        <button
+          type="button"
           aria-label={playing ? t('animate.transport.pause') : t('animate.transport.play')}
           aria-pressed={playing}
           disabled={!hasAnimation}
@@ -96,26 +176,108 @@ export function AnimationTransport() {
         >
           {playing ? <Pause size={14} /> : <Play size={14} />}
         </button>
-
-        <input
-          type="range"
-          aria-label={t('animate.transport.scrub')}
-          min={0}
-          max={Math.max(1, durationMs)}
-          step={10}
-          value={Math.min(timeMs, durationMs)}
+        <button
+          type="button"
+          aria-label={t('animate.transport.nextFrame')}
+          title={t('animate.transport.nextFrame')}
           disabled={!hasAnimation}
-          onPointerDown={() => pause()}
-          onChange={(e) => seek(Number(e.target.value))}
-          className="min-w-0 flex-1 accent-[var(--calqo-accent)] disabled:opacity-40"
-        />
+          onClick={() => step(1)}
+          className={cn(smallButton, 'hidden sm:flex')}
+        >
+          <ChevronRight size={15} />
+        </button>
+
+        {!expanded && (
+          <input
+            type="range"
+            aria-label={t('animate.transport.scrub')}
+            min={0}
+            max={Math.max(1, durationMs)}
+            step={10}
+            value={Math.min(timeMs, durationMs)}
+            disabled={!hasAnimation}
+            onPointerDown={() => pause()}
+            onChange={(e) => seek(Number(e.target.value))}
+            className="min-w-0 flex-1 accent-[var(--calqo-accent)] disabled:opacity-40"
+          />
+        )}
 
         <span className="shrink-0 tabular-nums text-[11.5px] text-[var(--calqo-text-2)]">
           {t('animate.transport.time', { current: currentSecs, total: totalSecs })}
         </span>
+
+        {/* Expanded, the ruler scrubs: the timeline's own controls take the
+            scrubber's place instead of adding a second toolbar row. */}
+        {expanded && (
+          <div
+            ref={setToolbarSlot}
+            className="flex min-w-0 flex-1 items-center gap-1.5"
+          />
+        )}
+
+        <div className="hidden items-center gap-0.5 md:flex">
+          <button
+            type="button"
+            onClick={markLoop}
+            disabled={!hasAnimation}
+            aria-pressed={!!loopRange && !seamCheck}
+            title={t('animate.loop.markHint')}
+            className={cn(
+              'h-7 shrink-0 rounded-[var(--calqo-radius-sm)] px-2 text-[11px] font-medium tabular-nums text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] disabled:opacity-40',
+              loopRange && !seamCheck && 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]',
+            )}
+          >
+            {loopRange && !seamCheck
+              ? t('animate.loop.range', {
+                  start: (loopRange.start / 1000).toFixed(2),
+                  end: (loopRange.end / 1000).toFixed(2),
+                })
+              : t('animate.loop.mark')}
+          </button>
+          {loopRange && !seamCheck && (
+            <button
+              type="button"
+              onClick={() => setLoopRange(null)}
+              className="h-7 shrink-0 rounded-[var(--calqo-radius-sm)] px-1.5 text-[11px] text-[var(--calqo-text-3)] hover:bg-[var(--calqo-hover)]"
+            >
+              {t('animate.loop.clear')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleSeam}
+            disabled={!hasAnimation}
+            aria-pressed={seamCheck}
+            aria-label={t('animate.loop.seam')}
+            title={t('animate.loop.seamHint')}
+            className={cn(
+              smallButton,
+              seamCheck && 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]',
+            )}
+          >
+            <Repeat size={14} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-pressed={expanded}
+          aria-label={expanded ? t('animate.timeline.collapse') : t('animate.timeline.expand')}
+          title={expanded ? t('animate.timeline.collapse') : t('animate.timeline.expand')}
+          className={cn(smallButton, 'hidden md:flex')}
+        >
+          {expanded ? <PanelBottomClose size={15} /> : <PanelBottomOpen size={15} />}
+        </button>
       </div>
 
-      {hasAnimation ? (
+      {expanded ? (
+        <ExpandedTimeline
+          project={project}
+          artboard={artboard}
+          toolbarSlot={toolbarSlot}
+        />
+      ) : hasAnimation ? (
         <>
           {keyframeLayer && (
             <KeyframeLane

@@ -1,8 +1,15 @@
+import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
+import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
+import { PlatformOverlay } from '@/editor/canvas/PlatformOverlay';
+import { gridGeometry } from '@/editor/layout/layoutGrid';
+import { runsFor } from '@/editor/typography/richText';
+import { linkedLayerIds, previewTypography } from '@/editor/typography/typographyStyles';
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
+import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
   useEffect,
@@ -11,7 +18,17 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Arrow, Group, Image as KonvaImage, Layer, Line, Rect, Stage, Transformer } from 'react-konva';
+import {
+  Arrow,
+  Group,
+  Image as KonvaImage,
+  Layer,
+  Line,
+  Path,
+  Rect,
+  Stage,
+  Transformer,
+} from 'react-konva';
 import type Konva from 'konva';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,19 +41,18 @@ import {
   createPolygonShapeLayer,
   createShapeLayer,
   createTextLayer,
-  deleteSelectedLayers,
-  BRUSH_STYLES,
-  duplicateSelectedLayers,
   groupLayersInArtboard,
-  groupSelectedLayers,
   importSvgFile,
   polygonPoints,
+  presetPolygonSpec,
   setLayerMotionKeyframe,
   type PolygonPreset,
-  ungroupSelected,
   updateLayerInActiveArtboard,
 } from '@/editor/commands/projectCommands';
-import { findLayerInArtboard, flattenLayers, isGroupLayer } from '@/editor/utils/layers';
+import {
+  findLayerInArtboard,
+  flattenLayers,
+} from '@/editor/utils/layers';
 import { markerGlyphWidth } from '@/editor/i18n-content/translationPipeline';
 import type {
   CalqoArtboard,
@@ -86,11 +102,27 @@ import { registerStageSampler } from './stageSampler';
 import { useAssetImage } from './useAssetImage';
 import { useCanvasFontsReady } from './canvasFonts';
 import { computeSnap, SNAP_DISTANCE } from './snapping';
+import { polygonAspect } from '@/editor/utils/shapeParams';
+import { ShapeHandlesOverlay } from './ShapeHandlesOverlay';
+import {
+  applyMarquee,
+  clickTarget,
+  cycleTarget,
+  marqueeHits,
+  marqueeModifiers,
+  type MarqueeMode,
+  type MarqueeOp,
+} from './selectionHits';
+import type { LayerClickInfo } from './LayerRenderer';
+import {
+  draftMeasure,
+  isLinearShape,
+  resolveDraft,
+  type DraftModifiers,
+} from './shapeDraft';
 import {
   appendPressure,
-  brushProfileWidths,
-  pressureOutlinePoints,
-  pressuresToWidths,
+  stabilizeStroke,
   type PressureTrace,
 } from './freehandGeometry';
 import {
@@ -116,14 +148,26 @@ interface StageSize {
 
 type DraftShape = {
   shape: ShapeTool;
+  /** Press point. */
+  anchor: { x: number; y: number };
+  /** Raw pointer position, kept so modifier changes can re-resolve. */
+  pointer: { x: number; y: number };
+  mods: DraftModifiers;
+  /** Resolved geometry (after snapping, Shift and Alt). */
   start: { x: number; y: number };
   current: { x: number; y: number };
 };
 
 /** Live rubber-band rectangle for the marquee selection tool (artboard coords). */
+/** Screen px two clicks may be apart and still count as a double click. */
+const DOUBLE_CLICK_SLOP = 8;
+
 type Marquee = {
   start: { x: number; y: number };
   current: { x: number; y: number };
+  /** Shift adds, Alt removes; ⌘/Ctrl only picks fully enclosed layers. */
+  op: MarqueeOp;
+  mode: MarqueeMode;
 };
 
 /** Where the canvas context menu is anchored (container-relative pixels). */
@@ -217,12 +261,18 @@ const SHAPE_TOOLS = new Set<string>([
   'star',
 ]);
 
-function previewPolygonPoints(shape: PolygonPreset, w: number, h: number): number[] {
+function previewPolygonPoints(
+  shape: PolygonPreset,
+  w: number,
+  h: number,
+): number[] {
   return polygonPoints(shape, Math.max(1, w), Math.max(1, h));
 }
 
 function channelToHex(value: number): string {
-  return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0');
+  return Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0');
 }
 
 /** Whether a single line-like shape (line/arrow) is the only selection. Their
@@ -231,7 +281,9 @@ function channelToHex(value: number): string {
 function isLineLikeSelection(layers: CalqoLayer[]): boolean {
   if (layers.length !== 1) return false;
   const only = layers[0];
-  return only.type === 'shape' && (only.shape === 'line' || only.shape === 'arrow');
+  return (
+    only.type === 'shape' && (only.shape === 'line' || only.shape === 'arrow')
+  );
 }
 
 function clampPoint(point: { x: number; y: number }, artboard: CalqoArtboard) {
@@ -259,6 +311,15 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const [draftShape, setDraftShape] = useState<DraftShape | null>(null);
   // Marquee selection: a rubber-band box that selects intersecting layers.
   const [marquee, setMarquee] = useState<Marquee | null>(null);
+  const contentLayerRef = useRef<Konva.Layer>(null);
+  /** Positions of the nodes in an in-flight move, so Escape can put them back. */
+  const moveOrigins = useRef<
+    Map<string, { node: Konva.Node; x: number; y: number }>
+  >(new Map());
+  const moveCancelled = useRef(false);
+  /** The last two stage presses (screen px), to vet Konva's double clicks. */
+  const recentPresses = useRef<{ x: number; y: number }[]>([]);
+  const lastMarqueeDragged = useRef(false);
   // Right-click context menu (group / ungroup / duplicate / delete).
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   // Pen tool: a growing list of committed vertices plus a live cursor point.
@@ -281,7 +342,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // never doubles as a layer drag.
   const [pinching, setPinching] = useState(false);
   // Armed long-press (touch): fires the context menu if the finger stays put.
-  const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const longPress = useRef<{ timer: number; x: number; y: number } | null>(
+    null,
+  );
   // Hand navigation: the hand tool, Space held over any tool, or a middle-button
   // drag. `panning` is true only while the canvas is being dragged.
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -312,13 +375,25 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       : undefined;
   const pathMode = activeTool === 'pen';
   const chatEditing = useMcpStore(
-    (s) => s.chatEdit?.projectId === project.id && s.chatEdit.boardId === artboard.id,
+    (s) =>
+      s.chatEdit?.projectId === project.id &&
+      s.chatEdit.boardId === artboard.id,
   );
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
   const guides = useUiStore((s) => s.guides);
   const shapeDefaults = useUiStore((s) => s.shapeDefaults);
+  const booleanPreview = useUiStore((s) => s.booleanPreview);
+  // The live preview shows the stabilized line, so what you see while the pen
+  // is down is exactly what pen-up commits.
+  const stabilizedDraw = useMemo(
+    () =>
+      drawPoints
+        ? stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer)
+        : null,
+    [drawPoints, shapeDefaults.brushStabilizer],
+  );
   const fitRequest = useUiStore((s) => s.fitRequest);
   const setGuides = useUiStore((s) => s.setGuides);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
@@ -327,6 +402,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const setSelection = useSelectionStore((s) => s.setSelection);
   const toggleSelection = useSelectionStore((s) => s.toggleSelection);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const hoveredLayerId = useSelectionStore((s) => s.hoveredLayerId);
+  const setHoveredLayer = useSelectionStore((s) => s.setHoveredLayer);
   const setActiveArtboard = useSelectionStore((s) => s.setActiveArtboard);
   const croppingLayerId = useUiStore((s) => s.croppingLayerId);
   const setCroppingLayerId = useUiStore((s) => s.setCroppingLayerId);
@@ -466,8 +543,32 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   const artboardX = (stageWidth - artboard.width * zoom) / 2 + pan.x;
   const artboardY = (stageHeight - artboard.height * zoom) / 2 + pan.y;
-  const view = useMemo(() => carouselView(project, artboard), [project, artboard]);
-  const renderedLayers = useMemo(() => resolveMasks(view.layers), [view.layers]);
+  const view = useMemo(
+    () => carouselView(project, artboard),
+    [project, artboard],
+  );
+  const typographyPreview = useUiStore((s) => s.typographyPreview);
+  const documentPreview = useUiStore((s) => s.documentPreview);
+  const previewView = useMemo(() => {
+    if (documentPreview?.projectId !== project.id) return view;
+    const board = documentPreview.project.artboards.find((a) => a.id === artboard.id);
+    return board ? carouselView(documentPreview.project, board) : view;
+  }, [documentPreview, project.id, artboard.id, view]);
+  const renderedLayers = useMemo(
+    () => resolveMasks(previewTypography(previewView.layers, typographyPreview)),
+    [previewView.layers, typographyPreview],
+  );
+  const gridLines = useMemo(() => {
+    const grid = gridGeometry(artboard);
+    return grid ? { xs: grid.xs, ys: grid.ys } : undefined;
+  }, [artboard]);
+  const typographyPreviewIds = useMemo(
+    () => [
+      ...(typographyPreview ? linkedLayerIds(artboard.layers, typographyPreview.styleId) : []),
+      ...(documentPreview?.projectId === project.id ? documentPreview.layerIds : []),
+    ],
+    [artboard.layers, typographyPreview, documentPreview, project.id],
+  );
   const selectedLayers = useMemo(
     () =>
       selectedLayerIds
@@ -476,7 +577,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     [artboard, selectedLayerIds],
   );
   const editingLayer = editingTextId
-    ? (findLayerInArtboard(artboard, editingTextId) as TextLayer | ListLayer | null)
+    ? (findLayerInArtboard(artboard, editingTextId) as
+        TextLayer | ListLayer | null)
     : null;
   // Backstop for the paths that never blur the overlay: a selection made
   // elsewhere (layers panel, shortcut, agent), a deleted layer, or a switch to
@@ -489,15 +591,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setEditingTextId(null);
     }
   }, [editingTextId, editingLayer, selectedLayerIds]);
-  const lineLikeSelection = useMemo(() => isLineLikeSelection(selectedLayers), [selectedLayers]);
-  // Group when ≥2 top-level layers are selected; ungroup when a single group is.
-  const topLevelSelectedCount = useMemo(
-    () => artboard.layers.filter((layer) => selectedLayerIds.includes(layer.id)).length,
-    [artboard.layers, selectedLayerIds],
+  const lineLikeSelection = useMemo(
+    () => isLineLikeSelection(selectedLayers),
+    [selectedLayers],
   );
-  const canGroup = topLevelSelectedCount >= 2;
-  const canUngroup = selectedLayers.length === 1 && isGroupLayer(selectedLayers[0]);
-
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
@@ -751,7 +848,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     const dispose = appWindow.onSmartZoom(() => {
-      if (hover && !pinchState.current.croppingLayerId) camera.toggleZoom(hover);
+      if (hover && !pinchState.current.croppingLayerId)
+        camera.toggleZoom(hover);
     });
     return () => {
       dispose();
@@ -830,8 +928,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       if (!drag || drag.id !== event.pointerId) return;
       if (!drag.moved) {
         drag.moved =
-          Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >=
-          TAP_SLOP;
+          Math.hypot(
+            event.clientX - drag.startX,
+            event.clientY - drag.startY,
+          ) >= TAP_SLOP;
         if (!drag.moved) return;
       }
       camera.panBy(event.clientX - drag.x, event.clientY - drag.y);
@@ -882,6 +982,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     if (activeTool !== 'select' || croppingLayerId || sampling) return;
     if (event.target !== stage || !pointer) return;
     if ('button' in event.evt && event.evt.button !== 0) return;
+    // Konva pairs any two quick clicks into a double click, wherever they
+    // land; a click followed by a selection drag must not zoom.
+    const [a, b] = recentPresses.current;
+    if (lastMarqueeDragged.current) return;
+    if (a && b && Math.hypot(a.x - b.x, a.y - b.y) > DOUBLE_CLICK_SLOP) return;
     camera.toggleZoom(pointer);
   };
 
@@ -895,7 +1000,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // otherwise swallow strokes started on top of them, and the transformer must
   // not cover freshly committed strokes).
   const drawingToolActive =
-    activeTool === 'brush' || activeTool === 'pen' || SHAPE_TOOLS.has(activeTool);
+    activeTool === 'brush' ||
+    activeTool === 'pen' ||
+    SHAPE_TOOLS.has(activeTool);
 
   useEffect(() => {
     const transformer = transformerRef.current;
@@ -904,27 +1011,31 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     // the crop editor / drawing tool owns interaction, and during playback the
     // base nodes ride inside animated wrappers (§6.2), so handles are hidden
     // until playback stops and wrappers reset to identity.
-    const nodes = croppingLayerId || drawingToolActive || playbackStatus === 'playing'
-      ? []
-      : selectedLayers
-          .filter((layer) => !layer.locked && layer.visible)
-          .map((layer) => nodeRefs.current.get(layer.id))
-          .filter((node): node is Konva.Node => Boolean(node));
+    const nodes =
+      croppingLayerId || drawingToolActive || playbackStatus === 'playing'
+        ? []
+        : selectedLayers
+            .filter((layer) => !layer.locked && layer.visible)
+            .map((layer) => nodeRefs.current.get(layer.id))
+            .filter((node): node is Konva.Node => Boolean(node));
     transformer.nodes(nodes);
     transformer.forceUpdate();
     transformer.getLayer()?.batchDraw();
-    console.debug('[Calqo transformer state]', JSON.stringify({
-      mode: animateMode ? 'animate' : 'design',
-      nodes: transformer.nodes().map((node) => node.id()),
-      box: transformer.getClientRect(),
-      children: transformer.getChildren().map((node) => ({
-        name: node.name(),
-        visible: node.visible(),
-        opacity: node.opacity(),
-        x: node.x(),
-        y: node.y(),
-      })),
-    }));
+    console.debug(
+      '[Calqo transformer state]',
+      JSON.stringify({
+        mode: animateMode ? 'animate' : 'design',
+        nodes: transformer.nodes().map((node) => node.id()),
+        box: transformer.getClientRect(),
+        children: transformer.getChildren().map((node) => ({
+          name: node.name(),
+          visible: node.visible(),
+          opacity: node.opacity(),
+          x: node.x(),
+          y: node.y(),
+        })),
+      }),
+    );
   }, [
     selectedLayers,
     croppingLayerId,
@@ -1028,7 +1139,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     if (activeTool !== 'brush') return undefined;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) {
+      if (
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable
+      ) {
         return;
       }
       if (event.key === 'Enter' || event.key === 'Escape') {
@@ -1089,7 +1204,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         callback(null);
         return;
       }
-      callback(`#${channelToHex(data[0])}${channelToHex(data[1])}${channelToHex(data[2])}`.toUpperCase());
+      callback(
+        `#${channelToHex(data[0])}${channelToHex(data[1])}${channelToHex(data[2])}`.toUpperCase(),
+      );
     } catch {
       // Tainted canvas (cross-origin asset) — fail gracefully.
       callback(null);
@@ -1109,9 +1226,14 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     );
   };
 
-  const importFiles = async (files: FileList | File[], point = pendingAssetPoint) => {
+  const importFiles = async (
+    files: FileList | File[],
+    point = pendingAssetPoint,
+  ) => {
     const file = Array.from(files).find(
-      (candidate) => isSvgFile(candidate) || ['image/png', 'image/jpeg', 'image/webp'].includes(candidate.type),
+      (candidate) =>
+        isSvgFile(candidate) ||
+        ['image/png', 'image/jpeg', 'image/webp'].includes(candidate.type),
     );
     if (!file) return;
     if (isSvgFile(file)) {
@@ -1144,6 +1266,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     event: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
   ) => {
     const evt = event.evt;
+    if ('button' in evt && evt.button !== 0) return;
     const isTouch = 'touches' in evt;
     // A second finger is the pinch gesture (handled natively), never tool input.
     if (isTouch && evt.touches.length > 1) return;
@@ -1152,7 +1275,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       cancelLongPress();
       const touch = evt.touches[0];
       if (touch) {
-        const target = event.target === event.target.getStage() ? null : event.target;
+        const target =
+          event.target === event.target.getStage() ? null : event.target;
         const { clientX, clientY } = touch;
         const timer = window.setTimeout(() => {
           longPress.current = null;
@@ -1174,9 +1298,15 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     if (event.target !== event.target.getStage()) return;
+    const pressAt = event.target.getStage()?.getPointerPosition();
+    if (pressAt)
+      recentPresses.current = [...recentPresses.current, pressAt].slice(-2);
+    lastMarqueeDragged.current = false;
     const point = toArtboardPoint();
-    if (activeTool === 'marquee') {
-      setMarquee({ start: point, current: point });
+    // Dragging from empty canvas with the select tool is a selection drag,
+    // never a move (layers drag only from the layer itself).
+    if (activeTool === 'marquee' || (activeTool === 'select' && !isTouch)) {
+      setMarquee({ start: point, current: point, ...marqueeModifiers(evt) });
       return;
     }
     if (
@@ -1216,7 +1346,14 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     if (SHAPE_TOOLS.has(activeTool)) {
-      setDraftShape({ shape: activeTool as ShapeTool, start: point, current: point });
+      setDraftShape({
+        shape: activeTool as ShapeTool,
+        anchor: point,
+        pointer: point,
+        mods: { constrain: false, fromCenter: false, snap: snapEnabled },
+        start: point,
+        current: point,
+      });
       return;
     }
     if (activeTool === 'image' || activeTool === 'svg') {
@@ -1234,7 +1371,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     if (!stage || !pointer) return null;
     return (
       flattenLayers(artboard.layers)
-        .filter((layer) => layer.type === type && !layer.locked && layer.visible)
+        .filter(
+          (layer) => layer.type === type && !layer.locked && layer.visible,
+        )
         .reverse()
         .find((layer) => {
           const box = nodeRefs.current
@@ -1257,10 +1396,131 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     setEditingTextId(layer.id);
   };
 
-  const selectLayer = (layer: CalqoLayer, additive: boolean) => {
-    if (layer.locked) return;
-    if (additive) toggleSelection(layer.id);
-    else selectOne(layer.id);
+  /** Remember where every node of a move started (the dragged one plus the
+   * rest of the selection the transformer drags along). */
+  const recordMoveOrigins = (node: Konva.Node) => {
+    if (moveOrigins.current.size && !moveCancelled.current) return;
+    moveOrigins.current.clear();
+    moveCancelled.current = false;
+    const nodes = [
+      node,
+      ...selectedLayerIds
+        .map((id) => nodeRefs.current.get(id))
+        .filter((n): n is Konva.Node => Boolean(n) && n !== node),
+    ];
+    for (const n of nodes)
+      moveOrigins.current.set(n.id(), { node: n, x: n.x(), y: n.y() });
+  };
+
+  // Escape cancels the gesture in progress — a marquee or a move — and leaves
+  // the project untouched. Capture phase, so the app doesn't also clear the
+  // selection.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (marquee) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setMarquee(null);
+        return;
+      }
+      const moving = [...moveOrigins.current.values()].filter((o) =>
+        o.node.isDragging(),
+      );
+      if (!moving.length) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      moveCancelled.current = true;
+      const origins = [...moveOrigins.current.values()];
+      moveOrigins.current.clear();
+      for (const origin of origins) {
+        if (origin.node.isDragging()) origin.node.stopDrag();
+        origin.node.position({ x: origin.x, y: origin.y });
+      }
+      setGuides([]);
+      transformerRef.current?.forceUpdate();
+      contentLayerRef.current?.batchDraw();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [marquee, setGuides]);
+
+  /** Layer ids from a Konva node outward (deepest first). */
+  const layerChainFor = (node: Konva.Node | null): string[] => {
+    const ids = new Set(flattenLayers(artboard.layers).map((l) => l.id));
+    const chain: string[] = [];
+    for (let current = node; current; current = current.getParent()) {
+      const id = current.id();
+      if (id && ids.has(id)) chain.push(id);
+    }
+    return chain;
+  };
+
+  /** Top-level, unlocked, visible layers under the pointer, topmost first. */
+  const layerStackAtPointer = (): string[] => {
+    const stage = stageRef.current;
+    const pointer = stage?.getPointerPosition();
+    if (!stage || !pointer) return [];
+    const stack: string[] = [];
+    for (const shape of [...stage.getAllIntersections(pointer)].reverse()) {
+      const id = layerChainFor(shape).at(-1);
+      const layer = id ? artboard.layers.find((l) => l.id === id) : undefined;
+      if (
+        layer &&
+        !layer.locked &&
+        layer.visible &&
+        layer.id !== 'carousel-bg-' + artboard.id &&
+        !stack.includes(layer.id)
+      )
+        stack.push(layer.id);
+    }
+    return stack;
+  };
+
+  /** Click picking: the top-level layer by default, ⌘/Ctrl-click selects a
+   * group member directly, Alt-click cycles down through overlapping layers. */
+  const selectLayer = (
+    layer: CalqoLayer,
+    additive: boolean,
+    info?: LayerClickInfo,
+  ) => {
+    let id = layer.id;
+    if (info && !('touches' in info.evt)) {
+      const evt = info.evt;
+      if (evt.altKey) {
+        id = cycleTarget(layerStackAtPointer(), selectedLayerIds) ?? id;
+      } else {
+        id =
+          clickTarget(
+            layerChainFor(info.target),
+            evt.metaKey || evt.ctrlKey,
+            selectedLayerIds,
+          ) ?? id;
+      }
+    }
+    const target = findLayerInArtboard(artboard, id);
+    if (!target || target.locked) return;
+    setHoveredLayer(null);
+    if (additive) toggleSelection(id);
+    else selectOne(id);
+  };
+
+  const updateHover = (evt: MouseEvent) => {
+    const stage = stageRef.current;
+    const pointer = stage?.getPointerPosition();
+    const shape = stage && pointer ? stage.getIntersection(pointer) : null;
+    const id = shape
+      ? evt.altKey
+        ? null
+        : clickTarget(
+            layerChainFor(shape),
+            evt.metaKey || evt.ctrlKey,
+            selectedLayerIds,
+          )
+      : null;
+    const next = id && !selectedLayerIds.includes(id) ? id : null;
+    if (next !== useSelectionStore.getState().hoveredLayerId)
+      setHoveredLayer(next);
   };
 
   const snapNode = (layer: CalqoLayer, node: Konva.Node) => {
@@ -1269,7 +1529,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setGuides([]);
       return;
     }
-    const rect = node.getClientRect({ relativeTo: node.getParent() ?? undefined });
+    const rect = node.getClientRect({
+      relativeTo: node.getParent() ?? undefined,
+    });
     const others = flattenLayers(artboard.layers)
       .filter((candidate) => candidate.id !== layer.id && candidate.visible)
       .map((candidate) => ({
@@ -1278,11 +1540,17 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         width: candidate.w,
         height: candidate.h,
       }));
-    const { dx, dy, guides: nextGuides } = computeSnap(
+    const {
+      dx,
+      dy,
+      guides: nextGuides,
+    } = computeSnap(
       { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
       others,
       { width: artboard.width, height: artboard.height },
       SNAP_DISTANCE,
+      // Layout-grid lines are in artboard space, so only top-level layers use them.
+      artboard.layers.some((top) => top.id === layer.id) ? gridLines : undefined,
     );
     if (dx || dy) node.position({ x: node.x() + dx, y: node.y() + dy });
     setGuides(nextGuides);
@@ -1326,10 +1594,16 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         w: width,
         h: height,
         rotation: node.rotation(),
-        points: layer.points.map((value, i) => value * (i % 2 === 0 ? scaleX : scaleY)),
+        points: layer.points.map(
+          (value, i) => value * (i % 2 === 0 ? scaleX : scaleY),
+        ),
         // Pressure widths follow the average axis scale (no per-axis width).
         ...(layer.pointWidths
-          ? { pointWidths: layer.pointWidths.map((value) => (value * (scaleX + scaleY)) / 2) }
+          ? {
+              pointWidths: layer.pointWidths.map(
+                (value) => (value * (scaleX + scaleY)) / 2,
+              ),
+            }
           : {}),
       });
       return;
@@ -1343,8 +1617,80 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     });
   };
 
+  // Pressing or releasing Shift/Alt/⌘ mid-drag re-resolves the draft without
+  // waiting for the pointer to move; Escape cancels it.
+  useEffect(() => {
+    if (!draftShape) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setDraftShape(null);
+        setGuides([]);
+        return;
+      }
+      if (!['Shift', 'Alt', 'Meta', 'Control'].includes(event.key)) return;
+      updateDraft(draftShape, draftShape.pointer, draftModifiers(event));
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKey, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftShape]);
+
+  const draftModifiers = (evt: {
+    shiftKey: boolean;
+    altKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+  }): DraftModifiers => ({
+    constrain: evt.shiftKey,
+    fromCenter: evt.altKey,
+    snap: snapEnabled && !(evt.metaKey || evt.ctrlKey),
+  });
+
+  /** Re-resolve the draft for a pointer/modifier change. Every shape tool
+   * shares the same Shift (1:1 / 45°), Alt (from centre) and snapping rules. */
+  const updateDraft = (
+    draft: DraftShape,
+    pointer: { x: number; y: number },
+    mods: DraftModifiers,
+  ) => {
+    const others = flattenLayers(artboard.layers)
+      .filter((layer) => layer.visible)
+      .map((layer) => ({
+        x: layer.x,
+        y: layer.y,
+        width: layer.w,
+        height: layer.h,
+      }));
+    const spec = isLinearShape(draft.shape)
+      ? undefined
+      : presetPolygonSpec(draft.shape as PolygonPreset);
+    const resolved = resolveDraft(draft.shape, draft.anchor, pointer, mods, {
+      snap: {
+        targets: others,
+        artboard: { width: artboard.width, height: artboard.height },
+        threshold: SNAP_DISTANCE / zoom,
+      },
+      aspect: spec ? polygonAspect(spec) : 1,
+    });
+    setGuides(resolved.guides);
+    setDraftShape({
+      ...draft,
+      pointer,
+      mods,
+      start: resolved.start,
+      current: resolved.end,
+    });
+  };
+
   const commitDraftShape = () => {
     if (!draftShape) return;
+    setGuides([]);
     const { start, current, shape } = draftShape;
     const width = Math.abs(current.x - start.x);
     const height = Math.abs(current.y - start.y);
@@ -1365,18 +1711,36 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const y = moved ? Math.min(start.y, current.y) : start.y;
     const nextW = moved ? Math.max(1, width) : 220;
     const nextH =
-      shape === 'line' ? (moved ? current.y - start.y : 1) : moved ? Math.max(1, height) : 150;
+      shape === 'line'
+        ? moved
+          ? current.y - start.y
+          : 1
+        : moved
+          ? Math.max(1, height)
+          : 150;
     const layer =
       shape === 'rect' || shape === 'ellipse' || shape === 'line'
         ? createShapeLayer(shape, x, y, nextW, nextH, shapeDefaults)
-        : createPolygonShapeLayer(shape, x, y, nextW, Math.max(1, Math.abs(nextH)), shapeDefaults);
+        : createPolygonShapeLayer(
+            shape,
+            x,
+            y,
+            nextW,
+            Math.max(1, Math.abs(nextH)),
+            shapeDefaults,
+          );
     if (shape === 'line') {
       layer.x = start.x;
       layer.y = start.y;
       layer.w = moved ? Math.max(1, Math.abs(current.x - start.x)) : 220;
       layer.h = moved ? current.y - start.y : 1;
       if (layer.type === 'shape') {
-        layer.points = [0, 0, current.x - start.x || 220, current.y - start.y || 1];
+        layer.points = [
+          0,
+          0,
+          current.x - start.x || 220,
+          current.y - start.y || 1,
+        ];
       }
     }
     addLayerToActiveArtboard(project.id, layer);
@@ -1386,6 +1750,19 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
 
   /** Finalize a marquee drag: select every top-level layer whose box overlaps
    * the swept rectangle. A click without a drag just clears the selection. */
+  const marqueeHitsFor = (m: Marquee) =>
+    marqueeHits(
+      artboard.layers,
+      {
+        x1: Math.min(m.start.x, m.current.x),
+        y1: Math.min(m.start.y, m.current.y),
+        x2: Math.max(m.start.x, m.current.x),
+        y2: Math.max(m.start.y, m.current.y),
+      },
+      m.mode,
+      (layer) => layer.id === 'carousel-bg-' + artboard.id,
+    );
+
   const commitMarquee = () => {
     if (!marquee) return;
     const x1 = Math.min(marquee.start.x, marquee.current.x);
@@ -1393,22 +1770,17 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const x2 = Math.max(marquee.start.x, marquee.current.x);
     const y2 = Math.max(marquee.start.y, marquee.current.y);
     setMarquee(null);
+    lastMarqueeDragged.current = (x2 - x1) * zoom >= 3 || (y2 - y1) * zoom >= 3;
     if (x2 - x1 < 3 && y2 - y1 < 3) {
-      clearSelection();
+      // A plain click on empty canvas clears; Shift/Alt-clicks keep it.
+      if (marquee.op === 'replace') clearSelection();
       return;
     }
-    const hits = artboard.layers.filter(
-      (layer) =>
-        !layer.locked &&
-        layer.visible &&
-        layer.x < x2 &&
-        layer.x + layer.w > x1 &&
-        layer.y < y2 &&
-        layer.y + layer.h > y1,
-    );
-    setSelection(hits.map((layer) => layer.id));
+    const hits = marqueeHitsFor(marquee);
+    const next = applyMarquee(selectedLayerIds, hits, marquee.op);
+    setSelection(next);
     // Hand over to the select tool so the result can be moved straight away.
-    if (hits.length > 0) setActiveTool('select');
+    if (next.length > 0) setActiveTool('select');
   };
 
   /** Map a Konva node to the id of the top-level artboard layer it belongs to
@@ -1433,7 +1805,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const targetId = topLevelLayerIdFor(target);
     if (targetId) {
       if (!selectedLayerIds.includes(targetId)) selectOne(targetId);
-    }
+    } else clearSelection();
     const rect = containerRef.current?.getBoundingClientRect();
     setContextMenu({
       x: clientX - (rect?.left ?? 0),
@@ -1476,7 +1848,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const trace = drawPressures.current;
     drawPressures.current = null;
     const layer = createFreehandLayer(
-      drawPoints,
+      stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer),
       shapeDefaults,
       trace?.real ? trace.values : undefined,
     );
@@ -1530,8 +1902,20 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     }
     if (pinching) return;
     if (marquee) {
-      setMarquee({ ...marquee, current: toArtboardPoint() });
+      setMarquee({
+        ...marquee,
+        current: toArtboardPoint(),
+        ...('touches' in evt ? {} : marqueeModifiers(evt)),
+      });
       return;
+    }
+    if (
+      !('touches' in evt) &&
+      activeTool === 'select' &&
+      evt.buttons === 0 &&
+      !croppingLayerId
+    ) {
+      updateHover(evt);
     }
     if (drawPoints) {
       const point = toArtboardPoint();
@@ -1540,7 +1924,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     if (!draftShape) return;
-    setDraftShape({ ...draftShape, current: toArtboardPoint() });
+    updateDraft(draftShape, toArtboardPoint(), draftModifiers(evt));
   };
 
   const handleStagePointerUp = () => {
@@ -1557,6 +1941,37 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     commitDraftShape();
   };
 
+  const marqueePreview = marquee ? marqueeHitsFor(marquee) : null;
+  const commitMarqueeRef = useRef(commitMarquee);
+  commitMarqueeRef.current = commitMarquee;
+  const marqueeActive = marquee !== null;
+  // Konva only hears the pointer over its own canvas; keep a selection drag
+  // tracking (and finishing) over HTML overlays such as the status bar.
+  useEffect(() => {
+    if (!marqueeActive) return undefined;
+    const overStage = (event: MouseEvent) =>
+      Boolean(stageRef.current?.content.contains(event.target as Node | null));
+    const move = (event: MouseEvent) => {
+      const stage = stageRef.current;
+      if (!stage || overStage(event)) return;
+      stage.setPointersPositions(event);
+      const current = toArtboardPoint();
+      setMarquee((m) =>
+        m ? { ...m, current, ...marqueeModifiers(event) } : m,
+      );
+    };
+    const up = (event: MouseEvent) => {
+      if (!overStage(event)) commitMarqueeRef.current();
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marqueeActive]);
+
   return (
     <div
       ref={containerRef}
@@ -1568,7 +1983,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         touchAction: 'none',
         WebkitUserSelect: 'none',
         userSelect: 'none',
-        ...(sampling || activeTool === 'marquee' ? { cursor: 'crosshair' } : undefined),
+        ...(sampling || activeTool === 'marquee'
+          ? { cursor: 'crosshair' }
+          : undefined),
       }}
       onPointerDownCapture={(event) => {
         // Middle-button drags pan with any tool. Cancelling the pointer event
@@ -1607,423 +2024,536 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept={activeTool === 'svg' ? '.svg,image/svg+xml' : 'image/png,image/jpeg,image/webp,.svg,image/svg+xml'}
+        accept={
+          activeTool === 'svg'
+            ? '.svg,image/svg+xml'
+            : 'image/png,image/jpeg,image/webp,.svg,image/svg+xml'
+        }
         className="hidden"
         onChange={(event) => {
           if (event.target.files) void importFiles(event.target.files);
           event.currentTarget.value = '';
         }}
       />
-      {fontsReady && <Stage
-        ref={stageRef}
-        width={size.width}
-        height={size.height}
-        onMouseDown={handleStagePointerDown}
-        onTouchStart={handleStagePointerDown}
-        onContextMenu={handleContextMenu}
-        onMouseMove={handleStagePointerMove}
-        onTouchMove={handleStagePointerMove}
-        onMouseUp={handleStagePointerUp}
-        onTouchEnd={handleStagePointerUp}
-        // Layer/crop drags bubble here; a drag is never a long-press hold.
-        onDragStart={cancelLongPress}
-        onDblClick={handleStageDoubleTap}
-        onDblTap={handleStageDoubleTap}
-      >
-        <Layer>
-          <Rect width={size.width} height={size.height} fill="transparent" listening={false} />
-          <Rect
-            fill="#FFFFFF" listening={false}
-            x={artboardX}
-            y={artboardY}
-            width={artboard.width * zoom}
-            height={artboard.height * zoom}
-            shadowColor="rgba(0,0,0,0.24)"
-            shadowBlur={34}
-            shadowOffsetY={18}
-            stroke={chatEditing ? '#ff7635' : 'rgba(0,0,0,0.14)'}
-            strokeWidth={chatEditing ? 4 : 1}
-          />
-        </Layer>
-        {/* While pinching, or with any tool but select, the content stops
-            listening so the gesture never doubles as a layer drag or transform,
-            and strokes and drafts can start on top of existing layers. */}
-        <Layer x={artboardX} y={artboardY} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={artboard.width} clipHeight={artboard.height} listening={!pinching && layersInteractive}>
-          {/* Blend modes sample only pixels in the same canvas. */}
-          <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
-          {renderedLayers.filter((l) => !pathMode || l.id !== editingPath?.id).map((layer) => (
-            // Transient animation wrapper (§4.2): identity in Design mode, driven
-            // by the evaluator during Animate playback. The base node still
-            // registers itself in `nodeRefs`, so selection/transform are
-            // unaffected by this extra group.
-            <Group
-              key={layer.id}
-              ref={(node) => {
-                if (node) wrapperRefs.current.set(layer.id, node);
-                else wrapperRefs.current.delete(layer.id);
-              }}
-            >
-              <LayerRenderer
-                layer={layer}
-                interactive={layer.id !== 'carousel-bg-' + artboard.id}
-                activeLocale={project.activeContentLocale}
-                selected={selectedLayerIds.includes(layer.id)}
-                nodeRefs={nodeRefs}
-                onSelect={selectLayer}
-                onDragStart={(layerToUpdate, node) => {
-                  if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                    haltPlaybackForEdit();
-                  }
-                }}
-                onDragMove={(layerToUpdate, node) => {
-                  if (motionTransformEdit.current?.layerId !== layerToUpdate.id) {
-                    haltPlaybackForEdit();
-                  }
-                  snapNode(layerToUpdate, node);
-                }}
-                onDragEnd={(layerToUpdate, node) => {
-                  setGuides([]);
-                  if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                    normalizeNode(layerToUpdate, node);
-                  }
-                }}
-                onTransformStart={(layerToUpdate, node) => {
-                  if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                    haltPlaybackForEdit();
-                  }
-                }}
-                onTransformEnd={(layerToUpdate, node) => {
-                  if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                    haltPlaybackForEdit();
-                    normalizeNode(layerToUpdate, node);
-                  }
-                }}
-                onTextEdit={(layerToEdit) => {
-                  if (
-                    (layerToEdit.type === 'text' || layerToEdit.type === 'list') &&
-                    !layerToEdit.locked
-                  ) {
-                    startTextEdit(layerToEdit);
-                  }
-                }}
-                onImageCrop={(layerToCrop) => {
-                  if (layerToCrop.type === 'image' && !layerToCrop.locked) {
-                    haltPlaybackForEdit();
-                    setSelection([layerToCrop.id]);
-                    setCroppingLayerId(layerToCrop.id);
-                  }
-                }}
-              />
-            </Group>
-          ))}
-          <CarouselGuides artboard={artboard} />
-          {draftShape && (
-            draftShape.shape === 'ellipse' ? (
-              <Rect
-                x={Math.min(draftShape.start.x, draftShape.current.x)}
-                y={Math.min(draftShape.start.y, draftShape.current.y)}
-                width={Math.abs(draftShape.current.x - draftShape.start.x)}
-                height={Math.abs(draftShape.current.y - draftShape.start.y)}
-                stroke="#007AFF"
-                dash={[8 / zoom, 5 / zoom]}
-                cornerRadius={999}
-              />
-            ) : draftShape.shape === 'line' ? (
-              <Line
-                points={[
-                  draftShape.start.x,
-                  draftShape.start.y,
-                  draftShape.current.x,
-                  draftShape.current.y,
-                ]}
-                stroke="#007AFF"
-                strokeWidth={2 / zoom}
-                lineCap="round"
-              />
-            ) : draftShape.shape === 'rect' ? (
-              <Rect
-                x={Math.min(draftShape.start.x, draftShape.current.x)}
-                y={Math.min(draftShape.start.y, draftShape.current.y)}
-                width={Math.abs(draftShape.current.x - draftShape.start.x)}
-                height={Math.abs(draftShape.current.y - draftShape.start.y)}
-                stroke="#007AFF"
-                dash={[8 / zoom, 5 / zoom]}
-              />
-            ) : draftShape.shape === 'arrow' ? (
-              <Arrow
-                points={[
-                  draftShape.start.x,
-                  draftShape.start.y,
-                  draftShape.current.x,
-                  draftShape.current.y,
-                ]}
-                stroke="#007AFF"
-                fill="#007AFF"
-                strokeWidth={3 / zoom}
-                pointerLength={14 / zoom}
-                pointerWidth={14 / zoom}
-                lineCap="round"
-              />
-            ) : (
-              <Line
-                x={Math.min(draftShape.start.x, draftShape.current.x)}
-                y={Math.min(draftShape.start.y, draftShape.current.y)}
-                points={previewPolygonPoints(
-                  draftShape.shape,
-                  Math.abs(draftShape.current.x - draftShape.start.x),
-                  Math.abs(draftShape.current.y - draftShape.start.y),
-                )}
-                closed
-                stroke="#007AFF"
-                strokeWidth={2 / zoom}
-                dash={[8 / zoom, 5 / zoom]}
-                lineJoin="round"
-              />
-            )
-          )}
-          {guides.map((guide) => (
-            <Line
-              key={`${guide.axis}-${guide.position}`}
-              points={
-                guide.axis === 'x'
-                  ? [guide.position, 0, guide.position, artboard.height]
-                  : [0, guide.position, artboard.width, guide.position]
-              }
-              stroke="#007AFF"
-              strokeWidth={1 / zoom}
-              dash={[8 / zoom, 5 / zoom]}
-            />
-          ))}
-          {marquee && (
+      {fontsReady && (
+        <Stage
+          ref={stageRef}
+          width={size.width}
+          height={size.height}
+          onMouseDown={handleStagePointerDown}
+          onTouchStart={handleStagePointerDown}
+          onContextMenu={handleContextMenu}
+          onMouseMove={handleStagePointerMove}
+          onMouseLeave={() => setHoveredLayer(null)}
+          onTouchMove={handleStagePointerMove}
+          onMouseUp={handleStagePointerUp}
+          onTouchEnd={handleStagePointerUp}
+          // Layer/crop drags bubble here; a drag is never a long-press hold.
+          onDragStart={cancelLongPress}
+          onDblClick={handleStageDoubleTap}
+          onDblTap={handleStageDoubleTap}
+        >
+          <Layer>
             <Rect
-              x={Math.min(marquee.start.x, marquee.current.x)}
-              y={Math.min(marquee.start.y, marquee.current.y)}
-              width={Math.abs(marquee.current.x - marquee.start.x)}
-              height={Math.abs(marquee.current.y - marquee.start.y)}
-              fill="rgba(0,122,255,0.10)"
-              stroke="#007AFF"
-              strokeWidth={1 / zoom}
-              dash={[6 / zoom, 4 / zoom]}
+              width={size.width}
+              height={size.height}
+              fill="transparent"
               listening={false}
             />
-          )}
-          {drawPoints &&
-            drawPoints.length >= 4 &&
-            (() => {
-              // Live stroke preview mirrors what commitFreehand will store:
-              // same width scale, pressure widths, and brush profile.
-              const brush = BRUSH_STYLES[shapeDefaults.brushStyle];
-              const baseWidth = shapeDefaults.brushSize * (brush.widthScale ?? 1);
-              let widths = drawPressures.current?.real
-                ? pressuresToWidths(drawPressures.current.values, baseWidth)
-                : null;
-              if (brush.profile) {
-                widths = brushProfileWidths(
-                  brush.profile,
-                  drawPoints,
-                  widths ?? new Array<number>(drawPoints.length / 2).fill(baseWidth),
-                );
-              }
-              const ribbon =
-                widths && brush.style !== 'dashed'
-                  ? pressureOutlinePoints(drawPoints, widths)
-                  : null;
-              return ribbon && ribbon.length >= 6 ? (
+            <Rect
+              fill="#FFFFFF"
+              listening={false}
+              x={artboardX}
+              y={artboardY}
+              width={artboard.width * zoom}
+              height={artboard.height * zoom}
+              shadowColor="rgba(0,0,0,0.24)"
+              shadowBlur={34}
+              shadowOffsetY={18}
+              stroke={chatEditing ? '#ff7635' : 'rgba(0,0,0,0.14)'}
+              strokeWidth={chatEditing ? 4 : 1}
+            />
+          </Layer>
+          {/* While pinching, or with any tool but select, the content stops
+            listening so the gesture never doubles as a layer drag or transform,
+            and strokes and drafts can start on top of existing layers. */}
+          <Layer
+            ref={contentLayerRef}
+            x={artboardX}
+            y={artboardY}
+            scaleX={zoom}
+            scaleY={zoom}
+            clipX={0}
+            clipY={0}
+            clipWidth={artboard.width}
+            clipHeight={artboard.height}
+            listening={!pinching && layersInteractive}
+          >
+            {/* Blend modes sample only pixels in the same canvas. */}
+            <ArtboardBackground
+              background={previewView.background}
+              width={artboard.width}
+              height={artboard.height}
+            />
+            {renderedLayers
+              .filter((l) => !pathMode || l.id !== editingPath?.id)
+              .map((layer) => (
+                // Transient animation wrapper (§4.2): identity in Design mode, driven
+                // by the evaluator during Animate playback. The base node still
+                // registers itself in `nodeRefs`, so selection/transform are
+                // unaffected by this extra group.
+                <Group
+                  key={layer.id}
+                  ref={(node) => {
+                    if (node) wrapperRefs.current.set(layer.id, node);
+                    else wrapperRefs.current.delete(layer.id);
+                  }}
+                >
+                  <LayerRenderer
+                    layer={layer}
+                    zoom={zoom}
+                    selectedIds={selectedLayerIds}
+                    interactive={layer.id !== 'carousel-bg-' + artboard.id}
+                    activeLocale={project.activeContentLocale}
+                    selected={selectedLayerIds.includes(layer.id)}
+                    nodeRefs={nodeRefs}
+                    onSelect={selectLayer}
+                    onDragStart={(layerToUpdate, node) => {
+                      setHoveredLayer(null);
+                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
+                        haltPlaybackForEdit();
+                        recordMoveOrigins(node);
+                      }
+                    }}
+                    onDragMove={(layerToUpdate, node) => {
+                      if (
+                        motionTransformEdit.current?.layerId !==
+                        layerToUpdate.id
+                      ) {
+                        haltPlaybackForEdit();
+                      }
+                      snapNode(layerToUpdate, node);
+                    }}
+                    onDragEnd={(layerToUpdate, node) => {
+                      setGuides([]);
+                      // Escape put the nodes back: nothing to commit.
+                      if (moveCancelled.current) return;
+                      moveOrigins.current.clear();
+                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
+                        normalizeNode(layerToUpdate, node);
+                      }
+                    }}
+                    onTransformStart={(layerToUpdate, node) => {
+                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
+                        haltPlaybackForEdit();
+                      }
+                    }}
+                    onTransformEnd={(layerToUpdate, node) => {
+                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
+                        haltPlaybackForEdit();
+                        normalizeNode(layerToUpdate, node);
+                      }
+                    }}
+                    onTextEdit={(layerToEdit) => {
+                      if (
+                        (layerToEdit.type === 'text' ||
+                          layerToEdit.type === 'list') &&
+                        !layerToEdit.locked
+                      ) {
+                        startTextEdit(layerToEdit);
+                      }
+                    }}
+                    onImageCrop={(layerToCrop) => {
+                      if (layerToCrop.type === 'image' && !layerToCrop.locked) {
+                        haltPlaybackForEdit();
+                        setSelection([layerToCrop.id]);
+                        setCroppingLayerId(layerToCrop.id);
+                      }
+                    }}
+                  />
+                </Group>
+              ))}
+            <CarouselGuides artboard={artboard} />
+            <LayoutGridOverlay artboard={artboard} zoom={zoom} />
+            <PlatformOverlay artboard={artboard} zoom={zoom} />
+            {typographyPreviewIds.map((id) => (
+              <LayerOutline
+                key={`typo-${id}`}
+                node={nodeRefs.current.get(id)}
+                layerNode={contentLayerRef.current}
+                zoom={zoom}
+              />
+            ))}
+            {booleanPreview && (
+              <Path
+                data={booleanPreview.d}
+                fillRule={booleanPreview.fillRule}
+                fill="rgba(0,122,255,0.28)"
+                stroke="#007AFF"
+                strokeWidth={2 / zoom}
+                dash={[6 / zoom, 4 / zoom]}
+                listening={false}
+              />
+            )}
+            {hoveredLayerId && !marquee && (
+              <LayerOutline
+                node={nodeRefs.current.get(hoveredLayerId)}
+                layerNode={contentLayerRef.current}
+                zoom={zoom}
+              />
+            )}
+            {marqueePreview?.map((id) => (
+              <LayerOutline
+                key={id}
+                node={nodeRefs.current.get(id)}
+                layerNode={contentLayerRef.current}
+                zoom={zoom}
+                color={marquee?.op === 'remove' ? '#FF3B30' : undefined}
+              />
+            ))}
+            {draftShape &&
+              (draftShape.shape === 'ellipse' ? (
+                <Rect
+                  x={Math.min(draftShape.start.x, draftShape.current.x)}
+                  y={Math.min(draftShape.start.y, draftShape.current.y)}
+                  width={Math.abs(draftShape.current.x - draftShape.start.x)}
+                  height={Math.abs(draftShape.current.y - draftShape.start.y)}
+                  stroke="#007AFF"
+                  dash={[8 / zoom, 5 / zoom]}
+                  cornerRadius={999}
+                />
+              ) : draftShape.shape === 'line' ? (
                 <Line
-                  points={ribbon}
-                  closed
-                  fill={shapeDefaults.stroke}
-                  lineJoin="round"
-                  opacity={brush.opacity}
-                  listening={false}
+                  points={[
+                    draftShape.start.x,
+                    draftShape.start.y,
+                    draftShape.current.x,
+                    draftShape.current.y,
+                  ]}
+                  stroke="#007AFF"
+                  strokeWidth={2 / zoom}
+                  lineCap="round"
+                />
+              ) : draftShape.shape === 'rect' ? (
+                <Rect
+                  x={Math.min(draftShape.start.x, draftShape.current.x)}
+                  y={Math.min(draftShape.start.y, draftShape.current.y)}
+                  width={Math.abs(draftShape.current.x - draftShape.start.x)}
+                  height={Math.abs(draftShape.current.y - draftShape.start.y)}
+                  stroke="#007AFF"
+                  dash={[8 / zoom, 5 / zoom]}
+                />
+              ) : draftShape.shape === 'arrow' ? (
+                <Arrow
+                  points={[
+                    draftShape.start.x,
+                    draftShape.start.y,
+                    draftShape.current.x,
+                    draftShape.current.y,
+                  ]}
+                  stroke="#007AFF"
+                  fill="#007AFF"
+                  strokeWidth={3 / zoom}
+                  pointerLength={14 / zoom}
+                  pointerWidth={14 / zoom}
+                  lineCap="round"
                 />
               ) : (
                 <Line
-                  points={drawPoints}
-                  stroke={shapeDefaults.stroke}
-                  strokeWidth={baseWidth}
-                  tension={brush.tension}
-                  lineCap={brush.cap}
+                  x={Math.min(draftShape.start.x, draftShape.current.x)}
+                  y={Math.min(draftShape.start.y, draftShape.current.y)}
+                  points={previewPolygonPoints(
+                    draftShape.shape,
+                    Math.abs(draftShape.current.x - draftShape.start.x),
+                    Math.abs(draftShape.current.y - draftShape.start.y),
+                  )}
+                  closed
+                  stroke="#007AFF"
+                  strokeWidth={2 / zoom}
+                  dash={[8 / zoom, 5 / zoom]}
                   lineJoin="round"
-                  opacity={brush.opacity}
-                  dash={
-                    brush.style === 'dashed'
-                      ? [baseWidth * 3, baseWidth * 2]
-                      : undefined
-                  }
-                  listening={false}
                 />
-              );
-            })()}
-          {croppingLayerId && cropImage && cropView && cropFrame && (
-            <>
-              <KonvaImage
-                image={cropImage}
-                x={cropView.x}
-                y={cropView.y}
-                width={cropIw * cropView.scale}
-                height={cropIh * cropView.scale}
-                draggable
-                onDragMove={(event) => {
-                  const node = event.target;
-                  const next = clampCropView(
-                    { scale: cropView.scale, x: node.x(), y: node.y() },
-                    cropIw,
-                    cropIh,
-                    cropFrame,
-                  );
-                  node.position({ x: next.x, y: next.y });
-                }}
-                onDragEnd={(event) => {
-                  const node = event.target;
-                  setCropView(
-                    clampCropView(
+              ))}
+            {guides.map((guide) => (
+              <Line
+                key={`${guide.axis}-${guide.position}`}
+                points={
+                  guide.axis === 'x'
+                    ? [guide.position, 0, guide.position, artboard.height]
+                    : [0, guide.position, artboard.width, guide.position]
+                }
+                stroke="#007AFF"
+                strokeWidth={1 / zoom}
+                dash={[8 / zoom, 5 / zoom]}
+              />
+            ))}
+            {marquee && (
+              <Rect
+                x={Math.min(marquee.start.x, marquee.current.x)}
+                y={Math.min(marquee.start.y, marquee.current.y)}
+                width={Math.abs(marquee.current.x - marquee.start.x)}
+                height={Math.abs(marquee.current.y - marquee.start.y)}
+                fill={
+                  marquee.op === 'remove'
+                    ? 'rgba(255,59,48,0.08)'
+                    : 'rgba(0,122,255,0.10)'
+                }
+                stroke={marquee.op === 'remove' ? '#FF3B30' : '#007AFF'}
+                strokeWidth={1 / zoom}
+                dash={
+                  marquee.mode === 'contain' ? undefined : [6 / zoom, 4 / zoom]
+                }
+                listening={false}
+              />
+            )}
+            {stabilizedDraw && stabilizedDraw.length >= 4 && (
+              <BrushDraft points={stabilizedDraw} defaults={shapeDefaults} trace={drawPressures.current} />
+            )}
+            {croppingLayerId && cropImage && cropView && cropFrame && (
+              <>
+                <KonvaImage
+                  image={cropImage}
+                  x={cropView.x}
+                  y={cropView.y}
+                  width={cropIw * cropView.scale}
+                  height={cropIh * cropView.scale}
+                  draggable
+                  onDragMove={(event) => {
+                    const node = event.target;
+                    const next = clampCropView(
                       { scale: cropView.scale, x: node.x(), y: node.y() },
                       cropIw,
                       cropIh,
                       cropFrame,
-                    ),
-                  );
-                }}
-              />
-              <Rect x={0} y={0} width={artboard.width} height={Math.max(0, cropFrame.y)} fill="rgba(0,0,0,0.55)" listening={false} />
-              <Rect
-                x={0}
-                y={cropFrame.y + cropFrame.h}
-                width={artboard.width}
-                height={Math.max(0, artboard.height - cropFrame.y - cropFrame.h)}
-                fill="rgba(0,0,0,0.55)"
-                listening={false}
-              />
-              <Rect x={0} y={cropFrame.y} width={Math.max(0, cropFrame.x)} height={cropFrame.h} fill="rgba(0,0,0,0.55)" listening={false} />
-              <Rect
-                x={cropFrame.x + cropFrame.w}
-                y={cropFrame.y}
-                width={Math.max(0, artboard.width - cropFrame.x - cropFrame.w)}
-                height={cropFrame.h}
-                fill="rgba(0,0,0,0.55)"
-                listening={false}
-              />
-              {[1, 2].map((i) => (
-                <Line
-                  key={`v${i}`}
-                  points={[cropFrame.x + (cropFrame.w * i) / 3, cropFrame.y, cropFrame.x + (cropFrame.w * i) / 3, cropFrame.y + cropFrame.h]}
-                  stroke="rgba(255,255,255,0.4)"
-                  strokeWidth={1 / zoom}
+                    );
+                    node.position({ x: next.x, y: next.y });
+                  }}
+                  onDragEnd={(event) => {
+                    const node = event.target;
+                    setCropView(
+                      clampCropView(
+                        { scale: cropView.scale, x: node.x(), y: node.y() },
+                        cropIw,
+                        cropIh,
+                        cropFrame,
+                      ),
+                    );
+                  }}
+                />
+                <Rect
+                  x={0}
+                  y={0}
+                  width={artboard.width}
+                  height={Math.max(0, cropFrame.y)}
+                  fill="rgba(0,0,0,0.55)"
                   listening={false}
                 />
-              ))}
-              {[1, 2].map((i) => (
-                <Line
-                  key={`h${i}`}
-                  points={[cropFrame.x, cropFrame.y + (cropFrame.h * i) / 3, cropFrame.x + cropFrame.w, cropFrame.y + (cropFrame.h * i) / 3]}
-                  stroke="rgba(255,255,255,0.4)"
-                  strokeWidth={1 / zoom}
+                <Rect
+                  x={0}
+                  y={cropFrame.y + cropFrame.h}
+                  width={artboard.width}
+                  height={Math.max(
+                    0,
+                    artboard.height - cropFrame.y - cropFrame.h,
+                  )}
+                  fill="rgba(0,0,0,0.55)"
                   listening={false}
                 />
-              ))}
-              <Rect
-                x={cropFrame.x}
-                y={cropFrame.y}
-                width={cropFrame.w}
-                height={cropFrame.h}
-                stroke="#FFFFFF"
-                strokeWidth={1.5 / zoom}
-                listening={false}
-              />
-              {/* Reframe handles — drag to change the crop frame's format. */}
-              {cropHandleAnchors(cropFrame).map(([handle, ax, ay]) => {
-                const handleSize =
-                  (coarsePointer ? CROP_HANDLE_SIZE_TOUCH : CROP_HANDLE_SIZE) / zoom;
-                return (
-                  <Rect
-                    key={handle}
-                    x={ax - handleSize / 2}
-                    y={ay - handleSize / 2}
-                    width={handleSize}
-                    height={handleSize}
-                    fill="#FFFFFF"
-                    stroke="#007AFF"
-                    strokeWidth={1.5 / zoom}
-                    cornerRadius={handleSize / 4}
-                    draggable
-                    onMouseEnter={(event) => {
-                      const stage = event.target.getStage();
-                      if (stage) stage.container().style.cursor = CROP_HANDLE_CURSOR[handle];
-                    }}
-                    onMouseLeave={(event) => {
-                      const stage = event.target.getStage();
-                      if (stage) stage.container().style.cursor = '';
-                    }}
-                    onDragStart={() => {
-                      cropResizeStart.current = cropFrame;
-                    }}
-                    onDragMove={(event) => {
-                      const start = cropResizeStart.current;
-                      if (!start || !cropView) return;
-                      const [, sx, sy] = cropHandleAnchors(start).find(
-                        ([h]) => h === handle,
-                      )!;
-                      const node = event.target;
-                      const dx = node.x() + handleSize / 2 - sx;
-                      const dy = node.y() + handleSize / 2 - sy;
-                      const next = resizeCropFrame(start, handle, dx, dy, {
-                        x: 0,
-                        y: 0,
-                        w: artboard.width,
-                        h: artboard.height,
-                      });
-                      setCropFrame(next);
-                      setCropView(clampCropView(cropView, cropIw, cropIh, next));
-                      // Snap the handle back onto the clamped frame so it tracks it.
-                      const [, nx, ny] = cropHandleAnchors(next).find(
-                        ([h]) => h === handle,
-                      )!;
-                      node.position({ x: nx - handleSize / 2, y: ny - handleSize / 2 });
-                    }}
-                    onDragEnd={() => {
-                      cropResizeStart.current = null;
-                    }}
+                <Rect
+                  x={0}
+                  y={cropFrame.y}
+                  width={Math.max(0, cropFrame.x)}
+                  height={cropFrame.h}
+                  fill="rgba(0,0,0,0.55)"
+                  listening={false}
+                />
+                <Rect
+                  x={cropFrame.x + cropFrame.w}
+                  y={cropFrame.y}
+                  width={Math.max(
+                    0,
+                    artboard.width - cropFrame.x - cropFrame.w,
+                  )}
+                  height={cropFrame.h}
+                  fill="rgba(0,0,0,0.55)"
+                  listening={false}
+                />
+                {[1, 2].map((i) => (
+                  <Line
+                    key={`v${i}`}
+                    points={[
+                      cropFrame.x + (cropFrame.w * i) / 3,
+                      cropFrame.y,
+                      cropFrame.x + (cropFrame.w * i) / 3,
+                      cropFrame.y + cropFrame.h,
+                    ]}
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth={1 / zoom}
+                    listening={false}
                   />
-                );
-              })}
-            </>
-          )}
-          <Transformer
-            key={animateMode ? 'animate-transformer' : 'design-transformer'}
-            ref={transformerRef}
-            // Other tools keep the outline but not handles they cannot use.
-            rotateEnabled={layersInteractive}
-            resizeEnabled={layersInteractive}
-            ignoreStroke
-            useSingleNodeRotation
-            // Lines/arrows have a near-flat bounding box; pad it and push the
-            // rotate handle further out so it can be grabbed like other shapes.
-            // Coarse pointers (iPad) get finger-sized anchors and offsets.
-            padding={(lineLikeSelection ? (coarsePointer ? 20 : 14) : 0) / zoom}
-            rotateAnchorOffset={
-              ((lineLikeSelection ? 36 : 24) + (coarsePointer ? 12 : 0)) / zoom
-            }
-            boundBoxFunc={(oldBox, next) =>
-              // Lines/arrows are legitimately thin — never reject their box, or
-              // both rotation and resize get blocked. Other shapes keep a floor.
-              !lineLikeSelection && (next.width < 8 || next.height < 8) ? oldBox : next
-            }
-            anchorStroke="#007AFF"
-            anchorFill="#FFFFFF"
-            anchorSize={
-              (coarsePointer
-                ? (lineLikeSelection ? 14 : TRANSFORMER_ANCHOR_SIZE_TOUCH)
-                : lineLikeSelection
-                  ? 8
-                  : TRANSFORMER_ANCHOR_SIZE) / zoom
-            }
-            rotateAnchorCursor="grab"
-            borderStroke="#007AFF"
-            borderDash={[6 / zoom, 4 / zoom]}
-          />
-        </Layer>
-      </Stage>}
+                ))}
+                {[1, 2].map((i) => (
+                  <Line
+                    key={`h${i}`}
+                    points={[
+                      cropFrame.x,
+                      cropFrame.y + (cropFrame.h * i) / 3,
+                      cropFrame.x + cropFrame.w,
+                      cropFrame.y + (cropFrame.h * i) / 3,
+                    ]}
+                    stroke="rgba(255,255,255,0.4)"
+                    strokeWidth={1 / zoom}
+                    listening={false}
+                  />
+                ))}
+                <Rect
+                  x={cropFrame.x}
+                  y={cropFrame.y}
+                  width={cropFrame.w}
+                  height={cropFrame.h}
+                  stroke="#FFFFFF"
+                  strokeWidth={1.5 / zoom}
+                  listening={false}
+                />
+                {/* Reframe handles — drag to change the crop frame's format. */}
+                {cropHandleAnchors(cropFrame).map(([handle, ax, ay]) => {
+                  const handleSize =
+                    (coarsePointer
+                      ? CROP_HANDLE_SIZE_TOUCH
+                      : CROP_HANDLE_SIZE) / zoom;
+                  return (
+                    <Rect
+                      key={handle}
+                      x={ax - handleSize / 2}
+                      y={ay - handleSize / 2}
+                      width={handleSize}
+                      height={handleSize}
+                      fill="#FFFFFF"
+                      stroke="#007AFF"
+                      strokeWidth={1.5 / zoom}
+                      cornerRadius={handleSize / 4}
+                      draggable
+                      onMouseEnter={(event) => {
+                        const stage = event.target.getStage();
+                        if (stage)
+                          stage.container().style.cursor =
+                            CROP_HANDLE_CURSOR[handle];
+                      }}
+                      onMouseLeave={(event) => {
+                        const stage = event.target.getStage();
+                        if (stage) stage.container().style.cursor = '';
+                      }}
+                      onDragStart={() => {
+                        cropResizeStart.current = cropFrame;
+                      }}
+                      onDragMove={(event) => {
+                        const start = cropResizeStart.current;
+                        if (!start || !cropView) return;
+                        const [, sx, sy] = cropHandleAnchors(start).find(
+                          ([h]) => h === handle,
+                        )!;
+                        const node = event.target;
+                        const dx = node.x() + handleSize / 2 - sx;
+                        const dy = node.y() + handleSize / 2 - sy;
+                        const next = resizeCropFrame(start, handle, dx, dy, {
+                          x: 0,
+                          y: 0,
+                          w: artboard.width,
+                          h: artboard.height,
+                        });
+                        setCropFrame(next);
+                        setCropView(
+                          clampCropView(cropView, cropIw, cropIh, next),
+                        );
+                        // Snap the handle back onto the clamped frame so it tracks it.
+                        const [, nx, ny] = cropHandleAnchors(next).find(
+                          ([h]) => h === handle,
+                        )!;
+                        node.position({
+                          x: nx - handleSize / 2,
+                          y: ny - handleSize / 2,
+                        });
+                      }}
+                      onDragEnd={() => {
+                        cropResizeStart.current = null;
+                      }}
+                    />
+                  );
+                })}
+              </>
+            )}
+            <Transformer
+              key={animateMode ? 'animate-transformer' : 'design-transformer'}
+              ref={transformerRef}
+              // Other tools keep the outline but not handles they cannot use.
+              rotateEnabled={layersInteractive}
+              resizeEnabled={layersInteractive}
+              ignoreStroke
+              useSingleNodeRotation
+              // Lines/arrows have a near-flat bounding box; pad it and push the
+              // rotate handle further out so it can be grabbed like other shapes.
+              // Coarse pointers (iPad) get finger-sized anchors and offsets.
+              padding={
+                (lineLikeSelection ? (coarsePointer ? 20 : 14) : 0) / zoom
+              }
+              rotateAnchorOffset={
+                ((lineLikeSelection ? 36 : 24) + (coarsePointer ? 12 : 0)) /
+                zoom
+              }
+              boundBoxFunc={(oldBox, next) =>
+                // Lines/arrows are legitimately thin — never reject their box, or
+                // both rotation and resize get blocked. Other shapes keep a floor.
+                !lineLikeSelection && (next.width < 8 || next.height < 8)
+                  ? oldBox
+                  : next
+              }
+              anchorStroke="#007AFF"
+              anchorFill="#FFFFFF"
+              anchorSize={
+                (coarsePointer
+                  ? lineLikeSelection
+                    ? 14
+                    : TRANSFORMER_ANCHOR_SIZE_TOUCH
+                  : lineLikeSelection
+                    ? 8
+                    : TRANSFORMER_ANCHOR_SIZE) / zoom
+              }
+              rotateAnchorCursor="grab"
+              borderStroke="#007AFF"
+              borderDash={[6 / zoom, 4 / zoom]}
+            />
+          </Layer>
+        </Stage>
+      )}
+      {marquee &&
+        Math.abs(marquee.current.x - marquee.start.x) +
+          Math.abs(marquee.current.y - marquee.start.y) >
+          4 && (
+          <div
+            data-testid="marquee-label"
+            className="glass glass-strong pointer-events-none absolute z-20 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text)] tabular-nums"
+            style={{
+              left: artboardX + marquee.current.x * zoom + 14,
+              top: artboardY + marquee.current.y * zoom + 14,
+            }}
+          >
+            {t(`canvas.marquee.${marquee.op}`, {
+              count: marqueePreview?.length ?? 0,
+            })}
+            {marquee.mode === 'contain' && (
+              <span className="ml-1.5 text-[var(--calqo-text-3)]">
+                {t('canvas.marquee.contain')}
+              </span>
+            )}
+          </div>
+        )}
+      {draftShape && (
+        <DraftLabel
+          draft={draftShape}
+          left={artboardX + draftShape.pointer.x * zoom}
+          top={artboardY + draftShape.pointer.y * zoom}
+        />
+      )}
       {pathMode && (
         <PathOverlay
           key={project.id + ':' + artboard.id + ':' + (editingPath?.id ?? '')}
@@ -2040,6 +2570,30 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           projectId={project.id}
           layer={renderedLayers.find((l) => l.id === selectedLayerIds[0])}
           locale={project.activeContentLocale}
+          x={artboardX}
+          y={artboardY}
+          zoom={zoom}
+        />
+      )}
+      {!animateMode &&
+        !pathMode &&
+        activeTool === 'select' &&
+        selectedLayerIds.length === 1 &&
+        !croppingLayerId &&
+        !draftShape && (
+          <ShapeHandlesOverlay
+            projectId={project.id}
+            layer={artboard.layers.find((l) => l.id === selectedLayerIds[0])}
+            x={artboardX}
+            y={artboardY}
+            zoom={zoom}
+          />
+        )}
+      {animateMode && selectedLayerIds.length === 1 && !croppingLayerId && (
+        <MotionPathOverlay
+          projectId={project.id}
+          artboard={artboard}
+          layer={findLayerInArtboard(artboard, selectedLayerIds[0])}
           x={artboardX}
           y={artboardY}
           zoom={zoom}
@@ -2085,7 +2639,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           stageScale={zoom}
           stageX={artboardX}
           stageY={artboardY}
-          onCommit={(value) => {
+          runs={
+            editingLayer.type === 'text'
+              ? runsFor(editingLayer, project.activeContentLocale)
+              : undefined
+          }
+          swatches={[...new Set([editingLayer.style.color, ...project.palette])]}
+          onCommit={(value, runs) => {
             if (editingLayer.type === 'list') {
               commitListInlineEdit(
                 project.id,
@@ -2096,6 +2656,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             } else {
               updateLayerInActiveArtboard(project.id, editingLayer.id, {
                 text: { [project.activeContentLocale]: value },
+                ...(runs ? { runs: { [project.activeContentLocale]: runs } } : {}),
               });
             }
             setEditingTextId(null);
@@ -2105,7 +2666,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       )}
       {croppingLayerId && cropImage && (
         <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full glass px-3 py-2 shadow-[0_8px_28px_rgba(0,0,0,0.22)]">
-          <span className="text-[11.5px] text-[var(--calqo-text-2)]">{t('crop.hint')}</span>
+          <span className="text-[11.5px] text-[var(--calqo-text-2)]">
+            {t('crop.hint')}
+          </span>
           <button
             type="button"
             onClick={cancelCrop}
@@ -2126,16 +2689,128 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         <CanvasContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          canGroup={canGroup}
-          canUngroup={canUngroup}
           hasSelection={selectedLayers.length > 0}
-          onGroup={() => groupSelectedLayers(project.id)}
-          onUngroup={() => ungroupSelected(project.id)}
-          onDuplicate={() => duplicateSelectedLayers(project.id)}
-          onDelete={() => deleteSelectedLayers(project.id)}
           onClose={() => setContextMenu(null)}
         />
       )}
     </div>
+  );
+}
+
+/** Live size readout and modifier hints next to the cursor while drawing a
+ * shape. Screen-space, so it reads the same at every zoom. */
+function DraftLabel({
+  draft,
+  left,
+  top,
+}: {
+  draft: DraftShape;
+  left: number;
+  top: number;
+}) {
+  const { t } = useTranslation('editor');
+  const measure = draftMeasure(draft.shape, draft.start, draft.current);
+  const linear = isLinearShape(draft.shape);
+  const hints = [
+    {
+      key: 'constrain',
+      on: draft.mods.constrain,
+      label: t(linear ? 'canvas.draft.angle' : 'canvas.draft.square'),
+    },
+    {
+      key: 'center',
+      on: draft.mods.fromCenter,
+      label: t('canvas.draft.center'),
+    },
+    { key: 'snap', on: !draft.mods.snap, label: t('canvas.draft.noSnap') },
+  ];
+  return (
+    <div
+      data-testid="draft-label"
+      className="glass glass-strong pointer-events-none absolute z-20 flex flex-col gap-0.5 rounded-lg px-2 py-1 text-[11px] leading-tight text-[var(--calqo-text)] tabular-nums"
+      style={{ left: left + 14, top: top + 14 }}
+    >
+      <span className="font-semibold">
+        {measure.kind === 'box'
+          ? `${measure.w} × ${measure.h}`
+          : `${measure.length} px · ${measure.angle}°`}
+      </span>
+      <span className="flex gap-1.5 text-[10px]">
+        {hints.map((hint) => (
+          <span
+            key={hint.key}
+            className={
+              hint.on
+                ? 'text-[var(--calqo-accent)]'
+                : 'text-[var(--calqo-text-3)]'
+            }
+          >
+            {hint.label}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** Thin outline of a layer's real (rotated) footprint, used for the hover
+ * target and the layers a marquee would pick. */
+function LayerOutline({
+  node,
+  layerNode,
+  zoom,
+  color = '#007AFF',
+}: {
+  node: Konva.Node | undefined;
+  layerNode: Konva.Layer | null;
+  zoom: number;
+  color?: string;
+}) {
+  if (!node || !layerNode || !node.getStage()) return null;
+  const local = node.getClientRect({
+    relativeTo: node as Konva.Container,
+    skipShadow: true,
+  });
+  const toLayer = layerNode
+    .getAbsoluteTransform()
+    .copy()
+    .invert()
+    .multiply(node.getAbsoluteTransform());
+  // Sit 3 screen px outside the layer so the outline never merges with a
+  // same-coloured stroke on the shape itself.
+  const { scaleX, scaleY } = toLayer.decompose();
+  const padX = 3 / zoom / Math.max(Math.abs(scaleX), 1e-6);
+  const padY = 3 / zoom / Math.max(Math.abs(scaleY), 1e-6);
+  const points = [
+    [local.x - padX, local.y - padY],
+    [local.x + local.width + padX, local.y - padY],
+    [local.x + local.width + padX, local.y + local.height + padY],
+    [local.x - padX, local.y + local.height + padY],
+  ].flatMap(([px, py]) => {
+    const p = toLayer.point({ x: px, y: py });
+    return [p.x, p.y];
+  });
+  return (
+    <>
+      {/* White halo keeps the outline legible over any artwork. */}
+      <Line
+        points={points}
+        closed
+        stroke="rgba(255,255,255,0.9)"
+        strokeWidth={4 / zoom}
+        lineJoin="round"
+        listening={false}
+        perfectDrawEnabled={false}
+      />
+      <Line
+        points={points}
+        closed
+        stroke={color}
+        strokeWidth={2 / zoom}
+        lineJoin="round"
+        listening={false}
+        perfectDrawEnabled={false}
+      />
+    </>
   );
 }

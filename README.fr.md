@@ -61,6 +61,14 @@ Choisissez un aperçu pour examiner son fichier de projet, ou
 [parcourez les 56 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
 remplacez les textes, couleurs et images d’exemple par les vôtres.
 
+## Nouveautés de la 1.2.0
+
+- **Animation** — Décalez plusieurs calques, ajustez leurs trajectoires et réutilisez des mouvements dans la chronologie étendue.
+- **Dessin** — Prévisualisez 18 pinceaux dans l’inspecteur. Réglez la taille, le débit, la dynamique et la stabilisation de chacun. Affinez les tracés et les formes sur la toile.
+- **Édition** — Un clic droit permet d’aligner, de grouper ou de verrouiller les calques. Retrouvez les outils de dessin et de vérification dans le menu du navigateur et la barre des menus de macOS.
+- **Mise en page** — Mettez en forme des passages de texte, adaptez la disposition aux traductions et réutilisez vos composants et variables de marque entre projets.
+- **Vérification** — Repérez les problèmes par format et par langue avant l’export. Les repères des plateformes restent invisibles dans le fichier final.
+
 ## Nouveautés de la 1.1.1
 
 Améliorations du dessin par agent, d’après les retours de Codex après une
@@ -137,7 +145,7 @@ Les notes des versions précédentes se trouvent sur la
 
 ## Télécharger
 
-**[Télécharger Calqo 1.1.1 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
+**[Télécharger Calqo 1.2.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
 
 L’app Mac est signée ad hoc et n’est pas notarisée. Au premier lancement, macOS
 peut vous demander de l’autoriser dans **Réglages Système → Confidentialité et
@@ -182,12 +190,104 @@ d’arrière-plan n’a besoin ni de l’un ni de l’autre.
 > plume et le mode Animation, nécessitent un écran plus grand. La
 > [feuille de route](docs/roadmap-1.0.md) liste les vérifications en cours.
 
+## Dessin et sélection
+
+Réglez la **Stabilisation** du pinceau pour lisser un tracé tremblé ; les
+angles et les extrémités restent où vous les avez dessinés. Les outils de
+forme affichent la taille pendant le tracé : maintenez ⇧ pour garder les
+proportions, ⌥ pour partir du centre ou ⌘ pour suspendre le magnétisme.
+Faites glisser les poignées d’un rectangle, d’un polygone ou d’une étoile
+pour arrondir les coins ou changer le nombre de côtés et la profondeur.
+Survolez un bouton booléen pour prévisualiser le résultat.
+
+Le survol entoure ce qu’un clic sélectionnerait. ⌥-clic passe d’un calque
+superposé à l’autre, et ⌘-clic sélectionne un calque dans un groupe.
+Faites glisser sur une zone vide pour sélectionner : ⇧ ajoute, ⌥ retire et
+⌘ ne prend que les calques entièrement inclus. Échap annule une sélection,
+un déplacement ou une poignée en cours.
+
+## Typographie et mise en page
+
+Sélectionnez des mots dans un calque de texte, sur le canevas ou dans
+l’inspecteur, puis appuyez sur ⌘B, ⌘I ou ⌘U, ou utilisez la petite barre
+d’outils, pour mettre cette seule plage en gras, en italique, la souligner,
+la recolorer ou changer son approche. Chaque langue garde sa propre mise en
+valeur, qui suit le texte quand vous le modifiez. Dans **Espacement et
+alignement**, réglez l’espace entre paragraphes, le crénage par paire, les
+**Lignes équilibrées** pour les titres et l’**Alignement optique** qui fait
+déborder guillemets et ponctuation.
+
+Sélectionnez quelques calques et choisissez **Ajouter une mise en page
+auto** pour les empiler avec un écart et des marges fixes. Le texte suit sa
+longueur : une traduction plus longue pousse le bouton vers le bas au lieu
+de le chevaucher, et le redimensionnement magique conserve la pile.
+Enregistrez la typographie d’un calque comme **Style typographique** pour y
+lier d’autres calques ; une mise à jour du style prévisualise d’abord chaque
+calque concerné. Activez les colonnes et la ligne de base dans
+**Repères**, et les **Suggestions d’espacement** pour repérer
+les mots isolés et les écarts presque égaux.
+
+## Composants et variables de marque
+
+Sélectionnez un groupe, ou quelques calques, et choisissez **Créer un
+composant**. Ce groupe devient le principal : modifiez-le et chaque copie
+suit. Dans une copie, vous pouvez changer le texte, les images, les couleurs
+et la visibilité, pour que chaque langue garde son propre appel à l’action.
+Le reste reste synchronisé, et **Protéger dans les instances** verrouille un
+élément entièrement. **Rétablir les remplacements** et **Détacher** sont à un
+clic.
+
+L’onglet **Bibliothèque** garde composants, images et modèles pour tous les
+projets de cet appareil. Insérer un composant le copie dans le projet, qui
+s’ouvre donc partout. Quand vous publiez une nouvelle version, les autres
+projets proposent une mise à jour et ne changent que si vous l’acceptez.
+Leur texte traduit est conservé.
+
+Dans **Style ▸ Variables**, nommez des couleurs et des espacements, liez-y
+remplissages, texte, écarts et marges, et prévisualisez une modification sur
+le canevas avant de l’appliquer. Un profil de marque peut contenir les mêmes
+variables et styles de texte, que les projets reprennent par nom.
+
+## Vérifier avant d’exporter
+
+Cliquez sur **Vérifier** dans la barre d’état pour contrôler tous les formats
+et toutes les langues d’un coup. Calqo signale le texte coupé par son cadre,
+les traductions manquantes, les fichiers manquants, les images agrandies
+au-delà de leur résolution, le texte qui se chevauche, le contraste trop
+faible, le texte qui s’écarte de son style lié et le texte placé sous
+l’interface d’une plateforme. Pour les animations, il vérifie que chaque
+ligne reste assez longtemps à l’écran pour être lue et que la boucle ne
+saute pas. **Voir le calque** ouvre le bon format, la bonne langue
+et le bon calque. Les chevauchements et autres avertissements voulus peuvent
+être marqués comme tels ; ce qui doit être corrigé ne peut pas l’être. Les
+contrôles tournent sur votre appareil et fonctionnent hors ligne.
+
+**Plateformes** (ou **Repères** dans l’inspecteur) affiche les recadrages des fils, les zones d’interface et
+une zone de sécurité pour Instagram, TikTok, YouTube et d’autres. Ces
+repères sont approximatifs et restent dans l’éditeur ; ils n’apparaissent
+jamais dans les exports. **Formats** encode le plan de travail dans plusieurs
+formats pour comparer poids et qualité côte à côte.
+
+La **critique IA** est facultative. Calqo montre exactement ce qu’il
+enverrait, une description textuelle du plan de travail et, si vous
+l’autorisez, un petit aperçu, avant que quoi que ce soit ne quitte votre
+appareil. Vous appliquez les suggestions une par une, et chacune peut être
+annulée.
+
 ## Mode Animation
 
 Sur ordinateur, passez de **Création** à **Animation** et sélectionnez un
 calque. Combinez une entrée, une emphase et une sortie, ou utilisez des
 images-clés de pose pour plus de contrôle. Faites défiler l’aperçu, puis
 exportez localement en MP4, en GIF ou en HTML animé autonome.
+
+Agrandissez la timeline pour voir tous les calques sur une même tête de
+lecture. Faites glisser ou décalez les minutages, échelonnez plusieurs
+calques, bouclez une plage et vérifiez le raccord de la boucle. Les calques
+à images-clés affichent leur trajectoire sur le canevas, et chaque segment
+peut avoir sa propre accélération. Copiez un mouvement d’un calque à
+l’autre ou enregistrez-le comme préréglage sur cet appareil. Avant
+l’export, Calqo vous prévient si un format perd une partie du mouvement.
 
 <details>
 <summary><strong>Préréglages de mouvement, limites et encodage vidéo</strong></summary>

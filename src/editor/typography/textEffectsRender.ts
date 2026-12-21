@@ -3,7 +3,14 @@ import type { Fill, TextLayer } from '@/lib/schema';
 import { fillProps, imageFillProps } from '@/editor/canvas/shapeStyle';
 import { stickerStrokeConfig } from '@/editor/canvas/stickerOutline';
 import type { WarpTextConfig } from '@/editor/canvas/warpText';
+import type { RichTextConfig } from '@/editor/canvas/richTextNode';
 import { placeTextLines } from './textLines';
+import {
+  isRichText,
+  layoutRichText,
+  runsFor,
+  type RichLayout,
+} from './richText';
 import {
   canvasGlyphMeasurer,
   layoutShapedText,
@@ -22,7 +29,8 @@ export type TextNodeSpec =
       key: string;
       config: Konva.TextConfig & { fontWeight: number | string };
     }
-  | { kind: 'warp'; key: string; config: WarpTextConfig };
+  | { kind: 'warp'; key: string; config: WarpTextConfig }
+  | { kind: 'rich'; key: string; config: RichTextConfig };
 
 export function layerTextValue(layer: TextLayer, locale: string): string {
   return layer.text[locale] ?? Object.values(layer.text)[0] ?? '';
@@ -54,6 +62,17 @@ export function shapedLayout(
   return layoutShapedText(layer, layerTextValue(layer, locale), measure);
 }
 
+/** Typographic layout for straight text that needs it (1.2), else null. */
+export function richLayout(layer: TextLayer, locale: string): RichLayout | null {
+  if (layer.textEffects?.shape || !isRichText(layer)) return null;
+  return layoutRichText(layer, layerTextValue(layer, locale), runsFor(layer, locale));
+}
+
+/** Text layers drawn as a stack of nodes rather than one Konva text. */
+export function needsTextSpecs(layer: TextLayer): boolean {
+  return Boolean(layer.textEffects) || isRichText(layer);
+}
+
 export function textNodeSpecs(
   layer: TextLayer,
   locale: string,
@@ -64,6 +83,7 @@ export function textNodeSpecs(
   const style = layer.style;
   const value = layerTextValue(layer, locale);
   const warp = shapedLayout(layer, locale, measure);
+  const rich = warp ? null : richLayout(layer, locale);
   const size = {
     x: 0,
     y: 0,
@@ -100,12 +120,26 @@ export function textNodeSpecs(
             listening: key === 'main',
           },
         }
-      : { kind: 'text', key, config: { ...size, ...typeProps, ...paint } };
+      : rich
+        ? {
+            kind: 'rich',
+            key,
+            config: {
+              ...size,
+              ...paint,
+              runs: rich.runs,
+              lines: rich.lines,
+              lineHeightPx: rich.lineHeightPx,
+              runColors: key === 'main',
+              listening: key === 'main',
+            },
+          }
+        : { kind: 'text', key, config: { ...size, ...typeProps, ...paint } };
 
   const specs: TextNodeSpec[] = [];
   const highlight = fx.highlight;
   if (highlight && !warp) {
-    const { lines, lineHeightPx } = placeTextLines(layer, value);
+    const { lines, lineHeightPx } = rich ?? placeTextLines(layer, value);
     lines.forEach((line, n) => {
       if (!line.text.trim() || line.width <= 0) return;
       specs.push({

@@ -1,10 +1,17 @@
+import { hitStrokeWidthFor } from './selectionHits';
+import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { layerPath } from '@/editor/paths/geometry';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
 import { CalqoText } from './CalqoText';
 import { WARP_TEXT_NODE, type WarpTextConfig } from './warpText';
-import { textNodeSpecs, type TextNodeSpec } from '@/editor/typography/textEffectsRender';
+import { RICH_TEXT_NODE, type RichTextConfig } from './richTextNode';
+import {
+  needsTextSpecs,
+  textNodeSpecs,
+  type TextNodeSpec,
+} from '@/editor/typography/textEffectsRender';
 import type Konva from 'konva';
 import type { ArrowStyle, CalqoLayer, ImageLayer, ListLayer } from '@/lib/schema';
 import { loadMask } from '../export/rasterExport';
@@ -25,20 +32,38 @@ export type NodeRegistry = Map<string, Konva.Node>;
 
 // react-konva resolves this registered class by name.
 const WarpTextNode = WARP_TEXT_NODE as unknown as React.FC<WarpTextConfig>;
+const RichTextNode = RICH_TEXT_NODE as unknown as React.FC<RichTextConfig>;
 
 function TextSpecNode({ spec }: { spec: TextNodeSpec }) {
   if (spec.kind === 'rect') return <Rect {...spec.config} />;
   if (spec.kind === 'warp') return <WarpTextNode {...spec.config} />;
+  if (spec.kind === 'rich') return <RichTextNode {...spec.config} />;
   return <CalqoText {...spec.config} />;
 }
 
+/** Extra context for a canvas click: the raw event (modifiers) and the Konva
+ * shape actually hit, so the stage can pick into groups or cycle a stack. */
+export interface LayerClickInfo {
+  evt: MouseEvent | TouchEvent;
+  target: Konva.Node;
+}
+export type LayerSelectHandler = (
+  layer: CalqoLayer,
+  additive: boolean,
+  info?: LayerClickInfo,
+) => void;
+
 interface LayerRendererProps {
   layer: CalqoLayer;
+  /** Canvas zoom, so hit areas around thin strokes stay constant on screen. */
+  zoom?: number;
+  /** Selection, so a group member selected directly stays interactive. */
+  selectedIds?: readonly string[];
   activeLocale: string;
   selected: boolean;
   interactive?: boolean;
   nodeRefs: React.MutableRefObject<NodeRegistry>;
-  onSelect: (layer: CalqoLayer, additive: boolean) => void;
+  onSelect: LayerSelectHandler;
   onDragStart: (layer: CalqoLayer, node: Konva.Node) => void;
   onDragMove: (layer: CalqoLayer, node: Konva.Node) => void;
   onDragEnd: (layer: CalqoLayer, node: Konva.Node) => void;
@@ -51,7 +76,7 @@ interface LayerRendererProps {
 function commonProps(
   layer: CalqoLayer,
   nodeRefs: React.MutableRefObject<NodeRegistry>,
-  onSelect: (layer: CalqoLayer, additive: boolean) => void,
+  onSelect: LayerSelectHandler,
   onDragStart: (layer: CalqoLayer, node: Konva.Node) => void,
   onDragMove: (layer: CalqoLayer, node: Konva.Node) => void,
   onDragEnd: (layer: CalqoLayer, node: Konva.Node) => void,
@@ -64,11 +89,14 @@ function commonProps(
         onClick: (event: Konva.KonvaEventObject<MouseEvent>) => {
           event.cancelBubble = true;
           if (event.evt.button !== 0) return;
-          onSelect(layer, event.evt.shiftKey);
+          onSelect(layer, event.evt.shiftKey, {
+            evt: event.evt,
+            target: event.target,
+          });
         },
         onTap: (event: Konva.KonvaEventObject<TouchEvent>) => {
           event.cancelBubble = true;
-          onSelect(layer, false);
+          onSelect(layer, false, { evt: event.evt, target: event.target });
         },
         onDragStart: (event: Konva.KonvaEventObject<DragEvent>) => {
           onDragStart(layer, event.target);
@@ -141,7 +169,7 @@ function LocalHitRect({
 }: {
   layer: CalqoLayer;
   interactive: boolean;
-  onSelect: (layer: CalqoLayer, additive: boolean) => void;
+  onSelect: LayerSelectHandler;
 }) {
   if (!interactive || layer.locked) return null;
   const outset =
@@ -158,11 +186,14 @@ function LocalHitRect({
       onClick={(event) => {
         event.cancelBubble = true;
         if (event.evt.button !== 0) return;
-        onSelect(layer, event.evt.shiftKey);
+        onSelect(layer, event.evt.shiftKey, {
+          evt: event.evt,
+          target: event.target,
+        });
       }}
       onTap={(event) => {
         event.cancelBubble = true;
-        onSelect(layer, false);
+        onSelect(layer, false, { evt: event.evt, target: event.target });
       }}
     />
   );
@@ -442,7 +473,9 @@ export function LayerRenderer(props: LayerRendererProps) {
             {...props}
             layer={child}
             selected={false}
-            interactive={false}
+            // Members stay part of the group unless selected directly
+            // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
+            interactive={interactive && !!props.selectedIds?.includes(child.id)}
           />
         ))}
       </Group>
@@ -490,7 +523,7 @@ export function LayerRenderer(props: LayerRendererProps) {
       onDblTap: interactive ? () => onTextEdit(layer) : undefined,
     };
 
-    if (layer.textEffects) {
+    if (needsTextSpecs(layer)) {
       return (
         <Group {...base} {...blendProps(layer)} {...editHandlers}>
           <LocalHitRect layer={layer} interactive={interactive} onSelect={onSelect} />
@@ -548,7 +581,7 @@ export function LayerRenderer(props: LayerRendererProps) {
     const lineWidth = layer.stroke?.width ?? 4;
     // Line-like shapes hit only along their thin stroke by default, which makes
     // them frustrating to grab and drag. Widen the invisible hit area.
-    const lineHitWidth = Math.max(lineWidth, 18);
+    const lineHitWidth = hitStrokeWidthFor(lineWidth, props.zoom ?? 1);
     const points = layer.points ?? [0, 0, layer.w, layer.h];
 
     /** Render the shape body. `geom` positions it (top-left = layer.x/y for the
@@ -701,7 +734,7 @@ export function LayerRenderer(props: LayerRendererProps) {
             {...(isPolygon ? (paint.fill ?? {}) : {})}
             stroke={(paint.stroke.stroke as string) ?? lineColor}
             strokeWidth={(paint.stroke.strokeWidth as number) ?? lineWidth}
-            hitStrokeWidth={isPolygon ? undefined : lineHitWidth}
+            hitStrokeWidth={lineHitWidth}
             dash={paint.stroke.dash as number[] | undefined}
             lineCap={cap}
             lineJoin={join}
@@ -720,7 +753,7 @@ export function LayerRenderer(props: LayerRendererProps) {
           {...common}
           {...(paint.fill ?? {})}
           {...paint.stroke}
-          cornerRadius={layer.cornerRadius ?? 0}
+          cornerRadius={konvaCornerRadius(layer)}
         />
       );
     };
@@ -856,7 +889,7 @@ function ImageLayerNode({
   };
   activeLocale: string;
   interactive: boolean;
-  onSelect: (layer: CalqoLayer, additive: boolean) => void;
+  onSelect: LayerSelectHandler;
 }) {
   const { image, missing } = useAssetImage(layer.assetId);
   const imageRef = useRef<Konva.Image>(null);
@@ -1026,7 +1059,7 @@ function SvgLayerNode({
   layer: Extract<CalqoLayer, { type: 'svg' }>;
   base: ReturnType<typeof commonProps>;
   interactive: boolean;
-  onSelect: (layer: CalqoLayer, additive: boolean) => void;
+  onSelect: LayerSelectHandler;
 }) {
   const { image, missing } = useAssetImage(layer.assetId, layer.color);
   useLayerEffects(nodeRefs, layer, activeLocale, image);

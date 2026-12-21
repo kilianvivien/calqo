@@ -20,10 +20,14 @@ import type { CalqoArtboard, PathSegment, ShapeLayer } from '@/lib/schema';
 import { COLLECTION_LIMITS } from '@/lib/schema/budgets';
 import { savePath } from '../commands/projectCommands';
 import {
+  anchorsInRect,
   contours,
   editNode,
   handle,
+  moveAnchors,
+  openEndpoints,
   pathData,
+  resumeFrom,
   worldNodes,
   type NodeAction,
   type Point,
@@ -53,10 +57,21 @@ function constrained(p: Point, base: Point) {
 }
 type Drag = {
   index: number;
-  part: 'in' | 'out' | 'anchor' | 'pen';
+  part: 'in' | 'out' | 'anchor' | 'pen' | 'box';
   start: Point;
   before: PathSegment[];
+  /** Anchors that travel together on an anchor drag. */
+  group: number[];
+  /** Pointer has left the press point (screen px threshold). */
+  moved: boolean;
+  /** Pressed an already selected open endpoint: a click resumes drawing. */
+  resume: boolean;
 };
+
+/** Screen-space radius (px) of the invisible hit area around anchors and
+ * handles, so they stay easy to grab at any zoom. */
+const HIT_RADIUS = 10;
+const HIT_RADIUS_COARSE = 18;
 
 export function PathOverlay({
   projectId,
@@ -77,7 +92,15 @@ export function PathOverlay({
   const [nodes, setNodes] = useState<PathSegment[]>(() =>
     original ? worldNodes(original) : [],
   );
-  const [selected, select] = useState(nodes.length - 1);
+  const [selected, setSelected] = useState(nodes.length - 1);
+  // Further anchors selected alongside `selected` (Shift-click or marquee).
+  const [extra, setExtra] = useState<number[]>([]);
+  const [hover, setHover] = useState<number | null>(null);
+  const [box, setBox] = useState<{ start: Point; current: Point } | null>(null);
+  const select = (index: number, keep: number[] = []) => {
+    setSelected(index);
+    setExtra(keep.filter((i) => i !== index));
+  };
   const [drawing, setDrawing] = useState(!original);
   const [guides, setGuides] = useState<CanvasGuide[]>([]);
   const [cursor, setCursor] = useState<Point>();
@@ -94,6 +117,15 @@ export function PathOverlay({
     paths = contours(nodes),
     active = paths.find((p) => p.includes(n));
   const first = paths.at(-1)?.[0];
+  const picked = n ? [selected, ...extra] : [];
+  const endpoints = openEndpoints(nodes);
+  const closeTarget =
+    drawing &&
+    hover !== null &&
+    nodes[hover] === first &&
+    (paths.at(-1)?.length ?? 0) > 1;
+  const resumeTarget =
+    !drawing && hover !== null && endpoints.includes(hover) ? hover : null;
   function remember() {
     past.current.push({ nodes, drawing, selected });
     future.current = [];
@@ -104,7 +136,7 @@ export function PathOverlay({
     if (old) {
       (redo ? past : future).current.push({ nodes, drawing, selected });
       setNodes(old.nodes);
-      select(old.selected);
+      select(Math.min(old.selected, old.nodes.length - 1));
       setDrawing(old.drawing);
       setCursor(undefined);
     }
@@ -164,8 +196,10 @@ export function PathOverlay({
         e.target.matches(':focus-visible')
       )
         return;
-      if (e.key === 'Escape') exit();
-      else if (e.key === 'Enter') finish();
+      if (e.key === 'Escape') {
+        if (drag.current) end(true);
+        else exit();
+      } else if (e.key === 'Enter') finish();
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z')
         undo(e.shiftKey);
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y')
@@ -177,11 +211,7 @@ export function PathOverlay({
         const dy =
           e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
         remember();
-        setNodes(
-          nodes.map((a, i) =>
-            i === selected ? { ...a, x: a.x + dx, y: a.y + dy } : a,
-          ),
-        );
+        setNodes(moveAnchors(nodes, picked, dx, dy));
       } else if (e.key === 'Backspace' || e.key === 'Delete') change('delete');
       else return;
       e.preventDefault();
@@ -226,6 +256,14 @@ export function PathOverlay({
     let index = Number(target.dataset.index);
     let part = target.dataset.part as Drag['part'];
     const p = position(e, drawing && !part ? nodes.at(-1) : undefined);
+    if (part === 'anchor' && e.shiftKey && !drawing) {
+      // Shift-click toggles an anchor in the selection without moving it.
+      if (picked.includes(index)) {
+        const rest = picked.filter((i) => i !== index);
+        if (rest.length) select(rest.at(-1)!, rest);
+      } else select(index, picked);
+      return;
+    }
     if (
       drawing &&
       first &&
@@ -243,22 +281,68 @@ export function PathOverlay({
       }
       return;
     }
+    if (!part && !drawing) {
+      // Empty space while editing: marquee-select anchors.
+      drag.current = {
+        index: selected,
+        part: 'box',
+        start: p,
+        before: nodes,
+        group: e.shiftKey ? picked : [],
+        moved: false,
+        resume: false,
+      };
+      setBox({ start: p, current: p });
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!part) {
-      if (!drawing || nodes.length >= COLLECTION_LIMITS.pathSegments) return;
+      if (nodes.length >= COLLECTION_LIMITS.pathSegments) return;
       index = nodes.length;
       part = 'pen';
       setNodes([...nodes, p]);
     }
-    remember();
-    select(index);
-    drag.current = { index, part, start: p, before: nodes };
+    const group =
+      part === 'anchor' && picked.includes(index) ? picked : [index];
+    const resume =
+      part === 'anchor' &&
+      !drawing &&
+      index === selected &&
+      extra.length === 0 &&
+      endpoints.includes(index);
+    // Anchor presses snapshot only once they actually move (see move()).
+    if (part !== 'anchor') remember();
+    if (part === 'anchor' && picked.includes(index)) select(index, picked);
+    else select(index);
+    drag.current = {
+      index,
+      part,
+      start: p,
+      before: nodes,
+      group,
+      moved: false,
+      resume,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent<SVGSVGElement>) {
     if (!e.isPrimary) return;
     const d = drag.current;
     if (!d) {
+      const target = e.target as SVGElement;
+      const over =
+        target.dataset.part === 'anchor' ? Number(target.dataset.index) : null;
+      if (over !== hover) setHover(over);
       if (drawing) setCursor(position(e, nodes.at(-1)));
+      return;
+    }
+    if (d.part === 'box') {
+      const r = e.currentTarget.getBoundingClientRect();
+      const current = {
+        x: (e.clientX - r.left - x) / zoom,
+        y: (e.clientY - r.top - y) / zoom,
+      };
+      setBox({ start: d.start, current });
       return;
     }
     const node = nodes[d.index];
@@ -269,8 +353,14 @@ export function PathOverlay({
     const dx = p.x - base.x,
       dy = p.y - base.y;
     if (d.part === 'anchor') {
-      updated.x = d.before[d.index].x + dx;
-      updated.y = d.before[d.index].y + dy;
+      if (!d.moved) {
+        if (Math.hypot(dx, dy) * zoom < 3) return;
+        d.moved = true;
+        remember();
+      }
+      setNodes(moveAnchors(d.before, d.group, dx, dy));
+      setCursor(undefined);
+      return;
     } else {
       if (d.part === 'pen' && Math.hypot(dx, dy) * zoom < 3) return;
       const linked = !e.altKey && (d.part === 'pen' || node.smooth);
@@ -290,9 +380,35 @@ export function PathOverlay({
     setCursor(undefined);
   }
   function end(cancel = false) {
-    if (cancel && drag.current) undo();
+    const d = drag.current;
     drag.current = null;
     setGuides([]);
+    if (!d) return;
+    if (d.part === 'box') {
+      if (!cancel && box) {
+        const inside = anchorsInRect(nodes, box.start, box.current);
+        const all = [...new Set([...d.group, ...inside])];
+        if (all.length) select(all.at(-1)!, all);
+      }
+      setBox(null);
+      return;
+    }
+    if (cancel) {
+      if (d.part !== 'anchor' || d.moved) undo();
+      return;
+    }
+    if (d.part === 'anchor' && !d.moved) {
+      if (d.resume) {
+        const next = resumeFrom(nodes, d.index);
+        if (next) {
+          remember();
+          setNodes(next);
+          select(next.length - 1);
+          setDrawing(true);
+          setHover(null);
+        }
+      }
+    }
   }
   const actions: NodeAction[] = [
     'insert',
@@ -344,13 +460,43 @@ export function PathOverlay({
             fillRule={original?.fillRule}
             pointerEvents="none"
           />
-          {drawing && cursor && nodes.length > 0 && (
+          {drawing && nodes.length > 0 && (closeTarget || cursor) && (
+            // Next-segment preview: the real Bézier from the last anchor's
+            // out-handle, landing on the first anchor when about to close.
             <path
-              d={pathData([nodes.at(-1)!, cursor])}
+              d={pathData([nodes.at(-1)!, closeTarget ? first! : cursor!])}
+              stroke="#007aff"
+              strokeWidth={(closeTarget ? 2 : 1) / zoom}
+              strokeDasharray={closeTarget ? undefined : `${4 / zoom}`}
+              fill="none"
+              pointerEvents="none"
+            />
+          )}
+          {box && (
+            <rect
+              x={Math.min(box.start.x, box.current.x)}
+              y={Math.min(box.start.y, box.current.y)}
+              width={Math.abs(box.current.x - box.start.x)}
+              height={Math.abs(box.current.y - box.start.y)}
+              fill="rgba(0,122,255,0.08)"
               stroke="#007aff"
               strokeWidth={1 / zoom}
-              strokeDasharray={4 / zoom}
-              fill="none"
+              strokeDasharray={`${4 / zoom}`}
+              pointerEvents="none"
+            />
+          )}
+          {(closeTarget || resumeTarget !== null) && (
+            <circle
+              data-testid={
+                closeTarget ? 'path-close-target' : 'path-resume-target'
+              }
+              cx={(closeTarget ? first! : nodes[resumeTarget!]).x}
+              cy={(closeTarget ? first! : nodes[resumeTarget!]).y}
+              r={11 / zoom}
+              fill="rgba(0,122,255,0.15)"
+              stroke="#007aff"
+              strokeWidth={1.5 / zoom}
+              strokeDasharray={closeTarget ? undefined : `${3 / zoom}`}
               pointerEvents="none"
             />
           )}
@@ -369,31 +515,53 @@ export function PathOverlay({
                     strokeWidth={1 / zoom}
                   />
                   <circle
-                    data-index={selected}
-                    data-part={side}
                     cx={h.x}
                     cy={h.y}
                     r={(coarse ? 9 : 5) / zoom}
                     fill="white"
                     stroke="#007aff"
                     strokeWidth={2 / zoom}
+                    pointerEvents="none"
+                  />
+                  <circle
+                    data-index={selected}
+                    data-part={side}
+                    cx={h.x}
+                    cy={h.y}
+                    r={(coarse ? HIT_RADIUS_COARSE : HIT_RADIUS) / zoom}
+                    fill="transparent"
                     className="cursor-move"
                   />
                 </g>
               );
             })}
+          {nodes.map((p, i) => {
+            const on = picked.includes(i);
+            return (
+              <circle
+                key={i}
+                cx={p.x}
+                cy={p.y}
+                r={(coarse ? 10 : p === first && drawing ? 6 : 4.5) / zoom}
+                strokeWidth={2 / zoom}
+                stroke={on ? 'white' : '#007aff'}
+                fill={on ? '#007aff' : 'white'}
+                pointerEvents="none"
+              />
+            );
+          })}
+          {/* Hit areas sit above the visuals at a constant screen size. */}
           {nodes.map((p, i) => (
             <circle
               key={i}
               data-index={i}
               data-part="anchor"
+              data-selected={picked.includes(i) || undefined}
               className="cursor-move"
               cx={p.x}
               cy={p.y}
-              r={(coarse ? 10 : p === first && drawing ? 6 : 4.5) / zoom}
-              strokeWidth={2 / zoom}
-              stroke={i === selected ? 'white' : '#007aff'}
-              fill={i === selected ? '#007aff' : 'white'}
+              r={(coarse ? HIT_RADIUS_COARSE : HIT_RADIUS) / zoom}
+              fill="transparent"
             />
           ))}
         </g>
@@ -405,7 +573,15 @@ export function PathOverlay({
         >
           {error
             ? t('paths.error')
-            : t(drawing ? 'paths.drawHint' : 'paths.editHint')}
+            : closeTarget
+              ? t('paths.closeHint')
+              : resumeTarget !== null
+                ? t(
+                    resumeTarget === selected && !extra.length
+                      ? 'paths.resumeHint'
+                      : 'paths.resumeSelectHint',
+                  )
+                : t(drawing ? 'paths.drawHint' : 'paths.editHint')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-1">
           {active && active.length >= 2 && (

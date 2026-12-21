@@ -1,3 +1,4 @@
+import { findLayer } from '@/editor/utils/layers';
 import i18n from '@/lib/i18n';
 import { clipboard, files } from '@/lib/adapters';
 import { isTauri } from '@/lib/platform/runtime';
@@ -11,6 +12,11 @@ import { APP_VERSION } from '@/lib/appInfo';
 import { historyStore } from '@/lib/state/historyStore';
 import {
   addImportedAssetLayer,
+  alignSelectedLayers,
+  alignSelectionToArtboard,
+  distributeSelectedLayers,
+  updateLayersInActiveArtboard,
+  hasClipboardLayers,
   closeProject,
   copySelectedLayers,
   deleteSelectedLayers,
@@ -54,11 +60,23 @@ export type AppCommandId =
   | 'file.share'
   | 'edit.undo'
   | 'edit.redo'
+  | 'edit.cut'
   | 'edit.copy'
   | 'edit.paste'
   | 'edit.selectAll'
   | 'edit.duplicate'
   | 'edit.delete'
+  | 'insert.brush'
+  | 'insert.pen'
+  | 'insert.rect'
+  | 'insert.ellipse'
+  | 'insert.line'
+  | 'insert.arrow'
+  | 'insert.triangle'
+  | 'insert.diamond'
+  | 'insert.badge'
+  | 'insert.star'
+  | 'insert.emoji'
   | 'insert.text'
   | 'insert.list'
   | 'insert.image'
@@ -66,12 +84,26 @@ export type AppCommandId =
   | 'insert.svg'
   | 'object.group'
   | 'object.ungroup'
+  | 'object.lock'
+  | 'object.unlock'
+  | 'object.hide'
+  | 'object.show'
+  | 'object.alignLeft'
+  | 'object.alignCenterH'
+  | 'object.alignRight'
+  | 'object.alignTop'
+  | 'object.alignMiddle'
+  | 'object.alignBottom'
+  | 'object.distributeH'
+  | 'object.distributeV'
   | 'object.forward'
   | 'object.backward'
   | 'object.front'
   | 'object.back'
   | 'view.zoomIn'
   | 'view.zoomOut'
+  | 'view.overview'
+  | 'view.review'
   | 'view.fit'
   | 'view.toggleSnap'
   | 'view.theme'
@@ -167,6 +199,7 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'common:actions.redo',
     accelerator: 'CmdOrCtrl+Shift+Z',
   },
+  { id: 'edit.cut', labelKey: 'common:menu.edit.cut' },
   {
     id: 'edit.copy',
     labelKey: 'common:menu.edit.copy',
@@ -192,6 +225,17 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'common:actions.delete',
     accelerator: 'Delete',
   },
+  { id: 'insert.brush', labelKey: 'editor:tools.brush' },
+  { id: 'insert.pen', labelKey: 'editor:tools.pen' },
+  { id: 'insert.rect', labelKey: 'editor:tools.rect' },
+  { id: 'insert.ellipse', labelKey: 'editor:tools.ellipse' },
+  { id: 'insert.line', labelKey: 'editor:tools.line' },
+  { id: 'insert.arrow', labelKey: 'editor:tools.arrow' },
+  { id: 'insert.triangle', labelKey: 'editor:tools.triangle' },
+  { id: 'insert.diamond', labelKey: 'editor:tools.diamond' },
+  { id: 'insert.badge', labelKey: 'editor:tools.badge' },
+  { id: 'insert.star', labelKey: 'editor:tools.star' },
+  { id: 'insert.emoji', labelKey: 'editor:tools.emoji' },
   { id: 'insert.text', labelKey: 'editor:tools.text', accelerator: 'T' },
   { id: 'insert.list', labelKey: 'editor:tools.list', accelerator: 'Shift+L' },
   { id: 'insert.image', labelKey: 'editor:tools.image', accelerator: 'I' },
@@ -210,6 +254,18 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'editor:layersPanel.ungroup',
     accelerator: 'CmdOrCtrl+Shift+G',
   },
+  { id: 'object.lock', labelKey: 'editor:layersPanel.lock' },
+  { id: 'object.unlock', labelKey: 'editor:layersPanel.unlock' },
+  { id: 'object.hide', labelKey: 'editor:layersPanel.hide' },
+  { id: 'object.show', labelKey: 'editor:layersPanel.show' },
+  { id: 'object.alignLeft', labelKey: 'editor:properties.alignLeft' },
+  { id: 'object.alignCenterH', labelKey: 'editor:properties.alignCenterH' },
+  { id: 'object.alignRight', labelKey: 'editor:properties.alignRight' },
+  { id: 'object.alignTop', labelKey: 'editor:properties.alignTop' },
+  { id: 'object.alignMiddle', labelKey: 'editor:properties.alignMiddle' },
+  { id: 'object.alignBottom', labelKey: 'editor:properties.alignBottom' },
+  { id: 'object.distributeH', labelKey: 'editor:properties.distributeH' },
+  { id: 'object.distributeV', labelKey: 'editor:properties.distributeV' },
   {
     id: 'object.forward',
     labelKey: 'common:menu.object.forward',
@@ -240,6 +296,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'editor:status.zoomOut',
     accelerator: 'CmdOrCtrl+-',
   },
+  { id: 'view.review', labelKey: 'editor:review.button' },
+  { id: 'view.overview', labelKey: 'editor:overview.title' },
   {
     id: 'view.fit',
     labelKey: 'editor:status.fitToScreen',
@@ -427,6 +485,8 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   }
   if (id === 'ai.toggleAgentDrawing') return { enabled: true };
   if (
+    id === 'view.review' ||
+    id === 'view.overview' ||
     id.startsWith('file.') ||
     id.startsWith('edit.') ||
     id.startsWith('object.') ||
@@ -439,8 +499,53 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     // Prompt-a-template creates its own project, so it needs none open.
     if (!project && id !== 'ai.promptTemplate') return { enabled: false };
   }
-  if (id === 'object.group') return { enabled: selectedCount >= 2 };
-  if (id === 'object.ungroup') return { enabled: selectedCount === 1 };
+  if (id.startsWith('insert.'))
+    return {
+      enabled: Boolean(
+        project &&
+        useWorkspaceStore.getState().modeByProject[project.id] !== 'animate',
+      ),
+    };
+  if (id === 'edit.paste') return { enabled: isTauri || hasClipboardLayers() };
+  if (id === 'edit.cut')
+    return { enabled: selectedCount > 0 && !hasDomTextSurface() };
+  if (id.startsWith('object.')) {
+    const ids = useSelectionStore.getState().selectedLayerIds;
+    const layers = activeArtboard()?.layers ?? [];
+    const top = layers.filter((layer) => ids.includes(layer.id));
+    if (id === 'object.group') return { enabled: top.length >= 2 };
+    if (id === 'object.ungroup')
+      return { enabled: selectedCount === 1 && top[0]?.type === 'group' };
+    if (id.startsWith('object.distribute'))
+      return { enabled: top.filter((l) => !l.locked && l.visible).length >= 3 };
+    if (id.startsWith('object.align'))
+      return {
+        enabled:
+          top.filter((l) => !l.locked && l.visible).length >=
+          Math.min(2, Math.max(1, selectedCount)),
+      };
+    if (
+      id === 'object.lock' ||
+      id === 'object.unlock' ||
+      id === 'object.hide' ||
+      id === 'object.show'
+    ) {
+      return {
+        enabled: ids.some((key) => {
+          const layer = findLayer(layers, key);
+          if (!layer) return false;
+          return id === 'object.lock'
+            ? !layer.locked
+            : id === 'object.unlock'
+              ? layer.locked
+              : id === 'object.hide'
+                ? layer.visible
+                : !layer.visible;
+        }),
+      };
+    }
+    return { enabled: top.length > 0 };
+  }
   if (id === 'edit.delete' || id === 'edit.duplicate' || id === 'edit.copy') {
     return { enabled: selectedCount > 0 };
   }
@@ -471,10 +576,14 @@ async function openImageFiles(): Promise<void> {
   for (const image of images) {
     if (image.mimeType === 'image/svg+xml') {
       try {
-        const file = new File([blobPart(image.bytes)], image.name, { type: image.mimeType });
+        const file = new File([blobPart(image.bytes)], image.name, {
+          type: image.mimeType,
+        });
         await importSvgFile(project.id, artboard.id, file);
       } catch {
-        useUiStore.getState().setToast(i18n.t('editor:svgLibrary.importFailed'));
+        useUiStore
+          .getState()
+          .setToast(i18n.t('editor:svgLibrary.importFailed'));
       }
       continue;
     }
@@ -598,6 +707,12 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'edit.redo':
       if (projectId) redoProject(projectId);
       return;
+    case 'edit.cut':
+      if (projectId) {
+        copySelectedLayers(projectId);
+        deleteSelectedLayers(projectId);
+      }
+      return;
     case 'edit.copy':
       if (hasDomTextSurface()) {
         await copyDomSelection();
@@ -625,6 +740,23 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'edit.delete':
       if (projectId) deleteSelectedLayers(projectId);
       return;
+    case 'insert.brush':
+    case 'insert.pen':
+    case 'insert.rect':
+    case 'insert.ellipse':
+    case 'insert.line':
+    case 'insert.arrow':
+    case 'insert.triangle':
+    case 'insert.diamond':
+    case 'insert.badge':
+    case 'insert.star':
+      setTool(id.slice('insert.'.length) as EditorTool);
+      return;
+    case 'insert.emoji':
+      if (projectId) {
+        ui.setEmojiDialog(true);
+      }
+      return;
     case 'insert.text':
       setTool('text');
       return;
@@ -639,13 +771,56 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       await pasteImageFromClipboard();
       return;
     case 'insert.svg':
-      useUiStore.getState().setSvgDialog(true);
+      ui.setMarkerPickerLayerId(null);
+      ui.setSvgDialog(true);
       return;
     case 'object.group':
       if (projectId) groupSelectedLayers(projectId);
       return;
     case 'object.ungroup':
       if (projectId) ungroupSelected(projectId);
+      return;
+    case 'object.lock':
+    case 'object.unlock':
+    case 'object.hide':
+    case 'object.show':
+      if (projectId)
+        updateLayersInActiveArtboard(
+          projectId,
+          useSelectionStore.getState().selectedLayerIds,
+          id === 'object.lock' || id === 'object.unlock'
+            ? { locked: id === 'object.lock' }
+            : { visible: id === 'object.show' },
+        );
+      return;
+    case 'object.alignLeft':
+    case 'object.alignCenterH':
+    case 'object.alignRight':
+    case 'object.alignTop':
+    case 'object.alignMiddle':
+    case 'object.alignBottom': {
+      const mode = {
+        'object.alignLeft': 'left',
+        'object.alignCenterH': 'center-h',
+        'object.alignRight': 'right',
+        'object.alignTop': 'top',
+        'object.alignMiddle': 'middle',
+        'object.alignBottom': 'bottom',
+      } as const;
+      const align =
+        useSelectionStore.getState().selectedLayerIds.length === 1
+          ? alignSelectionToArtboard
+          : alignSelectedLayers;
+      if (projectId) align(projectId, mode[id]);
+      return;
+    }
+    case 'object.distributeH':
+    case 'object.distributeV':
+      if (projectId)
+        distributeSelectedLayers(
+          projectId,
+          id === 'object.distributeH' ? 'horizontal' : 'vertical',
+        );
       return;
     case 'object.forward':
       if (projectId) shiftSelectionZOrder(projectId, 'forward');
@@ -664,6 +839,13 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     case 'view.zoomOut':
       ui.setZoom(ui.zoom / ZOOM_STEP);
+      return;
+    case 'view.review':
+      ui.setOverviewMode(false);
+      ui.setReviewOpen(true);
+      return;
+    case 'view.overview':
+      ui.toggleOverviewMode();
       return;
     case 'view.fit':
       ui.requestFit();

@@ -1,3 +1,5 @@
+import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { exportBudget } from './exportBudget';
 import { layerPath } from '@/editor/paths/geometry';
 import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
@@ -16,7 +18,8 @@ import { Arrow } from 'konva/lib/shapes/Arrow';
 import { Circle } from 'konva/lib/shapes/Circle';
 import { Path } from 'konva/lib/shapes/Path';
 import { WarpText } from '@/editor/canvas/warpText';
-import { textNodeSpecs } from '@/editor/typography/textEffectsRender';
+import { needsTextSpecs, textNodeSpecs } from '@/editor/typography/textEffectsRender';
+import { RichText } from '@/editor/canvas/richTextNode';
 import type { Node as KonvaNode } from 'konva/lib/Node';
 import type { Container } from 'konva/lib/Container';
 import type { Shape } from 'konva/lib/Shape';
@@ -372,8 +375,8 @@ function buildLayerNode(
       shadowOffsetY: layer.style.shadow?.offsetY,
       shadowOpacity: layer.style.shadow?.opacity,
     };
-    if (layer.textEffects) {
-      const fill = layer.textEffects.fill;
+    if (needsTextSpecs(layer)) {
+      const fill = layer.textEffects?.fill;
       const image = fill?.type === 'image' ? images.get(fill.assetId) : null;
       const group = new Group({ ...base, ...blendAttrs(layer) });
       for (const spec of textNodeSpecs(layer, locale, image)) {
@@ -382,7 +385,9 @@ function buildLayerNode(
             ? new Rect(spec.config)
             : spec.kind === 'warp'
               ? new WarpText(spec.config)
-              : new Text(spec.config),
+              : spec.kind === 'rich'
+                ? new RichText(spec.config)
+                : new Text(spec.config),
         );
       }
       return group;
@@ -530,7 +535,7 @@ function buildLayerNode(
         ...strokeCfg,
         x: ox,
         y: oy,
-        cornerRadius: layer.cornerRadius ?? 0,
+        cornerRadius: konvaCornerRadius(layer),
       });
     };
 
@@ -821,8 +826,9 @@ export function buildBackgroundNodes(
 export async function exportArtboardRaster(
   options: RasterExportOptions,
 ): Promise<Blob> {
-  const { artboard, locale, format, pixelRatio, transparent, quality } =
-    options;
+  const { locale, format, pixelRatio, transparent, quality } = options;
+  // Auto-layout groups reflow for the exported locale (1.2).
+  const artboard = artboardForLocale(options.artboard, locale);
   assertRasterBudget(artboard.width, artboard.height, pixelRatio);
   exportBudget().surface(artboard.width * artboard.height * Math.max(1, pixelRatio ** 2));
   const budgetError = documentBudgetError(artboard);

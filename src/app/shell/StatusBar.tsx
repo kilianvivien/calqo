@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Bot, CircleHelp, FileWarning, Settings } from 'lucide-react';
+import { Bot, CircleHelp, ClipboardCheck, FileWarning, Settings } from 'lucide-react';
 import { GlassIconButton } from '@/components/glass';
 import { useActiveSaveState } from '@/lib/state/selectors';
+import { useReviewCount } from '@/editor/preflight/useReviewCount';
 import type { SaveState } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
@@ -47,6 +48,9 @@ export function StatusBar({
     activeProjectId ? (s.byProject[activeProjectId]?.length ?? 0) : 0,
   );
   const setRepairAssetsOpen = useUiStore((s) => s.setRepairAssetsOpen);
+  const reviewOpen = useUiStore((s) => s.reviewOpen);
+  const setReviewOpen = useUiStore((s) => s.setReviewOpen);
+  const reviewCount = useReviewCount();
   const state: SaveState = save ?? 'saved';
 
   return (
@@ -86,6 +90,26 @@ export function StatusBar({
             >
               <FileWarning size={12} />
               {t('editor:repairAssets.badge', { count: missingAssetCount })}
+            </button>
+          </>
+        )}
+        {activeProjectId && (
+          <>
+            <span className="h-3 w-px bg-[var(--calqo-divider)]" />
+            <button
+              type="button"
+              data-testid="review-button"
+              aria-pressed={reviewOpen}
+              onClick={() => setReviewOpen(!reviewOpen)}
+              className={[
+                'flex items-center gap-1.5 hover:text-[var(--calqo-text-2)]',
+                reviewOpen ? 'text-[var(--calqo-accent)]' : '',
+              ].join(' ')}
+            >
+              <ClipboardCheck size={12} />
+              {reviewCount
+                ? t('editor:review.badge', { count: reviewCount })
+                : t('editor:review.button')}
             </button>
           </>
         )}
@@ -132,3 +156,4 @@ export function StatusBar({
     </footer>
   );
 }
+

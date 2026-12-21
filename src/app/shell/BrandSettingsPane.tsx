@@ -17,6 +17,8 @@ import { insertBrandLogo } from '@/editor/commands/projectCommands';
 import { measureImageFile } from '@/lib/utils/imageAsset';
 import { useFontOptions } from '@/lib/hooks/useFontOptions';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
+import { useProjectStore } from '@/lib/state/projectStore';
+import { brandVariablesOf } from '@/editor/brand/variables';
 import type { GlossaryEntry } from '@/lib/schema';
 
 function LogoPreview({ assetId }: { assetId?: string }) {
@@ -41,6 +43,135 @@ function LogoPreview({ assetId }: { assetId?: string }) {
       alt=""
       className="h-10 w-10 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] object-contain"
     />
+  );
+}
+
+type BrandVariables = NonNullable<BrandProfileRecord['variables']>;
+
+const field =
+  'h-8 min-w-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]';
+
+/** Named colour, spacing and typography variables (1.2). Projects take them
+ * on by name from the Style pane, with a preview. */
+function BrandVariablesEditor({
+  variables,
+  projectId,
+  onChange,
+}: {
+  variables: BrandProfileRecord['variables'];
+  projectId: string | null;
+  onChange: (variables: BrandVariables) => void;
+}) {
+  const { t } = useTranslation('common');
+  const project = useProjectStore((s) => (projectId ? s.projects[projectId] : undefined));
+  const colors = variables?.colors ?? [];
+  const spacing = variables?.spacing ?? [];
+  const typography = variables?.typography ?? [];
+  const set = (patch: Partial<BrandVariables>) =>
+    onChange({ colors, spacing, typography, ...patch });
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">
+          {t('settings.brand.variables')}
+        </span>
+        <GlassButton disabled={!project} onClick={() => project && onChange(brandVariablesOf(project))}>
+          {t('settings.brand.variablesFromProject')}
+        </GlassButton>
+      </div>
+      <p className="text-[11px] text-[var(--calqo-text-3)]">{t('settings.brand.variablesHint')}</p>
+      {colors.map((entry, index) => (
+        <div key={`c-${index}`} className="flex items-center gap-1.5">
+          <input
+            type="color"
+            aria-label={entry.name}
+            value={/^#[0-9a-f]{6}$/i.test(entry.value) ? entry.value : '#000000'}
+            onChange={(event) =>
+              set({ colors: colors.map((c, i) => (i === index ? { ...c, value: event.target.value } : c)) })
+            }
+            className="h-7 w-9 cursor-pointer rounded border border-[var(--calqo-divider)] bg-transparent"
+          />
+          <input
+            value={entry.name}
+            aria-label={t('settings.brand.variableName')}
+            onChange={(event) =>
+              set({ colors: colors.map((c, i) => (i === index ? { ...c, name: event.target.value } : c)) })
+            }
+            className={`${field} flex-1`}
+          />
+          <GlassIconButton
+            label={t('settings.brand.removeVariable')}
+            onClick={() => set({ colors: colors.filter((_, i) => i !== index) })}
+          >
+            <X size={12} />
+          </GlassIconButton>
+        </div>
+      ))}
+      {spacing.map((entry, index) => (
+        <div key={`s-${index}`} className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min={0}
+            aria-label={entry.name}
+            value={entry.value}
+            onChange={(event) =>
+              set({
+                spacing: spacing.map((v, i) =>
+                  i === index ? { ...v, value: Math.max(0, Number(event.target.value) || 0) } : v,
+                ),
+              })
+            }
+            className={`${field} w-16`}
+          />
+          <input
+            value={entry.name}
+            aria-label={t('settings.brand.variableName')}
+            onChange={(event) =>
+              set({ spacing: spacing.map((v, i) => (i === index ? { ...v, name: event.target.value } : v)) })
+            }
+            className={`${field} flex-1`}
+          />
+          <GlassIconButton
+            label={t('settings.brand.removeVariable')}
+            onClick={() => set({ spacing: spacing.filter((_, i) => i !== index) })}
+          >
+            <X size={12} />
+          </GlassIconButton>
+        </div>
+      ))}
+      {typography.map((entry, index) => (
+        <div key={`t-${index}`} className="flex items-center gap-1.5 text-[12px]">
+          <span className="min-w-0 flex-1 truncate">
+            {entry.name}
+            <span className="ml-1 text-[11px] text-[var(--calqo-text-3)]">
+              {entry.style.fontFamily} · {Math.round(entry.style.fontSize)}
+            </span>
+          </span>
+          <GlassIconButton
+            label={t('settings.brand.removeVariable')}
+            onClick={() => set({ typography: typography.filter((_, i) => i !== index) })}
+          >
+            <X size={12} />
+          </GlassIconButton>
+        </div>
+      ))}
+      <div className="flex gap-1.5">
+        <GlassButton
+          onClick={() =>
+            set({ colors: [...colors, { name: t('settings.brand.newColorName'), value: '#0A2540' }] })
+          }
+        >
+          <Plus size={13} />
+          {t('settings.brand.addColorVariable')}
+        </GlassButton>
+        <GlassButton
+          onClick={() => set({ spacing: [...spacing, { name: t('settings.brand.newSpacingName'), value: 16 }] })}
+        >
+          <Plus size={13} />
+          {t('settings.brand.addSpacingVariable')}
+        </GlassButton>
+      </div>
+    </div>
   );
 }
 
@@ -280,6 +411,12 @@ export function BrandSettingsPane() {
               </select>
             </label>
           </div>
+
+          <BrandVariablesEditor
+            variables={selected.variables}
+            projectId={activeProjectId}
+            onChange={(variables) => void update({ variables })}
+          />
 
           <div className="space-y-1.5">
             <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">

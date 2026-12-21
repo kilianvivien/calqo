@@ -5,6 +5,7 @@ import {
   assetStorage,
   brandProfiles,
   files,
+  library,
   starterLibrary,
   storage,
   BRAND_ASSET_SCOPE,
@@ -12,6 +13,7 @@ import {
 import type {
   BrandProfileRecord,
   CalqoFile,
+  LibraryItemRecord,
   StarterRecord,
 } from '@/lib/adapters';
 import { createId } from '@/lib/utils/ids';
@@ -46,6 +48,8 @@ export interface CalqoBackup {
   /** The user's own saved starters. Their envelopes already inline every asset
    * as a data URL, so the records travel as-is. */
   starters?: StarterRecord[];
+  /** The local component and asset library (1.2), assets inlined. */
+  library?: LibraryItemRecord[];
 }
 
 export interface BackupBrandProfile {
@@ -164,6 +168,7 @@ export async function buildAppBackup(): Promise<CalqoBackup> {
     localStorage: localPrefs,
     brandProfiles: profiles,
     starters: await starterLibrary.listStarters(),
+    library: await library.listItems(),
   };
 }
 
@@ -295,6 +300,15 @@ export async function restoreAppBackup(
       createdAt: now,
       updatedAt: now,
     });
+  }
+
+  // Library items keep their ids: restored projects link to them by id and
+  // version. A newer local version wins.
+  for (const record of backup.library ?? []) {
+    if (!record || typeof record.id !== 'string' || !Array.isArray(record.assets)) continue;
+    const existing = await library.getItem(record.id);
+    if (existing && existing.version >= record.version) continue;
+    await library.saveItem(record);
   }
 
   for (const key of SETTING_KEYS) {

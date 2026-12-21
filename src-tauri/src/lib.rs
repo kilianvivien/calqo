@@ -38,11 +38,23 @@ const APP_COMMAND_IDS: &[&str] = &[
     "file.close",
     "edit.undo",
     "edit.redo",
+    "edit.cut",
     "edit.copy",
     "edit.paste",
     "edit.selectAll",
     "edit.duplicate",
     "edit.delete",
+    "insert.brush",
+    "insert.pen",
+    "insert.rect",
+    "insert.ellipse",
+    "insert.line",
+    "insert.arrow",
+    "insert.triangle",
+    "insert.diamond",
+    "insert.badge",
+    "insert.star",
+    "insert.emoji",
     "insert.text",
     "insert.list",
     "insert.image",
@@ -50,12 +62,26 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.svg",
     "object.group",
     "object.ungroup",
+    "object.lock",
+    "object.unlock",
+    "object.hide",
+    "object.show",
+    "object.alignLeft",
+    "object.alignCenterH",
+    "object.alignRight",
+    "object.alignTop",
+    "object.alignMiddle",
+    "object.alignBottom",
+    "object.distributeH",
+    "object.distributeV",
     "object.forward",
     "object.backward",
     "object.front",
     "object.back",
     "view.zoomIn",
     "view.zoomOut",
+    "view.review",
+    "view.overview",
     "view.fit",
     "view.toggleSnap",
     "view.theme",
@@ -225,6 +251,7 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .separator()
         // Calqo's copy/paste/select-all act on canvas layers, not OS text, so they
         // are custom items routed to the web command router (not predefined).
+        .item(&item(app, "edit.cut", tr(lang, "Cut", "Couper"), None)?)
         .item(&item(
             app,
             "edit.copy",
@@ -259,7 +286,65 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .build()?;
 
     let insert_menu = SubmenuBuilder::new(app, tr(lang, "Insert", "Insérer"))
-        .item(&item(app, "insert.text", tr(lang, "Text", "Texte"), Some("T"))?)
+        .item(&item(
+            app,
+            "insert.brush",
+            tr(lang, "Brush", "Pinceau"),
+            None,
+        )?)
+        .item(&item(app, "insert.pen", tr(lang, "Pen", "Plume"), None)?)
+        .separator()
+        .item(&item(
+            app,
+            "insert.rect",
+            tr(lang, "Rectangle", "Rectangle"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "insert.ellipse",
+            tr(lang, "Ellipse", "Ellipse"),
+            None,
+        )?)
+        .item(&item(app, "insert.line", tr(lang, "Line", "Ligne"), None)?)
+        .item(&item(
+            app,
+            "insert.arrow",
+            tr(lang, "Arrow", "Flèche"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "insert.triangle",
+            tr(lang, "Triangle", "Triangle"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "insert.diamond",
+            tr(lang, "Diamond", "Losange"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "insert.badge",
+            tr(lang, "Badge", "Badge"),
+            None,
+        )?)
+        .item(&item(app, "insert.star", tr(lang, "Star", "Étoile"), None)?)
+        .item(&item(
+            app,
+            "insert.emoji",
+            tr(lang, "Emoji", "Emoji"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "insert.text",
+            tr(lang, "Text", "Texte"),
+            Some("T"),
+        )?)
         .item(&item(
             app,
             "insert.list",
@@ -293,6 +378,81 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             "object.ungroup",
             tr(lang, "Ungroup", "Dégrouper"),
             Some("CmdOrCtrl+Shift+G"),
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "object.lock",
+            tr(lang, "Lock", "Verrouiller"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.unlock",
+            tr(lang, "Unlock", "Déverrouiller"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.hide",
+            tr(lang, "Hide", "Masquer"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.show",
+            tr(lang, "Show", "Afficher"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "object.alignLeft",
+            tr(lang, "Align left", "Aligner à gauche"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignCenterH",
+            tr(lang, "Align horizontal centers", "Centrer horizontalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignRight",
+            tr(lang, "Align right", "Aligner à droite"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignTop",
+            tr(lang, "Align top", "Aligner en haut"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignMiddle",
+            tr(lang, "Align vertical centers", "Centrer verticalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignBottom",
+            tr(lang, "Align bottom", "Aligner en bas"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "object.distributeH",
+            tr(lang, "Distribute horizontally", "Répartir horizontalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.distributeV",
+            tr(lang, "Distribute vertically", "Répartir verticalement"),
+            None,
         )?)
         .separator()
         .item(&item(
@@ -336,6 +496,18 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         )?)
         .item(&item(
             app,
+            "view.review",
+            tr(lang, "Review", "Vérifier"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "view.overview",
+            tr(lang, "All artboards", "Tous les plans de travail"),
+            None,
+        )?)
+        .item(&item(
+            app,
             "view.fit",
             tr(lang, "Fit to Screen", "Ajuster à l’écran"),
             Some("CmdOrCtrl+0"),
@@ -371,7 +543,11 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .item(&item(
             app,
             "ai.editDesign",
-            tr(lang, "Edit Design with AI…", "Modifier le design avec l’IA…"),
+            tr(
+                lang,
+                "Edit Design with AI…",
+                "Modifier le design avec l’IA…",
+            ),
             None,
         )?)
         .item(&item(
@@ -533,7 +709,9 @@ fn list_font_variants(family: String) -> Result<Vec<FontVariant>, String> {
     };
     let mut seen: BTreeSet<(u16, bool)> = BTreeSet::new();
     for font_handle in handle.fonts() {
-        let Ok(font) = font_handle.load() else { continue };
+        let Ok(font) = font_handle.load() else {
+            continue;
+        };
         let props = font.properties();
         // CoreText reports weights on a piecewise scale (e.g. Thin ≈ 268,
         // Light = 300, Regular = 400, …). Snap to the nearest CSS bucket.

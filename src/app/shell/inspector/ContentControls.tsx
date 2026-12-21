@@ -6,6 +6,7 @@ import {
   removeContentLocale,
   setActiveContentLocale,
   updateTextForLocale,
+  updateLayerInActiveArtboard,
 } from '@/editor/commands/projectCommands';
 import {
   COMMON_CONTENT_LOCALES,
@@ -19,6 +20,13 @@ import type { CopyAction } from '@/editor/ai/prompts';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { aiReadiness } from '@/editor/ai/readiness';
 import type { TextLayer } from '@/lib/schema';
+import { runsFor } from '@/editor/typography/richText';
+import { TextRunToolbar } from '@/editor/canvas/TextRunToolbar';
+import {
+  applyRunAction,
+  shortcutAction,
+  type RunAction,
+} from '@/editor/typography/runActions';
 
 /** Project-level content-locale management (plan §13, E1). Lives in the Style
  * tab. Content locales are independent of the app UI language. */
@@ -170,6 +178,24 @@ export function TextVariants({
     status: 'busy' | 'error' | 'overflow';
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const palette = useActiveProject()?.palette ?? [];
+  const fields = useRef(new Map<string, HTMLTextAreaElement>());
+  const [selection, setSelection] = useState<{
+    locale: string;
+    start: number;
+    end: number;
+  } | null>(null);
+  // Styled ranges (1.2): style the selection of one locale's text.
+  const styleRuns = (locale: string, action: RunAction) => {
+    const field = fields.current.get(locale);
+    const value = layer.text[locale];
+    if (!field || value === undefined) return;
+    const start = selection?.locale === locale ? selection.start : field.selectionStart;
+    const end = selection?.locale === locale ? selection.end : field.selectionEnd;
+    if (end <= start) return;
+    const runs = applyRunAction(layer.style, value, runsFor(layer, locale), start, end, action);
+    updateLayerInActiveArtboard(projectId, layer.id, { runs: { [locale]: runs } });
+  };
   // A pending rewrite belongs to the layer it was started on.
   useEffect(() => {
     setCopyState(null);
@@ -264,11 +290,38 @@ export function TextVariants({
             <textarea
               value={value ?? ''}
               placeholder={t('content.emptyVariant')}
+              ref={(node) => {
+                if (node) fields.current.set(locale, node);
+                else fields.current.delete(locale);
+              }}
+              onSelect={(event) =>
+                setSelection({
+                  locale,
+                  start: event.currentTarget.selectionStart,
+                  end: event.currentTarget.selectionEnd,
+                })
+              }
+              onKeyDown={(event) => {
+                const action = shortcutAction(event);
+                if (!action || value === undefined) return;
+                event.preventDefault();
+                styleRuns(locale, action);
+              }}
               onChange={(event) =>
                 updateTextForLocale(projectId, layer.id, locale, event.target.value)
               }
               className="min-h-12 w-full resize-y rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 py-1.5 text-[12px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
             />
+            {value !== undefined && (
+              <TextRunToolbar
+                className="mt-1"
+                disabled={
+                  selection?.locale !== locale || selection.end <= selection.start
+                }
+                swatches={[...new Set([layer.style.color, ...palette])]}
+                onAction={(action) => styleRuns(locale, action)}
+              />
+            )}
             {copyState?.locale === locale && copyState.status !== 'busy' && (
               <p role="status" className="mt-1 text-[10.5px] text-[#B7791F]">
                 {t(`content.copy.${copyState.status}`)}

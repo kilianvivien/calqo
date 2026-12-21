@@ -1,3 +1,8 @@
+import {
+  layerCornerRadii,
+  roundedRectPath,
+  uniformRadius,
+} from '@/editor/utils/shapeParams';
 import { COLLECTION_LIMITS, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import paper from 'paper/dist/paper-core';
 import type { ShapeLayer, PathSegment, TextLayer } from '@/lib/schema';
@@ -96,12 +101,15 @@ async function convert(layer: Source, locale: string) {
   else if (layer.shape === 'ellipse')
     nodes = anchors(new paper.Path.Ellipse(new paper.Rectangle(0, 0, w, h)));
   else if (layer.shape === 'rect') {
-    const r = Math.min(w / 2, h / 2, layer.cornerRadius ?? 0);
+    const radii = layerCornerRadii({ ...layer, w, h });
+    const r = uniformRadius(radii);
     nodes = anchors(
-      new paper.Path.Rectangle(
-        new paper.Rectangle(0, 0, w, h),
-        new paper.Size(r, r),
-      ),
+      r === null
+        ? new paper.Path(roundedRectPath(w, h, radii))
+        : new paper.Path.Rectangle(
+            new paper.Rectangle(0, 0, w, h),
+            new paper.Size(r, r),
+          ),
     );
   } else {
     const points = layer.points ?? [0, 0, w, h];

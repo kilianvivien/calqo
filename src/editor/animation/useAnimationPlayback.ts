@@ -3,7 +3,12 @@ import { applyLayerBlurAttrs } from '../canvas/layerBlur';
 import { loadMask } from '../export/rasterExport';
 import { useEffect, useRef } from 'react';
 import type Konva from 'konva';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
+import type {
+  CalqoArtboard,
+  CalqoLayer,
+  CalqoProject,
+  LayerAnimation,
+} from '@/lib/schema';
 import {
   useAnimationPlaybackStore,
   type PreviewPreset,
@@ -18,6 +23,7 @@ import { applyWrapperOverride, resetWrapper, type LayerBox } from './wrapperNode
 import { buildFragmentContainer, refreshFragmentEffects, type FragmentNodeHandles } from './fragmentNodes';
 import { createCanvasMeasurer } from './textLayout';
 import type { WrapperOverride } from './types';
+import { playbackTime } from './timeline';
 import type { NodeRegistry } from '@/editor/canvas/LayerRenderer';
 
 type WrapperRegistry = Map<string, Konva.Group>;
@@ -38,14 +44,29 @@ function collectBoxes(layers: CalqoLayer[], out: Map<string, LayerBox>): void {
   }
 }
 
-/** Merge a transient hover preview into an artboard clone so it compiles on top
- * of the committed animation without touching the document or history (§6.5). */
+/** Merge transient previews into an artboard clone so they compile on top of
+ * the committed animation without touching the document or history (§6.5). */
 function artboardWithPreview(
   artboard: CalqoArtboard,
   preview: PreviewPreset | null,
+  previewAnimations: Record<string, LayerAnimation | null> | null = null,
 ): CalqoArtboard {
-  if (!preview) return artboard;
+  if (!preview && !previewAnimations) return artboard;
   const clone = structuredClone(artboard);
+  if (previewAnimations) {
+    const replace = (layers: CalqoLayer[]) => {
+      for (const layer of layers) {
+        if (Object.prototype.hasOwnProperty.call(previewAnimations, layer.id)) {
+          const next = previewAnimations[layer.id];
+          if (next) layer.animation = structuredClone(next);
+          else delete layer.animation;
+        }
+        if (layer.type === 'group') replace(layer.children);
+      }
+    };
+    replace(clone.layers);
+  }
+  if (!preview) return clone;
   const apply = (layers: CalqoLayer[]): boolean => {
     for (const layer of layers) {
       if (layer.id === preview.layerId) {
@@ -101,6 +122,8 @@ export function useAnimationPlayback({
   // RAF loop, which is what made text reveals flicker in the editor preview.
   const seekEpoch = useAnimationPlaybackStore((s) => s.seekEpoch);
   const preview = useAnimationPlaybackStore((s) => s.preview);
+  const previewAnimations = useAnimationPlaybackStore((s) => s.previewAnimations);
+  const loopRange = useAnimationPlaybackStore((s) => s.loopRange);
   const bind = useAnimationPlaybackStore((s) => s.bind);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
   const reportTime = useAnimationPlaybackStore((s) => s.reportTime);
@@ -161,7 +184,7 @@ export function useAnimationPlayback({
     collectBoxes(artboard.layers, boxes);
     const compiled = compileClipCached({
       projectId: project.id,
-      artboard: artboardWithPreview(artboard, preview),
+      artboard: artboardWithPreview(artboard, preview, previewAnimations),
       locale,
       fps,
       measurerFor: (font) => createCanvasMeasurer(font),
@@ -241,7 +264,11 @@ export function useAnimationPlayback({
 
     // Playing: run a RAF loop from an origin anchored to the current playhead.
     const originPerf = performance.now();
-    const originMs = seekTime >= sceneDuration ? 0 : seekTime;
+    const originMs = loopRange
+      ? playbackTime(seekTime, 0, sceneDuration, loopRange)
+      : seekTime >= sceneDuration
+        ? 0
+        : seekTime;
     // Draw the anchor frame now. Freshly built overlays sit at identity (every
     // fragment revealed); waiting for the first RAF would let Konva paint that
     // settled state for a frame.
@@ -249,8 +276,9 @@ export function useAnimationPlayback({
     let lastReport = 0;
     const tick = () => {
       const elapsed = performance.now() - originPerf;
-      // Loop continuously for live preview (exports never loop — §4.5).
-      const tMs = sceneDuration > 0 ? (originMs + elapsed) % sceneDuration : 0;
+      // Loop continuously for live preview, inside the loop range when one is
+      // set (exports never loop — §4.5).
+      const tMs = playbackTime(originMs, elapsed, sceneDuration, loopRange);
       draw(tMs);
       // Throttle the store update (~20 Hz) so the transport re-renders cheaply.
       if (elapsed - lastReport > 50) {
@@ -276,6 +304,8 @@ export function useAnimationPlayback({
     status,
     seekEpoch,
     preview,
+    previewAnimations,
+    loopRange,
     project.id,
     artboard,
     locale,

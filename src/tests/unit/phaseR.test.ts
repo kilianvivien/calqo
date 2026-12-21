@@ -206,6 +206,15 @@ describe('phase R — brush presets', () => {
       'chalk',
       'crayon',
       'dashed',
+      'pencil',
+      'wash',
+      'quill',
+      'flick',
+      'petal',
+      'ripple',
+      'beads',
+      'dry',
+      'flat',
     ]);
   });
 

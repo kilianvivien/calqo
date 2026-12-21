@@ -1,3 +1,4 @@
+import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { resolveMasks } from '@/editor/canvas/layerMask';
@@ -18,9 +19,8 @@ import { ArtboardBackground } from '@/editor/canvas/ArtboardBackground';
 import { computeSnap, SNAP_DISTANCE } from '@/editor/canvas/snapping';
 import {
   appendPressure,
-  pressureOutlinePoints,
-  pressuresToWidths,
   type PressureTrace,
+  stabilizeStroke,
 } from '@/editor/canvas/freehandGeometry';
 import {
   DEFAULT_ARROW_HEAD,
@@ -432,9 +432,10 @@ export function MobileStage({
     draftPressures.current = null;
     setDraft(null);
     if (points && points.length >= 4) {
+      const defaults = useUiStore.getState().shapeDefaults;
       const layer = createFreehandLayer(
-        points,
-        useUiStore.getState().shapeDefaults,
+        stabilizeStroke(points, defaults.brushStabilizer),
+        defaults,
         trace?.real ? trace.values : undefined,
       );
       if (layer) addLayerToActiveArtboard(project.id, layer);
@@ -505,6 +506,9 @@ export function MobileStage({
   };
 
   const brushDefaults = useUiStore((s) => s.shapeDefaults);
+  const shownDraft = draft
+    ? stabilizeStroke(draft, brushDefaults.brushStabilizer)
+    : null;
   const scale = current.scale;
 
   return (
@@ -616,30 +620,9 @@ export function MobileStage({
                   />
                 );
               })}
-            {draft &&
-              draft.length >= 2 &&
-              (draftPressures.current?.real && draft.length >= 4 ? (
-                <Line
-                  points={pressureOutlinePoints(
-                    draft,
-                    pressuresToWidths(draftPressures.current.values, brushDefaults.brushSize),
-                  )}
-                  closed
-                  fill={brushDefaults.stroke}
-                  lineJoin="round"
-                  listening={false}
-                />
-              ) : (
-                <Line
-                  points={draft}
-                  stroke={brushDefaults.stroke}
-                  strokeWidth={brushDefaults.brushSize}
-                  lineCap="round"
-                  lineJoin="round"
-                  tension={0.4}
-                  listening={false}
-                />
-              ))}
+            {shownDraft && shownDraft.length >= 4 && (
+              <BrushDraft points={shownDraft} defaults={brushDefaults} trace={draftPressures.current} />
+            )}
             {guides.map((guide) => (
               <Line
                 key={`${guide.axis}-${guide.position}`}

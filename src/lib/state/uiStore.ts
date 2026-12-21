@@ -1,11 +1,30 @@
+import type { BrushStyle } from '../schema/brushes';
 import { create } from 'zustand';
 import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
+import type { TypographyPreview } from '@/editor/typography/typographyStyles';
+import type { CalqoProject } from '@/lib/schema';
+
+export interface DocumentPreview {
+  projectId: string;
+  project: CalqoProject;
+  /** Layers to outline on the active artboard. */
+  layerIds: string[];
+}
 import {
   DEFAULT_VIDEO_ENCODER_PREFERENCE,
   type VideoEncoderPreference,
 } from '@/lib/adapters/video/VideoExportAdapter';
 
 export type ThemeMode = 'light' | 'dark';
+
+/** Editor-only platform overlay (1.2, Phase 5). Never exported. */
+export interface PlatformPreview {
+  /** `auto` picks a profile from the artboard preset; `off` hides it. */
+  platform: string;
+  crop: boolean;
+  ui: boolean;
+  safe: boolean;
+}
 export type TransparencyMode = 'auto' | 'glass' | 'solid';
 export type EditorTool =
   | 'select'
@@ -42,16 +61,7 @@ export type AiDialog =
   | 'generate';
 
 /** Brush feel for the freehand tool. */
-export type BrushStyle =
-  | 'smooth'
-  | 'marker'
-  | 'highlighter'
-  | 'dashed'
-  | 'felt-tip'
-  | 'marker-underline'
-  | 'glow-pen'
-  | 'chalk'
-  | 'crayon';
+export type { BrushStyle } from '../schema/brushes';
 
 /** Soft limits driving asset-health warnings (import + export). Power users
  * can raise them at runtime; they are app preferences, not project data. */
@@ -86,14 +96,31 @@ export interface BrandFontDefaults {
 
 /** Style applied to the next shape a draw tool places — surfaced as the
  * tool-defaults inspector (GeoCarto's "Réglages {outil}" card). */
+export interface BooleanPreview {
+  /** Path data in artboard coordinates. */
+  d: string;
+  fillRule: 'nonzero' | 'evenodd';
+}
+
 export interface ShapeDefaults {
   fill: string;
   stroke: string;
   strokeWidth: number;
   strokeStyle: 'solid' | 'dashed' | 'dotted';
+  brushOpacity: number;
+  brushDynamics: number;
   brushSize: number;
   brushStyle: BrushStyle;
+  /** Freehand stabilization, 0 (raw) to STABILIZER_MAX. */
+  brushStabilizer: number;
 }
+
+export const defaultBrushSettings = {
+  brushOpacity: 100,
+  brushDynamics: 100,
+  brushSize: 6,
+  brushStabilizer: 4,
+};
 
 const THEME_KEY = 'calqo-theme';
 const TRANSPARENCY_KEY = 'calqo-transparency';
@@ -157,7 +184,19 @@ interface UiState {
   viewFitted: boolean;
   snapEnabled: boolean;
   guides: CanvasGuide[];
+  /** Transient boolean-operation result shown on the canvas while a
+   * union/subtract/intersect/exclude button is hovered or focused. */
+  booleanPreview: BooleanPreview | null;
+  /** Typography style update shown on linked layers before it is applied. */
+  typographyPreview: TypographyPreview | null;
+  /** A proposed version of a project shown on the canvas before it is
+   * applied (variable, brand and library updates, 1.2). */
+  documentPreview: DocumentPreview | null;
+  /** Whether the preflight review panel is open. */
+  reviewOpen: boolean;
+  platformPreview: PlatformPreview;
   shapeDefaults: ShapeDefaults;
+  brushSettings: Partial<Record<BrushStyle, typeof defaultBrushSettings>>;
   fitRequest: number;
   aiDialog: AiDialog;
   /** Whether the welcome tour is open (first run, Help or Settings). */
@@ -199,6 +238,11 @@ interface UiState {
   setViewport: (view: Viewport, fitted?: boolean) => void;
   setSnapEnabled: (enabled: boolean) => void;
   setGuides: (guides: CanvasGuide[]) => void;
+  setBooleanPreview: (preview: BooleanPreview | null) => void;
+  setTypographyPreview: (preview: TypographyPreview | null) => void;
+  setDocumentPreview: (preview: DocumentPreview | null) => void;
+  setReviewOpen: (open: boolean) => void;
+  setPlatformPreview: (patch: Partial<PlatformPreview>) => void;
   setShapeDefaults: (patch: Partial<ShapeDefaults>) => void;
   requestFit: () => void;
   setAiDialog: (dialog: AiDialog) => void;
@@ -228,12 +272,18 @@ export const useUiStore = create<UiState>((set, get) => ({
   viewFitted: true,
   snapEnabled: true,
   guides: [],
+  booleanPreview: null,
+  typographyPreview: null,
+  documentPreview: null,
+  reviewOpen: false,
+  platformPreview: { platform: 'off', crop: true, ui: true, safe: true },
+  brushSettings: {},
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
     strokeWidth: 2,
     strokeStyle: 'solid',
-    brushSize: 6,
+    ...defaultBrushSettings,
     brushStyle: 'smooth',
   },
   fitRequest: 0,
@@ -280,8 +330,32 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ zoom: clampZoom(zoom), pan, viewFitted }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
   setGuides: (guides) => set({ guides }),
-  setShapeDefaults: (patch) =>
-    set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
+  setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
+  setTypographyPreview: (typographyPreview) => set({ typographyPreview }),
+  setDocumentPreview: (documentPreview) => set({ documentPreview }),
+  setReviewOpen: (reviewOpen) => set({ reviewOpen }),
+  setPlatformPreview: (patch) =>
+    set({ platformPreview: { ...get().platformPreview, ...patch } }),
+  setShapeDefaults: (patch) => {
+    const { shapeDefaults, brushSettings } = get();
+    if (!patch.brushStyle || patch.brushStyle === shapeDefaults.brushStyle) {
+      set({ shapeDefaults: { ...shapeDefaults, ...patch } });
+      return;
+    }
+    // Keep the palette color shared while remembering each tool's feel.
+    const { brushSize, brushOpacity, brushDynamics, brushStabilizer } = shapeDefaults;
+    set({
+      brushSettings: {
+        ...brushSettings,
+        [shapeDefaults.brushStyle]: { brushSize, brushOpacity, brushDynamics, brushStabilizer },
+      },
+      shapeDefaults: {
+        ...shapeDefaults,
+        ...(brushSettings[patch.brushStyle] ?? defaultBrushSettings),
+        ...patch,
+      },
+    });
+  },
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
   setAiDialog: (aiDialog) => set({ aiDialog }),
   setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
