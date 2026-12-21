@@ -998,7 +998,9 @@
         "gif": "Exporter quand même avec les limites du GIF",
         "html": "Exporter quand même avec le mouvement aplati"
       }
-    }
+    },
+    "reviewIssues_one": "La vérification a trouvé {{count}} problème dans les formats et les langues.",
+    "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues."
   },
   "recovery": {
     "title": "Récupération d'import",
@@ -1956,7 +1958,7 @@
     "absoluteHint": "Reste hors du flux. Avec Remplir, il couvre le groupe, comme le fond d’un bouton."
   },
   "layoutGrid": {
-    "title": "Grille de mise en page",
+    "title": "Repères",
     "enable": "Repères de colonnes et de ligne de base",
     "hint": "Repères d’édition uniquement, jamais exportés.",
     "visible": "Afficher les repères",
@@ -1964,7 +1966,9 @@
     "gutter": "Gouttière",
     "margin": "Marge",
     "baseline": "Ligne de base",
-    "offset": "Décalage"
+    "offset": "Décalage",
+    "platform": "Recadrage et interface des plateformes",
+    "platformHint": "Montre où les fils recadrent ce format et où les boutons des applis le couvrent. Éditeur seulement. Plus de choix dans Vérifier ▸ Plateformes."
   },
   "spacing": {
     "title": "Suggestions d’espacement",
@@ -2038,7 +2042,8 @@
     "partHint": "Les changements de texte, d’image, de couleur et de visibilité restent sur cette instance. Les autres modifications sont annulées.",
     "fixedHint": "Cet élément est protégé : il correspond toujours au composant.",
     "protect": "Protéger dans les instances",
-    "resetPart": "Rétablir cet élément"
+    "resetPart": "Rétablir cet élément",
+    "mainHint_zero": "Aucune autre instance pour l’instant. Insérez-en une depuis l’onglet Bibliothèque."
   },
   "library": {
     "failed": "L’opération a échoué. Réessayez.",
@@ -2083,15 +2088,14 @@
     "tabs": {
       "issues": "Contrôles",
       "platform": "Plateformes",
-      "export": "Export",
+      "export": "Formats",
       "critique": "Critique IA"
     },
-    "summary": "{{errors}} à corriger · {{warnings}} avertissements · {{notes}} remarques",
     "allClear": "Aucun problème dans les formats et les langues.",
     "rerun": "Relancer",
     "stale": "Le document a changé depuis le dernier contrôle. Relancez pour mettre à jour.",
     "localOnly": "Les contrôles tournent sur cet appareil et couvrent tous les plans de travail et toutes les langues.",
-    "jump": "Afficher sur le canevas",
+    "jump": "Voir le calque",
     "dismiss": "Marquer comme voulu",
     "restore": "Rétablir",
     "restoreAll": "Tout rétablir",
@@ -2162,6 +2166,14 @@
       "dismiss": "Ignorer",
       "applied": "Appliqué. Annuler le défait.",
       "dismissed": "Ignoré."
+    },
+    "count": {
+      "error_one": "{{count}} à corriger",
+      "error_other": "{{count}} à corriger",
+      "warning_one": "{{count}} avertissement",
+      "warning_other": "{{count}} avertissements",
+      "info_one": "{{count}} remarque",
+      "info_other": "{{count}} remarques"
     }
   },
   "platforms": {

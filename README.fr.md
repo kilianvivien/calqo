@@ -215,8 +215,8 @@ longueur : une traduction plus longue pousse le bouton vers le bas au lieu
 de le chevaucher, et le redimensionnement magique conserve la pile.
 Enregistrez la typographie d’un calque comme **Style typographique** pour y
 lier d’autres calques ; une mise à jour du style prévisualise d’abord chaque
-calque concerné. Activez les repères de colonnes et de ligne de base dans
-**Grille de mise en page**, et les **Suggestions d’espacement** pour repérer
+calque concerné. Activez les colonnes et la ligne de base dans
+**Repères**, et les **Suggestions d’espacement** pour repérer
 les mots isolés et les écarts presque égaux.
 
 ## Composants et variables de marque
@@ -249,15 +249,15 @@ au-delà de leur résolution, le texte qui se chevauche, le contraste trop
 faible, le texte qui s’écarte de son style lié et le texte placé sous
 l’interface d’une plateforme. Pour les animations, il vérifie que chaque
 ligne reste assez longtemps à l’écran pour être lue et que la boucle ne
-saute pas. **Afficher sur le canevas** ouvre le bon format, la bonne langue
+saute pas. **Voir le calque** ouvre le bon format, la bonne langue
 et le bon calque. Les chevauchements et autres avertissements voulus peuvent
 être marqués comme tels ; ce qui doit être corrigé ne peut pas l’être. Les
 contrôles tournent sur votre appareil et fonctionnent hors ligne.
 
-**Plateformes** affiche les recadrages des fils, les zones d’interface et
+**Plateformes** (ou **Repères** dans l’inspecteur) affiche les recadrages des fils, les zones d’interface et
 une zone de sécurité pour Instagram, TikTok, YouTube et d’autres. Ces
 repères sont approximatifs et restent dans l’éditeur ; ils n’apparaissent
-jamais dans les exports. **Export** encode le plan de travail dans plusieurs
+jamais dans les exports. **Formats** encode le plan de travail dans plusieurs
 formats pour comparer poids et qualité côte à côte.
 
 La **critique IA** est facultative. Calqo montre exactement ce qu’il

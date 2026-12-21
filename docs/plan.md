@@ -377,7 +377,7 @@ the update and the exported project opens on a second machine.
       missing file) cannot be dismissed. Other issues can, and the dismissal
       is saved in `project.preflight.dismissed` as one undo step. The Review
       panel, opened from the status bar or Magic Resize, groups issues by
-      artboard. **Show on canvas** switches artboard and locale and selects
+      artboard. **Show layer** switches artboard and locale and selects
       the layer. Magic Resize's review grid counts the checks for each new
       size.*
 - [x] Check animated text reading time and loop boundaries. Compare quality
@@ -386,7 +386,7 @@ the update and the exported project opens on a second machine.
       characters at 2.5 per second), sampled from the compiled clip every
       50 ms against opacity and wipe. The scene is also checked as a whole.
       A loop jump is flagged when opacity, reveal or offset differ between
-      the first and last frames. The Export tab encodes PNG 1×/2×, JPEG
+      the first and last frames. The Formats tab encodes PNG 1×/2×, JPEG
       92/75 and WebP 90/70 for real, with a 1:1 preview. It estimates MP4
       (H.264/HEVC) from the encoder's bitrate policy and GIF from its caps.*
 - [x] Keep core checks local. Offer optional AI critique with a preview of

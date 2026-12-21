@@ -250,12 +250,12 @@
       "removeTerm": "Remove term",
       "variables": "Variables",
       "variablesFromProject": "Take from current project",
-      "variablesHint": "Named colours, spacing and text styles. Projects pick them up by name from the Style pane.",
+      "variablesHint": "Named colors, spacing and text styles. Projects pick them up by name from the Style pane.",
       "variableName": "Variable name",
       "removeVariable": "Remove variable",
-      "newColorName": "Colour",
+      "newColorName": "Color",
       "newSpacingName": "Spacing",
-      "addColorVariable": "Colour",
+      "addColorVariable": "Color",
       "addSpacingVariable": "Spacing"
     },
     "imageModels": {
@@ -380,7 +380,7 @@
       "photoText": "Fill the headline with water",
       "curved": "Bend the badge text",
       "shape": "Draw a wave with the pen",
-      "shadow": "Add a colour shadow",
+      "shadow": "Add a color shadow",
       "where": "In the editor, press P for the pen. Text and layer effects are under Properties."
     },
     "languages": {

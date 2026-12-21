@@ -161,7 +161,7 @@ describe('exportArtboardHtmlLayout', () => {
     expect(html).toContain('background:linear-gradient(90deg, #FF0000 0%, #0000FF 100%)');
     expect(html).toContain('border-radius:16px');
     // Gradient fills are faithful in HTML — no flattening warning.
-    expect(warnings.join(' ')).not.toContain('flat colour');
+    expect(warnings.join(' ')).not.toContain('flat color');
   });
 
   it('keeps stroked shapes as inline SVG so centred strokes stay exact', async () => {

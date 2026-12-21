@@ -520,8 +520,16 @@ export function LayoutGridControls({
   const grid = artboard.layoutGrid;
   const set = (patch: Partial<LayoutGrid>) =>
     setLayoutGrid(projectId, artboard.id, { ...(grid ?? DEFAULT_LAYOUT_GRID), ...patch });
+  const platform = useUiStore((s) => s.platformPreview.platform);
+  const setPlatformPreview = useUiStore((s) => s.setPlatformPreview);
   return (
-    <Section title={t('layoutGrid.title')} defaultOpen={Boolean(grid)}>
+    <Section title={t('layoutGrid.title')} defaultOpen={Boolean(grid) || platform !== 'off'}>
+      <Toggle
+        label={t('layoutGrid.platform')}
+        hint={t('layoutGrid.platformHint')}
+        checked={platform !== 'off'}
+        onChange={(on) => setPlatformPreview({ platform: on ? 'auto' : 'off' })}
+      />
       <Toggle
         label={t('layoutGrid.enable')}
         hint={t('layoutGrid.hint')}

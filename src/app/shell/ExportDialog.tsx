@@ -9,7 +9,8 @@ import { useSelectionStore } from '@/lib/state/selectionStore';
 import { setActiveContentLocale } from '@/editor/commands/projectCommands';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, Copy, Download, X } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardCheck, Copy, Download, X } from 'lucide-react';
+import { useReviewCount } from '@/editor/preflight/useReviewCount';
 import {
   GlassButton,
   GlassIconButton,
@@ -182,6 +183,7 @@ export function ExportDialog({
       alive = false;
     };
   }, [open, targets]);
+  const reviewCount = useReviewCount();
   const warnings = useMemo(() => {
     // Read the font revision to invalidate cached measurements when faces load.
     void fontRevision;
@@ -1003,6 +1005,23 @@ export function ExportDialog({
                 )}
               </div>
             </div>
+          )}
+
+          {reviewCount > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--calqo-text-2)]">
+              <ClipboardCheck size={12} aria-hidden="true" />
+              {t('export.reviewIssues', { count: reviewCount })}
+              <button
+                type="button"
+                onClick={() => {
+                  useUiStore.getState().setReviewOpen(true);
+                  onClose();
+                }}
+                className="font-medium text-[var(--calqo-accent)] hover:underline"
+              >
+                {t('resize.openReview')}
+              </button>
+            </p>
           )}
 
           {fidelityNotes.length > 0 && format === 'html' && htmlKind === 'editable' && (

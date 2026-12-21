@@ -89,7 +89,7 @@ test('the review screen finds and clears format and language issues offline', as
   await expect(issuesOf(page, 'textOverflow').first()).toContainText('Headline');
 
   // Jump to a clipped headline: its format, its language and the layer.
-  await issuesOf(page, 'textOverflow').nth(1).getByRole('button', { name: 'Show on canvas' }).click();
+  await issuesOf(page, 'textOverflow').nth(1).getByRole('button', { name: 'Show layer' }).click();
   const focus = await page.evaluate(async (id) => {
     const { projectStore } = await import('/src/lib/state/projectStore.ts');
     const { selectionStore } = await import('/src/lib/state/selectionStore.ts');

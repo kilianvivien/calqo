@@ -4,11 +4,12 @@ import {
   AlertOctagon,
   AlertTriangle,
   Crosshair,
-  EyeOff,
+  CircleCheck,
   Info,
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Wrench,
   X,
 } from 'lucide-react';
 import { GlassButton, GlassIconButton, GlassPanel, GlassSegmentedControl } from '@/components/glass';
@@ -41,7 +42,6 @@ import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { aiReadiness } from '@/editor/ai/readiness';
-import { invokeAppCommandSync } from '@/app/commands/appCommands';
 
 type Tab = 'issues' | 'platform' | 'export' | 'critique';
 
@@ -170,11 +170,10 @@ function IssuesTab({ project }: { project: CalqoProject }) {
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12px] text-[var(--calqo-text-2)]" data-testid="review-summary">
           {visible.length
-            ? t('review.summary', {
-                errors: counts.error,
-                warnings: counts.warning,
-                notes: counts.info,
-              })
+            ? (['error', 'warning', 'info'] as const)
+                .filter((severity) => counts[severity] > 0)
+                .map((severity) => t(`review.count.${severity}`, { count: counts[severity] }))
+                .join(' · ')
             : t('review.allClear')}
         </p>
         <GlassButton onClick={rerun} className="h-7 shrink-0 px-2 text-[12px]">
@@ -222,13 +221,22 @@ function IssuesTab({ project }: { project: CalqoProject }) {
                       >
                         <Crosshair size={13} />
                       </GlassIconButton>
+                      {issue.kind === 'missingAsset' && (
+                        <GlassIconButton
+                          label={t('repairAssets.open')}
+                          size={24}
+                          onClick={() => useUiStore.getState().setRepairAssetsOpen(true)}
+                        >
+                          <Wrench size={13} />
+                        </GlassIconButton>
+                      )}
                       {issue.dismissible && (
                         <GlassIconButton
                           label={t('review.dismiss')}
                           size={24}
                           onClick={() => dismissIssue(project.id, issue.id)}
                         >
-                          <EyeOff size={13} />
+                          <CircleCheck size={13} />
                         </GlassIconButton>
                       )}
                     </div>
@@ -369,12 +377,11 @@ function ExportTab({ artboard, locale }: { artboard: CalqoArtboard; locale: stri
       {error && <p className="text-[12px] text-[#E5484D]">{error}</p>}
       {current && (
         <div className="overflow-hidden rounded-[var(--calqo-radius-sm)] ring-1 ring-[var(--calqo-divider)]">
-          {/* Shown at 1:1 in a scroll box so compression artefacts are visible. */}
-          <div className="calqo-scroll max-h-[220px] overflow-auto bg-[var(--calqo-workspace)]">
+          <div className="flex max-h-[220px] justify-center bg-[var(--calqo-workspace)]">
             <img
               src={current.url}
               alt={t(`review.export.settings.${current.setting.id}`)}
-              style={{ width: artboard.width, maxWidth: 'none', imageRendering: 'auto' }}
+              className="max-h-[220px] max-w-full object-contain"
             />
           </div>
         </div>
@@ -457,7 +464,7 @@ function CritiqueTab({ project, artboard }: { project: CalqoProject; artboard: C
     return (
       <div className="space-y-2 text-[12px] text-[var(--calqo-text-2)]">
         <p>{t('review.critique.noProvider')}</p>
-        <GlassButton onClick={() => invokeAppCommandSync('app.settings')}>
+        <GlassButton onClick={() => window.dispatchEvent(new CustomEvent('calqo:open-ai-settings'))}>
           {t('review.critique.openSettings')}
         </GlassButton>
       </div>

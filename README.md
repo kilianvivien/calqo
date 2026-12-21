@@ -190,7 +190,7 @@ fixed gap and padding. Text grows with its copy, so a longer translation
 pushes the button below it down instead of overlapping it, and Magic Resize
 keeps the stack. Save a layer's type as a **Typography style** to link other
 layers to it; updating the style previews every affected layer first. Turn on
-column and baseline guides under **Layout grid**, and **Spacing suggestions**
+column and baseline guides under **Guides**, and **Spacing suggestions**
 to find lone last words and almost-even gaps.
 
 ## Components and brand variables
@@ -218,14 +218,13 @@ once. Calqo flags text cut off by its box, missing translations, missing
 files, images enlarged past their resolution, overlapping text, low
 contrast, text that drifts from its linked style and text under a
 platform's interface. For animations it checks that each line stays on
-screen long enough to read and that the loop does not jump. **Show on
-canvas** opens the right format, language and layer. Overlaps and other
+screen long enough to read and that the loop does not jump. **Show layer** opens the right format, language and layer. Overlaps and other
 warnings you meant can be marked as intended; things that must be fixed
 cannot. The checks run on your device and work offline.
 
-**Platforms** shows feed crops, interface zones and a safe area for
+**Platforms** (or **Guides** in the inspector) shows feed crops, interface zones and a safe area for
 Instagram, TikTok, YouTube and others. These guides are approximate and stay
-in the editor; they never appear in exports. **Export** encodes the artboard
+in the editor; they never appear in exports. **Formats** encodes the artboard
 in several formats so you can compare file size and quality side by side.
 
 **AI critique** is optional. Calqo shows exactly what it would send, a text

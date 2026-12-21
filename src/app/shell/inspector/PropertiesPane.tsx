@@ -60,6 +60,7 @@ import {
   Diamond,
   Eye,
   EyeOff,
+  Component,
   Folder,
   Hand,
   Image as ImageIcon,
@@ -1184,9 +1185,19 @@ export function PropertiesPane({
     return (
       <div className="flex flex-col gap-4">
         <IdentityCard
-          icon={layer.type === 'shape' && layer.shape === 'path' ? PenTool : LAYER_TYPE_ICON[layer.type]}
+          icon={
+            layer.type === 'group' && layer.component
+              ? Component
+              : layer.type === 'shape' && layer.shape === 'path'
+                ? PenTool
+                : LAYER_TYPE_ICON[layer.type]
+          }
           title={layer.name}
-          subtitle={layerSubtitle(t, layer)}
+          subtitle={
+            layer.type === 'group' && layer.component
+              ? `${t('components.title')} · ${t(layer.component.main ? 'components.main' : 'components.instance')}`
+              : layerSubtitle(t, layer)
+          }
         />
         <ResizeConstraints projectId={project.id} board={artboard} layer={layer} />
         <MaskControls key={layer.id} projectId={project.id} layers={selected} />

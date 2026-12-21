@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, CircleHelp, ClipboardCheck, FileWarning, Settings } from 'lucide-react';
 import { GlassIconButton } from '@/components/glass';
-import { useActiveProject, useActiveSaveState } from '@/lib/state/selectors';
-import { openIssues, runPreflight } from '@/editor/preflight/preflight';
+import { useActiveSaveState } from '@/lib/state/selectors';
+import { useReviewCount } from '@/editor/preflight/useReviewCount';
 import type { SaveState } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
@@ -158,24 +157,3 @@ export function StatusBar({
   );
 }
 
-/** Open errors and warnings, rechecked shortly after the document settles. */
-function useReviewCount(): number {
-  const project = useActiveProject();
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!project) {
-      setCount(0);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      try {
-        const issues = openIssues(project, runPreflight(project));
-        setCount(issues.filter((issue) => issue.severity !== 'info').length);
-      } catch {
-        setCount(0);
-      }
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [project]);
-  return count;
-}

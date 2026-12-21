@@ -534,7 +534,7 @@
     "noBrandProfile": "No brand profile",
     "browseStarters": "Browse the templates",
     "startersTitle": "Start from a template",
-    "startersHint": "Ready-made designs to adapt with your own text, colours and photos."
+    "startersHint": "Ready-made designs to adapt with your own text, colors and photos."
   },
   "title": {
     "rename": "Rename project",
@@ -998,7 +998,9 @@
         "gif": "Export anyway with the GIF limits",
         "html": "Export anyway with flattened motion"
       }
-    }
+    },
+    "reviewIssues_one": "The review found {{count}} issue across all formats and languages.",
+    "reviewIssues_other": "The review found {{count}} issues across all formats and languages."
   },
   "recovery": {
     "title": "Import recovery",
@@ -1141,7 +1143,7 @@
     "removeReference": "Remove reference",
     "brandProfile": "Brand",
     "noBrandProfile": "No brand profile",
-    "referenceHint": "With a model that accepts images, the sample is sent so the AI can echo its layout and mood. Otherwise only its colours are used.",
+    "referenceHint": "With a model that accepts images, the sample is sent so the AI can echo its layout and mood. Otherwise only its colors are used.",
     "referenceNote": "Describe the style to aim for (optional)",
     "progressWaiting": "Waiting for the model…",
     "progressThinking": "The model is thinking…",
@@ -1157,7 +1159,7 @@
       "contrast": "Improve text contrast",
       "spacing": "Tidy spacing and alignment",
       "hierarchy": "Make the headline stand out",
-      "palette": "Try a warmer colour palette"
+      "palette": "Try a warmer color palette"
     },
     "scopeSelection": "Applies to the {{count}} selected layer(s) on “{{artboard}}”.",
     "scopeArtboard": "Applies to the whole artboard “{{artboard}}”. Select layers first to target them.",
@@ -1956,7 +1958,7 @@
     "absoluteHint": "Stays out of the flow. With Fill, it covers the group, like a button background."
   },
   "layoutGrid": {
-    "title": "Layout grid",
+    "title": "Guides",
     "enable": "Column and baseline guides",
     "hint": "Editor guides only. They are never exported.",
     "visible": "Show guides",
@@ -1964,7 +1966,9 @@
     "gutter": "Gutter",
     "margin": "Margin",
     "baseline": "Baseline",
-    "offset": "Offset"
+    "offset": "Offset",
+    "platform": "Platform crop and interface",
+    "platformHint": "Shows where feeds crop this format and where app buttons cover it. Editor only. More choices in Review ▸ Platforms."
   },
   "spacing": {
     "title": "Spacing suggestions",
@@ -1978,14 +1982,14 @@
   },
   "variables": {
     "title": "Variables",
-    "hint": "Named colours and spacing that layers can follow. Change one to update every linked layer.",
-    "colors": "Colours",
+    "hint": "Named colors and spacing that layers can follow. Change one to update every linked layer.",
+    "colors": "Colors",
     "spacing": "Spacing",
     "name": "Variable name",
     "uses": "Linked layers",
     "delete": "Delete variable",
     "newName": "New variable name",
-    "addColor": "Colour",
+    "addColor": "Color",
     "addSpacing": "Spacing",
     "background": "Artboard background",
     "none": "Not linked",
@@ -2004,7 +2008,7 @@
     "slots": {
       "fill": "Fill",
       "stroke": "Stroke",
-      "text": "Text colour",
+      "text": "Text color",
       "gap": "Gap",
       "padding": "Padding"
     }
@@ -2017,13 +2021,13 @@
     "instance": "Instance",
     "mainHint_one": "Edits here update {{count}} other instance.",
     "mainHint_other": "Edits here update {{count}} other instances.",
-    "instanceHint": "Change text, images, colours and visibility here. Everything else follows the component.",
+    "instanceHint": "Change text, images, colors and visibility here. Everything else follows the component.",
     "fromLibrary": "From the library, version {{version}}.",
     "kinds": {
       "text": "text",
       "runs": "emphasis",
       "image": "image",
-      "color": "colour",
+      "color": "color",
       "fill": "fill",
       "visible": "visibility"
     },
@@ -2035,10 +2039,11 @@
     "delete": "Delete component",
     "part": "Part of {{name}}",
     "mainPartHint": "Edits to this part update every instance.",
-    "partHint": "Text, image, colour and visibility changes stay on this instance. Other edits are undone.",
+    "partHint": "Text, image, color and visibility changes stay on this instance. Other edits are undone.",
     "fixedHint": "This part is protected: it always matches the component.",
     "protect": "Protect in instances",
-    "resetPart": "Reset this part"
+    "resetPart": "Reset this part",
+    "mainHint_zero": "No other instances yet. Insert one from the Library tab."
   },
   "library": {
     "failed": "That did not work. Try again.",
@@ -2083,15 +2088,14 @@
     "tabs": {
       "issues": "Checks",
       "platform": "Platforms",
-      "export": "Export",
+      "export": "Formats",
       "critique": "AI critique"
     },
-    "summary": "{{errors}} to fix · {{warnings}} warnings · {{notes}} notes",
     "allClear": "No issues found in any format or language.",
     "rerun": "Run again",
     "stale": "The document changed since the last check. Run again to update.",
     "localOnly": "Checks run on this device and cover every artboard and language.",
-    "jump": "Show on canvas",
+    "jump": "Show layer",
     "dismiss": "Mark as intended",
     "restore": "Restore",
     "restoreAll": "Restore all",
@@ -2162,6 +2166,14 @@
       "dismiss": "Dismiss",
       "applied": "Applied. Undo reverts it.",
       "dismissed": "Dismissed."
+    },
+    "count": {
+      "error_one": "{{count}} to fix",
+      "error_other": "{{count}} to fix",
+      "warning_one": "{{count}} warning",
+      "warning_other": "{{count}} warnings",
+      "info_one": "{{count}} note",
+      "info_other": "{{count}} notes"
     }
   },
   "platforms": {
