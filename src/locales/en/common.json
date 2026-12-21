@@ -22,6 +22,8 @@
     "back": "Back"
   },
   "menu": {
+    "more": "More actions",
+    "back": "Back",
     "open": "Main menu",
     "groups": {
       "calqo": "Calqo",

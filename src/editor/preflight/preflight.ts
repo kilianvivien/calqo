@@ -172,7 +172,7 @@ function colorBehind(board: CalqoArtboard, placed: Placed[], target: Placed, box
     const layer = p.layer;
     if (layer.type === 'image') return null;
     if (layer.type !== 'shape') continue;
-    if (layer.shape === 'line' || layer.shape === 'arrow' || layer.points) continue;
+    if (layer.shape === 'line' || layer.shape === 'arrow' || layer.shape === 'path' || layer.points) continue;
     const fill = layer.fill;
     let color: Rgba | null;
     if (fill.type === 'solid') color = parseColor(fill.color);
@@ -273,6 +273,18 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
       );
       const ink = new Map(textual.map((p) => [p.layer.id, inkBox(p, locale, options.metrics)]));
 
+      // Offset copies of the same lettering act as a shadow or outline.
+      const shadows = new Set<Placed>(textual.filter(({ layer, order, box }) =>
+        layer.type === 'text' && textual.some((front) =>
+          front.order > order && front.layer.type === 'text' &&
+          front.layer.style.fontSize === layer.style.fontSize &&
+          front.layer.style.align === layer.style.align &&
+          textOf(front.layer, locale) === textOf(layer, locale) &&
+          Math.abs(front.box.w - box.w) <= 2 &&
+          Math.hypot(front.box.x - box.x, front.box.y - box.y) <= layer.style.fontSize * 0.2,
+        ),
+      ));
+
       for (const p of textual) {
         const layer = p.layer;
         const name = { layer: layer.name, locale };
@@ -290,7 +302,7 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
         const box = ink.get(layer.id)!;
         if (!textOf(layer, locale).trim()) continue;
         // Contrast against what is behind the words.
-        const fg = textColor(layer);
+        const fg = shadows.has(p) ? null : textColor(layer);
         const bg = fg && colorBehind(board, placed, p, box);
         if (fg && bg) {
           const opacity = layer.opacity * p.ancestors.reduce((a, g) => a * g.opacity, 1);
@@ -324,19 +336,23 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
       // own backdrop.
       for (const p of textual) {
         const box = ink.get(p.layer.id)!;
-        if (!textOf(p.layer, locale).trim()) continue;
+        if (shadows.has(p) || !textOf(p.layer, locale).trim()) continue;
         for (const q of placed) {
           if (q === p) continue;
           const other = q.layer;
           const otherText = other.type === 'text' || other.type === 'list';
-          if (otherText && q.order < p.order) continue; // counted once
+          if (otherText && (q.order < p.order || shadows.has(q) || !textOf(other, locale).trim())) continue;
+          // A vector's frame can include mostly empty space. Only use
+          // solid primitives and photos painted over the words.
+          if (!otherText && (q.order < p.order ||
+            (other.type !== 'image' && !(other.type === 'shape' &&
+              (other.shape === 'rect' || other.shape === 'ellipse'))))) continue;
           const otherBox = otherText ? (ink.get(other.id) ?? q.box) : q.box;
           const area = intersection(box, otherBox);
           if (area <= 4) continue;
-          if (area < Math.min(box.w * box.h, otherBox.w * otherBox.h) * 0.02) continue;
-          // A shape or photo below that holds all the words is a backdrop.
-          if (!otherText && q.order < p.order && contains(otherBox, box, 2)) continue;
-          if (other.type === 'shape' && (other.shape === 'line' || other.shape === 'arrow')) continue;
+          // Line boxes include leading. Ignore shallow edge intersections.
+          if (area < Math.min(box.w * box.h, otherBox.w * otherBox.h) * 0.12) continue;
+          if (!otherText && area < box.w * box.h * 0.1) continue;
           const [a, b] = [p, q].sort((x, y) => x.layer.id.localeCompare(y.layer.id));
           const key = `${a.layer.id}|${b.layer.id}`;
           const entry = collisions.get(key) ?? { a, b, locales: [] };

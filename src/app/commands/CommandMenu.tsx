@@ -12,21 +12,24 @@ export function CommandMenu({
   sections,
   onClose,
   children,
+  navigation,
   trigger,
 }: {
   sections: AppCommandId[][];
   onClose: () => void;
   children?: ReactNode;
+  navigation?: ReactNode;
   trigger?: { current: HTMLButtonElement | null };
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
+  const pageKey = sections[0]?.[0];
   useEffect(() => {
     const el = ref.current!;
     el.querySelector<HTMLButtonElement>('[role=menuitem]:enabled')?.focus({
       preventScroll: true,
     });
-  }, []);
+  }, [pageKey]);
   useEffect(() => {
     const outside = (e: Event) => {
       if (
@@ -76,9 +79,10 @@ export function CommandMenu({
       {children}
       <div
         role="menu"
-        key={sections[0]?.[0]}
-        className="calqo-scroll min-w-0 flex-1 overflow-y-auto p-1"
+        key={pageKey}
+        className="calqo-scroll min-w-0 flex-1 overflow-y-auto overscroll-contain p-1"
       >
+        {navigation}
         {sections.map((section, i) => (
           <div
             key={i}

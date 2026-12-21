@@ -705,6 +705,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     };
 
     const onWheel = (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-canvas-menu]')) return;
       event.preventDefault();
       const intent = wheelIntent(event, performance.now());
       if (isCropping()) {
@@ -2687,6 +2688,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       )}
       {contextMenu && (
         <CanvasContextMenu
+          height={stageHeight}
           x={contextMenu.x}
           y={contextMenu.y}
           hasSelection={selectedLayers.length > 0}

@@ -59,6 +59,11 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
+## What's new in 1.2.1
+
+- The shorter canvas menu opens at the pointer. Scroll through commands without moving the canvas, and find secondary commands under **More actions**.
+- Verification reports fewer false warnings for text shadows, closely spaced titles and illustrations.
+
 ## What's new in 1.2.0
 
 - **Animation** — Stagger layers, move timing together, edit motion paths and reuse motion presets in the expanded timeline.
@@ -132,7 +137,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.2.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.2.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.

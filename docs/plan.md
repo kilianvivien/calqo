@@ -1,12 +1,16 @@
 # Calqo roadmap
 
-> **2026-12-21 · 1.2.0 in progress, unreleased.** The latest published
-> version is [1.1.1](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1).
+> **2026-12-21 · [1.2.1](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1) maintenance release.**
 > All six automated scenarios across phases 1–5 passed in Chrome and WebKit
 > (12 runs). Manual acceptance checks remain open. Phase 6 is planned.
 > Claude Code is deferred beyond 1.2.0.
 > Next up is the [1.3.0 plan](plan-1.3.0.md) for design file exchange,
 > performance and campaign production.
+
+## 1.2.1
+
+- Compacted the canvas menu and isolated scrolling from canvas gestures.
+- Reduced false contrast and overlap warnings for layered lettering and illustrations.
 
 ## Close out 1.1.1
 

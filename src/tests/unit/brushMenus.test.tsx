@@ -47,10 +47,14 @@ it('opens the brush inspector over a previous selection and previews the selecte
   expect(preview.querySelector('polygon')).toBeTruthy();
   expect(useUiStore.getState().shapeDefaults.brushStyle).toBe('petal');
 });
-it('disables invalid grouping and routes an alignment from the canvas menu', () => {
+it('hides invalid grouping and routes an alignment from the canvas menu', () => {
   const onClose = vi.fn();
-  render(<CanvasContextMenu x={0} y={0} hasSelection onClose={onClose} />);
-  expect(screen.getByRole('menuitem', { name: 'Ungroup' })).toBeDisabled();
+  render(<CanvasContextMenu x={30} y={490} height={600} hasSelection onClose={onClose} />);
+  expect(screen.queryByRole('menuitem', { name: 'Ungroup' })).toBeNull();
+  expect(screen.getByRole('menu').closest('[data-canvas-menu]')).toHaveStyle({
+    bottom: 'calc(100% - 490px)',
+  });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'More actions' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Align left' }));
   const id = useWorkspaceStore.getState().activeProjectId!;
   expect(projectStore.getState().projects[id].artboards[0].layers[0].x).toBe(0);

@@ -192,6 +192,21 @@ describe('runPreflight', () => {
     expect(issues.map((i) => i.layerId)).toEqual(['dark']);
   });
 
+  it('ignores offset lettering, touching line boxes and empty vector frames', () => {
+    const project = createDefaultProject();
+    project.artboards = [board('ig-square', [
+      text('shadow', { en: 'Title' }, { y: 44, style: { fontSize: 32, lineHeight: 1.2, color: '#eeeeee' } }),
+      text('title', { en: 'Title' }),
+      text('subtitle', { en: 'Subtitle' }, { y: 77 }),
+      shapeLayerSchema.parse({
+        ...base, id: 'tail', name: 'Tail', type: 'shape', shape: 'path',
+        pathSegments: [{ x: 0, y: 1 }, { x: 1, y: 1 }],
+        x: 0, y: 0, w: 800, h: 800,
+      }),
+    ])];
+    expect(runPreflight(project).filter(i => i.kind === 'collision' || i.kind === 'contrast')).toEqual([]);
+  });
+
   it('reports collisions per language and keeps dismissals across runs', () => {
     const project = open(createDefaultProject());
     editProject(project.id, (draft) => {
