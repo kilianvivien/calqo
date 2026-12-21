@@ -58,7 +58,7 @@ export function pressuresToWidths(pressures: number[], baseWidth: number): numbe
  * - `chisel`: 45° calligraphy nib — one diagonal draws broad, the other thin.
  * - `grain` / `grain-soft`: dry media — jittered widths roughen the ribbon
  *   edge (chalk crumbles harder than wax). */
-export type BrushProfile = 'taper' | 'chisel' | 'grain' | 'grain-soft';
+export type BrushProfile = 'reverse' | 'flick' | 'petal' | 'ripple' | 'beads' | 'dry' | 'taper' | 'chisel' | 'grain' | 'grain-soft';
 
 /** Cumulative arc-length parameter (0–1) per point pair. */
 function arcParams(points: number[]): number[] {
@@ -84,7 +84,7 @@ function strokeRandom(points: number[]): () => number {
   let seed = 2166136261;
   const step = Math.max(2, Math.floor(points.length / 32) * 2);
   for (let i = 0; i < points.length; i += step) {
-    seed ^= Math.round(points[i] * 10) & 0xffff;
+    seed ^= Math.round((points[i] - points[0]) * 10) & 0xffff;
     seed = Math.imul(seed, 16777619);
   }
   let a = seed >>> 0;
@@ -105,6 +105,26 @@ export function brushProfileWidths(
   const n = Math.min(Math.floor(points.length / 2), baseWidths.length);
   const widths = baseWidths.slice(0, n);
   if (n < 2) return widths;
+  if (
+    profile === 'flick' ||
+    profile === 'petal' ||
+    profile === 'ripple' ||
+    profile === 'beads'
+  ) {
+    const t = arcParams(points);
+    return widths.map((w, i) => {
+      const phase = t[i] * Math.PI;
+      const scale =
+        profile === 'flick'
+          ? (1 - t[i]) ** 1.5
+          : profile === 'petal'
+            ? Math.sin(phase) ** 2
+            : profile === 'ripple'
+              ? 0.55 + 0.45 * Math.sin(phase * 8)
+              : Math.sin(phase * 8) ** 6;
+      return Math.max(MIN_POINT_WIDTH, w * (0.08 + 0.92 * scale));
+    });
+  }
   if (profile === 'taper') {
     const t = arcParams(points);
     return widths.map((w, i) => {
@@ -112,16 +132,22 @@ export function brushProfileWidths(
       return Math.max(MIN_POINT_WIDTH, w * (0.18 + 0.82 * ramp));
     });
   }
-  if (profile === 'chisel') {
-    const nib = Math.PI / 4;
+  if (profile === 'chisel' || profile === 'reverse') {
+    const nib = ((profile === 'reverse' ? -1 : 1) * Math.PI) / 4;
     return widths.map((w, i) => {
       const from = Math.max(0, i - 1) * 2;
       const to = Math.min(n - 1, i + 1) * 2;
-      const angle = Math.atan2(points[to + 1] - points[from + 1], points[to] - points[from]);
-      return Math.max(MIN_POINT_WIDTH, w * (0.35 + 0.85 * Math.abs(Math.sin(angle - nib))));
+      const angle = Math.atan2(
+        points[to + 1] - points[from + 1],
+        points[to] - points[from],
+      );
+      return Math.max(
+        MIN_POINT_WIDTH,
+        w * (0.35 + 0.85 * Math.abs(Math.sin(angle - nib))),
+      );
     });
   }
-  const amp = profile === 'grain' ? 0.42 : 0.22;
+  const amp = profile === 'dry' ? 0.95 : profile === 'grain' ? 0.42 : 0.22;
   const rand = strokeRandom(points);
   return widths.map((w) =>
     Math.max(MIN_POINT_WIDTH, w * (1 - amp + rand() * amp * 2)),

@@ -1,3 +1,4 @@
+import { useUiStore } from '@/lib/state/uiStore';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,6 +42,11 @@ export function Inspector() {
     void appSettings.get<boolean>('agentWide').then((v) => setWide(!!v));
   }, []);
   const [pane, setPane] = useState<PaneId>('properties');
+
+  const brushing = useUiStore(s => s.activeTool === 'brush');
+  useEffect(() => {
+    if (brushing && !animate) setPane('properties');
+  }, [brushing, animate]);
 
   // Keep the active tab valid when switching modes: Design defaults to
   // Properties, Animate defaults to the Animation tab.

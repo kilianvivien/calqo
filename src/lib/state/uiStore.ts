@@ -1,3 +1,4 @@
+import type { BrushStyle } from '../schema/brushes';
 import { create } from 'zustand';
 import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
 import type { TypographyPreview } from '@/editor/typography/typographyStyles';
@@ -60,16 +61,7 @@ export type AiDialog =
   | 'generate';
 
 /** Brush feel for the freehand tool. */
-export type BrushStyle =
-  | 'smooth'
-  | 'marker'
-  | 'highlighter'
-  | 'dashed'
-  | 'felt-tip'
-  | 'marker-underline'
-  | 'glow-pen'
-  | 'chalk'
-  | 'crayon';
+export type { BrushStyle } from '../schema/brushes';
 
 /** Soft limits driving asset-health warnings (import + export). Power users
  * can raise them at runtime; they are app preferences, not project data. */
@@ -115,11 +107,20 @@ export interface ShapeDefaults {
   stroke: string;
   strokeWidth: number;
   strokeStyle: 'solid' | 'dashed' | 'dotted';
+  brushOpacity: number;
+  brushDynamics: number;
   brushSize: number;
   brushStyle: BrushStyle;
   /** Freehand stabilization, 0 (raw) to STABILIZER_MAX. */
   brushStabilizer: number;
 }
+
+export const defaultBrushSettings = {
+  brushOpacity: 100,
+  brushDynamics: 100,
+  brushSize: 6,
+  brushStabilizer: 4,
+};
 
 const THEME_KEY = 'calqo-theme';
 const TRANSPARENCY_KEY = 'calqo-transparency';
@@ -195,6 +196,7 @@ interface UiState {
   reviewOpen: boolean;
   platformPreview: PlatformPreview;
   shapeDefaults: ShapeDefaults;
+  brushSettings: Partial<Record<BrushStyle, typeof defaultBrushSettings>>;
   fitRequest: number;
   aiDialog: AiDialog;
   /** Whether the welcome tour is open (first run, Help or Settings). */
@@ -275,14 +277,14 @@ export const useUiStore = create<UiState>((set, get) => ({
   documentPreview: null,
   reviewOpen: false,
   platformPreview: { platform: 'off', crop: true, ui: true, safe: true },
+  brushSettings: {},
   shapeDefaults: {
     fill: '#FFFFFF',
     stroke: '#007AFF',
     strokeWidth: 2,
     strokeStyle: 'solid',
-    brushSize: 6,
+    ...defaultBrushSettings,
     brushStyle: 'smooth',
-    brushStabilizer: 4,
   },
   fitRequest: 0,
   aiDialog: 'none',
@@ -334,8 +336,26 @@ export const useUiStore = create<UiState>((set, get) => ({
   setReviewOpen: (reviewOpen) => set({ reviewOpen }),
   setPlatformPreview: (patch) =>
     set({ platformPreview: { ...get().platformPreview, ...patch } }),
-  setShapeDefaults: (patch) =>
-    set({ shapeDefaults: { ...get().shapeDefaults, ...patch } }),
+  setShapeDefaults: (patch) => {
+    const { shapeDefaults, brushSettings } = get();
+    if (!patch.brushStyle || patch.brushStyle === shapeDefaults.brushStyle) {
+      set({ shapeDefaults: { ...shapeDefaults, ...patch } });
+      return;
+    }
+    // Keep the palette color shared while remembering each tool's feel.
+    const { brushSize, brushOpacity, brushDynamics, brushStabilizer } = shapeDefaults;
+    set({
+      brushSettings: {
+        ...brushSettings,
+        [shapeDefaults.brushStyle]: { brushSize, brushOpacity, brushDynamics, brushStabilizer },
+      },
+      shapeDefaults: {
+        ...shapeDefaults,
+        ...(brushSettings[patch.brushStyle] ?? defaultBrushSettings),
+        ...patch,
+      },
+    });
+  },
   requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
   setAiDialog: (aiDialog) => set({ aiDialog }),
   setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),

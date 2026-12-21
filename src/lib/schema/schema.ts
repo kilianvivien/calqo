@@ -5,6 +5,7 @@ import {
   RETOUCH_LIMITS,
   rasterBudgetError,
 } from './budgets';
+import { BRUSH_STYLE_IDS } from './brushes';
 import { z } from 'zod';
 
 /** The project document is the single contract shared by the editor, Dexie
@@ -1089,6 +1090,7 @@ export const shapeLayerSchema = z
      * (Apple Pencil / stylus force): one width per x/y pair in `points`. When
      * present the renderer fills a variable-width ribbon instead of stroking a
      * constant-width line. */
+    brushStyle: z.enum(BRUSH_STYLE_IDS).optional(),
     pointWidths: z.array(z.number().nonnegative()).optional(),
     /** Smoothing for freehand strokes (Konva line tension). */
     tension: z.number().optional(),

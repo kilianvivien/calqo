@@ -1,3 +1,4 @@
+import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
@@ -40,23 +41,17 @@ import {
   createPolygonShapeLayer,
   createShapeLayer,
   createTextLayer,
-  deleteSelectedLayers,
-  BRUSH_STYLES,
-  duplicateSelectedLayers,
   groupLayersInArtboard,
-  groupSelectedLayers,
   importSvgFile,
   polygonPoints,
   presetPolygonSpec,
   setLayerMotionKeyframe,
   type PolygonPreset,
-  ungroupSelected,
   updateLayerInActiveArtboard,
 } from '@/editor/commands/projectCommands';
 import {
   findLayerInArtboard,
   flattenLayers,
-  isGroupLayer,
 } from '@/editor/utils/layers';
 import { markerGlyphWidth } from '@/editor/i18n-content/translationPipeline';
 import type {
@@ -127,9 +122,6 @@ import {
 } from './shapeDraft';
 import {
   appendPressure,
-  brushProfileWidths,
-  pressureOutlinePoints,
-  pressuresToWidths,
   stabilizeStroke,
   type PressureTrace,
 } from './freehandGeometry';
@@ -603,17 +595,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     () => isLineLikeSelection(selectedLayers),
     [selectedLayers],
   );
-  // Group when ≥2 top-level layers are selected; ungroup when a single group is.
-  const topLevelSelectedCount = useMemo(
-    () =>
-      artboard.layers.filter((layer) => selectedLayerIds.includes(layer.id))
-        .length,
-    [artboard.layers, selectedLayerIds],
-  );
-  const canGroup = topLevelSelectedCount >= 2;
-  const canUngroup =
-    selectedLayers.length === 1 && isGroupLayer(selectedLayers[0]);
-
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
@@ -1285,6 +1266,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     event: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
   ) => {
     const evt = event.evt;
+    if ('button' in evt && evt.button !== 0) return;
     const isTouch = 'touches' in evt;
     // A second finger is the pinch gesture (handled natively), never tool input.
     if (isTouch && evt.touches.length > 1) return;
@@ -1823,7 +1805,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const targetId = topLevelLayerIdFor(target);
     if (targetId) {
       if (!selectedLayerIds.includes(targetId)) selectOne(targetId);
-    }
+    } else clearSelection();
     const rect = containerRef.current?.getBoundingClientRect();
     setContextMenu({
       x: clientX - (rect?.left ?? 0),
@@ -2324,57 +2306,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 listening={false}
               />
             )}
-            {stabilizedDraw &&
-              stabilizedDraw.length >= 4 &&
-              (() => {
-                const drawPoints = stabilizedDraw;
-                // Live stroke preview mirrors what commitFreehand will store:
-                // same width scale, pressure widths, and brush profile.
-                const brush = BRUSH_STYLES[shapeDefaults.brushStyle];
-                const baseWidth =
-                  shapeDefaults.brushSize * (brush.widthScale ?? 1);
-                let widths = drawPressures.current?.real
-                  ? pressuresToWidths(drawPressures.current.values, baseWidth)
-                  : null;
-                if (brush.profile) {
-                  widths = brushProfileWidths(
-                    brush.profile,
-                    drawPoints,
-                    widths ??
-                      new Array<number>(drawPoints.length / 2).fill(baseWidth),
-                  );
-                }
-                const ribbon =
-                  widths && brush.style !== 'dashed'
-                    ? pressureOutlinePoints(drawPoints, widths)
-                    : null;
-                return ribbon && ribbon.length >= 6 ? (
-                  <Line
-                    points={ribbon}
-                    closed
-                    fill={shapeDefaults.stroke}
-                    lineJoin="round"
-                    opacity={brush.opacity}
-                    listening={false}
-                  />
-                ) : (
-                  <Line
-                    points={drawPoints}
-                    stroke={shapeDefaults.stroke}
-                    strokeWidth={baseWidth}
-                    tension={brush.tension}
-                    lineCap={brush.cap}
-                    lineJoin="round"
-                    opacity={brush.opacity}
-                    dash={
-                      brush.style === 'dashed'
-                        ? [baseWidth * 3, baseWidth * 2]
-                        : undefined
-                    }
-                    listening={false}
-                  />
-                );
-              })()}
+            {stabilizedDraw && stabilizedDraw.length >= 4 && (
+              <BrushDraft points={stabilizedDraw} defaults={shapeDefaults} trace={drawPressures.current} />
+            )}
             {croppingLayerId && cropImage && cropView && cropFrame && (
               <>
                 <KonvaImage
@@ -2755,13 +2689,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
         <CanvasContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          canGroup={canGroup}
-          canUngroup={canUngroup}
           hasSelection={selectedLayers.length > 0}
-          onGroup={() => groupSelectedLayers(project.id)}
-          onUngroup={() => ungroupSelected(project.id)}
-          onDuplicate={() => duplicateSelectedLayers(project.id)}
-          onDelete={() => deleteSelectedLayers(project.id)}
           onClose={() => setContextMenu(null)}
         />
       )}

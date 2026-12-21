@@ -59,6 +59,14 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
+## What's new in 1.2.0
+
+- **Animation** — Stagger layers, move timing together, edit motion paths and reuse motion presets in the expanded timeline.
+- **Drawing** — Preview 18 brushes in the inspector. Tune size, flow, dynamics and stabilization per brush. Refine paths and shapes directly on the canvas.
+- **Editing** — Right-click a layer to arrange, align, group or lock it. Open the browser's main menu or the macOS menu bar for drawing and review commands.
+- **Layout and reuse** — Style text ranges, adapt layouts to translated copy and reuse components and brand variables across projects.
+- **Review** — Check formats and languages for issues before exporting. Platform guides stay out of the artwork.
+
 ## What's new in 1.1.1
 
 Improvements to agent drawing, based on feedback from Codex after it worked
@@ -124,7 +132,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.1.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.2.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.

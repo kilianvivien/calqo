@@ -1,9 +1,12 @@
 # Calqo roadmap
 
-> **2026-12-19 · [1.1.1 released](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)**
-> Start with animation, then refine drawing, shapes and selection. Follow
-> with typography and layout, reusable components, preflight and bulk creation.
-> Explore Claude in the macOS Agent tab in parallel.
+> **2026-12-21 · 1.2.0 in progress, unreleased.** The latest published
+> version is [1.1.1](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1).
+> All six automated scenarios across phases 1–5 passed in Chrome and WebKit
+> (12 runs). Manual acceptance checks remain open. Phase 6 is planned.
+> Claude Code is deferred beyond 1.2.0.
+> Next up is the [1.3.0 plan](plan-1.3.0.md) for design file exchange,
+> performance and campaign production.
 
 ## Close out 1.1.1
 
@@ -22,8 +25,8 @@ Chrome smoke tests were not rerun for this release.
 ## Phase 1 · Animate
 
 > **2026-12-20 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
-> All three slices are implemented with unit, component and Chromium E2E
-> coverage. Not yet done: the cross-format release check, Safari/WebKit and
+> All three slices are implemented with unit and component tests plus
+> end-to-end coverage in Chrome and WebKit. Not yet done: the cross-format release check, Safari and
 > packaged-Mac passes, and stylus/phone checks. Open items stay unchecked below.
 
 **First usable milestone** — Open a finished post, stagger the headline,
@@ -135,9 +138,9 @@ Record timing drift, visual differences and export time on browser and Mac.
 ## Phase 2 · Drawing, shapes and selection
 
 > **2026-12-20 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
-> All three slices are implemented with unit tests and a Chromium E2E smoke
+> All three slices are implemented with unit tests and smoke tests in Chrome and WebKit
 > (`e2e/drawingPrecision.spec.ts`). Not yet done: the 25% / 400% manual pass,
-> stylus and touch checks, Safari/WebKit, and the reopen-and-compare check
+> stylus and touch checks, Safari, and the reopen-and-compare check
 > across editor, SVG and PNG. Open items stay unchecked below.
 
 **Goal** — Draw a badge over a photo, refine its outline and select a thin
@@ -145,6 +148,16 @@ detail inside a group without moving the artwork underneath. Build on the
 [existing pen, node and boolean tools](Old/roadmap-1.0.md#batch-6--bézier-pen-node-editing--boolean-ops-l).
 
 ### 1. Drawing and path editing
+
+- [x] Offer 18 brush presets with inspector swatches and a live sample.
+      Brushes remember size, flow, dynamics and stabilization for the session.
+      They share the current ink color.
+      Desktop and phone use the same draft renderer. The optional brush ID
+      preserves preset selection on reopen. Older files use appearance-based
+      detection and need no data rewrite.
+- [x] Expand canvas actions for layers and empty space. Share localized
+      commands between the browser title bar and macOS menus, including
+      shape tools, visibility, locking, alignment and distribution.
 
 - [x] Add adjustable freehand stabilization with a live preview. Preserve
       deliberate corners, pressure changes and stroke endpoints. Compare
@@ -219,9 +232,9 @@ and compare stroke widths, corners and cutouts in the editor, SVG and PNG.
 ## Phase 3 · Typography and layout
 
 > **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
-> All four items are implemented with unit tests and a Chromium E2E run of
+> All four items are implemented with unit tests and Chrome and WebKit runs of
 > the acceptance flow (`e2e/typographyLayout.spec.ts`). Not yet done: a
-> side-by-side visual check of preview, PNG and editable HTML, Safari/WebKit,
+> side-by-side visual check of preview, PNG and editable HTML, Safari,
 > the packaged Mac app and phone. Open items stay unchecked below.
 
 **Goal** — Keep a headline, supporting copy and call to action balanced when
@@ -270,10 +283,10 @@ and resize it to a story. The button follows the copy without overlap.
 Verify line breaks and inline emphasis in preview, PNG and editable HTML.
 
 - [x] Automated: the French switch, story resize and button placement run
-      in unit tests and in Chromium E2E. Emphasis survives the locale switch
+      in unit tests and in Chrome and WebKit E2E. Emphasis survives the locale switch
       and appears in the SVG and HTML output.
 - [ ] Manual: compare line breaks and emphasis in the preview, PNG and
-      editable HTML side by side, including Safari/WebKit and the packaged
+      editable HTML side by side, including Safari and the packaged
       Mac app.
 - Known limit: text reveal animations on typographic text play as one
   unit, not by word or letter.
@@ -281,9 +294,9 @@ Verify line breaks and inline emphasis in preview, PNG and editable HTML.
 ## Phase 4 · Components and reusable design systems
 
 > **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
-> All three items are implemented with unit tests and a Chromium E2E run of
+> All three items are implemented with unit tests and Chrome and WebKit runs of
 > the acceptance flow (`e2e/componentsLibrary.spec.ts`). Not yet done: a
-> real two-machine check, Safari/WebKit and the packaged Mac app. Open items
+> real two-machine check, Safari and the packaged Mac app. Open items
 > stay unchecked below.
 
 **Goal** — Turn a recurring design into a template whose branding can be
@@ -332,12 +345,12 @@ updated without overwriting local content.
 in one and keep the other unchanged. Verify localized calls to action survive
 the update and the exported project opens on a second machine.
 
-- [x] Automated: the footer flow runs in unit tests and in Chromium E2E.
+- [x] Automated: the footer flow runs in unit tests and in Chrome and WebKit E2E.
       One project takes the version 2 logo and keeps its French call to
       action, and the other stays on version 1. The exported project imports
       again with the library deleted and its own copy of the new logo.
 - [ ] Manual: open the exported `.calqo` on a second machine, and repeat
-      the flow in Safari/WebKit and the packaged Mac app.
+      the flow in Safari and the packaged Mac app.
 - Known limits: instance parts cannot be moved or restyled beyond the
   overrides above, and nested instances become plain content inside a new
   component. Pasting an instance into a project without its component
@@ -346,9 +359,9 @@ the update and the exported project opens on a second machine.
 ## Phase 5 · Design quality and preflight
 
 > **2026-12-21 · In progress on `release/1.2.0` (app 1.2.0, unreleased).**
-> All four items are implemented with unit tests and a Chromium E2E run of
+> All four items are implemented with unit tests and Chrome and WebKit runs of
 > the acceptance flow (`e2e/preflightReview.spec.ts`). Not yet done:
-> Safari/WebKit, the packaged Mac app and a live AI critique run against a
+> Safari, the packaged Mac app and a live AI critique run against a
 > real provider. Open items stay unchecked below.
 
 **Goal** — Find issues across formats and languages before exporting.
@@ -404,12 +417,12 @@ the update and the exported project opens on a second machine.
 a low-resolution photo across three formats. Find each from one review
 screen offline, fix the source, rerun checks and verify the warnings clear.
 
-- [x] Automated: unit tests and Chromium E2E seed all three issues on
+- [x] Automated: unit tests and Chrome and WebKit E2E seed all three issues on
       Instagram square, Story and LinkedIn post. With the browser offline,
       the Review panel lists each issue for all three formats and jumps to
       the French headline. After the sources are fixed, **Run again**
       clears them.
-- [ ] Manual: repeat in Safari/WebKit and the packaged Mac app, and run an
+- [ ] Manual: repeat in Safari and the packaged Mac app, and run an
       AI critique against a real provider.
 - Known limits: platform zones are approximate and need updating when apps
   change. Contrast is measured against solid fills and the average of
@@ -436,7 +449,7 @@ screen offline, fix the source, rerun checks and verify the warnings clear.
 Correct one product's image across its 12 variants, preserve a custom story
 crop and verify 120 uniquely named files in the exported ZIP.
 
-## Explore separately · Claude Agent on macOS
+## Deferred beyond 1.2.0 · Claude Code on macOS
 
 **Preferred approach** — Like the Vibe preview and experimental Codex and
 Antigravity integrations, let the installed agent manage sign-in. Explore

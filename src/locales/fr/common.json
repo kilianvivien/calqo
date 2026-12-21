@@ -22,6 +22,7 @@
     "back": "Retour"
   },
   "menu": {
+    "open": "Menu principal",
     "groups": {
       "calqo": "Calqo",
       "file": "Fichier",
@@ -41,6 +42,7 @@
       "saveAs": "Enregistrer sous…"
     },
     "edit": {
+      "cut": "Couper",
       "copy": "Copier",
       "paste": "Coller",
       "selectAll": "Tout sélectionner"

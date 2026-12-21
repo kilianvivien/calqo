@@ -61,6 +61,14 @@ Choisissez un aperçu pour examiner son fichier de projet, ou
 [parcourez les 56 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
 remplacez les textes, couleurs et images d’exemple par les vôtres.
 
+## Nouveautés de la 1.2.0
+
+- **Animation** — Décalez plusieurs calques, ajustez leurs trajectoires et réutilisez des mouvements dans la chronologie étendue.
+- **Dessin** — Prévisualisez 18 pinceaux dans l’inspecteur. Réglez la taille, le débit, la dynamique et la stabilisation de chacun. Affinez les tracés et les formes sur la toile.
+- **Édition** — Un clic droit permet d’aligner, de grouper ou de verrouiller les calques. Retrouvez les outils de dessin et de vérification dans le menu du navigateur et la barre des menus de macOS.
+- **Mise en page** — Mettez en forme des passages de texte, adaptez la disposition aux traductions et réutilisez vos composants et variables de marque entre projets.
+- **Vérification** — Repérez les problèmes par format et par langue avant l’export. Les repères des plateformes restent invisibles dans le fichier final.
+
 ## Nouveautés de la 1.1.1
 
 Améliorations du dessin par agent, d’après les retours de Codex après une
@@ -137,7 +145,7 @@ Les notes des versions précédentes se trouvent sur la
 
 ## Télécharger
 
-**[Télécharger Calqo 1.1.1 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.1.1)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
+**[Télécharger Calqo 1.2.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
 
 L’app Mac est signée ad hoc et n’est pas notarisée. Au premier lancement, macOS
 peut vous demander de l’autoriser dans **Réglages Système → Confidentialité et

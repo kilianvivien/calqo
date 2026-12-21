@@ -1,3 +1,4 @@
+import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { resolveMasks } from '@/editor/canvas/layerMask';
@@ -18,8 +19,6 @@ import { ArtboardBackground } from '@/editor/canvas/ArtboardBackground';
 import { computeSnap, SNAP_DISTANCE } from '@/editor/canvas/snapping';
 import {
   appendPressure,
-  pressureOutlinePoints,
-  pressuresToWidths,
   type PressureTrace,
   stabilizeStroke,
 } from '@/editor/canvas/freehandGeometry';
@@ -621,33 +620,9 @@ export function MobileStage({
                   />
                 );
               })}
-            {shownDraft &&
-              shownDraft.length >= 2 &&
-              (draftPressures.current?.real && shownDraft.length >= 4 ? (
-                <Line
-                  points={pressureOutlinePoints(
-                    shownDraft,
-                    pressuresToWidths(
-                      draftPressures.current.values,
-                      brushDefaults.brushSize,
-                    ),
-                  )}
-                  closed
-                  fill={brushDefaults.stroke}
-                  lineJoin="round"
-                  listening={false}
-                />
-              ) : (
-                <Line
-                  points={shownDraft}
-                  stroke={brushDefaults.stroke}
-                  strokeWidth={brushDefaults.brushSize}
-                  lineCap="round"
-                  lineJoin="round"
-                  tension={0.4}
-                  listening={false}
-                />
-              ))}
+            {shownDraft && shownDraft.length >= 4 && (
+              <BrushDraft points={shownDraft} defaults={brushDefaults} trace={draftPressures.current} />
+            )}
             {guides.map((guide) => (
               <Line
                 key={`${guide.axis}-${guide.position}`}

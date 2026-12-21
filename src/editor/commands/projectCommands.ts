@@ -672,21 +672,13 @@ export interface ShapeStyleDefaults {
   stroke: string;
   strokeWidth: number;
   strokeStyle?: 'solid' | 'dashed' | 'dotted';
+  brushOpacity?: number;
+  brushDynamics?: number;
   brushSize?: number;
   brushStyle?: BrushStyle;
 }
 
-export const BRUSH_STYLE_IDS: BrushStyle[] = [
-  'smooth',
-  'marker',
-  'felt-tip',
-  'highlighter',
-  'marker-underline',
-  'glow-pen',
-  'chalk',
-  'crayon',
-  'dashed',
-];
+export { BRUSH_STYLE_IDS } from '@/lib/schema/brushes';
 
 export type PolygonPreset = 'triangle' | 'diamond' | 'badge' | 'star';
 
@@ -801,27 +793,47 @@ export function createFreehandLayer(
       }),
     );
     if (layer.blendMode === 'normal') delete layer.blendMode;
-    const pairs = relative.length / 2;
-    let widths: number[] | null = null;
-    if (pressures && pressures.length > 0) {
-      // Align the trace to the point pairs: capture can be a sample ahead or
-      // behind the pointer positions, so truncate or pad with the last value.
-      const trace = pressures.slice(0, pairs);
-      while (trace.length < pairs) trace.push(trace[trace.length - 1]);
-      widths = pressuresToWidths(trace, baseWidth);
-    }
-    if (brush.profile) {
-      widths = brushProfileWidths(
-        brush.profile,
-        relative,
-        widths ?? new Array<number>(pairs).fill(baseWidth),
-      );
-    }
-    // A dashed stroke must stay a stroked line — a filled ribbon cannot dash —
-    // so it keeps its constant width even under stylus pressure.
-    if (widths && brush.style !== 'dashed') layer.pointWidths = widths;
+    layer.opacity = (brush.opacity * (defaults?.brushOpacity ?? 100)) / 100;
+    const widths = brushWidths(
+      style,
+      relative,
+      baseWidth,
+      pressures,
+      defaults?.brushDynamics,
+    );
+    if (widths) layer.pointWidths = widths;
   }
   return layer;
+}
+
+export function brushWidths(
+  style: BrushStyle,
+  points: number[],
+  baseWidth: number,
+  pressures?: number[],
+  dynamics = 100,
+) {
+  const brush = BRUSH_STYLES[style];
+  const pairs = points.length / 2;
+  let widths: number[] | null = null;
+  if (pressures && pressures.length > 0) {
+    // Align the trace to the point pairs: capture can be a sample ahead or
+    // behind the pointer positions, so truncate or pad with the last value.
+    const trace = pressures.slice(0, pairs);
+    while (trace.length < pairs) trace.push(trace[trace.length - 1]);
+    widths = pressuresToWidths(trace, baseWidth);
+  }
+  if (brush.profile) {
+    widths = brushProfileWidths(
+      brush.profile,
+      points,
+      widths ?? new Array<number>(pairs).fill(baseWidth),
+    );
+  }
+  // A dashed stroke must stay a stroked line — a filled ribbon cannot dash —
+  // so it keeps its constant width even under stylus pressure.
+  if (brush.style === 'dashed' || !widths) return undefined;
+  return widths.map((w) => baseWidth + ((w - baseWidth) * dynamics) / 100);
 }
 
 /** Freehand feel per brush style: smoothing, line cap, opacity, blend, dashing,
@@ -857,6 +869,15 @@ export const BRUSH_STYLES: Record<
   chalk: { tension: 0.3, cap: 'round', opacity: 0.55, blendMode: 'multiply', profile: 'grain' },
   // Waxy crayon: gently irregular body doubled by the sketch look's ghost.
   crayon: { tension: 0.3, cap: 'round', opacity: 0.85, look: 'sketch', profile: 'grain-soft' },
+  pencil: { tension: 0.2, cap: 'round', opacity: 0.72, profile: 'grain-soft', widthScale: 0.42 },
+  wash: { tension: 0.4, cap: 'round', opacity: 0.24, profile: 'petal', widthScale: 2.4, blendMode: 'multiply' },
+  quill: { tension: 0.3, cap: 'round', opacity: 1, profile: 'reverse' },
+  flick: { tension: 0.3, cap: 'round', opacity: 1, profile: 'flick' },
+  petal: { tension: 0.3, cap: 'round', opacity: 1, profile: 'petal', widthScale: 1.7 },
+  ripple: { tension: 0.3, cap: 'round', opacity: 1, profile: 'ripple' },
+  beads: { tension: 0.3, cap: 'round', opacity: 1, profile: 'beads', widthScale: 1.5 },
+  dry: { tension: 0.1, cap: 'square', opacity: 0.8, profile: 'dry', widthScale: 1.35 },
+  flat: { tension: 0, cap: 'square', opacity: 1, widthScale: 1.8 },
   dashed: { tension: 0.4, cap: 'round', opacity: 1, style: 'dashed' },
 };
 
@@ -868,7 +889,7 @@ export function brushStyleLayerPatch(
    * pressure data is not kept on the layer, so the profile rides a constant
    * base width. */
   geometry?: { points?: number[] },
-): Pick<ShapeLayer, 'tension' | 'opacity'> & {
+): Pick<ShapeLayer, 'brushStyle' | 'tension' | 'opacity'> & {
   stroke: StrokeStyle;
   blendMode: NonNullable<ShapeLayer['blendMode']>;
   pointWidths?: number[] | null;
@@ -877,6 +898,7 @@ export function brushStyleLayerPatch(
   const color = base?.color ?? '#111827';
   const width = base?.width ?? 6;
   const patch: ReturnType<typeof brushStyleLayerPatch> = {
+    brushStyle,
     tension: brush.tension,
     opacity: brush.opacity,
     blendMode: brush.blendMode ?? 'normal',

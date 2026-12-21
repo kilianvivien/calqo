@@ -52,6 +52,7 @@ export type LayerPatch = Partial<
   /** Per-point freehand ribbon widths. `null` clears back to a constant-width
    * stroke. */
   pointWidths?: ShapeLayer['pointWidths'] | null;
+  brushStyle?: ShapeLayer['brushStyle'];
   tension?: number;
   arrow?: ArrowStyle;
   fit?: ImageLayer['fit'];
@@ -230,6 +231,7 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
       if (patch.pointWidths === null) delete layer.pointWidths;
       else layer.pointWidths = patch.pointWidths;
     }
+    if (patch.brushStyle) layer.brushStyle = patch.brushStyle;
     if (patch.tension !== undefined) layer.tension = patch.tension;
     if (patch.arrow !== undefined) layer.arrow = patch.arrow;
   }

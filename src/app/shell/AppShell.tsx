@@ -46,6 +46,7 @@ import { useHistoryStore } from '@/lib/state/historyStore';
 export function AppShell() {
   const openTabCount = useWorkspaceStore((s) => s.openTabIds.length);
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
+  const activeMode = useWorkspaceStore(s => activeProjectId ? s.modeByProject[activeProjectId] : undefined);
   const saveState = useProjectStore((s) => s.saveState);
   const selection = useSelectionStore((s) => s.selectedLayerIds);
   const histories = useHistoryStore((s) => s.histories);
@@ -118,6 +119,7 @@ export function AppShell() {
     scheduleNativeMenuRefresh();
   }, [
     activeProjectId,
+    activeMode,
     saveState,
     selection,
     histories,

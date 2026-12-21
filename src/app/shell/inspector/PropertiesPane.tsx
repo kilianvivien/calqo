@@ -1,3 +1,4 @@
+import { BrushSample } from './BrushSample';
 import { carouselBackground } from '@/editor/carousel';
 import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
@@ -116,6 +117,7 @@ import { useActiveProject, useActiveArtboard } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import {
   useUiStore,
+  defaultBrushSettings,
   type BrushStyle,
   type EditorTool,
 } from '@/lib/state/uiStore';
@@ -312,6 +314,7 @@ function isFilledShape(layer: ShapeLayerT): boolean {
 }
 
 function brushStyleFromLayer(layer: ShapeLayerT): BrushStyle {
+  if (layer.brushStyle) return layer.brushStyle;
   if (layer.stroke?.look === 'glow') return 'glow-pen';
   if (layer.stroke?.look === 'sketch') return 'crayon';
   if (layer.stroke?.style === 'dashed') return 'dashed';
@@ -815,9 +818,19 @@ function StrokeAdvancedControls({
 
 function BrushPresetField({
   value,
+  color,
+  size,
+  flow,
+  dynamics,
+  actualWidth,
   onChange,
 }: {
   value: BrushStyle;
+  color: string;
+  size?: number;
+  flow?: number;
+  dynamics?: number;
+  actualWidth?: number;
   onChange: (brushStyle: BrushStyle) => void;
 }) {
   const { t } = useTranslation('editor');
@@ -826,7 +839,21 @@ function BrushPresetField({
       <span className="text-[var(--calqo-text-3)] text-[12px]">
         {t('properties.brushStyle')}
       </span>
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        role="img"
+        aria-label={t('properties.brushPreview')}
+        className="rounded-lg bg-gradient-to-r from-white via-slate-300 to-slate-600"
+      >
+        <BrushSample
+          preset={value}
+          color={color}
+          size={size}
+          flow={flow}
+          dynamics={dynamics}
+          actualWidth={actualWidth}
+        />
+      </div>
+      <div className="calqo-scroll grid max-h-48 grid-cols-3 gap-1 overflow-y-auto">
         {BRUSH_STYLE_IDS.map((id) => {
           const selected = value === id;
           return (
@@ -835,12 +862,13 @@ function BrushPresetField({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(id)}
-              className={`rounded-[var(--calqo-radius-sm)] border px-2.5 py-1 text-[11.5px] transition-colors ${
+              className={`rounded-[var(--calqo-radius-sm)] border min-w-0 px-1 py-1 text-[11px] transition-colors ${
                 selected
                   ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent)]/10 text-[var(--calqo-text)]'
                   : 'border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]'
               }`}
             >
+              <BrushSample preset={id} />
               {t(`properties.brushStyle_${id}`)}
             </button>
           );
@@ -1176,6 +1204,8 @@ export function PropertiesPane({
     );
   }
 
+  if (activeTool === 'brush') return <ToolDefaults activeTool={activeTool} onOpenArtboardSettings={onOpenArtboardSettings} />;
+
   const selected = selectedIds
     .map((id) => findLayerInArtboard(artboard, id))
     .filter((layer): layer is CalqoLayer => Boolean(layer));
@@ -1367,9 +1397,11 @@ function ToolDefaults({
         <Section title={t('properties.brush')}>
           <BrushPresetField
             value={shapeDefaults.brushStyle}
-            onChange={(brushStyle) =>
-              setShapeDefaults({ brushStyle })
-            }
+            color={shapeDefaults.stroke}
+            size={shapeDefaults.brushSize}
+            flow={shapeDefaults.brushOpacity}
+            dynamics={shapeDefaults.brushDynamics}
+            onChange={(brushStyle) => setShapeDefaults({ brushStyle })}
           />
           <ColorField
             label={t('properties.stroke')}
@@ -1384,6 +1416,20 @@ function ToolDefaults({
             onChange={(brushSize) => setShapeDefaults({ brushSize })}
           />
           <SliderField
+            label={t('properties.brushFlow')}
+            min={1}
+            max={100}
+            value={shapeDefaults.brushOpacity}
+            onChange={(brushOpacity) => setShapeDefaults({ brushOpacity })}
+          />
+          <SliderField
+            label={t('properties.brushDynamics')}
+            min={0}
+            max={100}
+            value={shapeDefaults.brushDynamics}
+            onChange={(brushDynamics) => setShapeDefaults({ brushDynamics })}
+          />
+          <SliderField
             label={t('properties.brushStabilizer')}
             value={shapeDefaults.brushStabilizer}
             min={0}
@@ -1392,6 +1438,13 @@ function ToolDefaults({
               setShapeDefaults({ brushStabilizer })
             }
           />
+          <button
+            type="button"
+            className="self-start px-2 py-1 text-xs text-[var(--calqo-accent)]"
+            onClick={() => setShapeDefaults(defaultBrushSettings)}
+          >
+            {t('properties.resetBrush')}
+          </button>
         </Section>
       )}
     </div>
@@ -1784,6 +1837,8 @@ function LayerControls({
           {layer.shape === 'freehand' && (
             <BrushPresetField
               value={brushStyleFromLayer(layer)}
+              color={layer.stroke?.color ?? '#111827'}
+              actualWidth={layer.stroke?.width}
               onChange={(brushStyle) =>
                 // Passing the geometry re-profiles the ribbon (or clears it)
                 // so switching presets visibly changes the stroke's body.
@@ -1813,11 +1868,14 @@ function LayerControls({
           <SliderField
             label={t('properties.strokeWidth')}
             value={layer.stroke?.width ?? 0}
-            min={0}
-            max={40}
+            min={layer.shape === 'freehand' ? 0.5 : 0}
+            max={layer.shape === 'freehand' ? 200 : 40}
             step={0.5}
             onChange={(width) =>
               update({
+                ...(layer.pointWidths && layer.stroke?.width
+                  ? {pointWidths: layer.pointWidths.map(w => w * width / layer.stroke!.width)}
+                  : {}),
                 stroke:
                   width > 0
                     ? {
