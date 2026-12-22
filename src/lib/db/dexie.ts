@@ -1,6 +1,7 @@
 import type { AgentChat } from '@/lib/adapters/agentHost';
 import Dexie, { type Table } from 'dexie';
 import type {
+  CalqoArtboard,
   CalqoProject,
   ComponentDefinition,
   GlossaryEntry,
@@ -14,7 +15,18 @@ export interface ProjectRecord {
   schemaVersion: number;
   updatedAt: string;
   createdAt: string;
+  /** The document. Its `artboards` are empty when `boards` lists them. */
   project: CalqoProject;
+  /** Artboards in order, each stored in its own record since 1.3 so autosave
+   * writes only those that changed. Older records keep them in `project`. */
+  boards?: { id: string; revision: string }[];
+}
+
+export interface BoardRecord {
+  projectId: string;
+  id: string;
+  revision: string;
+  board: CalqoArtboard;
 }
 
 export interface AssetRecord {
@@ -99,6 +111,7 @@ export interface LibraryItemRecord {
 export class CalqoDatabase extends Dexie {
   agentChats!: Table<AgentChat, string>;
   projects!: Table<ProjectRecord, string>;
+  boards!: Table<BoardRecord, [string, string]>;
   assets!: Table<AssetRecord, string>;
   settings!: Table<SettingRecord, string>;
   starters!: Table<StarterRecord, string>;
@@ -120,6 +133,8 @@ export class CalqoDatabase extends Dexie {
     this.version(3).stores({ agentChats: 'id, projectId, updated' });
     // v4: local component and asset library (1.2).
     this.version(4).stores({ library: 'id, kind, name, updatedAt' });
+    // v5: artboards in their own records (1.3). Projects move over when saved.
+    this.version(5).stores({ boards: '[projectId+id], projectId' });
   }
 }
 
