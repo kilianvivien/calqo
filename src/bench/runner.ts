@@ -99,6 +99,9 @@ export interface FixtureResult {
   };
 }
 
+/** Shows which step a stuck run is on. */
+const step = (name: string) => console.info(`[bench] ${name}`);
+
 let launch: { ms: number; epoch: number } | null = null;
 
 const nextFrame = () =>
@@ -466,6 +469,7 @@ export async function runFixture(
   options: RunOptions,
 ): Promise<FixtureResult> {
   await waitFor('the app window', () => launch);
+  step('open');
   const { id, result: open } = await openFixture(file);
   const stage = editorStage()!;
   const project = projectStore.getState().projects[id];
@@ -475,6 +479,7 @@ export async function runFixture(
   useUiStore.getState().setViewport({ zoom: 1, pan: { x: 0, y: 0 } }, false);
   await afterPaint();
 
+  step('drag');
   const drag = await measureDrag(stage, id, interactions);
   timings.dragInputToPaint = summarize(drag.samples);
   timings.dragDrop = summarize([drag.dropMs]);
@@ -492,6 +497,7 @@ export async function runFixture(
     );
   // Shift always pans and Ctrl always zooms, whatever device is guessed.
   const direction = (i: number) => (Math.floor(i / 10) % 2 ? -1 : 1);
+  step('pan and zoom');
   timings.panFrame = summarize(
     await measureFrames(interactions, (i) =>
       wheel({ deltaX: 8 * direction(i), deltaY: 1, shiftKey: true }),
@@ -503,10 +509,12 @@ export async function runFixture(
     ),
   );
 
+  step('type');
   timings.typeInputToPaint = summarize(await measureTyping(interactions));
 
   selectionStore.getState().selectOne(DRAG_LAYER_ID);
   await afterPaint();
+  step('edit, undo and redo');
   const steps = options.undoSteps;
   timings.editToPaint = summarize(
     await measureInputs(steps, () => nudgeSelectedLayers(id, 1, 0)),
@@ -518,17 +526,22 @@ export async function runFixture(
     await measureInputs(steps, () => redoProject(id)),
   );
 
+  step('save');
   let start = performance.now();
   await saveProject(id);
   const saveMs = round(performance.now() - start);
+  step('serialize');
   start = performance.now();
   await buildCalqoFileText(projectStore.getState().projects[id] ?? project);
   const serializeMs = round(performance.now() - start);
 
+  step('export');
   const exportPng = await measureExport(id, options.exports);
+  step('playback');
   const playback = await measurePlayback(id);
   await closeProject(id);
   await deleteProject(id);
+  step('memory');
   const memory = await measureMemory(file, options.memoryCycles);
 
   return {
