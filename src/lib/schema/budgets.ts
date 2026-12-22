@@ -1,7 +1,9 @@
 /** Generous social-design limits, shared by disk/AI imports and raster exports.
  * Check raw input iteratively before migration, cloning, or recursive Zod parsing. */
 export const DOCUMENT_LIMITS = {
-  fileBytes: 128 * 1024 * 1024,
+  /** One `.calqo` or backup file. The whole file is held in memory as text, so
+   * raising this needs a memory check (docs/performance/README.md). */
+  fileBytes: 256 * 1024 * 1024,
   assetBytes: 32 * 1024 * 1024,
   assets: 512,
   artboards: 100,
@@ -12,6 +14,9 @@ export const DOCUMENT_LIMITS = {
   dimension: 16_384,
   rasterPixels: 32_000_000,
 } as const;
+
+/** The file limit as shown in error messages. */
+export const FILE_LIMIT_LABEL = `${DOCUMENT_LIMITS.fileBytes / 1024 ** 2} MB`;
 
 /** Caps for per-layer collections, keyed by the field name that holds the
  * array. The raw pre-parse walk below enforces them without knowing the schema,

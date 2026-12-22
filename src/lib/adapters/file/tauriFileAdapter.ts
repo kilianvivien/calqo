@@ -1,4 +1,4 @@
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import type {
   FileImportExportAdapter,
@@ -101,7 +101,7 @@ export const tauriFileAdapter: FileImportExportAdapter = {
   async readTextFileFromDisk(path) {
     const { readTextFile, stat } = await fs();
     if ((await stat(path)).size > DOCUMENT_LIMITS.fileBytes)
-      throw new Error('Project file exceeds the 128 MB limit.');
+      throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
     return readTextFile(path);
   },
 

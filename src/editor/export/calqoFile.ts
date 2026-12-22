@@ -4,7 +4,7 @@ import {
   recoverDerivatives,
 } from '@/editor/images/raster/recoverDerivatives';
 import { timeStage, timeStageSync } from '@/lib/diagnostics/stageTimings';
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
 import { assetStorage, files, storage } from '@/lib/adapters';
@@ -131,7 +131,7 @@ export async function importProjectText(
   options: { sourcePath?: string; preserveId?: boolean } = {},
 ): Promise<string> {
   if (new Blob([text]).size > DOCUMENT_LIMITS.fileBytes)
-    throw new Error('Project file exceeds the 128 MB limit.');
+    throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
   let parsed: unknown;
   try {
     parsed = timeStageSync('decode', () => JSON.parse(text));
@@ -288,7 +288,7 @@ export async function restoreEnvelope(
  * never clobbers an open document. */
 export async function importProjectFile(file: File): Promise<string> {
   if (file.size > DOCUMENT_LIMITS.fileBytes)
-    throw new Error('Project file exceeds the 128 MB limit.');
+    throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
   return importProjectText(await file.text());
 }
 
