@@ -488,9 +488,6 @@
     "inspector": "Inspector",
     "properties": "Properties",
     "style": "Style",
-    "diagnostics": "Diagnostics",
-    "content": "Content",
-    "assets": "Assets",
     "library": "Library"
   },
   "tools": {
@@ -517,7 +514,6 @@
   },
   "workspace": {
     "empty": "No project open",
-    "emptyHint": "Create a new project to start designing.",
     "createProject": "Create a project"
   },
   "tabs": {
@@ -573,8 +569,7 @@
     "pickFromScreen": "Pick from screen",
     "pickWaiting": "Choose a color on screen.",
     "picked": "Color picked.",
-    "pickCancelled": "Screen picker cancelled.",
-    "pickUnavailable": "Screen picker is unavailable in this browser."
+    "pickCancelled": "Screen picker cancelled."
   },
   "properties": {
     "tool": "Tool",
@@ -936,15 +931,11 @@
     "warnEnvelopeSize": "The portable .calqo file is estimated at {{size}} MB — consider optimizing assets before moving it.",
     "warnEnvelopeContributors": "Largest assets: {{names}}.",
     "fidelityNotes": "Editable HTML notes",
-    "video": "Video",
-    "mp4Codec": "Codec",
     "codecH264": "H.264 (compatible)",
-    "codecH265": "H.265 (smaller)",
     "videoUnavailable": "Video export isn't available in this browser. Try GIF, or open Calqo in Chrome or the desktop app.",
     "videoNotAnimated": "Please add an animation to a layer before exporting.",
     "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}}s · ~{{frames}} frames",
     "videoCancel": "Cancel",
-    "videoCancelling": "Cancelling…",
     "videoRendering": "Rendering… ({{done}}/{{total}} frames)",
     "videoEncoding": "Finalizing video…",
     "videoCancelled": "Export cancelled.",
@@ -1059,7 +1050,6 @@
   "ai": {
     "promptTemplate": "Prompt a template",
     "translate": "Translate",
-    "disabledHint": "AI is off — turn on a provider in Settings ▸ AI provider",
     "setup": "Set up AI templates",
     "setupTranslate": "Set up AI translation",
     "readiness": {
@@ -1081,8 +1071,6 @@
     "addLocale": "Add a content locale",
     "removeLocale": "Remove {{locale}}",
     "copyFromActive": "Copy text from {{locale}}",
-    "textVariants": "Text variants",
-    "selectTextHint": "Select a single text layer to edit its per-locale variants.",
     "missingVariant": "Missing",
     "emptyVariant": "No text for this locale — falls back when rendered.",
     "overflow": {
@@ -1297,7 +1285,6 @@
   "list": {
     "items": "Items",
     "addItem": "Add row",
-    "row": "Row",
     "deleteRow": "Delete row",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -1413,9 +1400,6 @@
       "size": "Size",
       "sizeUp": "Increase size",
       "sizeDown": "Decrease size",
-      "weight": "Weight",
-      "italic": "Italic",
-      "underline": "Underline",
       "align": "Align"
     },
     "translate": {
@@ -1502,7 +1486,6 @@
     "duplicate": "Duplicate starter",
     "export": "Export starter as .calqo",
     "mineEmpty": "You have not saved any starters yet. Open a project and choose “Save as starter” — from the project manager or the File menu — and it lands in this category.",
-    "empty": "No starters could be loaded. Check your connection, or save an open project as a starter from the project manager.",
     "names": {
       "ig-announcement": "Announcement — Instagram square",
       "story-cover": "Story / reel cover",
@@ -1630,7 +1613,6 @@
       "title": "Animation",
       "empty": "Select a layer to animate it.",
       "multiple": "{{count}} layers selected. Pick one to edit its motion, or use Stagger in the timeline to offset them.",
-      "noAnimation": "No animation on this layer yet.",
       "sceneTitle": "Scene",
       "sceneDuration": "Duration",
       "fps": "Frame rate",

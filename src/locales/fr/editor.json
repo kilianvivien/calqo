@@ -488,9 +488,6 @@
     "inspector": "Inspecteur",
     "properties": "Propriétés",
     "style": "Style",
-    "diagnostics": "Diagnostic",
-    "content": "Contenu",
-    "assets": "Ressources",
     "library": "Bibliothèque"
   },
   "tools": {
@@ -517,7 +514,6 @@
   },
   "workspace": {
     "empty": "Aucun projet ouvert",
-    "emptyHint": "Créez un nouveau projet pour commencer à concevoir.",
     "createProject": "Créer un projet"
   },
   "tabs": {
@@ -573,8 +569,7 @@
     "pickFromScreen": "Prélever à l’écran",
     "pickWaiting": "Choisissez une couleur à l’écran.",
     "picked": "Couleur prélevée.",
-    "pickCancelled": "Prélèvement annulé.",
-    "pickUnavailable": "La pipette n’est pas disponible dans ce navigateur."
+    "pickCancelled": "Prélèvement annulé."
   },
   "properties": {
     "tool": "Outil",
@@ -936,15 +931,11 @@
     "warnEnvelopeSize": "Le fichier .calqo portable est estimé à {{size}} Mo — pensez à optimiser les ressources avant de le déplacer.",
     "warnEnvelopeContributors": "Ressources les plus volumineuses : {{names}}.",
     "fidelityNotes": "Notes HTML éditable",
-    "video": "Vidéo",
-    "mp4Codec": "Codec",
     "codecH264": "H.264 (compatible)",
-    "codecH265": "H.265 (plus léger)",
     "videoUnavailable": "L'export vidéo n'est pas disponible dans ce navigateur. Essayez le GIF, ou ouvrez Calqo dans Chrome ou l'application de bureau.",
     "videoNotAnimated": "Veuillez ajouter une animation à un calque avant d'exporter.",
     "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}} s · ~{{frames}} images",
     "videoCancel": "Annuler",
-    "videoCancelling": "Annulation…",
     "videoRendering": "Rendu… ({{done}}/{{total}} images)",
     "videoEncoding": "Finalisation de la vidéo…",
     "videoCancelled": "Export annulé.",
@@ -1059,7 +1050,6 @@
   "ai": {
     "promptTemplate": "Générer un modèle",
     "translate": "Traduire",
-    "disabledHint": "L'IA est désactivée — activez un fournisseur dans Réglages ▸ Fournisseur IA",
     "setup": "Configurer les modèles IA",
     "setupTranslate": "Configurer la traduction IA",
     "readiness": {
@@ -1081,8 +1071,6 @@
     "addLocale": "Ajouter une langue de contenu",
     "removeLocale": "Retirer {{locale}}",
     "copyFromActive": "Copier le texte depuis {{locale}}",
-    "textVariants": "Variantes de texte",
-    "selectTextHint": "Sélectionnez un seul calque de texte pour modifier ses variantes par langue.",
     "missingVariant": "Manquant",
     "emptyVariant": "Aucun texte pour cette langue — bascule au rendu.",
     "overflow": {
@@ -1297,7 +1285,6 @@
   "list": {
     "items": "Éléments",
     "addItem": "Ajouter une ligne",
-    "row": "Ligne",
     "deleteRow": "Supprimer la ligne",
     "moveUp": "Monter",
     "moveDown": "Descendre",
@@ -1413,9 +1400,6 @@
       "size": "Taille",
       "sizeUp": "Augmenter la taille",
       "sizeDown": "Diminuer la taille",
-      "weight": "Graisse",
-      "italic": "Italique",
-      "underline": "Souligné",
       "align": "Alignement"
     },
     "translate": {
@@ -1502,7 +1486,6 @@
     "duplicate": "Dupliquer le modèle",
     "export": "Exporter le modèle en .calqo",
     "mineEmpty": "Vous n'avez encore enregistré aucun modèle. Ouvrez un projet puis choisissez « Enregistrer comme modèle » — depuis le gestionnaire de projets ou le menu Fichier — et il apparaîtra dans cette catégorie.",
-    "empty": "Aucun modèle n'a pu être chargé. Vérifiez votre connexion, ou enregistrez un projet ouvert comme modèle depuis le gestionnaire de projets.",
     "names": {
       "ig-announcement": "Annonce — carré Instagram",
       "story-cover": "Couverture story / reel",
@@ -1630,7 +1613,6 @@
       "title": "Animation",
       "empty": "Sélectionnez un calque pour l'animer.",
       "multiple": "{{count}} calques sélectionnés. Choisissez-en un pour modifier son mouvement, ou utilisez Échelonner dans la timeline pour les décaler.",
-      "noAnimation": "Aucune animation sur ce calque.",
       "sceneTitle": "Scène",
       "sceneDuration": "Durée",
       "fps": "Images/s",

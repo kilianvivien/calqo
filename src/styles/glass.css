@@ -59,17 +59,6 @@ html[data-transparency='solid'] .glass-strong {
 
 /* Entrance animations — opt in only when motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes calqo-window-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.992);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
   @keyframes calqo-panel-in {
     from {
       opacity: 0;
@@ -93,10 +82,6 @@ html[data-transparency='solid'] .glass-strong {
       transform: translateX(320%) skewX(-12deg);
       opacity: 0;
     }
-  }
-
-  .window-anim {
-    animation: calqo-window-in var(--calqo-t-slow) var(--calqo-ease-out);
   }
 
   .panel-anim {
