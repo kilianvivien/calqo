@@ -339,7 +339,6 @@ export async function insertLibraryAsset(projectId: string, itemId: string): Pro
   return true;
 }
 
-/** Not reachable from the interface yet. @public */
 export async function renameLibraryItem(id: string, name: string): Promise<void> {
   const item = await library.getItem(id);
   const trimmed = name.trim().slice(0, 64);

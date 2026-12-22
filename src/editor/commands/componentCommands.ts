@@ -189,7 +189,6 @@ export function setComponentPartFixed(
   );
 }
 
-/** Not reachable from the interface yet. @public */
 export function renameComponent(projectId: string, componentId: string, name: string): void {
   const trimmed = name.trim().slice(0, 64);
   if (!trimmed) return;

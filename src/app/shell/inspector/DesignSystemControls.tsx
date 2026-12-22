@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RenameButton, RenameField } from '../RenameField';
 import { Component, Plus, Trash2 } from 'lucide-react';
 import { GlassButton, GlassIconButton } from '@/components/glass';
 import { produce } from 'immer';
@@ -29,6 +30,7 @@ import {
   bindLayerVariable,
   createComponent,
   deleteComponent,
+  renameComponent,
   deleteVariable,
   detachComponentInstance,
   makeMainInstance,
@@ -379,6 +381,7 @@ function InstanceControls({
   instance: ComponentInstanceLayer;
 }) {
   const { t } = useTranslation('editor');
+  const [renaming, setRenaming] = useState(false);
   const def = findComponent(project, instance.component.id);
   if (!def) return null;
   const main = Boolean(instance.component.main);
@@ -389,7 +392,18 @@ function InstanceControls({
     <Section title={t('components.title')}>
       <div className="flex items-center gap-2 px-2 py-1 text-[12px]">
         <Component size={14} className="text-[var(--calqo-accent)]" />
-        <span className="min-w-0 flex-1 truncate font-medium">{def.name}</span>
+        {renaming ? (
+          <RenameField
+            name={def.name}
+            onRename={(name) => renameComponent(project.id, def.id, name)}
+            onClose={() => setRenaming(false)}
+          />
+        ) : (
+          <>
+            <span className="min-w-0 flex-1 truncate font-medium">{def.name}</span>
+            <RenameButton name={def.name} onClick={() => setRenaming(true)} />
+          </>
+        )}
         <span className="text-[11px] text-[var(--calqo-text-3)]">
           {main ? t('components.main') : t('components.instance')}
         </span>

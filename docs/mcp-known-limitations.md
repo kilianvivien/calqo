@@ -43,6 +43,8 @@ the app:
   they need a click from the user. Summaries list such edits by kind only.
 - Painted subject masks and saved image edits. Agents cannot create them.
 - Importing a LUT, and boolean operations between paths.
+- Creating, renaming and deleting components, typography styles and library
+  items.
 - Exporting files, including PDF and carousel ZIPs.
 - Linked magic-resize variants. `resizeArtboard` creates independent copies.
 

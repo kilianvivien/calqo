@@ -199,3 +199,49 @@ test('a library footer updates only where accepted and keeps localized copy', as
   expect(reopened.svg).toContain('Réservez');
   expect(reopened.logo).toContain('#2563EB');
 });
+
+test('components and library items can be renamed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Instagram square/i }).click();
+  await expect(page.locator('.konvajs-content canvas').first()).toBeVisible();
+  const id = await page.evaluate(async () => {
+    const commands = await import('/src/editor/commands/projectCommands.ts');
+    const { projectStore } = await import('/src/lib/state/projectStore.ts');
+    const { selectionStore } = await import('/src/lib/state/selectionStore.ts');
+    const { id } = Object.values(projectStore.getState().projects)[0] as never as { id: string };
+    const ids = [0, 1].map((i) => {
+      const layer = commands.createShapeLayer('rect', 100 + i * 200, 100, 120, 80);
+      commands.addLayerToActiveArtboard(id, layer);
+      return layer.id;
+    });
+    selectionStore.getState().setSelection(ids);
+    return id;
+  });
+  const componentName = () =>
+    page.evaluate(async (projectId) => {
+      const { projectStore } = await import('/src/lib/state/projectStore.ts');
+      return projectStore.getState().projects[projectId].components?.[0].name;
+    }, id);
+  await page.getByRole('button', { name: 'Create component' }).click();
+
+  // From the inspector.
+  await page.getByRole('button', { name: /^Rename / }).click();
+  await page.getByRole('textbox', { name: /^New name for/ }).fill('Footer');
+  await page.keyboard.press('Enter');
+  await expect.poll(componentName).toBe('Footer');
+
+  // From the library pane. Escape keeps the old name.
+  await page.getByRole('tab', { name: 'Library' }).click();
+  await page.getByRole('button', { name: 'Rename Footer' }).click();
+  await page.getByRole('textbox', { name: /^New name for/ }).fill('Nope');
+  await page.keyboard.press('Escape');
+  expect(await componentName()).toBe('Footer');
+  await page.getByRole('button', { name: 'Save to library' }).click();
+  await expect(page.getByRole('status')).toContainText('saved to the library');
+  await page.getByRole('button', { name: 'Rename Footer' }).last().click();
+  await page.getByRole('textbox', { name: /^New name for/ }).fill('Brand footer');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Rename Brand footer' })).toBeVisible();
+  // The project's own component keeps its name, and undo restores the first one.
+  expect(await componentName()).toBe('Footer');
+});

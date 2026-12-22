@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RenameButton, RenameField } from '../RenameField';
 import { LayoutList, Plus, Trash2, X } from 'lucide-react';
 import { GlassButton, GlassIconButton, GlassSegmentedControl } from '@/components/glass';
 import type {
@@ -20,6 +21,7 @@ import {
   createTypographyStyle,
   DEFAULT_AUTO_LAYOUT,
   deleteTypographyStyle,
+  renameTypographyStyle,
   detachTypographyStyle,
   linkTypographyStyle,
   resetToTypographyStyle,
@@ -242,6 +244,7 @@ export function TypographyStyleControls({
   const linked = styles.find((style) => style.id === layer.typographyStyleId);
   const [name, setName] = useState('');
   const [previewing, setPreviewing] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const setPreview = useUiStore((s) => s.setTypographyPreview);
   const diff = linked ? typographyDiff(layer.style, linked.style) : [];
   const next = pickTypography(layer.style);
@@ -260,7 +263,10 @@ export function TypographyStyleControls({
     return () => setPreview(null);
   }, [linked, previewing, layer.style, setPreview]);
   // Leaving the layer or the style ends the preview.
-  useEffect(() => setPreviewing(false), [layer.id, layer.typographyStyleId]);
+  useEffect(() => {
+    setPreviewing(false);
+    setRenaming(false);
+  }, [layer.id, layer.typographyStyleId]);
 
   const trimmed = name.trim();
   const boards = new Set(impact.map((item) => item.artboardId)).size;
@@ -279,6 +285,23 @@ export function TypographyStyleControls({
             : detachTypographyStyle(project.id, [layer.id])
         }
       />
+      {linked && (
+        <div className="flex items-center gap-2 px-2 py-1 text-[12px]">
+          {renaming ? (
+            <RenameField
+              name={linked.name}
+              taken={styles.map((style) => style.name)}
+              onRename={(next) => renameTypographyStyle(project.id, linked.id, next)}
+              onClose={() => setRenaming(false)}
+            />
+          ) : (
+            <>
+              <span className="min-w-0 flex-1 truncate font-medium">{linked.name}</span>
+              <RenameButton name={linked.name} onClick={() => setRenaming(true)} />
+            </>
+          )}
+        </div>
+      )}
       {linked && (
         <div className="px-2 py-1 text-[11.5px]">
           {diff.length === 0 ? (

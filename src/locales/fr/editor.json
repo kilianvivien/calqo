@@ -2040,6 +2040,11 @@
     "resetPart": "Rétablir cet élément",
     "mainHint_zero": "Aucune autre instance pour l’instant. Insérez-en une depuis l’onglet Bibliothèque."
   },
+  "rename": {
+    "button": "Renommer {{name}}",
+    "field": "Nouveau nom de {{name}}",
+    "taken": "Ce nom est déjà utilisé."
+  },
   "library": {
     "failed": "L’opération a échoué. Réessayez.",
     "updates": "Mises à jour de la bibliothèque",

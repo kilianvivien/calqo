@@ -2040,6 +2040,11 @@
     "resetPart": "Reset this part",
     "mainHint_zero": "No other instances yet. Insert one from the Library tab."
   },
+  "rename": {
+    "button": "Rename {{name}}",
+    "field": "New name for {{name}}",
+    "taken": "This name is already used."
+  },
   "library": {
     "failed": "That did not work. Try again.",
     "updates": "Library updates",

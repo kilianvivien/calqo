@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Component, ImagePlus, LayoutTemplate, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Component, ImagePlus, LayoutTemplate, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { GlassButton, GlassIconButton } from '@/components/glass';
 import { dialog, type LibraryItemRecord, type StarterRecord } from '@/lib/adapters';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { findLayerInArtboard } from '@/editor/utils/layers';
 import { instancesOf } from '@/editor/components/components';
-import { insertComponentInstance, selectMainInstance } from '@/editor/commands/componentCommands';
+import {
+  insertComponentInstance,
+  renameComponent,
+  selectMainInstance,
+} from '@/editor/commands/componentCommands';
 import {
   acceptLibraryUpdate,
   deleteLibraryItem,
@@ -15,6 +19,7 @@ import {
   insertLibraryComponent,
   listLibraryItems,
   pendingLibraryUpdates,
+  renameLibraryItem,
   saveAssetToLibrary,
   saveComponentToLibrary,
 } from '@/editor/library/libraryService';
@@ -24,6 +29,7 @@ import {
   saveProjectAsStarter,
 } from '@/editor/starters/starterService';
 import { Section } from './inspector/inspectorFields';
+import { RenameButton, RenameField } from './RenameField';
 
 const note = 'px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)]';
 
@@ -49,6 +55,8 @@ export function LibraryPane() {
   const [items, setItems] = useState<LibraryItemRecord[]>([]);
   const [templates, setTemplates] = useState<StarterRecord[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  /** The component or library item whose name is being edited. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -134,16 +142,25 @@ export function LibraryPane() {
           return (
             <div key={def.id} className="flex items-center gap-2 px-2 py-1.5">
               <Component size={14} className="shrink-0 text-[var(--calqo-accent)]" />
-              <button
-                type="button"
-                className="min-w-0 flex-1 truncate text-left text-[12px] hover:underline"
-                onClick={() => selectMainInstance(project.id, def.id)}
-              >
-                {def.name}
-                <span className="ml-1 text-[11px] text-[var(--calqo-text-3)]">
-                  {t('library.instances', { count })}
-                </span>
-              </button>
+              {renaming === def.id ? (
+                <RenameField
+                  name={def.name}
+                  onRename={(name) => renameComponent(project.id, def.id, name)}
+                  onClose={() => setRenaming(null)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 truncate text-left text-[12px] hover:underline"
+                  onClick={() => selectMainInstance(project.id, def.id)}
+                >
+                  {def.name}
+                  <span className="ml-1 text-[11px] text-[var(--calqo-text-3)]">
+                    {t('library.instances', { count })}
+                  </span>
+                </button>
+              )}
+              <RenameButton name={def.name} onClick={() => setRenaming(def.id)} />
               <GlassIconButton
                 label={t('library.insert')}
                 onClick={() => insertComponentInstance(project.id, def.id)}
@@ -176,12 +193,23 @@ export function LibraryPane() {
             <div key={item.id} className="flex items-center gap-2 px-2 py-1.5">
               <Thumb src={item.thumbnail} label={item.name} />
               <div className="min-w-0 flex-1 text-[12px]">
-                <p className="truncate font-medium">{item.name}</p>
+                {renaming === item.id ? (
+                  <RenameField
+                    name={item.name}
+                    onRename={(name) =>
+                      void run(`rename-${item.id}`, () => renameLibraryItem(item.id, name))
+                    }
+                    onClose={() => setRenaming(null)}
+                  />
+                ) : (
+                  <p className="truncate font-medium">{item.name}</p>
+                )}
                 <p className="text-[11px] text-[var(--calqo-text-3)]">
                   v{item.version}
                   {inProject ? ` · ${t('library.inProject')}` : ''}
                 </p>
               </div>
+              <RenameButton name={item.name} onClick={() => setRenaming(item.id)} />
               <GlassButton
                 disabled={busy !== null}
                 onClick={() => void run(`insert-${item.id}`, () => insertLibraryComponent(project.id, item.id))}
@@ -225,6 +253,19 @@ export function LibraryPane() {
           </div>
         )}
         {assets.length === 0 && !selectedAsset && <p className={note}>{t('library.emptyAssets')}</p>}
+        {assets
+          .filter((item) => item.id === renaming)
+          .map((item) => (
+            <div key={item.id} className="flex px-2 py-1">
+              <RenameField
+                name={item.name}
+                onRename={(name) =>
+                  void run(`rename-${item.id}`, () => renameLibraryItem(item.id, name))
+                }
+                onClose={() => setRenaming(null)}
+              />
+            </div>
+          ))}
         <div className="grid grid-cols-4 gap-1.5 px-2 py-1">
           {assets.map((item) => (
             <div key={item.id} className="group relative">
@@ -244,8 +285,16 @@ export function LibraryPane() {
               </button>
               <button
                 type="button"
+                aria-label={t('rename.button', { name: item.name })}
+                className="absolute -left-1 -top-1 hidden size-4 place-items-center rounded-full bg-[var(--calqo-glass-strong,#333)] text-white group-focus-within:grid group-hover:grid"
+                onClick={() => setRenaming(item.id)}
+              >
+                <Pencil size={9} />
+              </button>
+              <button
+                type="button"
                 aria-label={t('library.delete')}
-                className="absolute -right-1 -top-1 hidden size-4 place-items-center rounded-full bg-[var(--calqo-glass-strong,#333)] text-white group-hover:grid"
+                className="absolute -right-1 -top-1 hidden size-4 place-items-center rounded-full bg-[var(--calqo-glass-strong,#333)] text-white group-focus-within:grid group-hover:grid"
                 onClick={() => void run(`delete-${item.id}`, () => deleteLibraryItem(item.id))}
               >
                 <Trash2 size={9} />
