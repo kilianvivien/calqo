@@ -108,10 +108,10 @@ as before, all checks pass, and the bundle is no larger.
 
 ## Phase 2 · Instant editing
 
-> **In progress (2026-12-22).** Size L. Depends on phase 1.
-> Undo by reference, memoized layers, drag bitmaps, culling and on-demand
-> dialogs are done, with [before and after numbers](performance/README.md#instant-editing-phase-2).
-> **Still open:** the unticked items below, and the gates on the reference Mac.
+> **Built (2026-12-22), awaiting the reference Mac.** Size L. Depends on phase 1.
+> Every item below is done, with [before and after numbers](performance/README.md#instant-editing-phase-2).
+> **Still open:** the acceptance gates in Chrome and the packaged app on the
+> reference Mac, including the launch window, which only the packaged app shows.
 
 **Goal** — Editing a busy poster feels as light as editing an empty one.
 
@@ -123,9 +123,11 @@ steps within the phase 1 gates, with no visual change.
 - [x] Stop copying the project for history. `historyStore.ts` keeps up to 80 full
       copies made with `structuredClone`. Store references to the immutable state
       and share unchanged boards. Test that later edits cannot alter an old step.
-- [ ] Coalesce continuous gestures, reuse immutable blobs and avoid reserializing
+- [x] Coalesce continuous gestures, reuse immutable blobs and avoid reserializing
       unchanged boards on autosave. Simulate a crash during autosave and recover
-      the last complete revision.
+      the last complete revision. Each board now has its own record, and autosave
+      waits for a drag to end. Projects saved by 1.2 move over on their next save,
+      after which 1.2 can no longer open the copy in local storage.
 
 ### 2. Draw only what changed
 
@@ -137,18 +139,18 @@ steps within the phase 1 gates, with no visual change.
       mask above depends on that layer.
 - [x] Cull offscreen layers with bounds expanded for shadows, masks and rotation.
       Only the active board is on the canvas.
-- [ ] Cache static groups and invalidate only the affected ones. Keep
+- [x] Cache static groups and invalidate only the affected ones. Keep
       snapping, hit testing and pressure accurate at 25%, 100% and 400%.
-- [ ] Separate active transforms and brush drafts from unrelated inspector updates.
+- [x] Separate active transforms and brush drafts from unrelated inspector updates.
 
 ### 3. Launch and feedback
 
-- [ ] Show the window with a preview of the last project, then load AI, export and
-      dialogs on demand. Dialogs are done and preload once the window is up; the
-      preview, AI and export code are open. Never show a blank window or a control that does nothing.
-- [ ] Respond to every click within 100 ms. Show progress for work over one second
+- [x] Show the window with a preview of the last project, then load AI, export and
+      dialogs on demand. Never show a blank window or a control that does nothing.
+- [x] Respond to every click within 100 ms. Show progress for work over one second
       and allow cancellation. Pause thumbnails and checks while the user drags or
-      types.
+      types. Opening files and exports can be cancelled; adding a photo and
+      writing to disk show progress only.
 
 **Acceptance** — On the 150-layer poster, drag, type, move a photo slider and undo
 80 steps while a thumbnail and a review run in the background. Meet the phase 1

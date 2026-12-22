@@ -131,18 +131,21 @@ Release JavaScript went from 5,261,721 to 5,260,700 bytes and CSS from 115,729 t
 
 ### Instant editing (phase 2)
 
-Same container, one quick run after the other on 2026-12-22: before / after
-layers stopped re-rendering, undo stopped copying the project and dragging
-started reusing the still layers. With no GPU, drawing takes most of each frame,
-so `poster` stays above its 50 ms undo gate here. The reference Mac decides
-whether the gates are met. All five reference renders still match exactly.
+Same container, quick runs on 2026-12-22, before phase 2 / after it. There is no
+GPU here, so drawing takes most of each frame. The reference Mac decides whether
+the gates are met. All five reference renders still match exactly.
 
 | p95, ms     | `poster`  | `vectors` |
 | ----------- | --------- | --------- |
-| Drag        | 35 / 38   | 68 / 44   |
-| Pan frame   | 50 / 50   | 117 / 50  |
-| Zoom frame  | 83 / 50   | 83 / 50   |
+| Drag        | 35 / 35   | 68 / 45   |
+| Pan frame   | 50 / 33   | 117 / 50  |
+| Zoom frame  | 83 / 67   | 83 / 50   |
 | Typing      | 17 / 17   | 18 / 17   |
-| Edit        | 69 / 60   | 122 / 69  |
-| Undo        | 68 / 64   | 124 / 54  |
-| Redo        | 80 / 68   | 132 / 54  |
+| Edit        | 69 / 60   | 122 / 56  |
+| Undo        | 68 / 46   | 124 / 43  |
+| Redo        | 80 / 45   | 132 / 45  |
+
+Launch, median of eight loads of the production build, before / after the launch
+picture and on-demand loading: first paint 152 / 72 ms, first control 261 / 301
+ms. The picture appears sooner, and the controls slightly later because the
+app's code is now fetched in a second step.
