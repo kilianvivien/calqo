@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { assetStorage } from '@/lib/adapters';
+import { timeStage } from '@/lib/diagnostics/stageTimings';
 import { withSvgTint } from '@/editor/assets/renderAssets';
 
 export function useAssetImage(
@@ -29,14 +30,20 @@ export function useAssetImage(
       const source = await withSvgTint(blob, tint).catch(() => blob);
       if (!alive) return;
       url = URL.createObjectURL(source);
+      const src = url;
       const next = new Image();
-      next.onload = () => {
-        if (alive) setImage(next);
-      };
-      next.onerror = () => {
-        if (alive) setMissing(true);
-      };
-      next.src = url;
+      const loaded = await timeStage(
+        'decode',
+        () =>
+          new Promise<boolean>((resolve) => {
+            next.onload = () => resolve(true);
+            next.onerror = () => resolve(false);
+            next.src = src;
+          }),
+      );
+      if (!alive) return;
+      if (loaded) setImage(next);
+      else setMissing(true);
     });
 
     return () => {

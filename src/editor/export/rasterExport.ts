@@ -5,6 +5,7 @@ import { layerPath } from '@/editor/paths/geometry';
 import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask';
 // Import from Konva's browser-safe modules rather than the package root, which
 // pulls the Node `canvas` build (breaks jsdom/tests).
+import { timeStage } from '@/lib/diagnostics/stageTimings';
 import { Stage } from 'konva/lib/Stage';
 import { assertRasterBudget, documentBudgetError } from '@/lib/schema/budgets';
 import { Layer } from 'konva/lib/Layer';
@@ -868,13 +869,15 @@ export async function exportArtboardRaster(
   // Filters only render through a cache, and a cache only measures correctly
   // once the node is attached with its children in place.
   try {
-    cacheFilteredNodes(content);
-    layer.draw();
-    return (await stage.toBlob({
-      mimeType: MIME[format],
-      pixelRatio,
-      quality: quality ?? 0.92,
-    })) as Blob;
+    return await timeStage('render', async () => {
+      cacheFilteredNodes(content);
+      layer.draw();
+      return (await stage.toBlob({
+        mimeType: MIME[format],
+        pixelRatio,
+        quality: quality ?? 0.92,
+      })) as Blob;
+    });
   } finally {
     stage.destroy();
     container.remove();

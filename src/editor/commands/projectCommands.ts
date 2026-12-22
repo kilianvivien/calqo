@@ -1,3 +1,4 @@
+import { timeStage } from '@/lib/diagnostics/stageTimings';
 import {
   DEFAULT_STAR_INNER,
   parametricPolygonPoints,
@@ -170,7 +171,7 @@ export function saveProject(id: string): Promise<boolean> {
       if (!project) return true;
   projectStore.getState().setSaveState(id, 'saving');
   try {
-    await storage.saveProject(project);
+    await timeStage('persist', () => storage.saveProject(project));
       } catch {
         if (projectStore.getState().projects[id]) {
     projectStore.getState().setSaveState(id, 'error');

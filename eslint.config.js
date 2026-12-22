@@ -10,6 +10,7 @@ export default defineConfig(
   {
     ignores: [
       'dist',
+      'dist-bench',
       'node_modules',
       'playwright-report',
       'test-results',

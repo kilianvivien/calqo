@@ -3,6 +3,7 @@ import {
   derivativeRecipes,
   recoverDerivatives,
 } from '@/editor/images/raster/recoverDerivatives';
+import { timeStage, timeStageSync } from '@/lib/diagnostics/stageTimings';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
@@ -133,7 +134,7 @@ export async function importProjectText(
     throw new Error('Project file exceeds the 128 MB limit.');
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = timeStageSync('decode', () => JSON.parse(text));
   } catch {
     throw new Error('File is not valid JSON.');
   }
@@ -172,7 +173,7 @@ export async function restoreEnvelope(
     throw new Error('Unsupported or malformed project envelope.');
   }
 
-  const result = safeImportProject(rawProject);
+  const result = timeStageSync('validate', () => safeImportProject(rawProject));
   if (!result.ok) {
     throw new Error(result.issues?.join('; ') ?? result.error);
   }
@@ -216,7 +217,7 @@ export async function restoreEnvelope(
       ref.mimeType === 'image/png';
     let blob: Blob;
     try {
-      blob = await dataUrlToBlob(asset.dataUrl);
+      blob = await timeStage('decode', () => dataUrlToBlob(asset.dataUrl));
     } catch (error) {
       // Only a damaged embedded PNG cache may be discarded.
       if (
@@ -257,7 +258,8 @@ export async function restoreEnvelope(
       ]),
     ].map((id) => [id, createId('asset')]),
   );
-  project = remapProjectAssetIds(project, idMap);
+  const imported = project;
+  project = timeStageSync('convert', () => remapProjectAssetIds(imported, idMap));
   const restored: string[] = [];
   try {
     for (const { oldId, blob } of prepared) {
@@ -266,10 +268,11 @@ export async function restoreEnvelope(
       );
       if (!ref) continue;
       noticeIfOversized(ref.name, ref.kind, ref.width, ref.height);
-      await assetStorage.restoreAsset(project.id, ref, blob);
+      await timeStage('persist', () => assetStorage.restoreAsset(project.id, ref, blob));
       restored.push(ref.id);
     }
-    if (recipes.size) await recoverDerivatives(project, restored, totalBytes);
+    if (recipes.size)
+      await timeStage('convert', () => recoverDerivatives(project, restored, totalBytes));
   } catch (error) {
     await Promise.allSettled(
       restored.map((id) => assetStorage.deleteAsset(id)),

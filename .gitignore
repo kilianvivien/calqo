@@ -6,6 +6,8 @@ node_modules
 # Build output
 dist
 dist-ssr
+dist-bench
+bench-results
 src-tauri/target
 src-tauri/gen
 
