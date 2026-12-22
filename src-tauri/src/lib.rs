@@ -772,7 +772,6 @@ pub fn run() {
             agents::agent_stop,
             mcp::mcp_start_server,
             mcp::mcp_stop_server,
-            mcp::mcp_server_status,
             mcp::mcp_bridge_respond,
             mcp::setup::mcp_setup_client,
             video::vt_probe,
