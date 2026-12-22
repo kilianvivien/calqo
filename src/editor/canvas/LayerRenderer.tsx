@@ -1,7 +1,7 @@
 import { hitStrokeWidthFor } from './selectionHits';
 import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { layerPath } from '@/editor/paths/geometry';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
 import { CalqoText } from './CalqoText';
@@ -26,6 +26,8 @@ import { usePhotoPreview } from '@/lib/state/photoPreview';
 import { buildImageFilterPipeline, coverCropRect } from './imageFilters';
 import { drawMaskPath } from './maskClip';
 import { useAssetImage } from './useAssetImage';
+import { notifyContentChanged } from './contentSurface';
+import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
 
 export type NodeRegistry = Map<string, Konva.Node>;
@@ -53,14 +55,13 @@ export type LayerSelectHandler = (
   info?: LayerClickInfo,
 ) => void;
 
-interface LayerRendererProps {
+export interface LayerRendererProps {
   layer: CalqoLayer;
   /** Canvas zoom, so hit areas around thin strokes stay constant on screen. */
   zoom?: number;
   /** Selection, so a group member selected directly stays interactive. */
   selectedIds?: readonly string[];
   activeLocale: string;
-  selected: boolean;
   interactive?: boolean;
   nodeRefs: React.MutableRefObject<NodeRegistry>;
   onSelect: LayerSelectHandler;
@@ -404,6 +405,7 @@ function useLayerEffects(
         node.clearCache();
       }
       refreshEffectAncestors(node);
+      notifyContentChanged(node);
       node.getLayer()?.batchDraw();
     };
     if (layer.layerMask && !layer.layerMask.disabled)
@@ -415,7 +417,44 @@ function useLayerEffects(
   }, [nodeRefs, layer, activeLocale, asset, atlas, preview]);
 }
 
-export function LayerRenderer(props: LayerRendererProps) {
+/** The members of a group that are selected directly, as one comparable key. */
+function selectedMembers(layer: CalqoLayer, ids?: readonly string[]): string {
+  if (layer.type !== 'group' || !ids?.length) return '';
+  const members = new Set(flattenLayers(layer.children).map((l) => l.id));
+  return ids.filter((id) => members.has(id)).join();
+}
+
+/** Zoom only widens the hit area of shapes. */
+function dependsOnZoom(layer: CalqoLayer): boolean {
+  return (
+    layer.type === 'shape' ||
+    (layer.type === 'group' && layer.children.some(dependsOnZoom))
+  );
+}
+
+function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof LayerRendererProps
+  >;
+  for (const key of keys) {
+    if (a[key] === b[key]) continue;
+    if (key === 'zoom' && !dependsOnZoom(b.layer)) continue;
+    if (
+      key === 'selectedIds' &&
+      selectedMembers(a.layer, a.selectedIds) ===
+        selectedMembers(b.layer, b.selectedIds)
+    )
+      continue;
+    return false;
+  }
+  return true;
+}
+
+/** Re-renders only when its own layer, locale or selected members change.
+ * Project edits keep the identity of every layer they do not touch. */
+export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
+
+function LayerRendererView(props: LayerRendererProps) {
   const {
     layer,
     activeLocale,
@@ -431,7 +470,7 @@ export function LayerRenderer(props: LayerRendererProps) {
     onImageCrop,
   } = props;
 
-
+  useLayoutEffect(() => notifyContentChanged(nodeRefs.current.get(layer.id)));
 
   // Image fills load their asset asynchronously; resolve it here so the hook is
   // always called in the same order regardless of layer type.
@@ -472,7 +511,6 @@ export function LayerRenderer(props: LayerRendererProps) {
             key={child.id}
             {...props}
             layer={child}
-            selected={false}
             // Members stay part of the group unless selected directly
             // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
             interactive={interactive && !!props.selectedIds?.includes(child.id)}
@@ -920,6 +958,7 @@ function ImageLayerNode({
         node.filters([]);
         node.clearCache();
       }
+      notifyContentChanged(node);
       node.getLayer()?.batchDraw();
     } catch {
       /* no canvas (jsdom) — skip caching */

@@ -2,9 +2,16 @@ import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { resolveMasks } from '@/editor/canvas/layerMask';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Layer, Line, Stage, Transformer } from 'react-konva';
+import { Circle, Group, Layer, Line, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import {
   addLayerToActiveArtboard,
@@ -14,7 +21,16 @@ import {
 import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
-import { LayerRenderer, type NodeRegistry } from '@/editor/canvas/LayerRenderer';
+import {
+  LayerRenderer,
+  type NodeRegistry,
+} from '@/editor/canvas/LayerRenderer';
+import { useStableLayerHandlers } from '@/editor/canvas/useStableLayerHandlers';
+import {
+  installContentSurface,
+  LAYER_WRAPPER,
+  type ContentSurface,
+} from '@/editor/canvas/contentSurface';
 import { ArtboardBackground } from '@/editor/canvas/ArtboardBackground';
 import { computeSnap, SNAP_DISTANCE } from '@/editor/canvas/snapping';
 import {
@@ -140,7 +156,19 @@ export function MobileStage({
   onCropImage,
   brush = false,
 }: MobileStageProps) {
-  const pageView = carouselView(project, artboard);
+  const pageView = useMemo(
+    () => carouselView(project, artboard),
+    [project, artboard],
+  );
+  const renderedLayers = useMemo(
+    () => resolveMasks(pageView.layers),
+    [pageView.layers],
+  );
+  const surface = useRef<ContentSurface | null>(null);
+  const surfaceRef = useCallback((node: Konva.Layer | null) => {
+    surface.current?.uninstall();
+    surface.current = node && installContentSurface(node);
+  }, []);
   const fontsReady = useCanvasFontsReady(artboard);
   const { t } = useTranslation('editor');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -505,6 +533,30 @@ export function MobileStage({
     setGuides(nextGuides);
   };
 
+  const layerHandlers = useStableLayerHandlers({
+    onSelect: (target) => selectOne(target.id),
+    onDragStart: () => {},
+    onDragMove: snapNode,
+    onDragEnd: (target, node) => {
+      commitNode(project.id, target, node);
+      setGuides([]);
+    },
+    onTransformStart: () => {},
+    onTransformEnd: (target, node) => commitNode(project.id, target, node),
+    onTextEdit: (target) => {
+      if ((target.type === 'text' || target.type === 'list') && !target.locked) {
+        selectOne(target.id);
+        onEditText(target);
+      }
+    },
+    onImageCrop: (target) => {
+      if (target.type === 'image' && !target.locked) {
+        selectOne(target.id);
+        onCropImage(target);
+      }
+    },
+  });
+
   const brushDefaults = useUiStore((s) => s.shapeDefaults);
   const shownDraft = draft
     ? stabilizeStroke(draft, brushDefaults.brushStabilizer)
@@ -531,6 +583,7 @@ export function MobileStage({
           onDblTap={handleStageTap}
         >
           <Layer
+            ref={surfaceRef}
             x={current.x}
             y={current.y}
             scaleX={scale}
@@ -546,39 +599,16 @@ export function MobileStage({
               width={artboard.width}
               height={artboard.height}
             />
-            {resolveMasks(pageView.layers).map((layer) => (
-              <LayerRenderer
-                key={layer.id}
-                layer={layer}
-                interactive={layer.id !== 'carousel-bg-' + artboard.id}
-                activeLocale={project.activeContentLocale}
-                selected={selectedLayerIds.includes(layer.id)}
-                nodeRefs={nodeRefs}
-                onSelect={(target) => selectOne(target.id)}
-                onDragStart={() => {}}
-                onDragMove={snapNode}
-                onDragEnd={(target, node) => {
-                  commitNode(project.id, target, node);
-                  setGuides([]);
-                }}
-                onTransformStart={() => {}}
-                onTransformEnd={(target, node) => commitNode(project.id, target, node)}
-                onTextEdit={(target) => {
-                  if (
-                    (target.type === 'text' || target.type === 'list') &&
-                    !target.locked
-                  ) {
-                    selectOne(target.id);
-                    onEditText(target);
-                  }
-                }}
-                onImageCrop={(target) => {
-                  if (target.type === 'image' && !target.locked) {
-                    selectOne(target.id);
-                    onCropImage(target);
-                  }
-                }}
-              />
+            {renderedLayers.map((layer) => (
+              <Group key={layer.id} name={LAYER_WRAPPER}>
+                <LayerRenderer
+                  layer={layer}
+                  interactive={layer.id !== 'carousel-bg-' + artboard.id}
+                  activeLocale={project.activeContentLocale}
+                  nodeRefs={nodeRefs}
+                  {...layerHandlers}
+                />
+              </Group>
             ))}
             <CarouselGuides artboard={artboard} />
             <Transformer

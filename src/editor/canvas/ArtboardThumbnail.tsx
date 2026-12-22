@@ -67,7 +67,6 @@ export function ArtboardThumbnail({
             key={layer.id}
             layer={layer}
             activeLocale={project.activeContentLocale}
-            selected={false}
             interactive={false}
             nodeRefs={nodeRefs}
             onSelect={noop}

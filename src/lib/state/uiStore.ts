@@ -329,7 +329,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   setViewport: ({ zoom, pan }, viewFitted = false) =>
     set({ zoom: clampZoom(zoom), pan, viewFitted }),
   setSnapEnabled: (snapEnabled) => set({ snapEnabled }),
-  setGuides: (guides) => set({ guides }),
+  // Called for every drag event, mostly with nothing to show.
+  setGuides: (guides) =>
+    set((s) => (guides.length || s.guides.length ? { guides } : s)),
   setBooleanPreview: (booleanPreview) => set({ booleanPreview }),
   setTypographyPreview: (typographyPreview) => set({ typographyPreview }),
   setDocumentPreview: (documentPreview) => set({ documentPreview }),

@@ -12,6 +12,7 @@ import { MaskOverlay } from './MaskOverlay';
 import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -95,7 +96,17 @@ import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
 import { isSvgFile } from '@/lib/utils/svg';
 import { TextEditOverlay } from './TextEditOverlay';
-import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
+import {
+  LayerRenderer,
+  type NodeRegistry,
+} from './LayerRenderer';
+import { useStableLayerHandlers } from './useStableLayerHandlers';
+import {
+  ignoreStageWheel,
+  installContentSurface,
+  LAYER_WRAPPER,
+  type ContentSurface,
+} from './contentSurface';
 import { ArtboardBackground } from './ArtboardBackground';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { registerStageSampler } from './stageSampler';
@@ -312,6 +323,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // Marquee selection: a rubber-band box that selects intersecting layers.
   const [marquee, setMarquee] = useState<Marquee | null>(null);
   const contentLayerRef = useRef<Konva.Layer>(null);
+  const contentSurface = useRef<ContentSurface | null>(null);
+  const attachContentLayer = useCallback((node: Konva.Layer | null) => {
+    contentSurface.current?.uninstall();
+    contentLayerRef.current = node;
+    contentSurface.current = node && installContentSurface(node);
+  }, []);
   /** Positions of the nodes in an in-flight move, so Escape can put them back. */
   const moveOrigins = useRef<
     Map<string, { node: Konva.Node; x: number; y: number }>
@@ -381,6 +398,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   );
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
+  // Thin lines get a hit area sized for the zoom. Following every zoom frame
+  // would re-render each shape, so wait until the zoom settles.
+  const [hitZoom, setHitZoom] = useState(zoom);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHitZoom(zoom), 120);
+    return () => window.clearTimeout(timer);
+  }, [zoom]);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
   const guides = useUiStore((s) => s.guides);
   const shapeDefaults = useUiStore((s) => s.shapeDefaults);
@@ -412,6 +436,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const animateMode = useWorkspaceStore(
     (s) => (s.modeByProject[project.id] ?? 'design') === 'animate',
   );
+  useEffect(() => {
+    if (stageRef.current) ignoreStageWheel(stageRef.current);
+  }, [fontsReady]);
+  // Playback moves the wrappers without React, so nothing can be reused.
+  useEffect(() => {
+    contentSurface.current?.setEnabled(!animateMode);
+  }, [animateMode, fontsReady]);
   const stopPlayback = useAnimationPlaybackStore((s) => s.stopAndReset);
   const playbackStatus = useAnimationPlaybackStore((s) => s.status);
 
@@ -1022,21 +1053,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     transformer.nodes(nodes);
     transformer.forceUpdate();
     transformer.getLayer()?.batchDraw();
-    console.debug(
-      '[Calqo transformer state]',
-      JSON.stringify({
-        mode: animateMode ? 'animate' : 'design',
-        nodes: transformer.nodes().map((node) => node.id()),
-        box: transformer.getClientRect(),
-        children: transformer.getChildren().map((node) => ({
-          name: node.name(),
-          visible: node.visible(),
-          opacity: node.opacity(),
-          x: node.x(),
-          y: node.y(),
-        })),
-      }),
-    );
   }, [
     selectedLayers,
     croppingLayerId,
@@ -1618,6 +1634,51 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     });
   };
 
+  const layerHandlers = useStableLayerHandlers({
+    onSelect: selectLayer,
+    onDragStart: (layer, node) => {
+      setHoveredLayer(null);
+      if (!beginMotionTransformEdit(layer, node)) {
+        haltPlaybackForEdit();
+        recordMoveOrigins(node);
+      }
+    },
+    onDragMove: (layer, node) => {
+      if (motionTransformEdit.current?.layerId !== layer.id) {
+        haltPlaybackForEdit();
+      }
+      snapNode(layer, node);
+    },
+    onDragEnd: (layer, node) => {
+      setGuides([]);
+      // Escape put the nodes back: nothing to commit.
+      if (moveCancelled.current) return;
+      moveOrigins.current.clear();
+      if (!commitMotionTransformEdit(layer, node)) normalizeNode(layer, node);
+    },
+    onTransformStart: (layer, node) => {
+      if (!beginMotionTransformEdit(layer, node)) haltPlaybackForEdit();
+    },
+    onTransformEnd: (layer, node) => {
+      if (!commitMotionTransformEdit(layer, node)) {
+        haltPlaybackForEdit();
+        normalizeNode(layer, node);
+      }
+    },
+    onTextEdit: (layer) => {
+      if ((layer.type === 'text' || layer.type === 'list') && !layer.locked) {
+        startTextEdit(layer);
+      }
+    },
+    onImageCrop: (layer) => {
+      if (layer.type === 'image' && !layer.locked) {
+        haltPlaybackForEdit();
+        setSelection([layer.id]);
+        setCroppingLayerId(layer.id);
+      }
+    },
+  });
+
   // Pressing or releasing Shift/Alt/⌘ mid-drag re-resolves the draft without
   // waiting for the pointer to move; Escape cancels it.
   useEffect(() => {
@@ -2079,7 +2140,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             listening so the gesture never doubles as a layer drag or transform,
             and strokes and drafts can start on top of existing layers. */}
           <Layer
-            ref={contentLayerRef}
+            ref={attachContentLayer}
             x={artboardX}
             y={artboardY}
             scaleX={zoom}
@@ -2105,6 +2166,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 // unaffected by this extra group.
                 <Group
                   key={layer.id}
+                  name={LAYER_WRAPPER}
                   ref={(node) => {
                     if (node) wrapperRefs.current.set(layer.id, node);
                     else wrapperRefs.current.delete(layer.id);
@@ -2112,65 +2174,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 >
                   <LayerRenderer
                     layer={layer}
-                    zoom={zoom}
+                    zoom={hitZoom}
                     selectedIds={selectedLayerIds}
                     interactive={layer.id !== 'carousel-bg-' + artboard.id}
                     activeLocale={project.activeContentLocale}
-                    selected={selectedLayerIds.includes(layer.id)}
                     nodeRefs={nodeRefs}
-                    onSelect={selectLayer}
-                    onDragStart={(layerToUpdate, node) => {
-                      setHoveredLayer(null);
-                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                        recordMoveOrigins(node);
-                      }
-                    }}
-                    onDragMove={(layerToUpdate, node) => {
-                      if (
-                        motionTransformEdit.current?.layerId !==
-                        layerToUpdate.id
-                      ) {
-                        haltPlaybackForEdit();
-                      }
-                      snapNode(layerToUpdate, node);
-                    }}
-                    onDragEnd={(layerToUpdate, node) => {
-                      setGuides([]);
-                      // Escape put the nodes back: nothing to commit.
-                      if (moveCancelled.current) return;
-                      moveOrigins.current.clear();
-                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                        normalizeNode(layerToUpdate, node);
-                      }
-                    }}
-                    onTransformStart={(layerToUpdate, node) => {
-                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                      }
-                    }}
-                    onTransformEnd={(layerToUpdate, node) => {
-                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                        normalizeNode(layerToUpdate, node);
-                      }
-                    }}
-                    onTextEdit={(layerToEdit) => {
-                      if (
-                        (layerToEdit.type === 'text' ||
-                          layerToEdit.type === 'list') &&
-                        !layerToEdit.locked
-                      ) {
-                        startTextEdit(layerToEdit);
-                      }
-                    }}
-                    onImageCrop={(layerToCrop) => {
-                      if (layerToCrop.type === 'image' && !layerToCrop.locked) {
-                        haltPlaybackForEdit();
-                        setSelection([layerToCrop.id]);
-                        setCroppingLayerId(layerToCrop.id);
-                      }
-                    }}
+                    {...layerHandlers}
                   />
                 </Group>
               ))}

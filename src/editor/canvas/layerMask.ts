@@ -10,11 +10,34 @@ type Binding = { source: CalqoLayer; target: CalqoLayer };
 export function maskBinding(layer: CalqoLayer) {
   return (layer as CalqoLayer & { [binding]?: Binding })[binding];
 }
+// Reuse the resolved copy while its inputs are the same objects, so an edit
+// elsewhere does not redraw masked layers.
+const boundTargets = new WeakMap<CalqoLayer, CalqoLayer & { [binding]?: Binding }>();
+function bindMask(target: CalqoLayer, source: CalqoLayer): CalqoLayer {
+  const known = boundTargets.get(target);
+  if (known?.[binding]?.source === source) return known;
+  const bound = { ...target, [binding]: { target, source } };
+  boundTargets.set(target, bound);
+  return bound;
+}
+type Group = Extract<CalqoLayer, { type: 'group' }>;
+const resolvedGroups = new WeakMap<Group, Group>();
+function withChildren(group: Group, children: CalqoLayer[]): Group {
+  const known = resolvedGroups.get(group);
+  if (
+    known?.children.length === children.length &&
+    known.children.every((child, i) => child === children[i])
+  )
+    return known;
+  const resolved = { ...group, children };
+  resolvedGroups.set(group, resolved);
+  return resolved;
+}
 export function resolveMasks(layers: CalqoLayer[]): CalqoLayer[] {
   const siblings = layers.map((layer) => {
     if (layer.type !== 'group') return layer;
     const children = resolveMasks(layer.children);
-    return children === layer.children ? layer : { ...layer, children };
+    return children === layer.children ? layer : withChildren(layer, children);
   });
   const byId = new Map(siblings.map((l) => [l.id, l]));
   const consumed = new Set<CalqoLayer>();
@@ -27,7 +50,7 @@ export function resolveMasks(layers: CalqoLayer[]): CalqoLayer[] {
     if (!source || source === target || source.layerMask?.kind === 'clip')
       return target;
     consumed.add(source);
-    return { ...target, [binding]: { target, source } };
+    return bindMask(target, source);
   });
   if (consumed.size) return bound.filter((l) => !consumed.has(l));
   return siblings.every((l, i) => l === layers[i]) ? layers : siblings;
