@@ -15,21 +15,27 @@ import {
   installNativeMenus,
   scheduleNativeMenuRefresh,
 } from '@/app/commands/nativeMenu';
-import { AppSettingsModal, type SettingsTab } from './AppSettingsModal';
+import type { SettingsTab } from './AppSettingsModal';
 import { AssetHealthToast } from './AssetHealthToast';
-import { ExportDialog } from './ExportDialog';
-import { NewProjectModal, type NewProjectTab } from './NewProjectModal';
+import { preloadDialogs } from './dialogLoaders';
+import type { NewProjectTab } from './NewProjectModal';
+import {
+  AppSettingsModal,
+  EditDesignDialog,
+  EmojiPickerDialog,
+  ExportDialog,
+  GenerateImageDialog,
+  LazyDialog,
+  NewProjectModal,
+  OptimizeAssetsModal,
+  ProjectManagerModal,
+  PromptTemplateDialog,
+  ShortcutHelpModal,
+  SvgLibraryDialog,
+  TranslateDialog,
+} from './LazyDialog';
 import { AppToast } from './AppToast';
-import { OptimizeAssetsModal } from './OptimizeAssetsModal';
 import { RepairAssetsModal } from './RepairAssetsModal';
-import { ProjectManagerModal } from './ProjectManagerModal';
-import { PromptTemplateDialog } from './PromptTemplateDialog';
-import { SvgLibraryDialog } from './SvgLibraryDialog';
-import { EmojiPickerDialog } from './EmojiPickerDialog';
-import { ShortcutHelpModal } from './ShortcutHelpModal';
-import { GenerateImageDialog } from './GenerateImageDialog';
-import { TranslateDialog } from './TranslateDialog';
-import { EditDesignDialog } from './EditDesignDialog';
 import { TitleBar } from './TitleBar';
 import { TabBar } from './TabBar';
 import { ToolRail } from './ToolRail';
@@ -39,17 +45,17 @@ import { StatusBar } from './StatusBar';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
+import { useUiStore } from '@/lib/state/uiStore';
 import { useHistoryStore } from '@/lib/state/historyStore';
 
 /** The app window. The tab strip appears only when there are multiple open
  * projects, matching GeoCarto's quieter one-document chrome. */
 export function AppShell() {
   const openTabCount = useWorkspaceStore((s) => s.openTabIds.length);
-  const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
-  const activeMode = useWorkspaceStore(s => activeProjectId ? s.modeByProject[activeProjectId] : undefined);
-  const saveState = useProjectStore((s) => s.saveState);
-  const selection = useSelectionStore((s) => s.selectedLayerIds);
-  const histories = useHistoryStore((s) => s.histories);
+  const aiDialog = useUiStore((s) => s.aiDialog);
+  const svgDialog = useUiStore((s) => s.svgDialog);
+  const emojiDialog = useUiStore((s) => s.emojiDialog);
+  const optimizeOpen = useUiStore((s) => s.optimizeAssetsOpen);
   const showTabs = openTabCount > 1;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
@@ -115,20 +121,25 @@ export function AppShell() {
     })();
   }, []);
 
+  // Subscribe outside React: these change with every edit, and rendering the
+  // whole window for a menu update would slow typing and dragging.
+  useEffect(() => {
+    const unsubscribe = [
+      useWorkspaceStore.subscribe(scheduleNativeMenuRefresh),
+      useSelectionStore.subscribe(scheduleNativeMenuRefresh),
+      useHistoryStore.subscribe(scheduleNativeMenuRefresh),
+      useProjectStore.subscribe((state, previous) => {
+        if (state.saveState !== previous.saveState) scheduleNativeMenuRefresh();
+      }),
+    ];
+    return () => unsubscribe.forEach((stop) => stop());
+  }, []);
+
   useEffect(() => {
     scheduleNativeMenuRefresh();
-  }, [
-    activeProjectId,
-    activeMode,
-    saveState,
-    selection,
-    histories,
-    settingsOpen,
-    shortcutsOpen,
-    exportOpen,
-    newProjectOpen,
-    projectsOpen,
-  ]);
+  }, [settingsOpen, shortcutsOpen, exportOpen, newProjectOpen, projectsOpen]);
+
+  useEffect(() => preloadDialogs(), []);
 
   useEffect(() => {
     const openShortcuts = () => setShortcutsOpen(true);
@@ -186,53 +197,77 @@ export function AppShell() {
           onOpenShortcuts={() => setShortcutsOpen(true)}
         />
       </GlassPanel>
-      <AppSettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        initialTab={settingsTab}
-      />
-      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
-      <PromptTemplateDialog
-        onOpenAgentSettings={() => {
-          setSettingsTab('agent');
-          setSettingsOpen(true);
-        }}
-      />
-      <SvgLibraryDialog />
-      <EmojiPickerDialog />
-      <ShortcutHelpModal
-        open={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
-      <TranslateDialog />
-      <GenerateImageDialog />
-      <EditDesignDialog
-        onOpenAgentSettings={() => {
-          setSettingsTab('agent');
-          setSettingsOpen(true);
-        }}
-      />
-      <NewProjectModal
-        open={newProjectOpen}
-        initialTab={newProjectTab}
-        onClose={() => {
-          setNewProjectOpen(false);
-          scheduleNativeMenuRefresh();
-        }}
-      />
+      <LazyDialog open={settingsOpen}>
+        <AppSettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          initialTab={settingsTab}
+        />
+      </LazyDialog>
+      <LazyDialog open={exportOpen}>
+        <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      </LazyDialog>
+      <LazyDialog open={aiDialog === 'template'}>
+        <PromptTemplateDialog
+          onOpenAgentSettings={() => {
+            setSettingsTab('agent');
+            setSettingsOpen(true);
+          }}
+        />
+      </LazyDialog>
+      <LazyDialog open={svgDialog}>
+        <SvgLibraryDialog />
+      </LazyDialog>
+      <LazyDialog open={emojiDialog}>
+        <EmojiPickerDialog />
+      </LazyDialog>
+      <LazyDialog open={shortcutsOpen}>
+        <ShortcutHelpModal
+          open={shortcutsOpen}
+          onClose={() => setShortcutsOpen(false)}
+        />
+      </LazyDialog>
+      <LazyDialog open={aiDialog === 'translate'}>
+        <TranslateDialog />
+      </LazyDialog>
+      <LazyDialog open={aiDialog === 'generate'}>
+        <GenerateImageDialog />
+      </LazyDialog>
+      <LazyDialog open={aiDialog === 'edit'}>
+        <EditDesignDialog
+          onOpenAgentSettings={() => {
+            setSettingsTab('agent');
+            setSettingsOpen(true);
+          }}
+        />
+      </LazyDialog>
+      <LazyDialog open={newProjectOpen}>
+        <NewProjectModal
+          open={newProjectOpen}
+          initialTab={newProjectTab}
+          onClose={() => {
+            setNewProjectOpen(false);
+            scheduleNativeMenuRefresh();
+          }}
+        />
+      </LazyDialog>
       <AppToast />
       <RepairAssetsModal />
-      <OptimizeAssetsModal />
+      <LazyDialog open={optimizeOpen}>
+        <OptimizeAssetsModal />
+      </LazyDialog>
       <AssetHealthToast />
-      <ProjectManagerModal
-        open={projectsOpen}
-        onClose={() => setProjectsOpen(false)}
-        onNew={() => {
-          setNewProjectTab('blank');
-          setNewProjectOpen(true);
-        }}
-        onImport={() => invokeAppCommandSync('file.open')}
-      />
+      <LazyDialog open={projectsOpen}>
+        <ProjectManagerModal
+          open={projectsOpen}
+          onClose={() => setProjectsOpen(false)}
+          onNew={() => {
+            setNewProjectTab('blank');
+            setNewProjectOpen(true);
+          }}
+          onImport={() => invokeAppCommandSync('file.open')}
+        />
+      </LazyDialog>
     </div>
   );
 }

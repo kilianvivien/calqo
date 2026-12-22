@@ -1,0 +1,53 @@
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { loaders } from './dialogLoaders';
+
+/** Mounts a dialog the first time it opens and keeps it, so it remembers its
+ * settings and can animate out. */
+export function LazyDialog({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const [used, setUsed] = useState(open);
+  if (open && !used) setUsed(true);
+  return used ? <Suspense fallback={null}>{children}</Suspense> : null;
+}
+
+export const AppSettingsModal = lazy(() =>
+  loaders.settings().then((m) => ({ default: m.AppSettingsModal })),
+);
+export const ExportDialog = lazy(() =>
+  loaders.export().then((m) => ({ default: m.ExportDialog })),
+);
+export const PromptTemplateDialog = lazy(() =>
+  loaders.template().then((m) => ({ default: m.PromptTemplateDialog })),
+);
+export const SvgLibraryDialog = lazy(() =>
+  loaders.svg().then((m) => ({ default: m.SvgLibraryDialog })),
+);
+export const EmojiPickerDialog = lazy(() =>
+  loaders.emoji().then((m) => ({ default: m.EmojiPickerDialog })),
+);
+export const ShortcutHelpModal = lazy(() =>
+  loaders.shortcuts().then((m) => ({ default: m.ShortcutHelpModal })),
+);
+export const TranslateDialog = lazy(() =>
+  loaders.translate().then((m) => ({ default: m.TranslateDialog })),
+);
+export const GenerateImageDialog = lazy(() =>
+  loaders.generate().then((m) => ({ default: m.GenerateImageDialog })),
+);
+export const EditDesignDialog = lazy(() =>
+  loaders.editDesign().then((m) => ({ default: m.EditDesignDialog })),
+);
+export const NewProjectModal = lazy(() =>
+  loaders.newProject().then((m) => ({ default: m.NewProjectModal })),
+);
+export const OptimizeAssetsModal = lazy(() =>
+  loaders.optimize().then((m) => ({ default: m.OptimizeAssetsModal })),
+);
+export const ProjectManagerModal = lazy(() =>
+  loaders.projects().then((m) => ({ default: m.ProjectManagerModal })),
+);

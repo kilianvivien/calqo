@@ -160,10 +160,19 @@ export function ExportDialog({
     AnimExportWarning[]
   >([]);
 
+  // The dialog stays mounted once used, so skip its checks while it is closed.
+  // Wait for the closing animation, or the text would change on the way out.
+  const [checking, setChecking] = useState(open);
+  if (open && !checking) setChecking(true);
+  useEffect(() => {
+    if (open) return undefined;
+    const timer = window.setTimeout(() => setChecking(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [open]);
   const targets = useMemo<CalqoArtboard[]>(() => {
-    if (!project || !artboard) return [];
+    if (!project || !artboard || !checking) return [];
     return scope === 'all' ? project.artboards : [artboard];
-  }, [project, artboard, scope]);
+  }, [project, artboard, scope, checking]);
 
   const localeTargets = useMemo<LocaleCode[]>(() => {
     if (!project) return [];

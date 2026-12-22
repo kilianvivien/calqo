@@ -60,11 +60,12 @@ export function TitleBar() {
   const activeProjectName = useProjectStore((s) =>
     activeProjectId ? s.projects[activeProjectId]?.name : null,
   );
-  const history = useHistoryStore((s) =>
-    activeProjectId ? s.histories[activeProjectId] : undefined,
+  const canUndo = useHistoryStore(
+    (s) => !!activeProjectId && !!s.histories[activeProjectId]?.past.length,
   );
-  const canUndo = (history?.past.length ?? 0) > 0;
-  const canRedo = (history?.future.length ?? 0) > 0;
+  const canRedo = useHistoryStore(
+    (s) => !!activeProjectId && !!s.histories[activeProjectId]?.future.length,
+  );
 
   useEffect(() => {
     const openImport = () => importInputRef.current?.click();
