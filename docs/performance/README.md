@@ -128,3 +128,21 @@ Worth checking on the reference Mac:
 
 Release JavaScript went from 5,261,721 to 5,260,700 bytes and CSS from 115,729 to
 115,525 bytes, including the new stage timings.
+
+### Instant editing (phase 2)
+
+Same container, one quick run after the other on 2026-12-22: before / after
+layers stopped re-rendering, undo stopped copying the project and dragging
+started reusing the still layers. With no GPU, drawing takes most of each frame,
+so `poster` stays above its 50 ms undo gate here. The reference Mac decides
+whether the gates are met. All five reference renders still match exactly.
+
+| p95, ms     | `poster`  | `vectors` |
+| ----------- | --------- | --------- |
+| Drag        | 35 / 38   | 68 / 44   |
+| Pan frame   | 50 / 50   | 117 / 50  |
+| Zoom frame  | 83 / 50   | 83 / 50   |
+| Typing      | 17 / 17   | 18 / 17   |
+| Edit        | 69 / 60   | 122 / 69  |
+| Undo        | 68 / 64   | 124 / 54  |
+| Redo        | 80 / 68   | 132 / 54  |

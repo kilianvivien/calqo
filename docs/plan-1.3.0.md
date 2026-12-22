@@ -1,6 +1,6 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-22 · Phase 1 in progress.** No other phase has started. Update the status line of a
+> **2026-12-22 · Phases 1 and 2 in progress.** No other phase has started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -108,7 +108,10 @@ as before, all checks pass, and the bundle is no larger.
 
 ## Phase 2 · Instant editing
 
-> **Not started.** Size L. Depends on phase 1.
+> **In progress (2026-12-22).** Size L. Depends on phase 1.
+> Undo by reference, memoized layers, drag bitmaps, culling and on-demand
+> dialogs are done, with [before and after numbers](performance/README.md#instant-editing-phase-2).
+> **Still open:** the unticked items below, and the gates on the reference Mac.
 
 **Goal** — Editing a busy poster feels as light as editing an empty one.
 
@@ -117,7 +120,7 @@ steps within the phase 1 gates, with no visual change.
 
 ### 1. Undo and saving
 
-- [ ] Stop copying the project for history. `historyStore.ts` keeps up to 80 full
+- [x] Stop copying the project for history. `historyStore.ts` keeps up to 80 full
       copies made with `structuredClone`. Store references to the immutable state
       and share unchanged boards. Test that later edits cannot alter an old step.
 - [ ] Coalesce continuous gestures, reuse immutable blobs and avoid reserializing
@@ -126,21 +129,23 @@ steps within the phase 1 gates, with no visual change.
 
 ### 2. Draw only what changed
 
-- [ ] Skip unchanged layers. `LayerRenderer` is not memoized today. Compare layer
+- [x] Skip unchanged layers. `LayerRenderer` was not memoized. Compare layer
       data, assets, locale and selection, and add render-count tests for dragging,
       typing and slider changes.
-- [ ] Lift the dragged layer onto its own surface, because all artwork shares one
+- [x] Lift the dragged layer onto its own surface, because all artwork shares one
       Konva layer and repaints together. Use today's path when a blend mode or
       mask above depends on that layer.
-- [ ] Cull offscreen boards and layers with bounds expanded for shadows, masks and
-      rotation. Cache static groups and invalidate only the affected ones. Keep
+- [x] Cull offscreen layers with bounds expanded for shadows, masks and rotation.
+      Only the active board is on the canvas.
+- [ ] Cache static groups and invalidate only the affected ones. Keep
       snapping, hit testing and pressure accurate at 25%, 100% and 400%.
 - [ ] Separate active transforms and brush drafts from unrelated inspector updates.
 
 ### 3. Launch and feedback
 
 - [ ] Show the window with a preview of the last project, then load AI, export and
-      dialogs on demand. Never show a blank window or a control that does nothing.
+      dialogs on demand. Dialogs are done and preload once the window is up; the
+      preview, AI and export code are open. Never show a blank window or a control that does nothing.
 - [ ] Respond to every click within 100 ms. Show progress for work over one second
       and allow cancellation. Pause thumbnails and checks while the user drags or
       types.
