@@ -1,5 +1,8 @@
 /** Native window chrome the web page cannot style itself. */
 export interface WindowAdapter {
+  setDocumentEdited?(edited: boolean): Promise<void>;
+  onReviewClose?(listener: () => void): Promise<() => void>;
+  finishQuit?(): Promise<void>;
   /**
    * Give the native window the app's appearance. The web page is themed by CSS
    * alone, but macOS draws the traffic lights in the window's own appearance:

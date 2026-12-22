@@ -12,7 +12,7 @@ import {
   shiftSelectionZOrder,
 } from '@/editor/commands/projectCommands';
 import { invokeAppCommandSync } from './commands/appCommands';
-import { installNativeFileDrops } from './commands/nativeFileDrops';
+import { installFinderOpens, installNativeFileDrops } from './commands/nativeFileDrops';
 import { initAutoUpdate } from '@/lib/updates/autoUpdate';
 import {
   isEditableKeyboardTarget,
@@ -26,6 +26,9 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { AppShell } from './shell/AppShell';
 import { ConfirmHost } from './shell/ConfirmHost';
 import { ProgressNotice } from './shell/ProgressNotice';
+import { installDocumentClose } from './commands/documentClose';
+import { installWorkspaceViews } from './workspaceViews';
+import { installDocumentSession } from '@/editor/export/documentSession';
 import { installLaunchPreview } from './launchPreview';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 import { UpdateBanner } from './shell/UpdateBanner';
@@ -59,6 +62,9 @@ export function App() {
       );
   }, [theme]);
 
+  useEffect(installWorkspaceViews, []);
+  useEffect(installDocumentSession, []);
+  useEffect(installDocumentClose, []);
   useEffect(() => installNativeFileDrops(), []);
 
   // Agent drawing (desktop only): listen for forwarded MCP requests and
@@ -84,7 +90,11 @@ export function App() {
 
   // Reopen last session's tabs from IndexedDB, and flush saves before unload.
   useEffect(() => {
-    void hydrateWorkspace();
+    let disposed = false;
+    let stopFinder: (() => void) | undefined;
+    void hydrateWorkspace().then(() => {
+      if (!disposed) stopFinder = installFinderOpens();
+    });
 
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (useWorkspaceStore.getState().openTabIds.some(isProjectDirty)) {
@@ -110,6 +120,13 @@ export function App() {
 
       if (isKeyboardEventInsideModal(e)) return;
 
+      // AppKit usually consumes the menu shortcut. Handle it here too
+      // when the webview receives the key instead.
+      if (isTauri && e.metaKey && !e.shiftKey && !e.altKey && key === 'w') {
+        e.preventDefault();
+        if (!e.repeat) invokeAppCommandSync('file.close');
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && key === 'n') {
         e.preventDefault();
         invokeAppCommandSync('file.new');
@@ -224,6 +241,8 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      disposed = true;
+      stopFinder?.();
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onBackground);

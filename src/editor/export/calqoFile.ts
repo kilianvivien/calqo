@@ -17,6 +17,8 @@ import {
 import { noticeIfOversized } from '@/lib/utils/imageAsset';
 import { createId } from '@/lib/utils/ids';
 import { projectStore } from '@/lib/state/projectStore';
+import { restoreAccess, unavailableDocument } from './documentSession';
+import { workspaceStore } from '@/lib/state/workspaceStore';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
 import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { adoptProject } from '@/editor/commands/projectCommands';
@@ -337,15 +339,43 @@ export async function importProjectFile(file: File): Promise<string> {
   return importProjectText(await file.text());
 }
 
-export async function openNativeProjectFile(): Promise<string | null> {
-  const opened = await files.openProjectFileFromDisk?.();
-  if (!opened) return null;
-  const text = files.readTextFileFromDisk
-    ? await files.readTextFileFromDisk(opened.path)
-    : JSON.stringify(opened.project);
-  return importProjectText(text, {
-    sourcePath: opened.path,
+// Serialize Finder, drops and the dialog so a second request sees the tab
+// linked by the first, even if the first is still restoring embedded assets.
+let pendingOpen = Promise.resolve();
+
+export function openNativeProjectPath(path: string): Promise<string> {
+  const result = pendingOpen.then(async () => {
+    const workspace = workspaceStore.getState();
+    const links = desktopFileStore.getState().files;
+    const existing = workspace.openTabIds.find(
+      (id) => links[id]?.path === path,
+    );
+    if (existing && !(await restoreAccess(path))) {
+      // An explicit Finder or dialog open can refer to a replacement.
+      // Keep the local tab, but import the new file independently.
+      desktopFileStore.getState().clearFile(existing);
+      unavailableDocument();
+    } else if (existing) {
+      desktopFileStore.getState().promote(path);
+      workspace.setActiveTab(existing);
+      return existing;
+    }
+    if (!files.readTextFileFromDisk)
+      throw new Error('Native file access unavailable');
+    return importProjectText(await files.readTextFileFromDisk(path), {
+      sourcePath: path,
+    });
   });
+  pendingOpen = result.then(
+    () => {},
+    () => {},
+  );
+  return result;
+}
+
+export async function openNativeProjectFile(): Promise<string | null> {
+  const path = await files.chooseProjectPath?.();
+  return path ? openNativeProjectPath(path) : null;
 }
 
 async function saveNativeProjectFileOnce(
@@ -359,6 +389,10 @@ async function saveNativeProjectFileOnce(
   try {
     store.setDiskState(projectId, 'saving');
     const text = await buildFileTextWithProgress(project, 'save');
+    if (mode === 'save' && meta?.path && !(await restoreAccess(meta.path))) {
+      mode = 'saveAs';
+      unavailableDocument();
+    }
     if (mode === 'save' && meta?.path && files.writeTextFileToDisk) {
       const { path } = meta;
       const { writeTextFileToDisk } = files;
@@ -407,6 +441,11 @@ async function saveNativeProjectFileOnce(
 }
 
 const nativeSaves = new Map<string, Promise<string | null>>();
+
+export async function waitForNativeSave(id: string): Promise<boolean> {
+  const active = nativeSaves.get(id);
+  return !active || !!(await active);
+}
 
 /** Disk writes and Save As dialogs run sequentially for each document. */
 export function saveNativeProjectFile(

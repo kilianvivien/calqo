@@ -160,3 +160,4 @@ export type {
   StoredPackStatus,
 } from './models/ModelPackAdapter';
 export { agentHost, type AgentChat, type AgentId, type ChatLine, type Installed } from './agentHost';
+export { workspaceSession } from './workspaceSession';

@@ -12,7 +12,11 @@ export interface CalqoFile {
 export interface FileImportExportAdapter {
   importProjectFromFile(file: File): Promise<CalqoProject>;
   downloadBlob(blob: Blob, filename: string): Promise<void>;
-  openProjectFileFromDisk?(): Promise<{ project: CalqoProject; path: string } | null>;
+  rememberDocuments?(paths: string[], updated: string | null): Promise<void>;
+  restoreDocument?(path: string): Promise<boolean>;
+  chooseProjectPath?(): Promise<string | null>;
+  onOpenFiles?(listener: () => void): Promise<() => void>;
+  takeOpenFiles?(): Promise<string[]>;
   saveTextFileToDisk?(text: string, options: NativeSaveOptions): Promise<string | null>;
   readTextFileFromDisk?(path: string): Promise<string>;
   writeTextFileToDisk?(path: string, text: string): Promise<void>;

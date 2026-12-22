@@ -517,6 +517,9 @@
     "createProject": "Créer un projet"
   },
   "tabs": {
+    "saveTitle": "Enregistrer les modifications de « {{name}} » avant de fermer ?",
+    "saveDetail": "Si vous choisissez « Ne pas enregistrer », le fichier restera intact et votre copie locale sera conservée dans Projets.",
+    "discard": "Ne pas enregistrer",
     "unsavedTitle": "Modifications non enregistrées",
     "unsavedMessage": "« {{name}} » comporte des modifications non enregistrées. Fermer quand même ?"
   },
@@ -1816,6 +1819,11 @@
     "tiktok-cover": "Couverture TikTok",
     "bluesky": "Bluesky",
     "pinterest-pin": "Épingle Pinterest"
+  },
+  "recentFiles": {
+    "open": "Ouvrir un élément récent",
+    "clear": "Effacer le menu",
+    "unavailable": "Ce fichier a été déplacé, modifié ou est inaccessible. Utilisez Ouvrir pour le retrouver ou Enregistrer sous pour conserver une copie locale."
   },
   "saveRecovery": {
     "message": "« {{name}} » n’a pas pu être enregistré. Vos modifications restent ouvertes. Réessayez ou enregistrez une copie portable avant de quitter.",

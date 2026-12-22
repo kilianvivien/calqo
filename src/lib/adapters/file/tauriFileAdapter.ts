@@ -1,5 +1,4 @@
 import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
-import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import type {
   FileImportExportAdapter,
   NativeBinaryFile,
@@ -25,22 +24,6 @@ function mimeFromPath(path: string): string {
   if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
   if (ext === 'webp') return 'image/webp';
   return 'image/png';
-}
-
-function parseProject(text: string): CalqoProject {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error('File is not valid JSON.');
-  }
-  const raw =
-    parsed && typeof parsed === 'object' && 'kind' in parsed
-      ? (parsed as { project?: unknown }).project
-      : parsed;
-  const result = safeImportProject(raw);
-  if (!result.ok) throw new Error(result.issues?.join('; ') ?? result.error);
-  return result.project;
 }
 
 async function dialog(): Promise<DialogModule> {
@@ -77,12 +60,26 @@ export const tauriFileAdapter: FileImportExportAdapter = {
     await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
   },
 
-  async openProjectFileFromDisk() {
-    const path = await openPath();
-    if (!path) return null;
-    const text = await this.readTextFileFromDisk?.(path);
-    if (!text) return null;
-    return { project: parseProject(text), path };
+  chooseProjectPath: openPath,
+
+  async rememberDocuments(paths, updated) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('remember_documents', { paths, updated });
+  },
+
+  async restoreDocument(path) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<boolean>('restore_document', { path });
+  },
+
+  async onOpenFiles(listener) {
+    const { listen } = await import('@tauri-apps/api/event');
+    return listen('calqo-open-files', listener);
+  },
+
+  async takeOpenFiles() {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<string[]>('take_open_files');
   },
 
   async saveTextFileToDisk(text: string, options: NativeSaveOptions) {

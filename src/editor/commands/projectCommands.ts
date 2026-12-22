@@ -262,6 +262,7 @@ function snapshotForHistory(id: string): void {
 
 function replaceFromHistory(project: CalqoProject): void {
   projectStore.getState().replaceProject(project, 'unsaved');
+  desktopFileStore.getState().markUnsaved(project.id);
   scheduleAutosave(project.id);
   const selected = selectionStore.getState().selectedLayerIds;
   const artboard = project.artboards.find(
@@ -479,9 +480,6 @@ export async function openProject(id: string): Promise<void> {
   const inMemory = projectStore.getState().projects[id];
   if (inMemory) {
     workspaceStore.getState().openTab(id, true);
-    selectionStore
-      .getState()
-      .setActiveArtboard(inMemory.artboards[0]?.id ?? null);
     return;
   }
   const project = await withProgress('open', () => storage.getProject(id));
@@ -523,14 +521,18 @@ export async function closeProject(id: string): Promise<boolean> {
       return false;
   }
   if (isProjectDirty(id)) return false;
+  releaseProjectTab(id);
+  return true;
+}
+
+/** Release only after local persistence and the disk-save decision are complete. */
+export function releaseProjectTab(id: string): void {
   animationPlaybackStore.getState().stopAndReset();
   invalidateProjectClips(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
   desktopFileStore.getState().clearFile(id);
   historyStore.getState().clear(id);
-  selectionStore.getState().clearSelection();
-  return true;
 }
 
 /** Permanently delete a project from storage and the workspace. */
@@ -541,10 +543,10 @@ export async function deleteProject(id: string): Promise<void> {
   stopWaiting(id);
   await activeSaves.get(id);
   await storage.deleteProject(id);
+  desktopFileStore.getState().clearFile(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
   historyStore.getState().clear(id);
-  selectionStore.getState().clearSelection();
 }
 
 /** Flush all pending autosaves immediately (e.g. on page unload). */
@@ -576,10 +578,6 @@ export async function hydrateWorkspace(): Promise<void> {
         !projectStore.getState().projects[id]
       ) {
         projectStore.getState().upsertProject(project);
-        if (workspaceStore.getState().activeProjectId === id)
-          selectionStore
-            .getState()
-            .setActiveArtboard(project.artboards[0]?.id ?? null);
       }
     } catch (err) {
       missing.add(id);
@@ -599,13 +597,7 @@ export async function hydrateWorkspace(): Promise<void> {
       activeProjectId: active,
       modeByProject: current.modeByProject,
     });
-    if (active !== current.activeProjectId) {
-      const project = active && projectStore.getState().projects[active];
-      selectionStore
-        .getState()
-        .setActiveArtboard((project && project.artboards[0]?.id) || null);
-      selectionStore.getState().clearSelection();
-    }
+    for (const id of missing) desktopFileStore.getState().clearFile(id);
   }
   workspaceStore.getState().setRestoring(false);
 }

@@ -366,3 +366,24 @@ html[data-theme='dark'] .tool-controls [role='alert'] {
     display: none;
   }
 }
+
+/* The inspector stays narrow even when the editor window is wide. */
+.inspector-body {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.inspector-body :where(input:not([type='checkbox'], [type='radio']), textarea, select, [role='radiogroup']) {
+  min-width: 0;
+  max-width: 100%;
+}
+.inspector-body :where(button.whitespace-nowrap, [role='radio']:not([aria-label])) {
+  white-space: normal;
+  min-width: 0;
+  height: auto;
+  min-height: 2rem;
+  padding-block: 0.3rem;
+  line-height: 1.3;
+}
+.inspector-body button > svg {
+  flex-shrink: 0;
+}

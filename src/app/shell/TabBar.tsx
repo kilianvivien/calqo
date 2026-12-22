@@ -5,9 +5,13 @@ import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import {
   createProject,
-  requestCloseProject,
   renameProject,
 } from '@/editor/commands/projectCommands';
+import {
+  hasDiskChanges,
+  useDesktopFileStore,
+} from '@/lib/state/desktopFileStore';
+import { requestTabClose } from '../commands/documentClose';
 import { cn } from '@/lib/utils/cn';
 
 /** Project tab strip. Tabs reflect open documents; double-click to rename, the
@@ -21,13 +25,7 @@ export function TabBar() {
   const saveState = useProjectStore((s) => s.saveState);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  /** Warn before closing a tab with unsaved changes (plan §0 polish). */
-  const requestClose = (id: string, name: string) => {
-    void requestCloseProject(id, {
-      title: t('editor:tabs.unsavedTitle'),
-      message: t('editor:tabs.unsavedMessage', { name }),
-    });
-  };
+  const disk = useDesktopFileStore((s) => s.files);
 
   return (
     <div className="flex h-9 items-center gap-1 overflow-x-auto border-b border-[var(--calqo-divider)] px-2 calqo-scroll">
@@ -36,6 +34,7 @@ export function TabBar() {
         if (!project) return null;
         const active = id === activeId;
         const dirty =
+          hasDiskChanges(disk[id]) ||
           saveState[id] === 'unsaved' ||
           saveState[id] === 'saving' ||
           saveState[id] === 'error';
@@ -72,19 +71,34 @@ export function TabBar() {
             ) : (
               <span className="max-w-[10rem] truncate">{project.name}</span>
             )}
-            {dirty && (
-              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />
-            )}
             <button
               type="button"
               aria-label={`${t('actions.close')} ${project.name}`}
               onClick={(e) => {
                 e.stopPropagation();
-                requestClose(id, project.name);
+                void requestTabClose(id);
               }}
-              className="touch-hitarea flex h-4 w-4 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 any-pointer-coarse:opacity-100 hover:bg-[var(--calqo-hover)]"
+              title={dirty ? t('editor:tabs.unsavedTitle') : t('actions.close')}
+              className={cn(
+                'touch-hitarea flex h-4 w-4 items-center justify-center rounded transition-opacity hover:bg-[var(--calqo-hover)]',
+                !dirty &&
+                  'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 any-pointer-coarse:opacity-100',
+              )}
             >
-              <X size={12} />
+              {dirty && (
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-current group-hover:hidden group-focus-within:hidden"
+                />
+              )}
+              <X
+                size={12}
+                className={
+                  dirty
+                    ? 'hidden group-hover:block group-focus-within:block'
+                    : undefined
+                }
+              />
             </button>
           </div>
         );

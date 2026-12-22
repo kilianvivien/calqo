@@ -16,7 +16,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # FFI; enable on macOS with `--features video-toolbox`. When off (or on any
 # non-macOS target), the vt_* commands report the encoder unavailable and the
 # web layer falls back to the WebCodecs export path.
-video-toolbox = ["dep:objc2", "dep:objc2-foundation"]
+video-toolbox = ["objc2-foundation/NSDictionary", "objc2-foundation/NSValue", "objc2-foundation/NSURL"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
@@ -63,23 +63,23 @@ libc = "0.2"
 # Streaming test bodies for the model pack installer tests.
 futures-util = "0.3"
 
-# Native VideoToolbox encoder deps, pulled in only by the `video-toolbox`
-# feature (macOS-only path). Kept optional so the default build graph is
-# unchanged. The encoder itself is additionally `#[cfg(target_os = "macos")]`.
+# AppKit is used by the desktop shell in all Mac builds. VideoToolbox
+# enables the additional Foundation types used by the native encoder.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3.7"
-# Trackpad smart zoom (`gestures.rs`). Both crates are already in Tauri's graph.
+# Native window editing state, quit handling and trackpad smart zoom.
 block2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
     "std",
     "block2",
     "NSEvent",
+    "NSAlert",
+    "NSButton",
+    "NSControl",
+    "NSView",
+    "NSWindow",
+    "NSApplication",
     "NSResponder",
 ] }
-objc2 = { version = "0.6", optional = true }
-objc2-foundation = { version = "0.3", optional = true, features = [
-    "NSString",
-    "NSDictionary",
-    "NSValue",
-    "NSURL",
-] }
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString"] }

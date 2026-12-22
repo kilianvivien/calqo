@@ -517,6 +517,9 @@
     "createProject": "Create a project"
   },
   "tabs": {
+    "saveTitle": "Save changes to “{{name}}” before closing?",
+    "saveDetail": "Don’t Save leaves the file unchanged. Your local copy stays in Projects.",
+    "discard": "Don’t Save",
     "unsavedTitle": "Unsaved changes",
     "unsavedMessage": "“{{name}}” has unsaved changes. Close it anyway?"
   },
@@ -1816,6 +1819,11 @@
     "tiktok-cover": "TikTok cover",
     "bluesky": "Bluesky",
     "pinterest-pin": "Pinterest pin"
+  },
+  "recentFiles": {
+    "open": "Open Recent",
+    "clear": "Clear Menu",
+    "unavailable": "This file moved, changed or is unavailable. Use Open to locate it or Save As to keep a local copy."
   },
   "saveRecovery": {
     "message": "“{{name}}” could not be saved. Your edits are still open. Retry or save a portable copy before leaving.",

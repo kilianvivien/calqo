@@ -14,11 +14,14 @@ import {
   requestCloseProject,
 } from '@/editor/commands/projectCommands';
 import {
+  openNativeProjectFile,
+  openNativeProjectPath,
   importProjectFile,
   importProjectText,
   dataUrlToBlob,
   saveNativeProjectFile,
 } from '@/editor/export/calqoFile';
+import { installFinderOpens } from '@/app/commands/nativeFileDrops';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
 import { AppSettingsModal } from '@/app/shell/AppSettingsModal';
 import { createDefaultProject } from '@/lib/schema';
@@ -41,7 +44,10 @@ const adapterMocks = vi.hoisted(() => ({
     restoreAsset: vi.fn(),
   },
   files: {
-    openCalqoFile: vi.fn(),
+    chooseProjectPath: vi.fn(),
+    readTextFileFromDisk: vi.fn(),
+    onOpenFiles: vi.fn(),
+    takeOpenFiles: vi.fn(),
     downloadBlob: vi.fn(),
     downloadMany: vi.fn(),
     writeTextFileToDisk: vi.fn(),
@@ -96,6 +102,67 @@ describe('phase F — persistence hardening', () => {
     vi.runOnlyPendingTimers();
     vi.useRealTimers();
     resetState();
+  });
+
+  it('shares one import across simultaneous opens and refocuses unsaved tabs', async () => {
+    const path = '/tmp/Été #1.calqo';
+    const files = adapterMocks.files;
+    files.readTextFileFromDisk.mockResolvedValue(
+      JSON.stringify(createDefaultProject()),
+    );
+    const [first, second] = await Promise.all([
+      openNativeProjectPath(path),
+      openNativeProjectPath(path),
+    ]);
+    expect(first).toBe(second);
+    const other = await openNativeProjectPath('/other/Été #1.calqo');
+    expect(other).not.toBe(first);
+    editProject(first, (draft) => {
+      draft.name = 'Pending edit';
+    });
+    files.chooseProjectPath.mockResolvedValue(path);
+    expect(await openNativeProjectFile()).toBe(first);
+    expect(workspaceStore.getState().activeProjectId).toBe(first);
+    expect(workspaceStore.getState().openTabIds).toEqual([first, other]);
+    expect(projectStore.getState().projects[first].name).toBe('Pending edit');
+    expect(desktopFileStore.getState().files[first].diskState).toBe('unsaved');
+    expect(files.readTextFileFromDisk).toHaveBeenCalledTimes(2);
+  });
+
+  it('drains Finder at launch and while running, continuing after a bad file', async () => {
+    const files = adapterMocks.files;
+    const unlisten = vi.fn();
+    files.onOpenFiles.mockResolvedValue(unlisten);
+    files.takeOpenFiles
+      .mockResolvedValueOnce(['/bad.calqo', '/a.calqo'])
+      .mockResolvedValueOnce(['/b.calqo', '/a.calqo']);
+    files.readTextFileFromDisk
+      .mockResolvedValueOnce('{')
+      .mockResolvedValue(JSON.stringify(createDefaultProject()));
+    const stop = installFinderOpens();
+    await vi.advanceTimersByTimeAsync(0);
+    const first = workspaceStore.getState().activeProjectId;
+    expect(first).toBeTruthy();
+    files.onOpenFiles.mock.calls[0][0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(workspaceStore.getState().openTabIds).toHaveLength(2);
+    expect(workspaceStore.getState().activeProjectId).toBe(first);
+    expect(files.readTextFileFromDisk.mock.calls.flat()).toEqual([
+      '/bad.calqo',
+      '/a.calqo',
+      '/b.calqo',
+    ]);
+    stop();
+    expect(unlisten).toHaveBeenCalledOnce();
+  });
+
+  it('leaves queued launch files for the next mount after early cleanup', async () => {
+    const unlisten = vi.fn();
+    adapterMocks.files.onOpenFiles.mockResolvedValue(unlisten);
+    installFinderOpens()();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(unlisten).toHaveBeenCalledOnce();
+    expect(adapterMocks.files.takeOpenFiles).not.toHaveBeenCalled();
   });
 
   it('keeps native disk state dirty when edits arrive during a write', async () => {

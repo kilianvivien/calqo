@@ -1,6 +1,6 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-22 · Phases 1 and 2 in progress.** No other phase has started. Update the status line of a
+> **2026-12-22 · Phases 1–3 in progress.** No other phase has started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -158,7 +158,14 @@ gates in Chrome and the packaged app. Exports match 1.2.1 pixel for pixel.
 
 ## Phase 3 · At home on the Mac
 
-> **Not started.** Size L. Can run beside phases 1 and 2.
+> **In progress (2026-12-22).** Finder, File → Open and project drops now
+> share one import path. An isolated ad-hoc build on Apple Silicon (French UI)
+> opened `Été #1.calqo` at launch, opened a second file from Finder and
+> refocused the first without creating a third tab.
+> Open Recent and workspace restoration are implemented. An isolated French
+> Mac build restored two tabs, retained 73% zoom, switched tabs through Open
+> Recent and saved directly to the linked copy. Tab close, window close and
+> Quit now review unsaved files. Pointer-positioned image drops are next.
 
 **Goal** — Someone who has never read a guide can open, edit, share and close a
 design the way they do in other Mac apps. Everything must work in the ad-hoc
@@ -169,14 +176,24 @@ right project, in the right tab, whether or not Calqo was running.
 
 ### 1. Files and windows
 
-- [ ] Register `.calqo` as a document type with its own icon in
+- [x] Register `.calqo` as a document type with its own icon in
       `tauri.conf.json`. Handle Tauri's opened-file event at launch and while
       running. Reuse the path tracking in `desktopFileStore.ts` to switch to a
-      file that is already open.
-- [ ] Add **Open Recent** and restore tabs, zoom and selection after a restart.
-      Handle files that moved or sit on a disconnected drive.
-- [ ] Show the unsaved dot in the close button. Before closing, offer the standard
-      Save, Don't Save and Cancel choices.
+      file that is already open. macOS generates the document icon from the
+      app icon and extension. Check the icon and default handler on a second Mac.
+- [x] Add **Open Recent** and restore tabs, zoom and selection after a restart.
+      Handle files that moved or sit on a disconnected drive. Keep ten recent
+      paths. Restore links only for matching file metadata. If a link fails,
+      keep the local project and use Save As on the next save. Both builds
+      restore the active board, pan, zoom and valid layer selection per tab.
+- [x] Show the unsaved dot in the close button. Before closing, offer the standard
+      Save, Don't Save and Cancel choices. The dot covers all tabs in the
+      window. Don't Save leaves the external file untouched and retains
+      the local copy in Projects. Cancelling a later prompt keeps all tabs
+      open. A failed write or a newer edit blocks the close. In the packaged
+      French app, verified the red close button, File → Close, Quit, Escape,
+      Command-D and Return using disposable files. Check Command-W and the
+      macOS traffic-light dot outside screen sharing on the second Mac.
 - [ ] Extend `nativeFileDrops.ts`: drop images where the pointer is, and drag a
       board or selection out to Finder, Mail or Messages as a PNG. Paste images,
       SVG and styled text from other apps with predictable results.
@@ -192,6 +209,9 @@ right project, in the right tab, whether or not Calqo was running.
 - [ ] Review every menu item. Enable it only when it works, use standard names and
       shortcuts, and make Edit commands act on text while a text field has focus.
       Support full screen, window tiling and title bar double-click.
+- [x] Use icon-only inspector tabs with localized tooltips, accessible names
+      and keyboard navigation. At 980 × 680, check the panel for horizontal
+      overflow in English and French with text and a long-named shape.
 - [ ] Simplify the interface. Show the controls that matter for the selection,
       group the rest under one disclosure and remember its state. Watch five real
       tasks and remove duplicated controls.

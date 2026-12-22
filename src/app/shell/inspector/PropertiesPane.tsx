@@ -696,7 +696,7 @@ function StrokeStyleField({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">
         {t('properties.strokeStyle')}
       </span>
@@ -1123,7 +1123,7 @@ function ArrowHeadField({
           })
         }
       />
-      <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1.5 text-[12px]">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
         <span className="text-[var(--calqo-text-3)]">
           {t('properties.arrowHeads')}
         </span>
@@ -2118,7 +2118,7 @@ function ImageControls({
   return (
     <>
       <Section title={t('properties.image')}>
-        <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1.5 text-[12px]">
+        <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
           <span className="text-[var(--calqo-text-3)]">
             {t('properties.fit')}
           </span>
@@ -2387,7 +2387,7 @@ function BackgroundRemovalControls({
         max={100}
         onChange={setSoftness}
       />
-      <div className="grid grid-cols-[88px_1fr] items-center gap-2 py-1.5 text-[12px]">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1.5 text-[12px]">
         <span className="text-[var(--calqo-text-3)]">
           {t('properties.bgRemoveScope')}
         </span>
@@ -2527,7 +2527,7 @@ function CompactColorField({
   };
 
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 py-1.5 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1.5 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -3386,7 +3386,7 @@ function InspectorStyleButtons({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">
         {t('properties.style')}
       </span>
@@ -3883,7 +3883,7 @@ function ListControls({
           }
         />
         {marker.kind === 'character' && (
-          <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1.5 text-[12px]">
+          <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
             <span className="text-[var(--calqo-text-3)]">
               {t('list.character')}
             </span>
@@ -4035,7 +4035,7 @@ function CornerRadiusControls({
       {/* Same two-column rhythm as the fields above: the toggle sits in the
           control column, and the four corners form a compact 2×2 grid laid
           out like the corners they edit. */}
-      <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
         <span className="text-[var(--calqo-text-3)]">
           {independent ? t('properties.cornerRadius') : ''}
         </span>
@@ -4061,7 +4061,7 @@ function CornerRadiusControls({
         </label>
       </div>
       {independent && (
-        <div className="grid grid-cols-[88px_1fr] gap-2 px-2 pb-1">
+        <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 px-2 pb-1">
           <span />
           <div className="grid grid-cols-2 gap-1.5">
             {corners.map((corner, i) => (
@@ -4205,7 +4205,7 @@ function AlignField({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">
         {t('properties.align')}
       </span>

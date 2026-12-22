@@ -146,6 +146,20 @@ Check for signed updates under **Settings → Updates**.
 Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
 To try unreleased changes, [run from source](#run-from-source).
 
+In the **development build for Mac**, double-click a `.calqo` file in Finder.
+Use **File → Open Recent** to return to one of the last ten files. Reopening
+a linked file switches to its tab. If a file moved, changed outside Calqo or
+is offline, the local copy stays open. Use **Open** to locate the file or
+**Save As** to choose a new destination.
+
+On Mac, a dot in the red close button means at least one tab has unsaved
+changes. Closing a linked file or quitting asks whether to update the file.
+**Don’t Save** leaves the file untouched and keeps your local copy in
+**Projects**. **Cancel** keeps your tabs open.
+
+In the browser, **File → Open** imports a copy. Both builds remember each
+open tab’s artboard, zoom, pan and selected layers across restarts.
+
 ## First steps
 
 The welcome tour opens the first time you start Calqo. You build a small poster:

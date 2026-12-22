@@ -6,6 +6,13 @@ import {
   invokeAppCommandSync,
   type AppCommandId,
 } from './appCommands';
+import { desktopFileStore } from '@/lib/state/desktopFileStore';
+import { openNativeProjectPath } from '@/editor/export/calqoFile';
+import {
+  restoreAccess,
+  unavailableDocument,
+} from '@/editor/export/documentSession';
+import { isAbort } from '@/lib/state/progressStore';
 import { mcpStore } from '@/lib/state/mcpStore';
 
 // The native menu bar is built in Rust (src-tauri/src/lib.rs) so it has the
@@ -40,7 +47,19 @@ async function pushMenuEnabled(): Promise<void> {
 }
 
 async function pushMenuLocale(): Promise<void> {
-  await tauriInvoke('set_menu_locale', { locale: i18n.language });
+  const paths = desktopFileStore.getState().recent;
+  const names = paths.map((path) => path.split('/').pop());
+  const recent = paths.map((path, i) =>
+    names.indexOf(names[i]) === names.lastIndexOf(names[i]) ? names[i] : path,
+  );
+  await tauriInvoke('set_menu_locale', {
+    locale: i18n.language,
+    recent,
+    recentLabels: [
+      i18n.t('editor:recentFiles.open'),
+      i18n.t('editor:recentFiles.clear'),
+    ],
+  });
   // Rebuilding the menu resets every item to enabled, so re-apply state.
   await pushMenuEnabled();
 }
@@ -64,9 +83,20 @@ export function installNativeMenus(): () => void {
 
   void (async () => {
     const { listen } = await import('@tauri-apps/api/event');
-    const dispose = await listen<AppCommandId>('calqo-menu', (event) => {
-      invokeAppCommandSync(event.payload);
-    });
+    const dispose = await listen<AppCommandId | `recent.${string}`>(
+      'calqo-menu',
+      async ({ payload }) => {
+        if (!payload.startsWith('recent.'))
+          return invokeAppCommandSync(payload as AppCommandId);
+        const state = desktopFileStore.getState();
+        if (payload === 'recent.clear') return state.clearRecent();
+        const path = state.recent[Number(payload.slice(7))];
+        if (!path || !(await restoreAccess(path))) return unavailableDocument();
+        await openNativeProjectPath(path).catch((error) => {
+          if (!isAbort(error)) unavailableDocument();
+        });
+      },
+    );
     if (disposed) dispose();
     else unlisten = dispose;
   })();
@@ -81,6 +111,14 @@ export function installNativeMenus(): () => void {
     console.error('[Calqo] failed to localize native menu', error);
   });
   i18n.on('languageChanged', onLanguageChanged);
+  const unsubscribeRecent = desktopFileStore.subscribe((state, previous) => {
+    if (
+      state.recent !== previous.recent &&
+      (state.recent.length !== previous.recent.length ||
+        state.recent.some((path, i) => previous.recent[i] !== path))
+    )
+      onLanguageChanged();
+  });
   const unsubscribeMcp = mcpStore.subscribe((state, previous) => {
     if (state.settings.enabled !== previous.settings.enabled) {
       scheduleNativeMenuRefresh();
@@ -91,6 +129,7 @@ export function installNativeMenus(): () => void {
     disposed = true;
     unlisten?.();
     i18n.off('languageChanged', onLanguageChanged);
+    unsubscribeRecent();
     unsubscribeMcp();
     if (enabledTimer) window.clearTimeout(enabledTimer);
   };

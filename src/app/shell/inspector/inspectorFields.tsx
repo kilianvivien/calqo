@@ -70,9 +70,10 @@ export function Row({
   mono?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1.5 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <span
+        title={value}
         className={`truncate text-[var(--calqo-text-2)] ${mono ? 'mono text-[11px]' : ''}`}
       >
         {value}
@@ -95,7 +96,7 @@ export function NumberField({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <label className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <input
         type="number"
@@ -122,7 +123,7 @@ export function TextField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <label className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <input
         type="text"
@@ -154,7 +155,7 @@ export function SliderField({
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const safe = Number.isFinite(value) ? value : min;
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <div className="flex min-w-0 items-center gap-2">
         <input
@@ -229,9 +230,10 @@ export function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="grid grid-cols-[88px_1fr] items-center gap-2 px-2 py-1 text-[12px]">
+    <label className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <select
+        title={options.find((option) => option.value === value)?.label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]"

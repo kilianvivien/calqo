@@ -1,3 +1,4 @@
+import { requestTabClose, requestQuit } from './documentClose';
 import { findLayer } from '@/editor/utils/layers';
 import i18n from '@/lib/i18n';
 import { clipboard, files } from '@/lib/adapters';
@@ -17,7 +18,6 @@ import {
   distributeSelectedLayers,
   updateLayersInActiveArtboard,
   hasClipboardLayers,
-  closeProject,
   copySelectedLayers,
   deleteSelectedLayers,
   duplicateSelectedLayers,
@@ -636,10 +636,7 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       context?.openSettings();
       return;
     case 'app.quit':
-      if (isTauri) {
-        const { getCurrentWindow } = await import('@tauri-apps/api/window');
-        await getCurrentWindow().close();
-      }
+      if (isTauri) await requestQuit();
       return;
     case 'file.new':
       context?.openNewProject();
@@ -680,7 +677,7 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     }
     case 'file.close':
-      if (projectId) await closeProject(projectId);
+      if (projectId) await requestTabClose(projectId);
       return;
     case 'file.export':
       context?.openExport();

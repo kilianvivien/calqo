@@ -16,6 +16,13 @@ export interface ConfirmOptions {
  * (via the confirm store + `ConfirmHost`); a Tauri build swaps in the OS-native
  * confirm dialog. */
 export interface DialogAdapter {
+  saveChanges?(options: {
+    title: string;
+    message: string;
+    save: string;
+    discard: string;
+    cancel: string;
+  }): Promise<'save' | 'discard' | 'cancel'>;
   /** Ask the user to confirm an action. Resolves `true` when accepted. Returns
    * `true` in non-interactive contexts (no DOM) so automated flows are never
    * blocked. */

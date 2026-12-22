@@ -7,7 +7,7 @@ import { useSelectionStore } from '@/lib/state/selectionStore';
 import { isAbort } from '@/lib/state/progressStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
-import { importProjectText } from '@/editor/export/calqoFile';
+import { openNativeProjectPath } from '@/editor/export/calqoFile';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 
 function mimeFromPath(path: string): string {
@@ -57,15 +57,46 @@ async function addImage(path: string): Promise<void> {
   addImportedAssetLayer(project.id, asset, point.x, point.y);
 }
 
-async function openProject(path: string): Promise<void> {
-  if (!files.readTextFileFromDisk) return;
-  await importProjectText(await files.readTextFileFromDisk(path), { sourcePath: path });
+function showOpenError(error: unknown) {
+  if (!isAbort(error))
+    useUiStore.getState().setToast(i18n.t('editor:export.importFailed'));
+}
+
+export function installFinderOpens(): () => void {
+  if (!files.onOpenFiles || !files.takeOpenFiles) return () => {};
+  const take = files.takeOpenFiles;
+  let disposed = false;
+  let stop: (() => void) | undefined;
+  let pending = Promise.resolve();
+  function drain() {
+    pending = pending
+      .then(async () => {
+        if (disposed) return;
+        const paths = await take();
+        for (const path of paths)
+          await openNativeProjectPath(path).catch(showOpenError);
+      })
+      .catch(showOpenError);
+  }
+  // Subscribe before draining so a request arriving during startup cannot be missed.
+  void files
+    .onOpenFiles(drain)
+    .then((unlisten) => {
+      if (disposed) return unlisten();
+      stop = unlisten;
+      drain();
+    })
+    .catch(showOpenError);
+  return () => {
+    disposed = true;
+    stop?.();
+  };
 }
 
 async function handlePath(path: string): Promise<void> {
   const lower = path.toLowerCase();
   if (lower.endsWith('.calqo') || lower.endsWith('.json')) {
-    await openProject(path);
+    await openNativeProjectPath(path).catch(showOpenError);
     return;
   }
   if (/\.(png|jpe?g|webp|svg)$/.test(lower)) await addImage(path);

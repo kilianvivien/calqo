@@ -204,7 +204,7 @@ export function TitleBar() {
         <GlassIconButton
           label={t('editor:title.saveFile')}
           disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync('file.saveAs')}
+          onClick={() => invokeAppCommandSync(isTauri ? 'file.save' : 'file.saveAs')}
         >
           <Save size={16} />
         </GlassIconButton>

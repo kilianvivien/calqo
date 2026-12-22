@@ -669,10 +669,19 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   );
   useEffect(() => () => camera.stop(), [camera]);
 
+  // The workspace restores the incoming tab before it renders. Only
+  // switching or resizing a board inside the same tab should reset its zoom.
+  const lastBoard = useRef<{ project: string; key: string } | null>(null);
   useEffect(() => {
     setActiveArtboard(artboard.id);
-    camera.fit(false);
-  }, [artboard.id, artboard.height, artboard.width, setActiveArtboard, camera]);
+    const { viewFitted, zoom, pan } = useUiStore.getState();
+    const previous = lastBoard.current;
+    const key = JSON.stringify([artboard.id, artboard.width, artboard.height]);
+    if (viewFitted || (previous?.project === project.id && previous.key !== key))
+      camera.fit(false);
+    else camera.set({ zoom, pan });
+    lastBoard.current = { project: project.id, key };
+  }, [project.id, artboard.id, artboard.height, artboard.width, setActiveArtboard, camera]);
 
   // Resizing the window or a panel reframes a fitted artboard, but never takes
   // away a view the user has zoomed or moved.
