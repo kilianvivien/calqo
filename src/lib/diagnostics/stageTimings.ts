@@ -3,11 +3,7 @@
  * Only a fixed stage name and durations are kept, in memory, for this session.
  * Never add artwork, text, names, ids or file paths here. */
 export type TimedStage =
-  | 'decode'
-  | 'convert'
-  | 'validate'
-  | 'persist'
-  | 'render';
+  'decode' | 'convert' | 'validate' | 'persist' | 'render';
 
 export interface StageTiming {
   count: number;

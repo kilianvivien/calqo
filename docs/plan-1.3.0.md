@@ -1,6 +1,6 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-21 · Planned.** No phase has started. Update the status line of a
+> **2026-12-22 · Phase 1 in progress.** No other phase has started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -49,19 +49,22 @@ work ships only if it passes its own acceptance test. Otherwise it moves to a
 
 ## Phase 1 · Measure and clean up
 
-> **Not started.** Size M. Do this before changing the renderer or the undo history.
+> **In progress (2026-12-22).** Size M. Do this before changing the renderer or the undo history.
+> The fixtures, runner and cleanup are done. **Still open:** the baseline on the
+> 24 GB reference Mac (Chrome and packaged app), Safari and a phone, plus the
+> manual file compatibility check. Steps are in [Performance baseline](performance/README.md).
 
 **Goal** — Know what is slow and remove what is unused, so later phases can
 prove that they helped.
 
 ### 1. Fixtures and measurements
 
-- [ ] Commit a seeded fixture generator and permission-cleared reference
+- [x] Commit a seeded fixture generator and permission-cleared reference
       renders: a 1080 × 1350 poster with 150 layers, a 1,000-layer vector board,
       a 100 MB layered photo document, a ten-second animation and a 30-board
       campaign with four locales. Record source dimensions, decoded pixels and
       font versions.
-- [ ] Measure file selection to first preview, time to first editable frame,
+- [x] Measure file selection to first preview, time to first editable frame,
       pointer to paint, frame time during pan and zoom, text input latency,
       undo, launch, peak memory, save duration and export throughput. Separate
       decoding, conversion, validation, persistence and rendering in local
@@ -88,16 +91,16 @@ workload.
 
 ### 2. Dead code
 
-- [ ] Search for unused files, exports, dependencies, Rust functions, Tauri
+- [x] Search for unused files, exports, dependencies, Rust functions, Tauri
       commands, translation keys, styles and assets. Compare a tool such as Knip
       with the bundle report. Check dynamic imports, workers and menu command IDs
       by hand, because a scanner can miss them.
-- [ ] Start with the animation prototype in `src/spike/`, which appears to be
+- [x] Start with the animation prototype in `src/spike/`, which appears to be
       used only by tests. Then look for unreachable schema branches and older
       render paths. Keep every migration that opens an older file.
 - [ ] Remove in small, separate commits. Test both builds after each group and
       record the change in bundle size and launch time.
-- [ ] Add an unused-code check to `pnpm release:check`.
+- [x] Add an unused-code check to `pnpm release:check` (`pnpm unused`, using Knip).
 
 **Acceptance** — A second person can reproduce the baseline from the documented
 steps within 10%. After the cleanup, a 1.0, 1.1 and 1.2 project open and export

@@ -31,8 +31,7 @@ export function photoPixels({ width, height, seed, grain: share }) {
   // A 64 KiB tile of grain read at a random offset per row looks like noise
   // and is far cheaper than one random call per sample.
   const grain = new Uint8Array(65536);
-  for (let i = 0; i < grain.length; i++)
-    grain[i] = random() < share ? 1 : 0;
+  for (let i = 0; i < grain.length; i++) grain[i] = random() < share ? 1 : 0;
   const pixels = Buffer.alloc(width * height * 3);
   let at = 0;
   for (let y = 0; y < height; y++) {
@@ -68,7 +67,10 @@ export function writeFixtures(outDir) {
   mkdirSync(outDir, { recursive: true });
   const inter = JSON.parse(
     readFileSync(
-      new URL('../../node_modules/@fontsource/inter/package.json', import.meta.url),
+      new URL(
+        '../../node_modules/@fontsource/inter/package.json',
+        import.meta.url,
+      ),
       'utf8',
     ),
   );

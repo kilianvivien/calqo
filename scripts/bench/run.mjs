@@ -91,7 +91,9 @@ async function withPage(task) {
   const profile = mkdtempSync(join(tmpdir(), 'calqo-bench-'));
   const context = await chromium.launchPersistentContext(profile, {
     headless: !flags.headed,
-    ...(flags.chrome ? { executablePath: flags.chrome } : { channel: 'chrome' }),
+    ...(flags.chrome
+      ? { executablePath: flags.chrome }
+      : { channel: 'chrome' }),
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     serviceWorkers: 'block',
@@ -221,7 +223,9 @@ try {
       result.referenceDifference = difference;
       if (difference > REFERENCE_TOLERANCE) {
         failed = true;
-        console.error(`${id}: render differs from its reference (${difference})`);
+        console.error(
+          `${id}: render differs from its reference (${difference})`,
+        );
       }
     }
     report.results[id] = result;

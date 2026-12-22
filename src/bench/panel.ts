@@ -16,7 +16,8 @@ import { files } from '@/lib/adapters';
 
 async function fixtureFile(id: FixtureId): Promise<File> {
   const response = await fetch(`/bench/${id}.calqo`);
-  if (!response.ok) throw new Error(`Fixture ${id} is missing from this build.`);
+  if (!response.ok)
+    throw new Error(`Fixture ${id} is missing from this build.`);
   return new File([await response.blob()], `${id}.calqo`);
 }
 
@@ -47,7 +48,10 @@ if (!new URLSearchParams(location.search).has('bench')) {
   const select = document.createElement('select');
   for (const id of FIXTURE_IDS) select.add(new Option(id, id));
   const status = document.createElement('span');
-  const button = (label: string, action: (id: FixtureId) => Promise<object>) => {
+  const button = (
+    label: string,
+    action: (id: FixtureId) => Promise<object>,
+  ) => {
     const element = document.createElement('button');
     element.textContent = label;
     element.onclick = async () => {

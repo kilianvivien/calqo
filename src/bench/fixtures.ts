@@ -40,8 +40,18 @@ export interface Fixture {
 }
 
 const ISO = '2026-12-21T00:00:00.000Z';
-const COLORS = ['#0A2540', '#E8B339', '#D9480F', '#2B8A3E', '#5F3DC4', '#F1F3F5'];
-const WORDS = 'launch market summer studio paper light river garden signal north open weekend'.split(' ');
+const COLORS = [
+  '#0A2540',
+  '#E8B339',
+  '#D9480F',
+  '#2B8A3E',
+  '#5F3DC4',
+  '#F1F3F5',
+];
+const WORDS =
+  'launch market summer studio paper light river garden signal north open weekend'.split(
+    ' ',
+  );
 
 /** mulberry32: small, fast and identical on every engine. */
 export function seededRandom(seed: number): () => number {
@@ -104,7 +114,15 @@ function imageLayer(
   assetId: string,
   box: { x: number; y: number; w: number; h: number },
 ): CalqoLayer {
-  return { ...base, ...box, id, name: id, type: 'image', assetId, fit: 'cover' };
+  return {
+    ...base,
+    ...box,
+    id,
+    name: id,
+    type: 'image',
+    assetId,
+    fit: 'cover',
+  };
 }
 
 function shapeLayer(
@@ -256,7 +274,13 @@ function poster(): Fixture {
     const layer = shapeLayer(`shape_${i}`, random, board, [40, 260]);
     if (i % 8 === 0)
       layer.effects = {
-        shadow: { color: '#000000', blur: 18, offsetX: 0, offsetY: 8, opacity: 0.3 },
+        shadow: {
+          color: '#000000',
+          blur: 18,
+          offsetX: 0,
+          offsetY: 8,
+          opacity: 0.3,
+        },
       };
     layers.push(layer);
   }
@@ -264,7 +288,12 @@ function poster(): Fixture {
     layers.push(
       textLayer(
         `text_${i}`,
-        { x: between(random, 0, 700), y: between(random, 180, 1250), w: 360, h: 80 },
+        {
+          x: between(random, 0, 700),
+          y: between(random, 180, 1250),
+          w: 360,
+          h: 80,
+        },
         { en: words(random, 4) },
         between(random, 18, 44),
         pick(random, COLORS),
@@ -397,7 +426,12 @@ function campaign(): Fixture {
     ];
     for (let i = 0; i < 6; i++)
       layers.push(
-        shapeLayer(`b${n}_shape_${i}`, random, { width: 1080, height: 1350 }, [60, 300]),
+        shapeLayer(
+          `b${n}_shape_${i}`,
+          random,
+          { width: 1080, height: 1350 },
+          [60, 300],
+        ),
       );
     for (let i = 0; i < 4; i++)
       layers.push(

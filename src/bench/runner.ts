@@ -417,7 +417,8 @@ async function measurePlayback(id: string) {
   workspaceStore.getState().setMode(id, 'animate');
   await waitFor(
     'the timeline',
-    () => animationPlaybackStore.getState().durationMs === board.timing!.duration,
+    () =>
+      animationPlaybackStore.getState().durationMs === board.timing!.duration,
   );
   await sleep(300);
   animationPlaybackStore.getState().play();

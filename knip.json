@@ -1,21 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "scripts/**/*.mjs",
-    "src/bench/panel.ts",
-    "e2e/**/*.spec.ts"
-  ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "scripts/**/*.mjs",
-    "e2e/**/*.ts"
-  ],
-  "ignoreDependencies": [
-    "tailwindcss"
-  ],
+  "entry": ["scripts/**/*.mjs", "src/bench/panel.ts", "e2e/**/*.spec.ts"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "e2e/**/*.ts"],
+  "ignoreDependencies": ["tailwindcss"],
   "ignoreExportsUsedInFile": true,
-  "exclude": [
-    "duplicates",
-    "types"
-  ]
+  "exclude": ["duplicates", "types"]
 }
