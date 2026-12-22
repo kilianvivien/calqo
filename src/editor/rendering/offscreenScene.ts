@@ -72,13 +72,6 @@ export interface OffscreenSceneInput {
    * transparent surface (GIF with alpha) can pass false. */
   opaqueBackground?: boolean;
   /**
-   * Legacy AN-0.5 spike seam: an external asset resolver. The production scene
-   * loads assets itself through the storage adapter (matching `rasterExport`),
-   * so this is accepted for source compatibility with the spike harness but not
-   * consulted.
-   */
-  loadAsset?: (assetId: string) => Promise<CanvasImageSource | null>;
-  /**
    * Text-reveal fragment animation for top-level layers (AN-3.5). When a layer id
    * appears here, the scene renders it as per-fragment nodes instead of one text
    * node, so `applyFragmentOverrides` can animate each glyph/word.
@@ -110,19 +103,6 @@ export interface OffscreenScene {
 export type CreateOffscreenScene = (
   input: OffscreenSceneInput,
 ) => Promise<OffscreenScene>;
-
-/** Thrown by seams that are intentionally not yet implemented (used by the
- * remaining AN-0.5 encoder spike stubs), so a harness can record a `skipped`
- * measurement with a precise reason instead of crashing. */
-export class NotImplementedError extends Error {
-  constructor(
-    readonly step: string,
-    message?: string,
-  ) {
-    super(message ?? `${step} is not implemented yet`);
-    this.name = 'NotImplementedError';
-  }
-}
 
 /** Round up to the nearest even integer (H.264 requires even dimensions). */
 function toEven(value: number): number {
