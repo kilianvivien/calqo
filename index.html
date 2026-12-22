@@ -34,7 +34,26 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app takes over. public/boot.js fills it in. -->
+      <div
+        style="
+          position: fixed;
+          inset: 0;
+          box-sizing: border-box;
+          padding: 92px 400px 76px 112px;
+          background: var(--calqo-workspace, #e9ebf0);
+        "
+      >
+        <img
+          id="boot-preview"
+          alt=""
+          hidden
+          style="width: 100%; height: 100%; object-fit: contain"
+        />
+      </div>
+    </div>
+    <script src="/boot.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,4 +1,8 @@
 export const loaders = {
+  review: () => import('./ReviewPanel'),
+  agent: () => import('./agent/AgentPane'),
+  animationInspector: () => import('./animation/AnimationInspector'),
+  animationTransport: () => import('./animation/AnimationTransport'),
   settings: () => import('./AppSettingsModal'),
   export: () => import('./ExportDialog'),
   template: () => import('./PromptTemplateDialog'),
@@ -13,7 +17,7 @@ export const loaders = {
   projects: () => import('./ProjectManagerModal'),
 };
 
-/** Fetch every dialog once the window is up, so the first click on one opens
+/** Fetch every dialog and pane once the window is up, so the first click on one opens
  * it straight away. Returns a cancel function. */
 export function preloadDialogs(): () => void {
   let cancelled = false;

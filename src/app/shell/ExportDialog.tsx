@@ -53,6 +53,7 @@ import {
 } from '@/editor/export/animatedSceneExport';
 import { resolveSequence } from '@/editor/animation/sceneSequence';
 import { estimateEnvelopeBytes } from '@/editor/assets/assetHealth';
+import { isAbort } from '@/lib/state/progressStore';
 import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
 import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
 import { asTranslate } from '@/lib/i18n/translate';
@@ -150,6 +151,8 @@ export function ExportDialog({
   const animatable = (!!artboard && isArtboardAnimatable(artboard)) || hasClip;
   const [videoCaps, setVideoCaps] = useState<VideoCapabilities | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Cancels a still or package export, which keeps going if the dialog closes. */
+  const stillAbortRef = useRef<AbortController | null>(null);
   // Per-frame progress for the current animated export, plus its structured
   // warnings (localized at render time).
   const [animProgress, setAnimProgress] = useState<{
@@ -563,6 +566,7 @@ export function ExportDialog({
    * package per content locale, bundled together when more than one is selected.
    */
   const handlePackageExport = async () => {
+    const { signal } = (stillAbortRef.current = new AbortController());
     setBusy(true);
     setStatus(null);
     const notes: HtmlExportWarning[] = [];
@@ -574,6 +578,7 @@ export function ExportDialog({
       for (const locale of localeTargets) {
         const dir = localeTargets.length > 1 ? `${locale}-` : '';
         const pkg = await buildAnimationPackage(project, carouselView(project, artboard), locale);
+        signal.throwIfAborted();
         notes.push(...pkg.warnings);
         outputs.push({
           name: `${dir}${projectSlug}-${artboardSlug}-animation.zip`,
@@ -597,9 +602,13 @@ export function ExportDialog({
       }
       setStatus(t('export.done'));
     } catch (error) {
-      console.error('[Calqo] animation package export failed', error);
-      setStatus(t('export.failed'));
+      if (isAbort(error)) setStatus(t('export.videoCancelled'));
+      else {
+        console.error('[Calqo] animation package export failed', error);
+        setStatus(t('export.failed'));
+      }
     } finally {
+      stillAbortRef.current = null;
       setBusy(false);
     }
   };
@@ -618,6 +627,7 @@ export function ExportDialog({
       await handlePackageExport();
       return;
     }
+    const { signal } = (stillAbortRef.current = new AbortController());
     setBusy(true);
     setStatus(null);
     // Collision-free stems so a batch with duplicate artboard names never
@@ -634,6 +644,7 @@ export function ExportDialog({
       for (const locale of localeTargets) {
         for (let i = 0; i < targets.length; i++) {
           outputs.push(await renderTarget(targets[i], stems[i], locale, notes));
+          signal.throwIfAborted();
           setProgress({ done: outputs.length, total });
         }
       }
@@ -656,9 +667,13 @@ export function ExportDialog({
       }
       setStatus(t('export.done'));
     } catch (error) {
-      console.error('[Calqo] export failed', error);
-      setStatus(t('export.failed'));
+      if (isAbort(error)) setStatus(t('export.videoCancelled'));
+      else {
+        console.error('[Calqo] export failed', error);
+        setStatus(t('export.failed'));
+      }
     } finally {
+      stillAbortRef.current = null;
       setBusy(false);
       setProgress(null);
     }
@@ -1142,8 +1157,13 @@ export function ExportDialog({
                 {t('export.copySnippet')}
               </GlassButton>
             )}
-            {busy && isAnimation(format) && (
-              <GlassButton onClick={() => abortRef.current?.abort()}>
+            {busy && (abortRef.current || stillAbortRef.current) && (
+              <GlassButton
+                onClick={() => {
+                  abortRef.current?.abort();
+                  stillAbortRef.current?.abort();
+                }}
+              >
                 {t('export.videoCancel')}
               </GlassButton>
             )}

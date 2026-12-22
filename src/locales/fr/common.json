@@ -18,6 +18,14 @@
     "close": "Fermer",
     "back": "Retour"
   },
+  "progress": {
+    "loading": "Chargement…",
+    "open": "Ouverture du projet…",
+    "save": "Enregistrement du fichier…",
+    "export": "Préparation du fichier…",
+    "image": "Ajout de l’image…",
+    "starter": "Enregistrement du modèle…"
+  },
   "menu": {
     "more": "Autres actions",
     "back": "Retour",

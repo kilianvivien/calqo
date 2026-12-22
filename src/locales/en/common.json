@@ -18,6 +18,14 @@
     "close": "Close",
     "back": "Back"
   },
+  "progress": {
+    "loading": "Loading…",
+    "open": "Opening the project…",
+    "save": "Saving the file…",
+    "export": "Preparing the file…",
+    "image": "Adding the image…",
+    "starter": "Saving the template…"
+  },
   "menu": {
     "more": "More actions",
     "back": "Back",

@@ -1,5 +1,5 @@
 import { Scaling, Maximize, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassDisclosure } from '@/components/glass';
 import {
@@ -14,6 +14,7 @@ import { rasterBudgetError } from '@/lib/schema/budgets';
 import { getActiveProvider } from '@/editor/ai/providerRegistry';
 import { suggestAnchors } from '@/editor/resize/resizeAssist';
 import { inferHints, resizeWarnings } from '@/editor/resize/magicResize';
+import { useSettled } from '@/lib/utils/interaction';
 import { openIssues, runPreflight } from '@/editor/preflight/preflight';
 import { useUiStore } from '@/lib/state/uiStore';
 import {
@@ -132,13 +133,18 @@ export function MagicResize({
     }
   };
   const boards = project.artboards.filter((b) => ids.includes(b.id));
+  const settled = useSettled(project);
   // The full preflight for the new sizes: clipping, collisions, contrast,
   // platform zones and the rest, in every language.
-  const checks = boards.length
-    ? openIssues(project, runPreflight(project, { artboardIds: ids })).filter(
-        (issue) => issue.severity !== 'info',
-      )
-    : [];
+  const checks = useMemo(
+    () =>
+      ids.length
+        ? openIssues(settled, runPreflight(settled, { artboardIds: ids })).filter(
+            (issue) => issue.severity !== 'info',
+          )
+        : [],
+    [settled, ids],
+  );
   return (
     <GlassDisclosure icon={Maximize} title={t('resize.title')} className="mb-3">
       {boards.length > 0 && (

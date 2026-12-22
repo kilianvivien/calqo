@@ -4,6 +4,7 @@ import i18n from '@/lib/i18n';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
+import { isAbort } from '@/lib/state/progressStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
 import { importProjectText } from '@/editor/export/calqoFile';
@@ -78,6 +79,7 @@ export function installNativeFileDrops(): () => void {
       .onDragDropEvent((event) => {
         if (event.payload.type !== 'drop') return;
         void Promise.all(event.payload.paths.map(handlePath)).catch((error) => {
+          if (isAbort(error)) return;
           console.error('[Calqo] native file drop failed', error);
         });
       })

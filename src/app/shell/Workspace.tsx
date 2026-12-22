@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayoutTemplate } from 'lucide-react';
 import { useActiveProject, useActiveArtboard } from '@/lib/state/selectors';
@@ -10,8 +11,9 @@ import { ArtboardDots } from './ArtboardDots';
 import { ArtboardOverview } from './ArtboardOverview';
 import { FormatGrid } from './FormatGrid';
 import { ZoomControl } from './ZoomControl';
-import { ReviewPanel } from './ReviewPanel';
-import { AnimationTransport } from './animation/AnimationTransport';
+import { AnimationTransport, ReviewPanel } from './lazyPanes';
+import { LoadingNote } from './ProgressNotice';
+import { readLaunchPreview } from '@/app/launchPreview';
 
 /** Thumbnails fanned out on the template banner of the empty workspace. */
 const FEATURED_STARTERS = ['event-poster', 'weekly-mood', 'book-release'];
@@ -22,6 +24,11 @@ export function Workspace() {
   const project = useActiveProject();
   const artboard = useActiveArtboard();
   const overviewMode = useUiStore((s) => s.overviewMode);
+  const reviewOpen = useUiStore((s) => s.reviewOpen);
+  /** The project being reopened at launch, before it has loaded. */
+  const openingId = useWorkspaceStore((s) =>
+    s.restoring ? s.activeProjectId : null,
+  );
   const dockHeight = useTimelineStore((s) => s.dockHeight);
   const animate = useWorkspaceStore(
     (s) =>
@@ -35,7 +42,9 @@ export function Workspace() {
       className="relative h-full w-full overflow-hidden rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)]"
       style={{ background: 'var(--calqo-workspace)' }}
     >
-      {!project || !artboard ? (
+      {!project && openingId ? (
+        <LaunchPreview projectId={openingId} />
+      ) : !project || !artboard ? (
         <div className="calqo-scroll absolute inset-0 overflow-y-auto">
           {/* `min-h-full` centres a short page without clipping a tall one. */}
           <div className="mx-auto flex min-h-full max-w-[860px] flex-col justify-center gap-7 px-8 py-8">
@@ -90,9 +99,29 @@ export function Workspace() {
           <ArtboardDots />
           {!overviewMode && <ZoomControl />}
           <ArtboardOverview />
-          {animate && !overviewMode && <AnimationTransport />}
-          {!overviewMode && <ReviewPanel />}
+          <Suspense fallback={<LoadingNote />}>
+            {animate && !overviewMode && <AnimationTransport />}
+          </Suspense>
+          <Suspense fallback={<LoadingNote />}>
+            {!overviewMode && reviewOpen && <ReviewPanel />}
+          </Suspense>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Continues the launch picture from index.html until the project is ready. */
+function LaunchPreview({ projectId }: { projectId: string }) {
+  const { t } = useTranslation('common');
+  const image = readLaunchPreview(projectId);
+  return (
+    <div className="absolute inset-0 grid place-items-center p-12">
+      <span role="status" className="sr-only">
+        {t('progress.open')}
+      </span>
+      {image && (
+        <img src={image} alt="" className="h-full w-full object-contain" />
       )}
     </div>
   );

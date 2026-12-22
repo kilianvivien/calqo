@@ -29,7 +29,11 @@ function plain(layer: CalqoLayer) {
 
 // Load this module only when exporting a PDF. Each document embeds at most
 // two subsets, shared across every page. Coordinates start at the bottom left.
-export async function exportPdf(sources: CalqoArtboard[], locale: string) {
+export async function exportPdf(
+  sources: CalqoArtboard[],
+  locale: string,
+  signal?: AbortSignal,
+) {
   if (!sources.length) throw Error('Empty PDF');
   const boards = sources.map((board) => artboardForLocale(board, locale));
   const budget = exportBudget();
@@ -51,6 +55,7 @@ export async function exportPdf(sources: CalqoArtboard[], locale: string) {
     return font;
   }
   for (const board of boards) {
+    signal?.throwIfAborted();
     const { width, height } = board;
     assertRasterBudget(width, height, 1);
     const page = doc.addPage([width, height]);

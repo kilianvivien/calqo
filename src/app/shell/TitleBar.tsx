@@ -36,6 +36,7 @@ import {
   renameProject,
 } from '@/editor/commands/projectCommands';
 import { importProjectFile } from '@/editor/export/calqoFile';
+import { isAbort } from '@/lib/state/progressStore';
 import {
   ImportRecoveryModal,
   type ImportRecovery,
@@ -178,6 +179,7 @@ export function TitleBar() {
             const file = event.target.files?.[0];
             if (file) {
               void importProjectFile(file).catch(async (error) => {
+                if (isAbort(error)) return;
                 console.error('[Calqo] import failed', error);
                 const rawText = await file.text().catch(() => '');
                 setImportFailure({

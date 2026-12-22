@@ -51,6 +51,9 @@ interface WorkspaceState {
   /** Ordered ids of projects open as tabs. */
   openTabIds: string[];
   activeProjectId: string | null;
+  /** Last session's tabs are still loading from storage. */
+  restoring: boolean;
+  setRestoring: (restoring: boolean) => void;
   /** Editing mode per project id; missing ids are Design. */
   modeByProject: Record<string, WorkspaceMode>;
 
@@ -73,6 +76,8 @@ const initial = safeRead();
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   openTabIds: initial.openTabIds,
   activeProjectId: initial.activeProjectId,
+  restoring: initial.openTabIds.length > 0,
+  setRestoring: (restoring) => set({ restoring }),
   modeByProject: pruneModes(initial.modeByProject ?? {}, initial.openTabIds),
 
   openTab: (id, activate = true) => {

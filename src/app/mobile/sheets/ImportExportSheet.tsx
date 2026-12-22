@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { isAbort } from '@/lib/state/progressStore';
 import { useTranslation } from 'react-i18next';
 import { Download, Upload } from 'lucide-react';
 import {
@@ -48,6 +49,7 @@ export function ImportExportSheet({ open, onClose, project }: ImportExportSheetP
       setStatus(t('mobile.files.imported'));
       onClose();
     } catch (error) {
+      if (isAbort(error)) return;
       console.error('[Calqo] mobile .calqo import failed', error);
       setStatus(t('mobile.files.importFailed'));
     } finally {

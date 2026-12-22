@@ -18,7 +18,11 @@ import { noticeIfOversized } from '@/lib/utils/imageAsset';
 import { createId } from '@/lib/utils/ids';
 import { projectStore } from '@/lib/state/projectStore';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
+import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { adoptProject } from '@/editor/commands/projectCommands';
+
+/** Reading a file this large blocks the window for a noticeable moment. */
+const HEAVY_BYTES = 4 * 1024 * 1024;
 
 /** Filename-safe slug for downloaded `.calqo` files. */
 export function slugifyFileName(value: string): string {
@@ -113,6 +117,21 @@ export async function buildV1CompatibleCalqoFileText(
   return JSON.stringify(envelope, null, 2);
 }
 
+function buildFileTextWithProgress(
+  project: CalqoProject,
+  kind: 'export' | 'save',
+): Promise<string> {
+  return withProgress(
+    kind,
+    async (signal) => {
+      const text = await buildCalqoFileText(project);
+      signal.throwIfAborted();
+      return text;
+    },
+    { cancellable: true },
+  );
+}
+
 /** Export a project to a downloaded `.calqo` JSON file. Works for an open
  * document or one that only lives in storage (project-manager rows). */
 export async function exportProjectFile(projectId: string): Promise<void> {
@@ -120,15 +139,36 @@ export async function exportProjectFile(projectId: string): Promise<void> {
     projectStore.getState().projects[projectId] ??
     (await storage.getProject(projectId));
   if (!project) return;
-  const blob = new Blob([await buildCalqoFileText(project)], {
-    type: 'application/json',
-  });
+  let text: string;
+  try {
+    text = await buildFileTextWithProgress(project, 'export');
+  } catch (error) {
+    if (isAbort(error)) return;
+    throw error;
+  }
+  const blob = new Blob([text], { type: 'application/json' });
   await files.downloadBlob(blob, `${slugifyFileName(project.name)}.calqo`);
 }
 
-export async function importProjectText(
+type ImportOptions = { sourcePath?: string; preserveId?: boolean };
+
+/** Parse, validate and open a project. Shows progress with Cancel for a file
+ * that takes a moment, and rejects with an AbortError when cancelled. */
+export function importProjectText(
   text: string,
-  options: { sourcePath?: string; preserveId?: boolean } = {},
+  options: ImportOptions = {},
+): Promise<string> {
+  return withProgress(
+    'open',
+    (signal) => importText(text, options, signal),
+    { cancellable: true, heavy: text.length > HEAVY_BYTES },
+  );
+}
+
+async function importText(
+  text: string,
+  options: ImportOptions,
+  signal: AbortSignal,
 ): Promise<string> {
   if (new Blob([text]).size > DOCUMENT_LIMITS.fileBytes)
     throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
@@ -149,6 +189,7 @@ export async function importProjectText(
     envelope ? envelope.project : parsed,
     envelope,
     options.preserveId,
+    signal,
   );
   const id = await adoptProject(project);
   if (options.sourcePath) {
@@ -163,6 +204,7 @@ export async function restoreEnvelope(
   rawProject: unknown,
   envelope: CalqoFile | null,
   preserveId = false,
+  signal?: AbortSignal,
 ): Promise<CalqoProject> {
   if (
     envelope &&
@@ -206,6 +248,7 @@ export async function restoreEnvelope(
   const seen = new Set<string>();
   let totalBytes = 0;
   for (const asset of envelope?.assets ?? []) {
+    signal?.throwIfAborted();
     if (!asset || typeof asset.id !== 'string' || seen.has(asset.id))
       throw new Error('Malformed or duplicate asset entry.');
     seen.add(asset.id);
@@ -263,6 +306,7 @@ export async function restoreEnvelope(
   const restored: string[] = [];
   try {
     for (const { oldId, blob } of prepared) {
+      signal?.throwIfAborted();
       const ref = project.assets.find(
         (candidate) => candidate.id === idMap.get(oldId),
       );
@@ -273,6 +317,7 @@ export async function restoreEnvelope(
     }
     if (recipes.size)
       await timeStage('convert', () => recoverDerivatives(project, restored, totalBytes));
+    signal?.throwIfAborted();
   } catch (error) {
     await Promise.allSettled(
       restored.map((id) => assetStorage.deleteAsset(id)),
@@ -313,9 +358,11 @@ async function saveNativeProjectFileOnce(
   const store = desktopFileStore.getState();
   try {
     store.setDiskState(projectId, 'saving');
-    const text = await buildCalqoFileText(project);
+    const text = await buildFileTextWithProgress(project, 'save');
     if (mode === 'save' && meta?.path && files.writeTextFileToDisk) {
-      await files.writeTextFileToDisk(meta.path, text);
+      const { path } = meta;
+      const { writeTextFileToDisk } = files;
+      await withProgress('save', () => writeTextFileToDisk(path, text));
       store.linkFile(
         projectId,
         meta.path,
@@ -349,6 +396,10 @@ async function saveNativeProjectFileOnce(
       );
     return path ?? null;
   } catch (error) {
+    if (isAbort(error)) {
+      store.setDiskState(projectId, meta?.path ? 'unsaved' : 'unlinked');
+      return null;
+    }
     console.error('[Calqo] native project save failed', error);
     store.setDiskState(projectId, 'error');
     return null;

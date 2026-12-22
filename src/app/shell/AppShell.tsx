@@ -10,7 +10,6 @@ import {
   registerAppCommandHandlers,
   invokeAppCommandSync,
 } from '@/app/commands/appCommands';
-import { isTauri } from '@/lib/platform/runtime';
 import {
   installNativeMenus,
   scheduleNativeMenuRefresh,
@@ -103,23 +102,6 @@ export function AppShell() {
   }, []);
 
   useEffect(() => installNativeMenus(), []);
-
-  // No-flash startup: the desktop window is created hidden (tauri.conf.json
-  // `visible: false`) and revealed here once the glass UI has mounted, so the
-  // user never sees the empty native window frame. show() must run directly in
-  // the effect — NOT inside requestAnimationFrame, whose callbacks are paused
-  // while the window is hidden, which would deadlock the reveal.
-  useEffect(() => {
-    if (!isTauri) return;
-    void (async () => {
-      try {
-        const { getCurrentWindow } = await import('@tauri-apps/api/window');
-        await getCurrentWindow().show();
-      } catch {
-        // Window/show unavailable — nothing more we can do to reveal it.
-      }
-    })();
-  }, []);
 
   // Subscribe outside React: these change with every edit, and rendering the
   // whole window for a menu update would slow typing and dragging.

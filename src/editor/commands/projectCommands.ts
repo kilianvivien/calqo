@@ -103,8 +103,10 @@ import {
   type BrushProfile,
 } from '@/editor/canvas/freehandGeometry';
 import { createId } from '@/lib/utils/ids';
+import { whenSettled } from '@/lib/utils/interaction';
 import { SVG_MIME } from '@/lib/utils/svg';
 import { historyStore } from '@/lib/state/historyStore';
+import { withProgress } from '@/lib/state/progressStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
@@ -150,11 +152,19 @@ import type { BrushStyle } from '@/lib/state/uiStore';
 
 const AUTOSAVE_DELAY = 700;
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
+/** Cancels for autosaves that are due but waiting for the user to pause. */
+const waitingSaves = new Map<string, () => void>();
 const activeSaves = new Map<string, Promise<boolean>>();
+
+function stopWaiting(id: string): void {
+  waitingSaves.get(id)?.();
+  waitingSaves.delete(id);
+}
 
 /** Serialize writes per project and drain edits made while a write is pending.
  * A failed save remains in memory; callers must not close it as if it succeeded. */
 export function saveProject(id: string): Promise<boolean> {
+  stopWaiting(id);
   const timer = pendingSaves.get(id);
   if (timer) {
     clearTimeout(timer);
@@ -193,12 +203,15 @@ export function saveProject(id: string): Promise<boolean> {
 
 /** Debounced autosave; coalesces rapid edits into one write. */
 function scheduleAutosave(id: string): void {
+  stopWaiting(id);
   const existing = pendingSaves.get(id);
   if (existing) clearTimeout(existing);
   pendingSaves.set(
     id,
     setTimeout(() => {
-      void saveProject(id);
+      // A long drag or slider move is one change: save it when it ends.
+      const cancel = whenSettled(() => void saveProject(id));
+      if (pendingSaves.has(id)) waitingSaves.set(id, cancel);
     }, AUTOSAVE_DELAY),
   );
 }
@@ -471,7 +484,7 @@ export async function openProject(id: string): Promise<void> {
       .setActiveArtboard(inMemory.artboards[0]?.id ?? null);
     return;
   }
-  const project = await storage.getProject(id);
+  const project = await withProgress('open', () => storage.getProject(id));
   if (!project) return;
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(id, true);
@@ -525,6 +538,7 @@ export async function deleteProject(id: string): Promise<void> {
   const pending = pendingSaves.get(id);
   if (pending) clearTimeout(pending);
   pendingSaves.delete(id);
+  stopWaiting(id);
   await activeSaves.get(id);
   await storage.deleteProject(id);
   workspaceStore.getState().closeTab(id);
@@ -544,35 +558,56 @@ export async function flushPendingSaves(): Promise<void> {
 }
 
 /** On startup, reopen the tabs that were open last session by loading their
- * documents from storage; silently drop any that no longer exist. */
+ * documents from storage; silently drop any that no longer exist. The active
+ * one comes first, so it can be used while the others load. */
 export async function hydrateWorkspace(): Promise<void> {
   const { openTabIds, activeProjectId } = workspaceStore.getState();
-  if (openTabIds.length === 0) return;
-
-  const loaded: string[] = [];
-  for (const id of openTabIds) {
+  const order = [...openTabIds].sort(
+    (a, b) => Number(b === activeProjectId) - Number(a === activeProjectId),
+  );
+  const missing = new Set<string>();
+  for (const id of order) {
     try {
       const project = await storage.getProject(id);
-      if (project) {
+      if (!project) missing.add(id);
+      // Closed while loading, or already open with newer edits.
+      else if (
+        workspaceStore.getState().openTabIds.includes(id) &&
+        !projectStore.getState().projects[id]
+      ) {
         projectStore.getState().upsertProject(project);
-        loaded.push(id);
+        if (workspaceStore.getState().activeProjectId === id)
+          selectionStore
+            .getState()
+            .setActiveArtboard(project.artboards[0]?.id ?? null);
       }
     } catch (err) {
+      missing.add(id);
       console.error(`[Calqo] failed to load project ${id}`, err);
     }
   }
 
-  const nextActive =
-    activeProjectId && loaded.includes(activeProjectId)
-      ? activeProjectId
-      : (loaded[0] ?? null);
-  workspaceStore.getState().hydrate({
-    openTabIds: loaded,
-    activeProjectId: nextActive,
-  });
-  const active = nextActive ? projectStore.getState().projects[nextActive] : null;
-  selectionStore.getState().setActiveArtboard(active?.artboards[0]?.id ?? null);
-  selectionStore.getState().clearSelection();
+  const current = workspaceStore.getState();
+  if (missing.size) {
+    const open = current.openTabIds.filter((id) => !missing.has(id));
+    const active =
+      current.activeProjectId && open.includes(current.activeProjectId)
+        ? current.activeProjectId
+        : (open[0] ?? null);
+    current.hydrate({
+      openTabIds: open,
+      activeProjectId: active,
+      modeByProject: current.modeByProject,
+    });
+    if (active !== current.activeProjectId) {
+      const project = active && projectStore.getState().projects[active];
+      selectionStore
+        .getState()
+        .setActiveArtboard((project && project.artboards[0]?.id) || null);
+      selectionStore.getState().clearSelection();
+    }
+  }
+  workspaceStore.getState().setRestoring(false);
 }
 
 function baseLayer(name: string, x: number, y: number, w: number, h: number) {

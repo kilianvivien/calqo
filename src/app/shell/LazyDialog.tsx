@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { loaders } from './dialogLoaders';
+import { LoadingNote } from './ProgressNotice';
 
 /** Mounts a dialog the first time it opens and keeps it, so it remembers its
  * settings and can animate out. */
@@ -12,7 +13,7 @@ export function LazyDialog({
 }) {
   const [used, setUsed] = useState(open);
   if (open && !used) setUsed(true);
-  return used ? <Suspense fallback={null}>{children}</Suspense> : null;
+  return used ? <Suspense fallback={<LoadingNote />}>{children}</Suspense> : null;
 }
 
 export const AppSettingsModal = lazy(() =>

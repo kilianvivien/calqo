@@ -1,5 +1,6 @@
 import { files } from '@/lib/adapters';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
+import { withProgress } from '@/lib/state/progressStore';
 import { exportArtboardRaster, rasterFilename } from './rasterExport';
 
 export type ShareOutcome = 'shared' | 'downloaded';
@@ -20,13 +21,15 @@ export async function shareArtboardPng(
   project: CalqoProject,
   artboard: CalqoArtboard,
 ): Promise<ShareOutcome> {
-  const blob = await exportArtboardRaster({
-    artboard,
-    locale: project.activeContentLocale,
-    format: 'png',
-    pixelRatio: 2,
-    transparent: false,
-  });
+  const blob = await withProgress('export', () =>
+    exportArtboardRaster({
+      artboard,
+      locale: project.activeContentLocale,
+      format: 'png',
+      pixelRatio: 2,
+      transparent: false,
+    }),
+  );
   const filename = rasterFilename(project.name, artboard.name, 'png', 2);
   const file = new File([blob], filename, { type: 'image/png' });
 

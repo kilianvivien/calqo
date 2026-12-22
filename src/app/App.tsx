@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import { isTauri } from '@/lib/platform/runtime';
 import { appWindow } from '@/lib/adapters';
@@ -13,7 +13,6 @@ import {
 } from '@/editor/commands/projectCommands';
 import { invokeAppCommandSync } from './commands/appCommands';
 import { installNativeFileDrops } from './commands/nativeFileDrops';
-import { initAgentDrawing } from '@/editor/mcp/bridge';
 import { initAutoUpdate } from '@/lib/updates/autoUpdate';
 import {
   isEditableKeyboardTarget,
@@ -26,13 +25,18 @@ const NUDGE_LARGE = 10;
 import { ErrorBoundary } from './ErrorBoundary';
 import { AppShell } from './shell/AppShell';
 import { ConfirmHost } from './shell/ConfirmHost';
-import { MobileShell } from './mobile/MobileShell';
+import { ProgressNotice } from './shell/ProgressNotice';
+import { installLaunchPreview } from './launchPreview';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 import { UpdateBanner } from './shell/UpdateBanner';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { usePhoneLayout } from '@/lib/hooks/useResponsiveMode';
 import { SaveRecoveryBanner } from './shell/SaveRecoveryBanner';
 import { WelcomeHost } from './onboarding/WelcomeHost';
+
+const MobileShell = lazy(() =>
+  import('./mobile/MobileShell').then((m) => ({ default: m.MobileShell })),
+);
 
 export function App() {
   const theme = useUiStore((s) => s.theme);
@@ -59,7 +63,20 @@ export function App() {
 
   // Agent drawing (desktop only): listen for forwarded MCP requests and
   // auto-start the embedded server when the settings toggle is enabled.
-  useEffect(() => initAgentDrawing(), []);
+  useEffect(() => {
+    if (!isTauri) return;
+    let stop: (() => void) | null = null;
+    let disposed = false;
+    void import('@/editor/mcp/bridge').then(({ initAgentDrawing }) => {
+      if (!disposed) stop = initAgentDrawing();
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => installLaunchPreview(), []);
 
   // Auto-update (desktop only): check for a signed release shortly after
   // launch, then on a slow interval.
@@ -216,7 +233,21 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      {phone ? <MobileShell /> : <AppShell />}
+      {phone ? (
+        <Suspense
+          fallback={
+            <div
+              className="fixed inset-0"
+              style={{ background: 'var(--calqo-workspace)' }}
+            />
+          }
+        >
+          <MobileShell />
+        </Suspense>
+      ) : (
+        <AppShell />
+      )}
+      <ProgressNotice />
       <WelcomeHost />
       <ConfirmHost />
       <SaveRecoveryBanner />

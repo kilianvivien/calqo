@@ -1,5 +1,5 @@
 import { useUiStore } from '@/lib/state/uiStore';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Clapperboard,
@@ -15,10 +15,9 @@ import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { PropertiesPane } from './inspector/PropertiesPane';
 import { LayersPane } from './inspector/LayersPane';
 import { StylePane } from './inspector/StylePane';
-import { AnimationInspector } from './animation/AnimationInspector';
 import { LibraryPane } from './LibraryPane';
-
-import { AgentPane } from './agent/AgentPane';
+import { AgentPane, AnimationInspector } from './lazyPanes';
+import { LoadingNote } from './ProgressNotice';
 import { appSettings } from '@/lib/adapters';
 
 type PaneId = 'agent' | 'properties' | 'layers' | 'style' | 'library' | 'animate';
@@ -136,6 +135,7 @@ export function Inspector() {
           role="tabpanel"
           className={pane === 'agent' ? 'min-h-0 flex-1' : 'hidden'}
         >
+          <Suspense fallback={<LoadingNote />}>
           <AgentPane
             key={activeProjectId}
             projectId={activeProjectId}
@@ -147,6 +147,7 @@ export function Inspector() {
             }}
             attention={notify}
           />
+          </Suspense>
         </div>
       )}
       <div
@@ -163,7 +164,11 @@ export function Inspector() {
         {pane === 'layers' && <LayersPane />}
         {pane === 'style' && <StylePane />}
         {pane === 'library' && <LibraryPane />}
-        {pane === 'animate' && <AnimationInspector />}
+        {pane === 'animate' && (
+          <Suspense fallback={<LoadingNote />}>
+            <AnimationInspector />
+          </Suspense>
+        )}
       </div>
     </aside>
   );

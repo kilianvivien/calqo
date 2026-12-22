@@ -38,7 +38,7 @@ import {
 } from '@/editor/export/calqoFile';
 import { aiSettingsStore, isAiEnabled } from '@/editor/ai/aiSettings';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
-import { shareArtboardPng } from '@/editor/export/share';
+import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 import { mcpStore } from '@/lib/state/mcpStore';
 import { useUpdaterStore } from '@/lib/state/updaterStore';
@@ -645,7 +645,10 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       context?.openNewProject();
       return;
     case 'file.open':
-      if (isTauri) await openNativeProjectFile();
+      if (isTauri)
+        await openNativeProjectFile().catch((error: unknown) => {
+          if (!isAbort(error)) throw error;
+        });
       else window.dispatchEvent(new CustomEvent('calqo:open-import'));
       return;
     case 'file.manage':
@@ -664,7 +667,9 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'file.saveAsStarter': {
       if (!projectId) return;
       try {
-        const record = await saveProjectAsStarter(projectId);
+        const record = await withProgress('starter', () =>
+          saveProjectAsStarter(projectId),
+        );
         if (record) {
           ui.setToast(i18n.t('editor:starters.saved', { name: record.name }));
         }
@@ -683,7 +688,10 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'file.share': {
       const project = activeProject();
       const artboard = activeArtboard();
-      if (project && artboard) await shareArtboardPng(project, artboard);
+      if (project && artboard) {
+        const { shareArtboardPng } = await import('@/editor/export/share');
+        await shareArtboardPng(project, artboard);
+      }
       return;
     }
     case 'edit.undo':
