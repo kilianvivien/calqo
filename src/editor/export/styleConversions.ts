@@ -48,11 +48,6 @@ export function rotationToCss(layer: Pick<CalqoLayer, 'rotation'>): string {
     : '';
 }
 
-/** CSS `box-shadow` / `filter: drop-shadow` value for a layer effect shadow. */
-export function shadowToCssDropShadow(shadow: ShadowStyle): string {
-  return `drop-shadow(${round(shadow.offsetX)}px ${round(shadow.offsetY)}px ${round(shadow.blur)}px ${shadow.color})`;
-}
-
 /** CSS `text-shadow` value for a text-style shadow. */
 export function shadowToCssTextShadow(shadow: ShadowStyle): string {
   return `${round(shadow.offsetX)}px ${round(shadow.offsetY)}px ${round(shadow.blur)}px ${shadow.color}`;

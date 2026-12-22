@@ -8,7 +8,7 @@ import type {
   TemplatePromptResult,
   TranslationJob,
   TranslationResult,
-} from './AIProvider';
+} from '@/editor/ai/AIProvider';
 
 /** A tiny multilingual dictionary so mock translations look plausible in demos
  * and tests rather than being pure gibberish. */

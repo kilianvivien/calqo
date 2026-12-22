@@ -74,10 +74,6 @@ export function listImagingEngines(
   );
 }
 
-export function getImagingEngine(id: string): ImagingEngine | undefined {
-  return engines.get(id);
-}
-
 export interface EngineChoice {
   engine: ImagingEngine;
   availability: EngineAvailability;

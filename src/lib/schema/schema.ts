@@ -261,10 +261,6 @@ const ANIM_PROP_RANGE: Record<AnimProp, { min: number; max: number }> = {
   blur: { min: 0, max: ANIM_CAPS.blur },
 };
 
-export function animPropRange(prop: AnimProp): { min: number; max: number } {
-  return ANIM_PROP_RANGE[prop];
-}
-
 export const keyframeSchema = z.object({
   /** 0–1, normalized to the owning window. */
   t: z.number().min(0).max(1),

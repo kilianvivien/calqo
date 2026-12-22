@@ -16,7 +16,7 @@ import {
 } from '@/editor/commands/projectCommands';
 import { resizeCopy } from '@/editor/resize/magicResize';
 import { suggestAnchors } from '@/editor/resize/resizeAssist';
-import { mockProvider } from '@/editor/ai/mockProvider';
+import { mockProvider } from '../fixtures/mockProvider';
 
 const image = imageLayerSchema.parse({
   id: 'photo',

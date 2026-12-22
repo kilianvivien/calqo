@@ -44,7 +44,3 @@ export interface ComputeAdapter {
     options?: ComputeJobOptions,
   ): Promise<TOutput>;
 }
-
-export function isGpuBackend(backend: ComputeBackend): boolean {
-  return backend === 'webgpu' || backend === 'native';
-}

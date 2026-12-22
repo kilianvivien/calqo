@@ -48,13 +48,3 @@ export function createGifStream(options: GifStreamOptions): GifStream {
     },
   };
 }
-
-/** One-shot helper: encode a full array of RGBA frames to GIF bytes. */
-export function encodeGif(
-  frames: (Uint8ClampedArray | Uint8Array)[],
-  options: GifStreamOptions,
-): Uint8Array {
-  const stream = createGifStream(options);
-  for (const frame of frames) stream.addFrame(frame);
-  return stream.finish();
-}

@@ -5,7 +5,7 @@ import { applyRasterEdits, type RasterEditOp } from '@/editor/images/raster';
  * (roadmap-1.0 §4.2). Inference jobs for model packs register here once a
  * runtime is chosen by the B0 spikes. */
 
-export const RASTER_APPLY_EDITS_JOB = 'raster.applyEdits';
+const RASTER_APPLY_EDITS_JOB = 'raster.applyEdits';
 
 export interface RasterApplyEditsInput {
   imageData: ImageData;

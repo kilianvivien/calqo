@@ -9,8 +9,6 @@ import {
 } from './completion';
 import { createCompletionProvider } from './completionProvider';
 
-export { parseTranslationResponse } from './translationResponse';
-
 export interface OpenAICompatibleConfig {
   /** Base URL of an OpenAI-compatible API, e.g. http://localhost:11434/v1
    * (Ollama) or https://api.openai.com/v1. */

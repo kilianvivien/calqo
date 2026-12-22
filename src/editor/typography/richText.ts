@@ -507,16 +507,6 @@ export function layoutRichText(
   };
 }
 
-/** Layout of a layer at a locale, as every renderer draws it. */
-export function layerRichLayout(
-  layer: TextLayer,
-  locale: string,
-  metrics?: TextMetricsProvider,
-): RichLayout {
-  const value = layer.text[locale] ?? Object.values(layer.text)[0] ?? '';
-  return layoutRichText(layer, value, runsFor(layer, locale), { metrics });
-}
-
 /** Faces a rich layer draws with, beyond its base style. */
 export function runFaces(
   layer: Pick<TextLayer, 'runs'> & { style: TextStyle },

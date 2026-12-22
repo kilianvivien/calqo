@@ -135,9 +135,3 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 }));
 
 export const workspaceStore = useWorkspaceStore;
-
-/** Mode for a project id (Design when unset). */
-export function workspaceModeFor(id: string | null): WorkspaceMode {
-  if (!id) return 'design';
-  return useWorkspaceStore.getState().modeByProject[id] ?? 'design';
-}

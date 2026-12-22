@@ -297,14 +297,6 @@ export function layerLabel(layer: CalqoLayer): string {
   return layer.type;
 }
 
-export function isRasterImageLayer(layer: CalqoLayer): layer is ImageLayer {
-  return layer.type === 'image';
-}
-
-export function isSvgLayer(layer: CalqoLayer): layer is SvgLayer {
-  return layer.type === 'svg';
-}
-
 export function isListLayer(layer: CalqoLayer): layer is ListLayer {
   return layer.type === 'list';
 }

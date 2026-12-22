@@ -16,7 +16,7 @@ import {
 import { historyStore } from '@/lib/state/historyStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
-import { mockProvider } from '@/editor/ai/mockProvider';
+import { mockProvider } from '../fixtures/mockProvider';
 import { repairJsonLikeResponse, normalizeTemplateDocument } from '@/editor/ai/validation';
 import { generateTemplate, buildTemplateInput } from '@/editor/ai/promptTemplateService';
 import { runTranslation, reconcileTranslation } from '@/editor/ai/translationService';

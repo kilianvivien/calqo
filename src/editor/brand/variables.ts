@@ -24,9 +24,6 @@ import { linkedUpdatePatch, type TypographyValues } from '@/editor/typography/ty
 export type VariableSlot = keyof VariableBindings;
 export type VariableKind = 'color' | 'spacing';
 
-export const COLOR_SLOTS = ['fill', 'stroke', 'text'] as const;
-export const SPACING_SLOTS = ['gap', 'padding'] as const;
-
 export function slotKind(slot: VariableSlot): VariableKind {
   return slot === 'gap' || slot === 'padding' ? 'spacing' : 'color';
 }

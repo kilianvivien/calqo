@@ -44,10 +44,6 @@ export function registerRasterOp<P>(handler: RasterOpHandler<P>): void {
   registry.set(handler.kind, handler as RasterOpHandler);
 }
 
-export function getRasterOpHandler(kind: string): RasterOpHandler | undefined {
-  return registry.get(kind);
-}
-
 export function hasRasterOp(kind: string): boolean {
   return registry.has(kind);
 }

@@ -15,12 +15,6 @@ export async function listBrandProfiles(): Promise<BrandProfileRecord[]> {
   return brandProfiles.listProfiles();
 }
 
-export async function getBrandProfile(
-  id: string,
-): Promise<BrandProfileRecord | null> {
-  return brandProfiles.getProfile(id);
-}
-
 export async function createBrandProfile(
   name: string,
 ): Promise<BrandProfileRecord> {

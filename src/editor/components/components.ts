@@ -5,7 +5,6 @@ import type {
   ComponentDefinition,
   ComponentOverride,
   GroupLayer,
-  TextLayer,
 } from '@/lib/schema';
 import { createId } from '@/lib/utils/ids';
 import { flattenLayers, scaleAutoLayout, scaleLayerTree } from '@/editor/utils/layers';
@@ -576,9 +575,4 @@ export function recordInstanceSizes(layers: CalqoLayer[]): void {
     if (!size || !same(size.w, instance.w) || !same(size.h, instance.h))
       instance.component.size = { w: instance.w, h: instance.h };
   }
-}
-
-/** Parts of a component that are text layers, for the inspector. */
-export function textParts(def: ComponentDefinition): TextLayer[] {
-  return flattenLayers(def.children).filter((layer): layer is TextLayer => layer.type === 'text');
 }

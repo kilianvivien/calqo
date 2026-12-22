@@ -423,31 +423,9 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
   });
 }
 
-/** Deep-copy a project under a new id and open it. Assets are shared by id for
- * now (no images until Phase B); asset duplication lands with the image layer. */
-export async function duplicateProject(id: string): Promise<string | null> {
-  const source = projectStore.getState().projects[id];
-  if (!source) return null;
-  const now = new Date().toISOString();
-  const copy: CalqoProject = {
-    ...structuredClone(source),
-    id: createId('proj'),
-    name: `${source.name} copy`,
-    createdAt: now,
-    updatedAt: now,
-  };
-  projectStore.getState().upsertProject(copy);
-  workspaceStore.getState().openTab(copy.id, true);
-  selectionStore.getState().setActiveArtboard(copy.artboards[0]?.id ?? null);
-  selectionStore.getState().clearSelection();
-  await saveProject(copy.id);
-  return copy.id;
-}
-
 /**
- * Duplicate a project that may only live in storage (project-manager row), as
- * opposed to {@link duplicateProject} which copies an open in-memory document
- * and opens it. The copy gets its own asset rows (blobs cloned under fresh ids)
+ * Duplicate a project that may only live in storage (project-manager row). The
+ * copy gets its own asset rows (blobs cloned under fresh ids)
  * so deleting either project never strands the other's images. The duplicate is
  * persisted but not opened — the caller refreshes its list. Returns the new id.
  */

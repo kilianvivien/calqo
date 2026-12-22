@@ -38,7 +38,6 @@ import {
 } from '@/editor/export/calqoFile';
 import { aiSettingsStore, isAiEnabled } from '@/editor/ai/aiSettings';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
-import { exportArtboardRaster } from '@/editor/export/rasterExport';
 import { shareArtboardPng } from '@/editor/export/share';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 import { mcpStore } from '@/lib/state/mcpStore';
@@ -619,20 +618,6 @@ async function pasteImageFromClipboard(): Promise<void> {
   );
 }
 
-async function copyActiveArtboardPng(): Promise<void> {
-  const project = activeProject();
-  const artboard = activeArtboard();
-  if (!project || !artboard) return;
-  const blob = await exportArtboardRaster({
-    artboard,
-    locale: project.activeContentLocale,
-    format: 'png',
-    pixelRatio: 2,
-    transparent: false,
-  });
-  await clipboard.writeImage(blob);
-}
-
 export async function invokeAppCommand(id: AppCommandId): Promise<void> {
   if (!getAppCommandState(id).enabled) return;
   const projectId = activeProjectId();
@@ -906,5 +891,3 @@ export function invokeAppCommandSync(id: AppCommandId): void {
     console.error(`[Calqo] command failed: ${id}`, error);
   });
 }
-
-export { copyActiveArtboardPng };

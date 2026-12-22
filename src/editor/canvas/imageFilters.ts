@@ -21,13 +21,6 @@ export const FILTER_DEFAULTS = {
   blur: 0,
 } as const satisfies ImageFilters;
 
-export const FILTER_RANGES = {
-  brightness: { min: -1, max: 1, step: 0.02 },
-  contrast: { min: -100, max: 100, step: 1 },
-  saturation: { min: -1, max: 1, step: 0.02 },
-  blur: { min: 0, max: 40, step: 1 },
-} as const;
-
 export function hasPhotoAdjustments(f: ImageFilters) {
   return Object.entries(f).some(
     ([key, value]) => !Object.hasOwn(FILTER_DEFAULTS, key) && !!value,

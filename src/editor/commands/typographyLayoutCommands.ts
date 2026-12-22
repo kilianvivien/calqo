@@ -169,6 +169,7 @@ export function resetToTypographyStyle(projectId: string, layerId: string): void
   );
 }
 
+/** Not reachable from the interface yet. @public */
 export function renameTypographyStyle(projectId: string, styleId: string, name: string): void {
   const trimmed = name.trim().slice(0, 64);
   if (!trimmed) return;

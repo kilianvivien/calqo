@@ -214,14 +214,6 @@ export function evaluateFragmentsInto(
   return out;
 }
 
-/** Look up a clip's fragment animation for a layer id. */
-export function fragmentAnimationFor(
-  clip: CompiledClip,
-  layerId: string,
-): CompiledFragmentAnimation | undefined {
-  return clip.fragments?.find((f) => f.layerId === layerId);
-}
-
 /** Evaluate a single fragment's override (tests / one-off reads). */
 export function evaluateFragment(
   fragment: CompiledFragment,
