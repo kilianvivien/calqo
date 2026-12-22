@@ -1,4 +1,6 @@
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
+import { GuideLines } from './GuideLines';
+import { StrokeDraft } from './strokeDraft';
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
@@ -134,7 +136,6 @@ import {
 import {
   appendPressure,
   stabilizeStroke,
-  type PressureTrace,
 } from './freehandGeometry';
 import {
   clampCropView,
@@ -341,9 +342,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   // Pen tool: a growing list of committed vertices plus a live cursor point.
   // Brush tool: the in-progress freehand path (null when not drawing).
-  const [drawPoints, setDrawPoints] = useState<number[] | null>(null);
-  // Pressure samples for the stroke above (Apple Pencil / stylus force).
-  const drawPressures = useRef<PressureTrace | null>(null);
+  const [stroke] = useState(() => new StrokeDraft());
   // Brush session: the strokes drawn since the brush tool was picked up. The
   // tool stays active across pen lifts (so a stylus can write word by word) and
   // the session's strokes merge into one "Drawing" group when it ends.
@@ -406,18 +405,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     return () => window.clearTimeout(timer);
   }, [zoom]);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
-  const guides = useUiStore((s) => s.guides);
   const shapeDefaults = useUiStore((s) => s.shapeDefaults);
   const booleanPreview = useUiStore((s) => s.booleanPreview);
-  // The live preview shows the stabilized line, so what you see while the pen
-  // is down is exactly what pen-up commits.
-  const stabilizedDraw = useMemo(
-    () =>
-      drawPoints
-        ? stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer)
-        : null,
-    [drawPoints, shapeDefaults.brushStabilizer],
-  );
   const fitRequest = useUiStore((s) => s.fitRequest);
   const setGuides = useUiStore((s) => s.setGuides);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
@@ -803,7 +792,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setPanning(false);
       setDraftShape(null);
       setMarquee(null);
-      setDrawPoints(null);
+      stroke.clear();
       setGuides([]);
       setPinching(true);
     };
@@ -862,7 +851,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
     };
-  }, [camera, setGuides]);
+  }, [camera, setGuides, stroke]);
 
   // Trackpad smart zoom (desktop app). The native event carries no page
   // position, so use the last hover point and ignore taps outside the canvas.
@@ -1138,7 +1127,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // drawing.
   useEffect(() => {
     if (activeTool !== 'brush') {
-      setDrawPoints(null);
+      stroke.clear();
       finalizeBrushSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1336,9 +1325,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     if (activeTool === 'brush') {
-      drawPressures.current = { values: [], real: false };
-      appendPressure(drawPressures.current, evt);
-      setDrawPoints([point.x, point.y]);
+      stroke.start(point.x, point.y);
+      appendPressure(stroke.trace, evt);
       return;
     }
     if (activeTool === 'text' || activeTool === 'list') {
@@ -1906,15 +1894,14 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   };
 
   const commitFreehand = () => {
-    if (!drawPoints) return;
-    const trace = drawPressures.current;
-    drawPressures.current = null;
+    const { points, trace } = stroke;
+    if (!points) return;
     const layer = createFreehandLayer(
-      stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer),
+      stabilizeStroke(points, shapeDefaults.brushStabilizer),
       shapeDefaults,
-      trace?.real ? trace.values : undefined,
+      trace.real ? trace.values : undefined,
     );
-    setDrawPoints(null);
+    stroke.clear();
     if (!layer) return;
     // The brush stays active across pen lifts: strokes accumulate into the
     // running session (one drawing) instead of each lift minting a separate
@@ -1979,10 +1966,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     ) {
       updateHover(evt);
     }
-    if (drawPoints) {
+    if (stroke.points) {
       const point = toArtboardPoint();
-      if (drawPressures.current) appendPressure(drawPressures.current, evt);
-      setDrawPoints([...drawPoints, point.x, point.y]);
+      appendPressure(stroke.trace, evt);
+      stroke.add(point.x, point.y);
       return;
     }
     if (!draftShape) return;
@@ -1996,7 +1983,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       commitMarquee();
       return;
     }
-    if (drawPoints) {
+    if (stroke.points) {
       commitFreehand();
       return;
     }
@@ -2284,19 +2271,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                   lineJoin="round"
                 />
               ))}
-            {guides.map((guide) => (
-              <Line
-                key={`${guide.axis}-${guide.position}`}
-                points={
-                  guide.axis === 'x'
-                    ? [guide.position, 0, guide.position, artboard.height]
-                    : [0, guide.position, artboard.width, guide.position]
-                }
-                stroke="#007AFF"
-                strokeWidth={1 / zoom}
-                dash={[8 / zoom, 5 / zoom]}
-              />
-            ))}
+            <GuideLines width={artboard.width} height={artboard.height} scale={zoom} />
             {marquee && (
               <Rect
                 x={Math.min(marquee.start.x, marquee.current.x)}
@@ -2316,9 +2291,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 listening={false}
               />
             )}
-            {stabilizedDraw && stabilizedDraw.length >= 4 && (
-              <BrushDraft points={stabilizedDraw} defaults={shapeDefaults} trace={drawPressures.current} />
-            )}
+            <BrushDraft stroke={stroke} defaults={shapeDefaults} />
             {croppingLayerId && cropImage && cropView && cropFrame && (
               <>
                 <KonvaImage

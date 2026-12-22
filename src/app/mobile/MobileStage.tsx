@@ -1,4 +1,6 @@
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
+import { GuideLines } from '@/editor/canvas/GuideLines';
+import { StrokeDraft } from '@/editor/canvas/strokeDraft';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { carouselView } from '@/editor/carousel';
 import { resolveMasks } from '@/editor/canvas/layerMask';
@@ -11,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Group, Layer, Line, Stage, Transformer } from 'react-konva';
+import { Circle, Group, Layer, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import {
   addLayerToActiveArtboard,
@@ -35,7 +37,6 @@ import { ArtboardBackground } from '@/editor/canvas/ArtboardBackground';
 import { computeSnap, SNAP_DISTANCE } from '@/editor/canvas/snapping';
 import {
   appendPressure,
-  type PressureTrace,
   stabilizeStroke,
 } from '@/editor/canvas/freehandGeometry';
 import {
@@ -177,13 +178,10 @@ export function MobileStage({
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View | null>(null);
   const [pinching, setPinching] = useState(false);
-  const [draft, setDraft] = useState<number[] | null>(null);
+  const [stroke] = useState(() => new StrokeDraft());
   const [hint, setHint] = useState<string | null>(null);
   const drawing = useRef(false);
-  const draftRef = useRef<number[] | null>(null);
-  draftRef.current = draft;
   // Pressure samples for the draft stroke (Apple Pencil / stylus force).
-  const draftPressures = useRef<PressureTrace | null>(null);
   // Endpoint drag: the fixed end + which handle moves, so we can rebuild the
   // segment from the live handle position. Long-press: a timer armed on a
   // line/arrow press that fires only if the finger stays put.
@@ -195,7 +193,6 @@ export function MobileStage({
   const selectOne = useSelectionStore((s) => s.selectOne);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
-  const guides = useUiStore((s) => s.guides);
   const setGuides = useUiStore((s) => s.setGuides);
 
   // A single selected line/arrow swaps its transform box for direct endpoint
@@ -275,7 +272,7 @@ export function MobileStage({
       // A second finger turns a brush stroke into a pinch — drop the draft and
       // any armed long-press.
       drawing.current = false;
-      setDraft(null);
+      stroke.clear();
       cancelLongPress();
       // Drop any snap guide from a one-finger drag the pinch interrupts.
       useUiStore.getState().setGuides([]);
@@ -316,7 +313,7 @@ export function MobileStage({
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
     };
-  }, []);
+  }, [stroke]);
 
   // Keep the transformer attached to the current selection — except a lone
   // line/arrow, which is driven by its own endpoint handles instead.
@@ -425,9 +422,8 @@ export function MobileStage({
     const p = stage && toArtboard(stage);
     if (!p) return;
     drawing.current = true;
-    draftPressures.current = { values: [], real: false };
-    appendPressure(draftPressures.current, evt);
-    setDraft([p.x, p.y]);
+    stroke.start(p.x, p.y);
+    appendPressure(stroke.trace, evt);
   };
 
   const onPointerMove = (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -447,24 +443,22 @@ export function MobileStage({
     const stage = event.target.getStage();
     const p = stage && toArtboard(stage);
     if (!p) return;
-    if (draftPressures.current) appendPressure(draftPressures.current, event.evt);
-    setDraft((prev) => (prev ? [...prev, p.x, p.y] : [p.x, p.y]));
+    appendPressure(stroke.trace, event.evt);
+    stroke.add(p.x, p.y);
   };
 
   const finishStroke = () => {
     cancelLongPress();
     if (!drawing.current) return;
     drawing.current = false;
-    const points = draftRef.current;
-    const trace = draftPressures.current;
-    draftPressures.current = null;
-    setDraft(null);
+    const { points, trace } = stroke;
+    stroke.clear();
     if (points && points.length >= 4) {
       const defaults = useUiStore.getState().shapeDefaults;
       const layer = createFreehandLayer(
         stabilizeStroke(points, defaults.brushStabilizer),
         defaults,
-        trace?.real ? trace.values : undefined,
+        trace.real ? trace.values : undefined,
       );
       if (layer) addLayerToActiveArtboard(project.id, layer);
     }
@@ -558,9 +552,6 @@ export function MobileStage({
   });
 
   const brushDefaults = useUiStore((s) => s.shapeDefaults);
-  const shownDraft = draft
-    ? stabilizeStroke(draft, brushDefaults.brushStabilizer)
-    : null;
   const scale = current.scale;
 
   return (
@@ -650,23 +641,13 @@ export function MobileStage({
                   />
                 );
               })}
-            {shownDraft && shownDraft.length >= 4 && (
-              <BrushDraft points={shownDraft} defaults={brushDefaults} trace={draftPressures.current} />
-            )}
-            {guides.map((guide) => (
-              <Line
-                key={`${guide.axis}-${guide.position}`}
-                points={
-                  guide.axis === 'x'
-                    ? [guide.position, 0, guide.position, artboard.height]
-                    : [0, guide.position, artboard.width, guide.position]
-                }
-                stroke="#007AFF"
-                strokeWidth={1 / scale}
-                dash={[8 / scale, 5 / scale]}
-                listening={false}
-              />
-            ))}
+            <BrushDraft stroke={stroke} defaults={brushDefaults} />
+            <GuideLines
+              width={artboard.width}
+              height={artboard.height}
+              scale={scale}
+              listening={false}
+            />
           </Layer>
         </Stage>
       )}
