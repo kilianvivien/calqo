@@ -1,3 +1,4 @@
+import { isDesignFile } from '@/editor/interchange/accept';
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { GuideLines } from './GuideLines';
 import { StrokeDraft } from './strokeDraft';
@@ -1246,6 +1247,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     files: FileList | File[],
     point = pendingAssetPoint,
   ) => {
+    const design = Array.from(files).find((candidate) =>
+      isDesignFile(candidate.name, candidate.type),
+    );
+    if (design) {
+      useUiStore.getState().setToolDialog({ kind: 'place', file: design });
+      return;
+    }
     const file = Array.from(files).find(
       (candidate) =>
         isSvgFile(candidate) ||

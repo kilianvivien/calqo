@@ -190,6 +190,19 @@ Then try these on your own design:
 3. **Resize the design.** Open **Layers → Resize to…** and choose several formats. One undo reverses the whole batch. On a phone, find Resize in **Workspace**.
 4. **Take it with you.** Choose **Save .calqo file** to keep the original photos, masks and saved edits together.
 
+## Work with other design apps
+
+- **File → Open design file** turns an SVG, a PDF or a PDF-compatible Illustrator
+  file into a new project. **Place as artwork** adds it to the current artboard as
+  one group. You can also drop a PDF or Illustrator file on the canvas.
+- Before anything is added, Calqo compares the result with the original and
+  lists what stayed editable, changed, became a picture or was left out.
+- **File → Export for editing** writes SVG or vector PDF, with live text or
+  outlines.
+
+This works on the web, on Mac and offline. [What survives, and the limits
+→](docs/interchange.md)
+
 ## Photo tools
 
 Select a photo to adjust exposure, curves, color bands and LUTs, change its blend
@@ -385,6 +398,8 @@ The important boundaries are deliberate:
 - `src/editor/mcp/` validates and executes agent operations through the same
   command path as manual edits.
 - `src/editor/export/` owns raster, SVG, HTML, ZIP, and multi-locale export.
+- `src/editor/interchange/` reads and writes design files through one normalized
+  representation.
 - `src/editor/animation/` compiles animation presets to the keyframe IR that
   live playback and every animated exporter share.
 

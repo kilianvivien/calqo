@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { clampZoom, type Viewport } from '@/editor/canvas/viewport';
 import type { TypographyPreview } from '@/editor/typography/typographyStyles';
 import type { CalqoProject } from '@/lib/schema';
+import type { Report } from '@/editor/interchange/toLayers';
 
 export interface DocumentPreview {
   projectId: string;
@@ -63,7 +64,15 @@ export type AiDialog =
   | 'generate';
 
 /** Tool windows added in 1.3, at most one at a time. */
-export type ToolDialog = 'interchange' | 'exportEditable';
+export type ToolDialog =
+  | { kind: 'open' | 'place'; file?: File }
+  | { kind: 'exportEditable' };
+
+/** What an import changed, kept while the user checks the layers. */
+export interface InterchangeResult {
+  projectId: string;
+  report: Report;
+}
 
 /** Brush feel for the freehand tool. */
 export type { BrushStyle } from '../schema/brushes';
@@ -218,6 +227,7 @@ interface UiState {
   overviewMode: boolean;
   /** Which 1.3 tool window is open. */
   toolDialog: ToolDialog | null;
+  interchangeReport: InterchangeResult | null;
   /** Whether the insert-SVG dialog (library / AI / upload) is open. */
   svgDialog: boolean;
   /** Whether the emoji picker dialog is open. */
@@ -265,6 +275,7 @@ interface UiState {
   setOverviewMode: (open: boolean) => void;
   toggleOverviewMode: () => void;
   setToolDialog: (dialog: ToolDialog | null) => void;
+  setInterchangeReport: (result: InterchangeResult | null) => void;
   setSvgDialog: (open: boolean) => void;
   setEmojiDialog: (open: boolean) => void;
   setMarkerPickerLayerId: (id: string | null) => void;
@@ -308,6 +319,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   welcomeOpen: false,
   overviewMode: false,
   toolDialog: null,
+  interchangeReport: null,
   svgDialog: false,
   emojiDialog: false,
   markerPickerLayerId: null,
@@ -390,6 +402,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setOverviewMode: (overviewMode) => set({ overviewMode }),
   toggleOverviewMode: () => set({ overviewMode: !get().overviewMode }),
   setToolDialog: (toolDialog) => set({ toolDialog }),
+  setInterchangeReport: (interchangeReport) => set({ interchangeReport }),
   setSvgDialog: (svgDialog) => set({ svgDialog }),
   setEmojiDialog: (emojiDialog) => set({ emojiDialog }),
   setMarkerPickerLayerId: (markerPickerLayerId) => set({ markerPickerLayerId }),

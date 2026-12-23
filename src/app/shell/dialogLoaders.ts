@@ -14,6 +14,8 @@ export const loaders = {
   editDesign: () => import('./EditDesignDialog'),
   newProject: () => import('./NewProjectModal'),
   optimize: () => import('./OptimizeAssetsModal'),
+  interchange: () => import('./interchange/InterchangeDialog'),
+  exportEditable: () => import('./interchange/ExportEditableDialog'),
   projects: () => import('./ProjectManagerModal'),
 };
 

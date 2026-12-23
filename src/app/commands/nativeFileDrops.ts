@@ -8,6 +8,7 @@ import { isAbort } from '@/lib/state/progressStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
 import { openNativeProjectPath } from '@/editor/export/calqoFile';
+import { isDesignFile } from '@/editor/interchange/accept';
 import { artboardPointAt } from '@/editor/canvas/stagePoint';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 
@@ -96,6 +97,8 @@ export function installFinderOpens(): () => void {
   };
 }
 
+const activeProjectOpen = () => !!useWorkspaceStore.getState().activeProjectId;
+
 async function handlePath(
   path: string,
   point: { x: number; y: number } | null,
@@ -103,6 +106,13 @@ async function handlePath(
   const lower = path.toLowerCase();
   if (lower.endsWith('.calqo') || lower.endsWith('.json')) {
     await openNativeProjectPath(path).catch(showOpenError);
+    return;
+  }
+  if (isDesignFile(path) || (lower.endsWith('.svg') && !activeProjectOpen())) {
+    if (!files.readBinaryFileFromDisk) return;
+    const bytes = await files.readBinaryFileFromDisk(path);
+    const file = new File([blobPart(bytes)], nameFromPath(path));
+    useUiStore.getState().setToolDialog({ kind: point ? 'place' : 'open', file });
     return;
   }
   if (point && /\.(png|jpe?g|webp|svg)$/.test(lower))

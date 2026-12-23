@@ -25,6 +25,7 @@ export async function rasterizeEffects(
   layer: CalqoLayer,
   artboard: CalqoArtboard,
   locale: string,
+  pixelRatio = 1,
 ): Promise<EffectRaster | null> {
   const { images, revoke } = await loadImages({
     ...artboard,
@@ -45,9 +46,9 @@ export async function rasterizeEffects(
         y = Math.floor(rect.y) - pad;
       const width = Math.max(1, Math.ceil(rect.x + rect.width) - x + pad);
       const height = Math.max(1, Math.ceil(rect.y + rect.height) - y + pad);
-      assertRasterBudget(width, height, 1);
+      assertRasterBudget(width, height, pixelRatio);
       cacheFilteredNodes(node);
-      const dataUrl = node.toDataURL({ x, y, width, height, pixelRatio: 1 });
+      const dataUrl = node.toDataURL({ x, y, width, height, pixelRatio });
       if (!dataUrl.startsWith('data:image/png'))
         throw Error('Effect raster failed');
       return { dataUrl, x, y, width, height };

@@ -1184,6 +1184,25 @@ export function addImportedAssetLayer(
   selectionStore.getState().selectOne(layer.id);
 }
 
+/** Add a converted design and its saved pictures, as one undoable edit. */
+export function placeDesign(
+  projectId: string,
+  artboardId: string,
+  layer: CalqoLayer,
+  assets: CalqoAssetRef[],
+): void {
+  editProject(
+    projectId,
+    (draft) => {
+      draft.assets.push(...assets);
+      getArtboard(draft, artboardId)?.layers.push(layer);
+    },
+    { undoable: true },
+  );
+  if (activeArtboardId(projectStore.getState().projects[projectId]) === artboardId)
+    selectionStore.getState().selectOne(layer.id);
+}
+
 /** Import one SVG into a specific artboard, as one undoable edit. */
 export async function importSvgFile(
   projectId: string,

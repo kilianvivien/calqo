@@ -1,4 +1,4 @@
-import type { TextLayer } from '@/lib/schema';
+import type { Fill, TextLayer } from '@/lib/schema';
 import { fillProps } from '@/editor/canvas/shapeStyle';
 import { placeTextLines } from '@/editor/typography/textLines';
 import {
@@ -28,6 +28,23 @@ function stopTags(stops: Stops): string {
   return out;
 }
 
+/** The definition of a gradient fill, with the geometry the canvas uses. */
+export function gradientDef(
+  fill: Extract<Fill, { type: 'linear' | 'radial' }>,
+  w: number,
+  h: number,
+  id: string,
+): string {
+  const cfg = fillProps(fill, w, h);
+  if (fill.type === 'linear') {
+    const a = cfg.fillLinearGradientStartPoint as { x: number; y: number };
+    const b = cfg.fillLinearGradientEndPoint as { x: number; y: number };
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${round(a.x)}" y1="${round(a.y)}" x2="${round(b.x)}" y2="${round(b.y)}">${stopTags(cfg.fillLinearGradientColorStops as Stops)}</linearGradient>`;
+  }
+  const c = cfg.fillRadialGradientEndPoint as { x: number; y: number };
+  return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${round(c.x)}" cy="${round(c.y)}" r="${round(Number(cfg.fillRadialGradientEndRadius))}">${stopTags(cfg.fillRadialGradientColorStops as Stops)}</radialGradient>`;
+}
+
 /** Inner markup (layer-local) for a text layer with text effects. Paints the
  * same stack as the canvas: highlights, sticker, outlines, glyphs. */
 export function textEffectsSvg(
@@ -45,19 +62,7 @@ export function textEffectsSvg(
   let paint = esc(style.color);
   const fill = fx.fill;
   if (fill?.type === 'linear' || fill?.type === 'radial') {
-    const cfg = fillProps(fill, layer.w, layer.h);
-    if (fill.type === 'linear') {
-      const a = cfg.fillLinearGradientStartPoint as { x: number; y: number };
-      const b = cfg.fillLinearGradientEndPoint as { x: number; y: number };
-      defs.push(
-        `<linearGradient id="${id}Fill" gradientUnits="userSpaceOnUse" x1="${round(a.x)}" y1="${round(a.y)}" x2="${round(b.x)}" y2="${round(b.y)}">${stopTags(cfg.fillLinearGradientColorStops as Stops)}</linearGradient>`,
-      );
-    } else {
-      const c = cfg.fillRadialGradientEndPoint as { x: number; y: number };
-      defs.push(
-        `<radialGradient id="${id}Fill" gradientUnits="userSpaceOnUse" cx="${round(c.x)}" cy="${round(c.y)}" r="${round(Number(cfg.fillRadialGradientEndRadius))}">${stopTags(cfg.fillRadialGradientColorStops as Stops)}</radialGradient>`,
-      );
-    }
+    defs.push(gradientDef(fill, layer.w, layer.h, `${id}Fill`));
     paint = `url(#${id}Fill)`;
   } else if (fill && fill.type !== 'solid') {
     warnings.push(EXPORT_WARNINGS.gradientFill);

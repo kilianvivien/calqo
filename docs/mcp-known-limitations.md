@@ -45,7 +45,9 @@ the app:
 - Importing a LUT, and boolean operations between paths.
 - Creating, renaming and deleting components, typography styles and library
   items.
-- Exporting files, including PDF and carousel ZIPs.
+- Exporting files, including PDF, carousel ZIPs and exports for editing.
+- Opening or placing a design file (SVG, PDF or Illustrator) as separate layers.
+  `calqo_insert_svg` still adds SVG markup as one layer.
 - Copying a style from one layer to another, and picking a subject found by
   Apple Vision. Agents set the same layer properties directly.
 - Linked magic-resize variants. `resizeArtboard` creates independent copies.

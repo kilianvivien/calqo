@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { isAbort } from '@/lib/state/progressStore';
 import { useTranslation } from 'react-i18next';
-import { Download, Upload } from 'lucide-react';
+import { Download, FileDown, ImagePlus, Upload } from 'lucide-react';
 import {
   exportProjectFile,
   importProjectFile,
 } from '@/editor/export/calqoFile';
 import type { CalqoProject } from '@/lib/schema';
+import { useUiStore, type ToolDialog } from '@/lib/state/uiStore';
 import { BottomSheet } from '@/components/mobile';
 import { GlassButton } from '@/components/glass';
 
@@ -57,6 +58,11 @@ export function ImportExportSheet({ open, onClose, project }: ImportExportSheetP
     }
   };
 
+  const openTool = (dialog: ToolDialog) => {
+    onClose();
+    useUiStore.getState().setToolDialog(dialog);
+  };
+
   return (
     <BottomSheet
       open={open}
@@ -78,6 +84,22 @@ export function ImportExportSheet({ open, onClose, project }: ImportExportSheetP
         <GlassButton className="w-full" onClick={exportFile} disabled={busy}>
           <Download size={15} />
           {t('mobile.files.export')}
+        </GlassButton>
+        <GlassButton
+          className="w-full"
+          onClick={() => openTool({ kind: 'place' })}
+          disabled={busy}
+        >
+          <ImagePlus size={15} />
+          {t('interchange.place')}
+        </GlassButton>
+        <GlassButton
+          className="w-full"
+          onClick={() => openTool({ kind: 'exportEditable' })}
+          disabled={busy}
+        >
+          <FileDown size={15} />
+          {t('interchange.export')}
         </GlassButton>
       </div>
 

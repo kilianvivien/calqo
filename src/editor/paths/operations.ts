@@ -69,9 +69,7 @@ async function convert(layer: Source, locale: string) {
       : layer.fill;
   let stroke = layer.type === 'text' ? layer.style.stroke : layer.stroke;
   if (layer.type === 'text') {
-    nodes = flatten(
-      (await outlineText(layer, locale)).flatMap((p) => simplify(p, 0.32)),
-    );
+    nodes = flatten(await outlineText(layer, locale));
   } else if (layer.shape === 'path')
     return { nodes: worldNodes(layer), fill, stroke };
   else if (layer.shape === 'ellipse')

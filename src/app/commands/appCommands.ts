@@ -503,15 +503,7 @@ function blobPart(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-/** In the menus' final place, but not built yet. */
-const UPCOMING = new Set<AppCommandId>([
-  'file.openDesign',
-  'file.placeDesign',
-  'file.exportEditable',
-]);
-
 export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
-  if (UPCOMING.has(id)) return { enabled: false };
   const project = activeProject();
   const selectedCount = useSelectionStore.getState().selectedLayerIds.length;
   const history = project
@@ -750,13 +742,13 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       context?.openExport();
       return;
     case 'file.openDesign':
-      ui.setToolDialog('interchange');
+      ui.setToolDialog({ kind: 'open' });
       return;
     case 'file.placeDesign':
-      ui.setToolDialog('interchange');
+      ui.setToolDialog({ kind: 'place' });
       return;
     case 'file.exportEditable':
-      ui.setToolDialog('exportEditable');
+      ui.setToolDialog({ kind: 'exportEditable' });
       return;
     case 'file.share': {
       const project = activeProject();

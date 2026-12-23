@@ -23,7 +23,9 @@ import {
   EditDesignDialog,
   EmojiPickerDialog,
   ExportDialog,
+  ExportEditableDialog,
   GenerateImageDialog,
+  InterchangeDialog,
   LazyDialog,
   NewProjectModal,
   OptimizeAssetsModal,
@@ -41,6 +43,8 @@ import { ToolRail } from './ToolRail';
 import { Workspace } from './Workspace';
 import { Inspector } from './Inspector';
 import { StatusBar } from './StatusBar';
+import { ReportPanel } from './interchange/ReportPanel';
+import { installDesignDrops } from '@/app/commands/designDrops';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
@@ -54,6 +58,7 @@ export function AppShell() {
   const aiDialog = useUiStore((s) => s.aiDialog);
   const svgDialog = useUiStore((s) => s.svgDialog);
   const emojiDialog = useUiStore((s) => s.emojiDialog);
+  const toolDialog = useUiStore((s) => s.toolDialog?.kind);
   const optimizeOpen = useUiStore((s) => s.optimizeAssetsOpen);
   const showTabs = openTabCount > 1;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -122,6 +127,7 @@ export function AppShell() {
   }, [settingsOpen, shortcutsOpen, exportOpen, newProjectOpen, projectsOpen]);
 
   useEffect(() => preloadDialogs(), []);
+  useEffect(() => installDesignDrops(), []);
 
   useEffect(() => {
     const openShortcuts = () => setShortcutsOpen(true);
@@ -233,6 +239,13 @@ export function AppShell() {
           }}
         />
       </LazyDialog>
+      <LazyDialog open={toolDialog === 'open' || toolDialog === 'place'}>
+        <InterchangeDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'exportEditable'}>
+        <ExportEditableDialog />
+      </LazyDialog>
+      <ReportPanel />
       <AppToast />
       <RepairAssetsModal />
       <LazyDialog open={optimizeOpen}>

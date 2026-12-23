@@ -52,3 +52,9 @@ export const OptimizeAssetsModal = lazy(() =>
 export const ProjectManagerModal = lazy(() =>
   loaders.projects().then((m) => ({ default: m.ProjectManagerModal })),
 );
+export const InterchangeDialog = lazy(() =>
+  loaders.interchange().then((m) => ({ default: m.InterchangeDialog })),
+);
+export const ExportEditableDialog = lazy(() =>
+  loaders.exportEditable().then((m) => ({ default: m.ExportEditableDialog })),
+);

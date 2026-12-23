@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Settings } from 'lucide-react';
+import { FileUp, Settings } from 'lucide-react';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { createProject, openProject } from '@/editor/commands/projectCommands';
@@ -9,6 +9,8 @@ import { GlassIconButton } from '@/components/glass';
 import { MobileProjectBrowser } from './MobileProjectBrowser';
 import { MobileEditor } from './MobileEditor';
 import { MobileTopBar } from './MobileTopBar';
+import { ExportEditableDialog, InterchangeDialog, LazyDialog } from '@/app/shell/LazyDialog';
+import { useUiStore } from '@/lib/state/uiStore';
 import { MobileSettingsSheet } from './sheets/MobileSettingsSheet';
 
 type Mode = 'browser' | 'editor';
@@ -21,6 +23,7 @@ export function MobileShell() {
   const [mode, setMode] = useState<Mode>('browser');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const project = useActiveProject();
+  const toolDialog = useUiStore((s) => s.toolDialog?.kind);
   const loadAiSettings = useAiSettingsStore((s) => s.load);
 
   useEffect(() => {
@@ -74,19 +77,36 @@ export function MobileShell() {
           <MobileTopBar
             title={t('mobile.browser.title')}
             actions={
-              <GlassIconButton
-                label={t('settings.open', { ns: 'common' })}
-                showTitle={false}
-                onClick={() => setSettingsOpen(true)}
-              >
-                <Settings size={16} />
-              </GlassIconButton>
+              <>
+                <GlassIconButton
+                  label={t('interchange.open')}
+                  showTitle={false}
+                  onClick={() =>
+                    useUiStore.getState().setToolDialog({ kind: 'open' })
+                  }
+                >
+                  <FileUp size={16} />
+                </GlassIconButton>
+                <GlassIconButton
+                  label={t('settings.open', { ns: 'common' })}
+                  showTitle={false}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <Settings size={16} />
+                </GlassIconButton>
+              </>
             }
           />
           <MobileProjectBrowser onOpen={openAndEdit} onCreate={createAndEdit} />
         </>
       )}
 
+      <LazyDialog open={toolDialog === 'open' || toolDialog === 'place'}>
+        <InterchangeDialog onOpened={() => setMode('editor')} />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'exportEditable'}>
+        <ExportEditableDialog />
+      </LazyDialog>
       <MobileSettingsSheet
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

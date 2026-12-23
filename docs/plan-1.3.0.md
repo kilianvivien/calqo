@@ -1,6 +1,6 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-22 · Phases 1–3 in progress.** No other phase has started. Update the status line of a
+> **2026-12-22 · Phases 1–5 in progress.** No other phase has started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -334,7 +334,11 @@ candidate, including those that stay in TypeScript.
 
 ## Phase 5 · Open, place and send back
 
-> **Not started.** Size XL. Depends on phase 4. Phases 7, 8 and 10 build on it.
+> **In progress (2026-12-23).** Size XL. Written and tested in Chromium on Linux,
+> including the scenario below. **Still open:** opening exported files in
+> Illustrator, Inkscape and Affinity, files saved by those apps, and Safari,
+> phones and the packaged Mac app. See [Design files](interchange.md).
+> Phases 7, 8 and 10 build on it.
 
 **Goal** — Bring outside artwork in, understand what changed and send editable work
 back, without ever risking the original.
@@ -344,23 +348,25 @@ change a color and export it again.
 
 ### 1. One workflow
 
-- [ ] Add **Open design**, drag and drop, **Place as artwork** and **Export for
+- [x] Add **Open design**, drag and drop, **Place as artwork** and **Export for
       editing**. Open creates a new local project. Place adds a group to the current
       board in one undo step. Saving defaults to a new `.calqo` file and never
       overwrites the source.
-- [ ] Detect the format from its content. Before decoding full-resolution layers,
+- [x] Detect the format from its content. Before decoding full-resolution layers,
       show a thumbnail, page or frame picker, dimensions, color profile, estimated
       memory and missing fonts or links. Offer editable and appearance-first modes.
-      On phones, offer a composite preview and say when a desktop is required.
+      On phones, offer a composite preview and say when a desktop is required. On phones,
+      **Same appearance** is selected first and files above 24 MB are refused.
 
 ### 2. Shared foundations
 
-- [ ] Create format adapters under `src/editor/interchange/` with one normalized
+- [x] Create format adapters under `src/editor/interchange/` with one normalized
       representation for transforms, clipping, paths, groups, text runs, images and
       effects. Map it to the existing schema, validate with `safeImportProject` and
       apply it through `projectCommands.ts`. Add migrations and old-project fixtures
-      for any durable change.
-- [ ] Stage blobs with fresh IDs, deduplicate identical content within the import
+      for any durable change. The saved project format did not change, so no migration
+      was needed.
+- [x] Stage blobs with fresh IDs, deduplicate identical content within the import
       and remap references. Commit only after validation. Cancel, quota errors and
       partial reads clean up after themselves and keep the project, history and
       selection intact.
@@ -368,28 +374,35 @@ change a color and export it again.
       bytes, pixels, nesting, paths, layers, CPU time and worker memory. Reject
       unsafe archive paths and encrypted files. Never run document scripts, follow
       external URLs or look for files outside the chosen folder. Review codec
-      licenses, size and offline support.
+      licenses, size and offline support. Done for SVG and PDF, with
+      [limits and licenses](interchange.md#limits). Archives and their paths arrive
+      with phase 8. PDF pages are parsed in a worker. SVG is read on the main thread.
+      The time limit stops between steps, and worker memory is bounded through
+      pixels and counts because browsers offer no direct limit.
 
 ### 3. A clear report
 
-- [ ] Show each layer as **Editable**, **Converted**, **Rasterized** or **Skipped**.
+- [x] Show each layer as **Editable**, **Converted**, **Rasterized** or **Skipped**.
       Link warnings to their layer and explain the fix. Offer a before/after overlay
       and a downloadable report. Ask users to acknowledge omissions.
 
 ### 4. SVG and PDF
 
-- [ ] Expand SVG into editable groups, fills, strokes, compound paths, gradients,
+- [x] Expand SVG into editable groups, fills, strokes, compound paths, gradients,
       clipping and supported text. Keep `viewBox` transforms and winding rules.
       Sanitize on import. Offer this beside today's single-layer import.
 - [ ] Read PDF pages, including PDF-compatible Illustrator files. Map points, page
       boxes, rotation and embedded images consistently, with an explicit 72-point to
       pixel scale. When an AI file has no
       [PDF content](https://helpx.adobe.com/illustrator/using/saving-artwork.html),
-      explain how to resave it.
+      explain how to resave it. Written. Tested with PDFs from Chromium,
+      ReportLab, Matplotlib and pdf-lib. **Check** with files saved by Illustrator.
 - [ ] Export true SVG and vector PDF for Illustrator, Inkscape and Affinity, with
       scoped IDs, embedded assets and a choice of live text or paths where fonts
       allow. Label rasterized effects, unsupported spot colors, overprint and text
-      substitutions. Test in each named app before listing it.
+      substitutions. Test in each named app before listing it. Written, and read back by Calqo,
+      Chromium and Poppler. PDF keeps live text only for the bundled Inter font.
+      **Check** in Illustrator, Inkscape and Affinity.
 
 **Acceptance** — Import a document with a missing font, an absent linked photo, a
 nested mask and an unsupported effect. Relink the photo, substitute the font and
@@ -543,7 +556,8 @@ finished posts side by side.
       settings in English and French. Build it on the shared command list. Show each
       shortcut and explain why a command is unavailable.
 - [ ] **Copy and paste style** — Copy fill, stroke, effects, type or photo adjustments,
-      with a choice of what to paste.
+      with a choice of what to paste. Copy and paste landed with phase 3. The
+      choice of what to paste is still open.
 - [ ] **QR codes** — Add an editable QR layer for links, text and contact details. Keep
       the quiet zone and check contrast. Let a campaign column set the link.
 - [ ] **Reusable brushes** — Save named brushes across sessions, preview them at actual
