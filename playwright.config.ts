@@ -14,7 +14,11 @@ export default defineConfig({
       origins: [
         {
           origin: 'http://localhost:5173',
-          localStorage: [{ name: 'calqo-welcome-seen', value: '1' }],
+          localStorage: [
+            { name: 'calqo-welcome-seen', value: '1' },
+            // Specs reach every inspector group without opening it first.
+            { name: 'calqo-disclosure', value: '{"more":true}' },
+          ],
         },
       ],
     },

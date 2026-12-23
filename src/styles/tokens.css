@@ -123,3 +123,20 @@ html[data-theme='dark'] {
     radial-gradient(1100px 800px at 70% 95%, #142a22 0%, transparent 55%),
     linear-gradient(135deg, #0c0d12 0%, #111218 100%);
 }
+
+/* Increase Contrast: from the media query or the Mac's setting. */
+html[data-increase-contrast][data-theme='light'] {
+  --calqo-text: #000000;
+  --calqo-text-2: #1d1d1f;
+  --calqo-text-3: #4a4a4f;
+  --calqo-divider: rgba(0, 0, 0, 0.5);
+  --calqo-hover: rgba(0, 0, 0, 0.1);
+}
+
+html[data-increase-contrast][data-theme='dark'] {
+  --calqo-text: #ffffff;
+  --calqo-text-2: #f5f5f7;
+  --calqo-text-3: #c4c4c9;
+  --calqo-divider: rgba(255, 255, 255, 0.55);
+  --calqo-hover: rgba(255, 255, 255, 0.14);
+}

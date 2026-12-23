@@ -4,17 +4,12 @@ import { projectStore } from '@/lib/state/projectStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
 import { whenSettled } from '@/lib/utils/interaction';
-import { collectAssetUsage } from './missingAssets';
 import {
+  assetSignature,
+  checkedSignature,
   refreshMissingAssets,
   useMissingAssetsStore,
 } from './missingAssetsStore';
-
-function signatureOf(project: CalqoProject): string {
-  const referenced = [...collectAssetUsage(project).keys()].sort().join('|');
-  const manifest = project.assets.map((ref) => ref.id).sort().join('|');
-  return `${project.id}#${referenced}#${manifest}`;
-}
 
 /**
  * Watch the active project for broken asset references. Detection re-runs only
@@ -29,7 +24,6 @@ export function useMissingAssetsWatcher(): void {
     let timer = 0;
     let stopWaiting = () => {};
     let seen: CalqoProject | undefined;
-    let signature = '';
 
     const active = () => {
       const id = workspaceStore.getState().activeProjectId;
@@ -38,9 +32,7 @@ export function useMissingAssetsWatcher(): void {
     const check = async () => {
       const project = active();
       if (!project) return;
-      const next = signatureOf(project);
-      if (next === signature) return;
-      signature = next;
+      if (checkedSignature(project.id) === assetSignature(project)) return;
       const missing = await refreshMissingAssets(project);
       if (disposed || active()?.id !== project.id) return;
       const store = useMissingAssetsStore.getState();

@@ -562,7 +562,8 @@ const subjectSchema = z
       .string()
       .regex(/^[a-f0-9]{40}$/)
       .optional(),
-    provider: z.literal('gemini').optional(),
+    /** `apple-vision` is part of macOS and has no model revision. */
+    provider: z.enum(['gemini', 'apple-vision']).optional(),
     width: z.number().int().positive().max(16384),
     height: z.number().int().positive().max(16384),
   })
@@ -1446,6 +1447,10 @@ export const assetRefSchema = z.object({
   mimeType: z.string(),
   width: z.number().optional(),
   height: z.number().optional(),
+  /** Detected subject of a photo; new layers start from it (1.3). */
+  focalPoint: z
+    .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+    .optional(),
   storageKey: z.string(),
   createdAt: z.string(),
 });

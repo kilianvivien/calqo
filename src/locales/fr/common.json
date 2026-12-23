@@ -328,7 +328,8 @@
   "theme": {
     "toggle": "Changer de thème",
     "light": "Clair",
-    "dark": "Sombre"
+    "dark": "Sombre",
+    "auto": "Automatique"
   },
   "language": {
     "en": "English",
@@ -429,5 +430,12 @@
       "blank": "Partir de zéro"
     },
     "done": "C’est fait"
+  },
+  "relocate": {
+    "title": "Déplacer Calqo dans Applications ?",
+    "message": "Calqo s’exécute depuis une image disque ou un dossier temporaire, où il ne peut pas se mettre à jour. Calqo enregistrera votre travail, se copiera dans Applications et se rouvrira.",
+    "replaceTitle": "Remplacer la copie installée ?",
+    "replaceMessage": "Applications contient déjà Calqo. Vos projets sont conservés.",
+    "failed": "Calqo n’a pas pu être déplacé. Faites-le glisser dans Applications depuis le Finder."
   }
 }

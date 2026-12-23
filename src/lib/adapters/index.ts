@@ -114,7 +114,10 @@ export const modelPacks: ModelPackAdapter = lazyModelPackAdapter(() =>
 export type { StorageAdapter, ProjectSummary } from './storage/StorageAdapter';
 export type { AssetStorageAdapter, AssetMeta } from './assets/AssetStorageAdapter';
 export type { FileImportExportAdapter, CalqoFile } from './file/FileImportExportAdapter';
-export type { ClipboardAdapter } from './clipboard/ClipboardAdapter';
+export type {
+  ClipboardAdapter,
+  RichClipboard,
+} from './clipboard/ClipboardAdapter';
 export type { FontAdapter, FontDef, FontVariant } from './fonts/FontAdapter';
 export type { SettingsAdapter } from './settings/SettingsAdapter';
 export type { DialogAdapter } from './dialog/DialogAdapter';
@@ -161,3 +164,8 @@ export type {
 } from './models/ModelPackAdapter';
 export { agentHost, type AgentChat, type AgentId, type ChatLine, type Installed } from './agentHost';
 export { workspaceSession } from './workspaceSession';
+export {
+  desktop,
+  type PhotoSubjects,
+  type SystemAppearance,
+} from './desktop';

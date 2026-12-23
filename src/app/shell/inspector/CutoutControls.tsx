@@ -7,7 +7,7 @@ import {
 } from '@/components/glass';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
-import { apiCutout, localCutout } from '@/editor/ai/imaging/cutoutEngines';
+import { apiCutout, localCutout, visionCutout } from '@/editor/ai/imaging/cutoutEngines';
 import { findManifest } from '@/editor/ai/imaging/bundledManifests';
 import {
   resetSmartCutout,
@@ -15,7 +15,8 @@ import {
 } from '@/editor/commands/projectCommands';
 import type { CutoutEdit, ImageLayer, MaskStroke } from '@/lib/schema';
 import { COLLECTION_LIMITS } from '@/lib/schema/budgets';
-import { assetStorage } from '@/lib/adapters';
+import { assetStorage, desktop } from '@/lib/adapters';
+import { SubjectPicker } from './SubjectPicker';
 import { maskCanvas } from '@/editor/canvas/layerMask';
 import { compositeSubject } from '@/editor/images/raster/ops/cutout';
 import { LicenseDialog } from '../ImageModelsPane';
@@ -49,15 +50,26 @@ export default function CutoutControls({
   const keyReady = useAiSettingsStore(
     (s) => !!s.settings.providers.gemini.apiKey.trim(),
   );
+  const [vision, setVision] = useState(false);
+  const [subjects, setSubjects] = useState<number[]>([]);
   const manifest = findManifest(localCutout.capabilities.packId!)!;
   const state = store.packs[manifest.id];
   const installed = state?.status === 'installed';
   const active =
     choice ??
-    (installed ? localCutout.id : (store.apiEngines.cutout ?? localCutout.id));
-  const engine = active === apiCutout.id ? apiCutout : localCutout;
+    (vision
+      ? visionCutout().id
+      : installed
+        ? localCutout.id
+        : (store.apiEngines.cutout ?? localCutout.id));
+  const system = vision && active === visionCutout().id;
+  const engine = system
+    ? visionCutout(subjects)
+    : active === apiCutout.id
+      ? apiCutout
+      : localCutout;
   const remote = !engine.capabilities.local;
-  const ready = remote ? keyReady : installed;
+  const ready = system || (remote ? keyReady : installed);
   const ids = layers.map((l) => l.id);
   const last = layers.length === 1 ? layers[0].rasterEdits?.at(-1) : undefined;
   const edit = last?.kind === 'cutout' ? last : undefined;
@@ -68,7 +80,15 @@ export default function CutoutControls({
   );
   useEffect(() => {
     void useImagingStore.getState().load();
-    return () => controller.current?.abort();
+    let mounted = true;
+    void desktop
+      .visionAvailable()
+      .catch(() => false)
+      .then((available) => mounted && setVision(available));
+    return () => {
+      mounted = false;
+      controller.current?.abort();
+    };
   }, []);
   async function run(mode: 'remove' | 'select' | Refinement) {
     if (controller.current) return;
@@ -160,6 +180,11 @@ export default function CutoutControls({
               value={engine.id}
               onChange={(e) => setChoice(e.target.value)}
             >
+              {vision && (
+                <option value={visionCutout().id}>
+                  {t('cutout.device')} · Apple Vision
+                </option>
+              )}
               <option value={localCutout.id}>
                 {t('cutout.device')} · {manifest.name}
               </option>
@@ -171,6 +196,15 @@ export default function CutoutControls({
                   ? t('cutout.disclose', { count: layers.length })
                   : t('cutout.key')}
               </p>
+            ) : system ? (
+              layers.length === 1 && (
+                <SubjectPicker
+                  key={edit?.source.assetId ?? layers[0].assetId}
+                  assetId={edit?.source.assetId ?? layers[0].assetId}
+                  value={subjects}
+                  onChange={setSubjects}
+                />
+              )
             ) : (
               !installed && (
                 <>

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { useDisclosure } from '@/lib/state/disclosure';
 import {
   beginHistoryCoalescing,
   endHistoryCoalescing,
@@ -20,7 +21,7 @@ export function Section({
   /** Initial open state for a collapsible section. */
   defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useDisclosure(title, defaultOpen);
 
   if (!collapsible) {
     return (
@@ -39,7 +40,7 @@ export function Section({
     <section>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         className="mb-2 flex w-full items-center gap-1 text-left"
       >
@@ -57,6 +58,30 @@ export function Section({
         </div>
       )}
     </section>
+  );
+}
+
+/** Controls few layers need, behind one disclosure that stays as it was left. */
+export function MoreOptions({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation('editor');
+  const [open, setOpen] = useDisclosure('more', false);
+  return (
+    <div className="flex flex-col gap-4 border-t border-[var(--calqo-divider)] pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-1 text-left text-[12px] font-medium text-[var(--calqo-text-2)]"
+      >
+        <ChevronRight
+          size={12}
+          aria-hidden="true"
+          className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
+        />
+        {t('properties.more')}
+      </button>
+      {open && children}
+    </div>
   );
 }
 

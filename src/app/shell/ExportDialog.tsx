@@ -17,7 +17,7 @@ import {
   GlassSegmentedControl,
   ModalOverlay,
 } from '@/components/glass';
-import { assetStorage, clipboard, files, videoExport } from '@/lib/adapters';
+import { assetStorage, clipboard, desktop, files, videoExport } from '@/lib/adapters';
 import type { VideoCapabilities } from '@/lib/adapters';
 import {
   exportArtboardRaster,
@@ -53,7 +53,7 @@ import {
 } from '@/editor/export/animatedSceneExport';
 import { resolveSequence } from '@/editor/animation/sceneSequence';
 import { estimateEnvelopeBytes } from '@/editor/assets/assetHealth';
-import { isAbort } from '@/lib/state/progressStore';
+import { isAbort, setExportFraction } from '@/lib/state/progressStore';
 import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
 import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
 import { asTranslate } from '@/lib/i18n/translate';
@@ -162,6 +162,19 @@ export function ExportDialog({
   const [animExportWarnings, setAnimExportWarnings] = useState<
     AnimExportWarning[]
   >([]);
+
+  /** Where the last export was saved, to show it in Finder. */
+  const [savedPath, setSavedPath] = useState<string | null>(null);
+  const saveFile = async (blob: Blob, name: string) => {
+    const saved = await files.downloadBlob(blob, name);
+    if (saved?.cancelled) throw new DOMException('Cancelled', 'AbortError');
+    setSavedPath(saved?.path ?? null);
+  };
+  useEffect(() => {
+    const run = animProgress ?? progress;
+    setExportFraction(run?.total ? run.done / run.total : null);
+  }, [animProgress, progress]);
+  useEffect(() => () => setExportFraction(null), []);
 
   // The dialog stays mounted once used, so skip its checks while it is closed.
   // Wait for the closing animation, or the text would change on the way out.
@@ -538,12 +551,12 @@ export function ExportDialog({
         dedupeAnimWarnings([...configWarnings, ...collected]),
       );
       if (outputs.length === 1) {
-        await files.downloadBlob(outputs[0].blob, outputs[0].name);
+        await saveFile(outputs[0].blob, outputs[0].name);
       } else if (outputs.length > 1) {
         const entries = await Promise.all(
           outputs.map(async (o) => ({ name: o.name, data: await blobToBytes(o.blob) })),
         );
-        await files.downloadBlob(createZip(entries), `${projectSlug}.zip`);
+        await saveFile(createZip(entries), `${projectSlug}.zip`);
       }
       setStatus(t('export.done'));
     } catch (error) {
@@ -587,7 +600,7 @@ export function ExportDialog({
       }
       setRuntimeFidelityNotes(notes);
       if (outputs.length === 1) {
-        await files.downloadBlob(outputs[0].blob, outputs[0].name);
+        await saveFile(outputs[0].blob, outputs[0].name);
       } else {
         const entries = await Promise.all(
           outputs.map(async (o) => ({
@@ -595,7 +608,7 @@ export function ExportDialog({
             data: await blobToBytes(o.blob),
           })),
         );
-        await files.downloadBlob(
+        await saveFile(
           createZip(entries),
           `${projectSlug}-animation.zip`,
         );
@@ -614,6 +627,7 @@ export function ExportDialog({
   };
 
   const handleExport = async () => {
+    setSavedPath(null);
     if (isAnimation(format)) {
       await handleAnimatedExport();
       return;
@@ -650,7 +664,7 @@ export function ExportDialog({
       }
       setRuntimeFidelityNotes(notes);
       if (outputs.length === 1) {
-        await files.downloadBlob(outputs[0].blob, outputs[0].name);
+        await saveFile(outputs[0].blob, outputs[0].name);
       } else {
         // Bundle every artboard into one ZIP — a single download the browser
         // won't block, unlike a burst of per-file downloads.
@@ -660,7 +674,7 @@ export function ExportDialog({
             data: await blobToBytes(o.blob),
           })),
         );
-        await files.downloadBlob(
+        await saveFile(
           createZip(entries),
           `${slug(project.name)}.zip`,
         );
@@ -1140,6 +1154,15 @@ export function ExportDialog({
           <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
             {status && <Check size={13} className="text-[var(--calqo-accent)]" />}
             {status}
+            {savedPath && (
+              <button
+                type="button"
+                className="text-[var(--calqo-accent)]"
+                onClick={() => void desktop.reveal(savedPath)}
+              >
+                {t('export.reveal')}
+              </button>
+            )}
           </span>
           <div className="flex items-center gap-2">
             {isRaster(format) && (

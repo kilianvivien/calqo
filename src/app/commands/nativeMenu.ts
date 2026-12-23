@@ -13,6 +13,7 @@ import {
   unavailableDocument,
 } from '@/editor/export/documentSession';
 import { isAbort } from '@/lib/state/progressStore';
+import { useUiStore } from '@/lib/state/uiStore';
 import { mcpStore } from '@/lib/state/mcpStore';
 
 // The native menu bar is built in Rust (src-tauri/src/lib.rs) so it has the
@@ -41,6 +42,8 @@ async function pushMenuEnabled(): Promise<void> {
     tauriInvoke('set_menu_checked', {
       states: {
         'ai.toggleAgentDrawing': mcpStore.getState().settings.enabled,
+        'view.toggleSnap': useUiStore.getState().snapEnabled,
+        'view.theme': useUiStore.getState().theme === 'dark',
       },
     }),
   ]);
@@ -125,8 +128,22 @@ export function installNativeMenus(): () => void {
     }
   });
 
+  const unsubscribeUi = useUiStore.subscribe((state, previous) => {
+    if (
+      state.snapEnabled !== previous.snapEnabled ||
+      state.theme !== previous.theme
+    )
+      scheduleNativeMenuRefresh();
+  });
+  // Edit commands depend on whether a text field has focus.
+  document.addEventListener('focusin', scheduleNativeMenuRefresh);
+  document.addEventListener('focusout', scheduleNativeMenuRefresh);
+
   return () => {
     disposed = true;
+    unsubscribeUi();
+    document.removeEventListener('focusin', scheduleNativeMenuRefresh);
+    document.removeEventListener('focusout', scheduleNativeMenuRefresh);
     unlisten?.();
     i18n.off('languageChanged', onLanguageChanged);
     unsubscribeRecent();

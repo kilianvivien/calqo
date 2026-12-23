@@ -1,4 +1,4 @@
-import { files } from '@/lib/adapters';
+import { desktop, files } from '@/lib/adapters';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { withProgress } from '@/lib/state/progressStore';
 import { exportArtboardRaster, rasterFilename } from './rasterExport';
@@ -32,6 +32,19 @@ export async function shareArtboardPng(
   );
   const filename = rasterFilename(project.name, artboard.name, 'png', 2);
   const file = new File([blob], filename, { type: 'image/png' });
+
+  if (desktop.isMac) {
+    const path = await desktop.stageFile(file, filename);
+    const anchor = document
+      .querySelector('[data-share-anchor]')
+      ?.getBoundingClientRect();
+    await desktop.shareFile(
+      path,
+      anchor ? anchor.left + anchor.width / 2 : window.innerWidth / 2,
+      anchor?.bottom ?? 44,
+    );
+    return 'shared';
+  }
 
   if (canShareFiles() && navigator.canShare({ files: [file] })) {
     try {

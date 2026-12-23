@@ -46,6 +46,8 @@ the app:
 - Creating, renaming and deleting components, typography styles and library
   items.
 - Exporting files, including PDF and carousel ZIPs.
+- Copying a style from one layer to another, and picking a subject found by
+  Apple Vision. Agents set the same layer properties directly.
 - Linked magic-resize variants. `resizeArtboard` creates independent copies.
 
 A batch that names an asset the project does not have, or a clip mask without a

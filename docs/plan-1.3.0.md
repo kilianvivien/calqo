@@ -165,7 +165,13 @@ gates in Chrome and the packaged app. Exports match 1.2.1 pixel for pixel.
 > Open Recent and workspace restoration are implemented. An isolated French
 > Mac build restored two tabs, retained 73% zoom, switched tabs through Open
 > Recent and saved directly to the linked copy. Tab close, window close and
-> Quit now review unsaved files. Pointer-positioned image drops are next.
+> Quit now review unsaved files.
+>
+> **2026-12-23 · Code complete, Mac checks open.** The rest of this phase is
+> written. The web parts pass unit and Chromium browser tests. The native
+> parts were type-checked against the macOS SDK bindings on Linux, and their
+> platform-independent logic is unit tested, but **nothing below has run on a
+> Mac yet**. Unticked items name the check that remains.
 
 **Goal** — Someone who has never read a guide can open, edit, share and close a
 design the way they do in other Mac apps. Everything must work in the ad-hoc
@@ -196,40 +202,56 @@ right project, in the right tab, whether or not Calqo was running.
       macOS traffic-light dot outside screen sharing on the second Mac.
 - [ ] Extend `nativeFileDrops.ts`: drop images where the pointer is, and drag a
       board or selection out to Finder, Mail or Messages as a PNG. Paste images,
-      SVG and styled text from other apps with predictable results.
+      SVG and styled text from other apps with predictable results. Written:
+      the status bar has a drag button, and paste always tries copied layers,
+      SVG, styled text or image, then plain text, in that order. **Check on a Mac:** drops,
+      dragging to Finder, Mail and Messages, and pasting from Pages and Figma.
 
 ### 2. Look and behavior
 
 - [ ] Use the system glass or sidebar material behind the title bar and side
       panels where macOS supports it. Keep the CSS glass as the fallback and the
       area around the artwork neutral. Check GPU cost and background updates,
-      because system glass had update bugs on macOS 26.2.
+      because system glass had update bugs on macOS 26.2. Written with the
+      sidebar material. **Check on a Mac:** appearance, GPU cost and updates.
 - [ ] Follow the accent color, light and dark mode, Reduce Transparency, Increase
-      Contrast and Reduce Motion while the app runs.
+      Contrast and Reduce Motion while the app runs. Settings → Appearance has
+      an Automatic theme. Pale accents are darkened to stay readable. The
+      browser build follows light and dark, contrast and motion. **Check on a
+      Mac:** each setting, changed while Calqo is open.
 - [ ] Review every menu item. Enable it only when it works, use standard names and
       shortcuts, and make Edit commands act on text while a text field has focus.
-      Support full screen, window tiling and title bar double-click.
+      Support full screen, window tiling and title bar double-click. Undo, Redo,
+      Cut and Delete now act on the focused field, Snap and Dark Appearance show
+      a check mark, and Cut has its shortcut. **Check on a Mac:** full screen,
+      tiling and double-click, which AppKit and Tauri already provide.
 - [x] Use icon-only inspector tabs with localized tooltips, accessible names
       and keyboard navigation. At 980 × 680, check the panel for horizontal
       overflow in English and French with text and a long-named shape.
 - [ ] Simplify the interface. Show the controls that matter for the selection,
       group the rest under one disclosure and remember its state. Watch five real
-      tasks and remove duplicated controls.
+      tasks and remove duplicated controls. Resize rules, variables and the
+      sticker outline moved under **More options**, and every group remembers
+      whether it is open. **Still open:** watching five real tasks.
 - [ ] Show export progress in the Dock, share through the system sheet and reveal
-      finished files in Finder.
+      finished files in Finder. **Check on a Mac.**
 - [ ] Detect when the app runs from the disk image or a temporary location and
       offer to move it to Applications. Show current **Open Anyway** steps on the
-      download page.
+      download page. Written, including asking before replacing an installed
+      copy. **Check on a Mac** from the DMG and from a quarantined download.
 
 ### 3. On-device photo tools
 
 - [ ] Add Apple's Vision framework to `cutoutEngines.ts` on macOS 14 or later,
       with no download. When a photo has several subjects, let the user click the
       one to keep. Compare edges and speed with U²-Netp, which stays the engine on
-      the web and older Macs.
+      the web and older Macs. The engine and the subject picker are written.
+      **Check on a Mac:** masks, and the comparison with U²-Netp.
 - [ ] Detect faces and the main subject to set the focal point of new photos. Use
       it in Magic Resize and campaigns. Never move a focal point the user set.
-      The web build keeps today's center default.
+      The web build keeps today's center default. Detection runs once at import
+      and is stored with the photo. A layer copies it when created, so a focal
+      point the user sets always wins. **Check on a Mac.**
 
 **Acceptance** — On a second Mac, download the DMG, follow the first-launch steps
 and double-click a `.calqo` file. Cut out one of two people, drag the PNG into

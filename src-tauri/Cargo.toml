@@ -58,6 +58,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # Model pack installer (roadmap-1.0 §4.3): streaming sha256 + free-space check.
 sha2 = "0.10"
 libc = "0.2"
+# Subject masks from Apple's Vision framework.
+png = "0.18"
 
 [dev-dependencies]
 # Streaming test bodies for the model pack installer tests.
@@ -80,6 +82,33 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
     "NSWindow",
     "NSApplication",
     "NSResponder",
+    # Accent colour and accessibility settings.
+    "NSColor",
+    "NSColorSpace",
+    "NSWorkspace",
+    "NSAccessibility",
+    # Dragging artwork out and the share sheet.
+    "NSDragging",
+    "NSDraggingItem",
+    "NSDraggingSession",
+    "NSImage",
+    "NSPasteboard",
+    "NSSharingService",
+    "objc2-core-foundation",
 ] }
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString"] }
+objc2-foundation = { version = "0.3", features = [
+    "NSArray",
+    "NSData",
+    "NSDictionary",
+    "NSError",
+    "NSGeometry",
+    "NSIndexSet",
+    "NSNotification",
+    "NSOperation",
+    "NSString",
+    "NSURL",
+] }
+objc2-core-foundation = "0.3"
+objc2-core-video = { version = "0.3", features = ["CVPixelBuffer"] }
+objc2-vision = { version = "0.3", features = ["objc2-core-video"] }

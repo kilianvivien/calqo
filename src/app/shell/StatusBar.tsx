@@ -9,6 +9,7 @@ import { useUiStore } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
 import { useMcpStore } from '@/lib/state/mcpStore';
+import { DragOut } from './DragOut';
 import { APP_VERSION } from '@/lib/appInfo';
 
 const DOT_COLOR: Record<SaveState, string> = {
@@ -137,6 +138,7 @@ export function StatusBar({
         <span>
           {t('editor:status.zoom')}: {Math.round(zoom * 100)}%
         </span>
+        <DragOut />
         <GlassIconButton
           label={t('common:shortcuts.open')}
           size={22}

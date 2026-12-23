@@ -1,4 +1,5 @@
 mod agents;
+mod appearance;
 mod apple_fm;
 mod secrets;
 // The desktop shell is intentionally thin: the .calqo document is the source of
@@ -12,7 +13,11 @@ mod finder;
 mod gestures;
 mod mcp;
 mod models;
+mod pasteboard;
+mod relocate;
+mod sharing;
 mod video;
+mod vision;
 
 use std::collections::HashMap;
 use tauri::{
@@ -37,6 +42,9 @@ const APP_COMMAND_IDS: &[&str] = &[
     "file.saveAs",
     "file.saveAsStarter",
     "file.export",
+    "file.openDesign",
+    "file.placeDesign",
+    "file.exportEditable",
     "file.share",
     "file.close",
     "edit.undo",
@@ -44,6 +52,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "edit.cut",
     "edit.copy",
     "edit.paste",
+    "edit.copyStyle",
+    "edit.pasteStyle",
     "edit.selectAll",
     "edit.duplicate",
     "edit.delete",
@@ -233,6 +243,25 @@ fn build_menu<R: Runtime>(
         .separator()
         .item(&item(
             app,
+            "file.openDesign",
+            tr(lang, "Open Design File…", "Ouvrir un fichier de design…"),
+            Some("CmdOrCtrl+Alt+O"),
+        )?)
+        .item(&item(
+            app,
+            "file.placeDesign",
+            tr(lang, "Place as Artwork…", "Placer comme illustration…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "file.exportEditable",
+            tr(lang, "Export for Editing…", "Exporter pour modification…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
             "file.export",
             tr(lang, "Export…", "Exporter…"),
             Some("CmdOrCtrl+E"),
@@ -268,7 +297,12 @@ fn build_menu<R: Runtime>(
         .separator()
         // Calqo's copy/paste/select-all act on canvas layers, not OS text, so they
         // are custom items routed to the web command router (not predefined).
-        .item(&item(app, "edit.cut", tr(lang, "Cut", "Couper"), None)?)
+        .item(&item(
+            app,
+            "edit.cut",
+            tr(lang, "Cut", "Couper"),
+            Some("CmdOrCtrl+X"),
+        )?)
         .item(&item(
             app,
             "edit.copy",
@@ -280,6 +314,18 @@ fn build_menu<R: Runtime>(
             "edit.paste",
             tr(lang, "Paste", "Coller"),
             Some("CmdOrCtrl+V"),
+        )?)
+        .item(&item(
+            app,
+            "edit.copyStyle",
+            tr(lang, "Copy Style", "Copier le style"),
+            Some("CmdOrCtrl+Alt+C"),
+        )?)
+        .item(&item(
+            app,
+            "edit.pasteStyle",
+            tr(lang, "Paste Style", "Coller le style"),
+            Some("CmdOrCtrl+Alt+V"),
         )?)
         .item(&item(
             app,
@@ -530,17 +576,17 @@ fn build_menu<R: Runtime>(
             Some("CmdOrCtrl+0"),
         )?)
         .separator()
-        .item(&item(
+        .item(&check_item(
             app,
             "view.toggleSnap",
-            tr(lang, "Toggle Snap", "Basculer l’accrochage"),
-            None,
+            tr(lang, "Snap to Guides", "Aligner sur les repères"),
+            true,
         )?)
-        .item(&item(
+        .item(&check_item(
             app,
             "view.theme",
-            tr(lang, "Toggle Theme", "Basculer le thème"),
-            None,
+            tr(lang, "Dark Appearance", "Apparence sombre"),
+            false,
         )?)
         .separator()
         .fullscreen_with_text(tr(
@@ -780,6 +826,18 @@ pub fn run() {
         .manage(video::VideoState::default())
         .manage(apple_fm::AppleFmState::default())
         .invoke_handler(tauri::generate_handler![
+            pasteboard::read_pasteboard,
+            appearance::system_appearance,
+            appearance::set_window_material,
+            sharing::stage_shared_file,
+            sharing::drag_shared_file,
+            sharing::share_file,
+            relocate::needs_relocation,
+            relocate::move_to_applications,
+            vision::vision_available,
+            vision::vision_subjects,
+            vision::vision_subject_mask,
+            vision::vision_focal_point,
             closing::confirm_document_close,
             closing::set_document_edited,
             closing::finish_quit,
@@ -826,6 +884,8 @@ pub fn run() {
             // `set_menu_locale` as soon as it mounts.
             let menu = build_menu(app.handle(), "en", &[], ["Open Recent", "Clear Menu"])?;
             app.set_menu(menu)?;
+            appearance::observe(app.handle());
+            sharing::clean();
             agents::init(app.handle());
             mcp::init(app.handle());
             #[cfg(target_os = "macos")]

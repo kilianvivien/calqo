@@ -11,7 +11,11 @@ import {
   nudgeSelectedLayers,
   shiftSelectionZOrder,
 } from '@/editor/commands/projectCommands';
-import { invokeAppCommandSync } from './commands/appCommands';
+import { invokeAppCommandSync, pasteIntoProject } from './commands/appCommands';
+import { installDockProgress } from './dockProgress';
+import { installAppearance } from './appearance';
+import { offerRelocation } from './relocation';
+import { readPasteEvent } from '@/editor/clipboard/paste';
 import { installFinderOpens, installNativeFileDrops } from './commands/nativeFileDrops';
 import { initAutoUpdate } from '@/lib/updates/autoUpdate';
 import {
@@ -43,6 +47,7 @@ const MobileShell = lazy(() =>
 
 export function App() {
   const theme = useUiStore((s) => s.theme);
+  const themeChoice = useUiStore((s) => s.themeChoice);
   const transparency = useUiStore((s) => s.transparency);
   const phone = usePhoneLayout();
 
@@ -56,12 +61,14 @@ export function App() {
   // page's, so a Light app on a Dark Mac needs the window told explicitly.
   useEffect(() => {
     void appWindow
-      .setTheme(theme)
+      .setTheme(themeChoice === 'auto' ? null : themeChoice)
       .catch((error: unknown) =>
         console.warn('Could not set the window appearance', error),
       );
-  }, [theme]);
+  }, [themeChoice]);
 
+  useEffect(installAppearance, []);
+  useEffect(installDockProgress, []);
   useEffect(installWorkspaceViews, []);
   useEffect(installDocumentSession, []);
   useEffect(installDocumentClose, []);
@@ -93,7 +100,9 @@ export function App() {
     let disposed = false;
     let stopFinder: (() => void) | undefined;
     void hydrateWorkspace().then(() => {
-      if (!disposed) stopFinder = installFinderOpens();
+      if (disposed) return;
+      stopFinder = installFinderOpens();
+      void offerRelocation();
     });
 
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -147,6 +156,9 @@ export function App() {
         invokeAppCommandSync(e.shiftKey ? 'file.share' : 'file.export');
         return;
       }
+      // The field being edited keeps its own undo history.
+      if (typing && (e.metaKey || e.ctrlKey) && (key === 'z' || key === 'y'))
+        return;
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && key === 'z') {
         e.preventDefault();
         invokeAppCommandSync('edit.undo');
@@ -177,16 +189,25 @@ export function App() {
         }
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.altKey && (e.code === 'KeyC' || e.code === 'KeyV')) {
+        e.preventDefault();
+        invokeAppCommandSync(
+          e.code === 'KeyC' ? 'edit.copyStyle' : 'edit.pasteStyle',
+        );
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && key === 'x') {
+        e.preventDefault();
+        invokeAppCommandSync('edit.cut');
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && key === 'c') {
         e.preventDefault();
         invokeAppCommandSync('edit.copy');
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && key === 'v') {
-        e.preventDefault();
-        invokeAppCommandSync('edit.paste');
-        return;
-      }
+      // The paste event that follows carries the content; see onPaste.
+      if ((e.metaKey || e.ctrlKey) && key === 'v') return;
       if ((e.metaKey || e.ctrlKey) && key === 'a') {
         e.preventDefault();
         invokeAppCommandSync('edit.selectAll');
@@ -238,7 +259,19 @@ export function App() {
         invokeAppCommandSync('edit.duplicate');
       }
     };
+    const onPaste = (event: ClipboardEvent) => {
+      if (
+        !event.clipboardData ||
+        isEditableKeyboardTarget(event.target) ||
+        document.querySelector('[role="dialog"][aria-modal="true"]')
+      )
+        return;
+      event.preventDefault();
+      const content = readPasteEvent(event.clipboardData);
+      void pasteIntoProject(content);
+    };
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('paste', onPaste);
 
     return () => {
       disposed = true;
@@ -247,6 +280,7 @@ export function App() {
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onBackground);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('paste', onPaste);
     };
   }, []);
 

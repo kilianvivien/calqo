@@ -1,4 +1,4 @@
-import { assetStorage } from '@/lib/adapters';
+import { assetStorage, desktop } from '@/lib/adapters';
 import {
   DEFAULT_ASSET_HEALTH_THRESHOLDS,
   useUiStore,
@@ -62,6 +62,17 @@ export function measureImageFile(
   });
 }
 
+/** Where a new photo's faces or main subject are (Mac only, on this device).
+ * Other builds keep the centre. Detection must never fail an import. */
+async function withFocalPoint(
+  asset: CalqoAssetRef,
+  blob: Blob,
+): Promise<CalqoAssetRef> {
+  if (!desktop.isMac || asset.kind === 'svg') return asset;
+  const focalPoint = await desktop.focalPoint(blob).catch(() => null);
+  return focalPoint ? { ...asset, focalPoint } : asset;
+}
+
 /** Measure and persist an image file as a project asset. */
 export async function saveImageAsset(
   projectId: string,
@@ -70,14 +81,17 @@ export async function saveImageAsset(
   const kind = file.type === 'image/svg+xml' ? 'svg' : 'raster';
   const measured = await withProgress('image', () => measureImageFile(file));
   noticeIfOversized(file.name, kind, measured.width, measured.height);
-  return withProgress('image', () =>
-    assetStorage.saveAsset(projectId, file, {
-      kind,
-      name: file.name,
-      mimeType: file.type,
-      width: measured.width,
-      height: measured.height,
-    }),
+  return withProgress('image', async () =>
+    withFocalPoint(
+      await assetStorage.saveAsset(projectId, file, {
+        kind,
+        name: file.name,
+        mimeType: file.type,
+        width: measured.width,
+        height: measured.height,
+      }),
+      file,
+    ),
   );
 }
 
@@ -91,13 +105,16 @@ export async function saveImageBlobAsset(
   const kind = meta.mimeType === 'image/svg+xml' ? 'svg' : 'raster';
   const measured = await withProgress('image', () => measureImageFile(blob));
   noticeIfOversized(meta.name, kind, measured.width, measured.height);
-  return withProgress('image', () =>
-    assetStorage.saveAsset(projectId, blob, {
-      kind,
-      name: meta.name,
-      mimeType: meta.mimeType,
-      width: measured.width,
-      height: measured.height,
-    }),
+  return withProgress('image', async () =>
+    withFocalPoint(
+      await assetStorage.saveAsset(projectId, blob, {
+        kind,
+        name: meta.name,
+        mimeType: meta.mimeType,
+        width: measured.width,
+        height: measured.height,
+      }),
+      blob,
+    ),
   );
 }

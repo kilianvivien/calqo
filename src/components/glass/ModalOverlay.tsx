@@ -72,7 +72,8 @@ export function ModalOverlay({
       <section
         ref={dialogRef}
         role="dialog"
-        aria-modal="true"
+        // While it fades out, shortcuts already belong to the editor again.
+        aria-modal={open || undefined}
         aria-labelledby={labelledBy}
         aria-label={ariaLabel}
         tabIndex={-1}

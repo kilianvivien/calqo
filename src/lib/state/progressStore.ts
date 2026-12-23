@@ -10,9 +10,17 @@ interface ProgressJob {
   cancel?: () => void;
 }
 
-export const useProgressStore = create<{ jobs: ProgressJob[] }>(() => ({
+export const useProgressStore = create<{
+  jobs: ProgressJob[];
+  /** Measured progress of a long export (0–1), or null when none runs. */
+  fraction: number | null;
+}>(() => ({
   jobs: [],
+  fraction: null,
 }));
+
+export const setExportFraction = (fraction: number | null) =>
+  useProgressStore.setState({ fraction });
 
 /** Quick work finishes before the notice would appear. */
 const SHOW_AFTER_MS = 400;

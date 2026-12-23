@@ -8,6 +8,7 @@ import { isAbort } from '@/lib/state/progressStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
 import { openNativeProjectPath } from '@/editor/export/calqoFile';
+import { artboardPointAt } from '@/editor/canvas/stagePoint';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 
 function mimeFromPath(path: string): string {
@@ -28,7 +29,10 @@ function blobPart(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-async function addImage(path: string): Promise<void> {
+async function addImage(
+  path: string,
+  point: { x: number; y: number },
+): Promise<void> {
   const projectId = useWorkspaceStore.getState().activeProjectId;
   const project = projectId ? useProjectStore.getState().projects[projectId] : null;
   if (!project || !files.readBinaryFileFromDisk) return;
@@ -39,7 +43,6 @@ async function addImage(path: string): Promise<void> {
   if (!artboard) return;
   const mimeType = mimeFromPath(path);
   const bytes = await files.readBinaryFileFromDisk(path);
-  const point = { x: artboard.width * 0.15, y: artboard.height * 0.15 };
   if (mimeType === 'image/svg+xml') {
     try {
       const file = new File([blobPart(bytes)], nameFromPath(path), { type: mimeType });
@@ -93,13 +96,17 @@ export function installFinderOpens(): () => void {
   };
 }
 
-async function handlePath(path: string): Promise<void> {
+async function handlePath(
+  path: string,
+  point: { x: number; y: number } | null,
+): Promise<void> {
   const lower = path.toLowerCase();
   if (lower.endsWith('.calqo') || lower.endsWith('.json')) {
     await openNativeProjectPath(path).catch(showOpenError);
     return;
   }
-  if (/\.(png|jpe?g|webp|svg)$/.test(lower)) await addImage(path);
+  if (point && /\.(png|jpe?g|webp|svg)$/.test(lower))
+    await addImage(path, point);
 }
 
 export function installNativeFileDrops(): () => void {
@@ -109,7 +116,17 @@ export function installNativeFileDrops(): () => void {
     getCurrentWebview()
       .onDragDropEvent((event) => {
         if (event.payload.type !== 'drop') return;
-        void Promise.all(event.payload.paths.map(handlePath)).catch((error) => {
+        const { paths, position } = event.payload;
+        // Tauri reports device pixels.
+        const at = artboardPointAt(
+          position.x / window.devicePixelRatio,
+          position.y / window.devicePixelRatio,
+        );
+        void (async () => {
+          for (const [i, path] of paths.entries())
+            // Later files step down and right, so none hides another.
+            await handlePath(path, at && { x: at.x + i * 24, y: at.y + i * 24 });
+        })().catch((error) => {
           if (isAbort(error)) return;
           console.error('[Calqo] native file drop failed', error);
         });

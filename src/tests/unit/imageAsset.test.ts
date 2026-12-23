@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 
 const adapterMocks = vi.hoisted(() => ({
+  desktop: { isMac: false },
   assetStorage: {
     saveAsset: vi.fn(),
     getAssetBlob: vi.fn(),

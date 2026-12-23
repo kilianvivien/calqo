@@ -328,7 +328,8 @@
   "theme": {
     "toggle": "Toggle theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "auto": "Automatic"
   },
   "language": {
     "en": "English",
@@ -429,5 +430,12 @@
       "blank": "Start blank"
     },
     "done": "Done"
+  },
+  "relocate": {
+    "title": "Move Calqo to Applications?",
+    "message": "Calqo is running from a disk image or a temporary folder, where it cannot update itself. Calqo will save your work, copy itself to Applications and reopen.",
+    "replaceTitle": "Replace the installed copy?",
+    "replaceMessage": "Applications already contains Calqo. Your projects are kept.",
+    "failed": "Calqo could not be moved. Drag it to Applications in Finder instead."
   }
 }

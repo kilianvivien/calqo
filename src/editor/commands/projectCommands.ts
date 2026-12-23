@@ -641,6 +641,53 @@ export function createTextLayer(
   };
 }
 
+/** Place text copied from another app as one editable layer. */
+export function addPastedText(
+  projectId: string,
+  artboardId: string,
+  value: import('../clipboard/styledText').StyledText,
+  point: { x: number; y: number },
+): void {
+  const project = projectStore.getState().projects[projectId];
+  const board = project && getArtboard(project, artboardId);
+  if (!project || !board) return;
+  const layer = createTextLayer(project, point.x, point.y) as TextLayer;
+  const locale = project.activeContentLocale;
+  const lines = value.text.split('\n').length;
+  layer.name = value.text.trim().split('\n')[0].slice(0, 40) || layer.name;
+  layer.text = { [locale]: value.text };
+  if (value.runs.length) layer.runs = { [locale]: value.runs };
+  layer.style = {
+    ...layer.style,
+    // Long passages read as body text, short ones as a heading.
+    fontSize: value.text.length > 120 || lines > 3 ? 28 : 48,
+    fontWeight: value.base.fontWeight ?? 400,
+    fontStyle: value.base.fontStyle ?? 'normal',
+    textDecoration: value.base.textDecoration ?? 'none',
+    ...(value.base.fontFamily ? { fontFamily: value.base.fontFamily } : {}),
+    ...(value.base.color ? { color: value.base.color } : {}),
+    ...(value.align ? { align: value.align } : {}),
+  };
+  layer.w = Math.min(
+    Math.round(board.width * 0.7),
+    Math.max(360, Math.round(board.width * 0.95 - point.x)),
+  );
+  const perLine = Math.max(1, layer.w / (layer.style.fontSize * 0.55));
+  const rows = value.text
+    .split('\n')
+    .reduce(
+      (sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)),
+      0,
+    );
+  layer.h = Math.ceil(rows * layer.style.fontSize * layer.style.lineHeight);
+  editProject(
+    projectId,
+    (draft) => void getArtboard(draft, artboardId)?.layers.push(layer),
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(layer.id);
+}
+
 /** Build a new list layer with two starter rows seeded for the active locale. */
 export function createListLayer(
   project: CalqoProject,
@@ -1034,6 +1081,7 @@ export function createAssetLayer(
     type: 'image',
     assetId: asset.id,
     fit: 'cover',
+    ...(asset.focalPoint ? { focalPoint: asset.focalPoint } : {}),
   };
 }
 
@@ -2570,6 +2618,79 @@ export function copySelectedLayers(projectId: string): void {
   if (copied.length > 0) layerClipboard = copied;
 }
 
+/** Look of the last layer whose style was copied, never its content or place. */
+let copiedStyle: CalqoLayer | null = null;
+
+export const hasCopiedStyle = () => copiedStyle !== null;
+
+export function copyLayerStyle(projectId: string): boolean {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const [id] = selectionStore.getState().selectedLayerIds;
+  const layer = board && id ? findLayer(board.layers, id) : undefined;
+  if (!layer) return false;
+  copiedStyle = structuredClone(layer);
+  return true;
+}
+
+const SHARED_STYLE = ['opacity', 'blendMode', 'effects', 'sticker'] as const;
+const SHAPE_STYLE = ['fill', 'stroke', 'cornerRadii'] as const;
+const IMAGE_STYLE = ['filters', 'frame', 'mask'] as const;
+
+/** Give the selected layers the copied look. Properties a layer type does not
+ * have are left alone, so a photo's frame never reaches a headline. */
+export function pasteLayerStyle(projectId: string): void {
+  const source = copiedStyle;
+  const ids = selectionStore.getState().selectedLayerIds;
+  if (!source || !ids.length) return;
+  editProject(
+    projectId,
+    (draft) => {
+      const board = getArtboard(
+        draft,
+        activeArtboardId(draft as CalqoProject) ?? '',
+      );
+      if (!board) return;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.locked) return;
+          const take = <K extends string>(keys: readonly K[]) => {
+            const from = source as unknown as Record<K, unknown>;
+            const to = layer as unknown as Record<K, unknown>;
+            for (const key of keys)
+              if (from[key] === undefined) delete to[key];
+              else to[key] = structuredClone(from[key]);
+          };
+          take(SHARED_STYLE);
+          // Duotone only works on photos.
+          if (layer.type !== 'image' && layer.effects?.stack) {
+            layer.effects.stack = layer.effects.stack.filter(
+              (effect) => effect.type !== 'duotone',
+            );
+          }
+          if (source.type === 'text' && layer.type === 'text') {
+            layer.style = structuredClone(source.style);
+            take(['textEffects', 'typographyStyleId']);
+            delete layer.runs;
+          } else if (
+            (source.type === 'text' || source.type === 'list') &&
+            (layer.type === 'text' || layer.type === 'list')
+          )
+            layer.style = { ...layer.style, ...structuredClone(source.style) };
+          else if (source.type === 'shape' && layer.type === 'shape')
+            take(SHAPE_STYLE);
+          else if (source.type === 'image' && layer.type === 'image')
+            take(IMAGE_STYLE);
+          else if (source.type === 'svg' && layer.type === 'svg')
+            take(['color']);
+        });
+    },
+    { undoable: true },
+  );
+}
+
 export function hasClipboardLayers(): boolean {
   return layerClipboard.length > 0;
 }
@@ -3746,9 +3867,9 @@ export async function smartCutout(
           width,
           height,
           engine: engine.id,
-          ...(c.local
-            ? { revision: findManifest(c.packId!)!.upstream.revision }
-            : { provider: c.provider as 'gemini' }),
+          ...(c.packId
+            ? { revision: findManifest(c.packId)!.upstream.revision }
+            : { provider: c.system ?? (c.provider as 'gemini') }),
         };
       }
       if (!subject) throw Error('No mask');

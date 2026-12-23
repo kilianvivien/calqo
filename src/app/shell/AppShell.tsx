@@ -153,7 +153,7 @@ export function AppShell() {
     <div className="h-full w-full">
       <GlassPanel
         strong
-        className="grid h-full w-full overflow-hidden rounded-none border-0 shadow-none"
+        className="app-window grid h-full w-full overflow-hidden rounded-none border-0 shadow-none"
         style={{
           gridTemplateRows: showTabs
             ? '44px 36px minmax(0, 1fr) 28px'

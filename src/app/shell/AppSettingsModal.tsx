@@ -29,7 +29,7 @@ import { saveVideoEncoderPreference } from '@/editor/export/videoEncoderSettings
 import type { VideoEncoderPreference } from '@/lib/adapters/video/VideoExportAdapter';
 import {
   useUiStore,
-  type ThemeMode,
+  type ThemeChoice,
   type TransparencyMode,
 } from '@/lib/state/uiStore';
 import {
@@ -117,7 +117,7 @@ export function AppSettingsModal({
   initialTab?: SettingsTab;
 }) {
   const { t } = useTranslation('common');
-  const theme = useUiStore((s) => s.theme);
+  const theme = useUiStore((s) => s.themeChoice);
   const setTheme = useUiStore((s) => s.setTheme);
   const transparency = useUiStore((s) => s.transparency);
   const setTransparency = useUiStore((s) => s.setTransparency);
@@ -395,9 +395,10 @@ export function AppSettingsModal({
             {activeTab === 'appearance' && (
               <section className="space-y-5">
                 <SettingsRow label={t('theme.toggle')}>
-                  <GlassSegmentedControl<ThemeMode>
+                  <GlassSegmentedControl<ThemeChoice>
                     ariaLabel={t('theme.toggle')}
                     options={[
+                      { value: 'auto', label: t('theme.auto') },
                       { value: 'light', label: t('theme.light') },
                       { value: 'dark', label: t('theme.dark') },
                     ]}

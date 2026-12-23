@@ -1,7 +1,8 @@
 import { requestTabClose, requestQuit } from './documentClose';
 import { findLayer } from '@/editor/utils/layers';
 import i18n from '@/lib/i18n';
-import { clipboard, files } from '@/lib/adapters';
+import { clipboard, files, type RichClipboard } from '@/lib/adapters';
+import { copyLayers, pasteContent } from '@/editor/clipboard/paste';
 import { isTauri } from '@/lib/platform/runtime';
 import { ZOOM_STEP } from '@/editor/canvas/viewport';
 import { useUiStore, type EditorTool } from '@/lib/state/uiStore';
@@ -17,13 +18,13 @@ import {
   alignSelectionToArtboard,
   distributeSelectedLayers,
   updateLayersInActiveArtboard,
-  hasClipboardLayers,
-  copySelectedLayers,
+  copyLayerStyle,
+  hasCopiedStyle,
+  pasteLayerStyle,
   deleteSelectedLayers,
   duplicateSelectedLayers,
   groupSelectedLayers,
   importSvgFile,
-  pasteLayers,
   redoProject,
   saveProject,
   selectAllLayers,
@@ -56,12 +57,17 @@ export type AppCommandId =
   | 'file.saveAsStarter'
   | 'file.close'
   | 'file.export'
+  | 'file.openDesign'
+  | 'file.placeDesign'
+  | 'file.exportEditable'
   | 'file.share'
   | 'edit.undo'
   | 'edit.redo'
   | 'edit.cut'
   | 'edit.copy'
   | 'edit.paste'
+  | 'edit.copyStyle'
+  | 'edit.pasteStyle'
   | 'edit.selectAll'
   | 'edit.duplicate'
   | 'edit.delete'
@@ -189,6 +195,13 @@ export const appCommandDefinitions: CommandDefinition[] = [
     accelerator: 'CmdOrCtrl+Shift+E',
   },
   {
+    id: 'file.openDesign',
+    labelKey: 'editor:interchange.open',
+    accelerator: 'CmdOrCtrl+Alt+O',
+  },
+  { id: 'file.placeDesign', labelKey: 'editor:interchange.place' },
+  { id: 'file.exportEditable', labelKey: 'editor:interchange.export' },
+  {
     id: 'edit.undo',
     labelKey: 'common:actions.undo',
     accelerator: 'CmdOrCtrl+Z',
@@ -208,6 +221,16 @@ export const appCommandDefinitions: CommandDefinition[] = [
     id: 'edit.paste',
     labelKey: 'common:menu.edit.paste',
     accelerator: 'CmdOrCtrl+V',
+  },
+  {
+    id: 'edit.copyStyle',
+    labelKey: 'editor:style.copy',
+    accelerator: 'CmdOrCtrl+Alt+C',
+  },
+  {
+    id: 'edit.pasteStyle',
+    labelKey: 'editor:style.paste',
+    accelerator: 'CmdOrCtrl+Alt+V',
   },
   {
     id: 'edit.selectAll',
@@ -370,6 +393,16 @@ function activeContentEditable(): HTMLElement | null {
   return null;
 }
 
+/** Text being typed, which Edit commands act on before the canvas. */
+function editingText(): boolean {
+  const control = activeTextControl();
+  if (control instanceof HTMLInputElement)
+    return !/^(button|checkbox|color|file|radio|range|reset|submit)$/.test(
+      control.type,
+    );
+  return Boolean(control || activeContentEditable());
+}
+
 function hasDomTextSurface(): boolean {
   const selection = window.getSelection()?.toString() ?? '';
   return Boolean(
@@ -470,7 +503,15 @@ function blobPart(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
+/** In the menus' final place, but not built yet. */
+const UPCOMING = new Set<AppCommandId>([
+  'file.openDesign',
+  'file.placeDesign',
+  'file.exportEditable',
+]);
+
 export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
+  if (UPCOMING.has(id)) return { enabled: false };
   const project = activeProject();
   const selectedCount = useSelectionStore.getState().selectedLayerIds.length;
   const history = project
@@ -482,6 +523,11 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   ) {
     return { enabled: true };
   }
+  if (/^edit\.(undo|redo|cut|delete)$/.test(id)) {
+    if (editingText()) return { enabled: true };
+    // The canvas must not change behind a dialog.
+    if (modalOpen()) return { enabled: false };
+  }
   if (id === 'ai.toggleAgentDrawing') return { enabled: true };
   if (
     id === 'view.review' ||
@@ -492,7 +538,12 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     id.startsWith('ai.') ||
     id === 'help.diagnostics'
   ) {
-    if (id === 'file.new' || id === 'file.open' || id === 'file.manage') {
+    if (
+      id === 'file.new' ||
+      id === 'file.open' ||
+      id === 'file.manage' ||
+      id === 'file.openDesign'
+    ) {
       return { enabled: true };
     }
     // Prompt-a-template creates its own project, so it needs none open.
@@ -505,7 +556,10 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
         useWorkspaceStore.getState().modeByProject[project.id] !== 'animate',
       ),
     };
-  if (id === 'edit.paste') return { enabled: isTauri || hasClipboardLayers() };
+  if (id === 'edit.paste') return { enabled: true };
+  if (id === 'edit.copyStyle') return { enabled: selectedCount === 1 };
+  if (id === 'edit.pasteStyle')
+    return { enabled: selectedCount > 0 && hasCopiedStyle() };
   if (id === 'edit.cut')
     return { enabled: selectedCount > 0 && !hasDomTextSurface() };
   if (id.startsWith('object.')) {
@@ -618,6 +672,19 @@ async function pasteImageFromClipboard(): Promise<void> {
   );
 }
 
+/** Paste clipboard content on the active artboard, and say so if it fails. */
+export async function pasteIntoProject(content: RichClipboard): Promise<void> {
+  const project = activeProject();
+  if (!project) return;
+  try {
+    await pasteContent(project.id, content);
+  } catch (error) {
+    if (isAbort(error)) return;
+    console.error('[Calqo] paste failed', error);
+    useUiStore.getState().setToast(i18n.t('editor:paste.failed'));
+  }
+}
+
 export async function invokeAppCommand(id: AppCommandId): Promise<void> {
   if (!getAppCommandState(id).enabled) return;
   const projectId = activeProjectId();
@@ -682,6 +749,15 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'file.export':
       context?.openExport();
       return;
+    case 'file.openDesign':
+      ui.setToolDialog('interchange');
+      return;
+    case 'file.placeDesign':
+      ui.setToolDialog('interchange');
+      return;
+    case 'file.exportEditable':
+      ui.setToolDialog('exportEditable');
+      return;
     case 'file.share': {
       const project = activeProject();
       const artboard = activeArtboard();
@@ -692,14 +768,27 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     }
     case 'edit.undo':
+      if (editingText()) {
+        document.execCommand('undo');
+        return;
+      }
       if (projectId) undoProject(projectId);
       return;
     case 'edit.redo':
+      if (editingText()) {
+        document.execCommand('redo');
+        return;
+      }
       if (projectId) redoProject(projectId);
       return;
     case 'edit.cut':
+      if (editingText()) {
+        if (selectedDomText() && (await copyDomSelection()))
+          document.execCommand('delete');
+        return;
+      }
       if (projectId) {
-        copySelectedLayers(projectId);
+        await copyLayers(projectId);
         deleteSelectedLayers(projectId);
       }
       return;
@@ -708,14 +797,28 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
         await copyDomSelection();
         return;
       }
-      if (projectId) copySelectedLayers(projectId);
+      if (projectId) await copyLayers(projectId);
       return;
     case 'edit.paste':
       if (hasDomTextSurface()) {
         await pasteIntoDomTarget();
         return;
       }
-      if (projectId) pasteLayers(projectId);
+      // Without permission to read the clipboard, paste Calqo's own layers.
+      await pasteIntoProject(
+        (await clipboard.readRich()) ?? {
+          image: null,
+          svg: null,
+          html: null,
+          text: null,
+        },
+      );
+      return;
+    case 'edit.copyStyle':
+      if (projectId) copyLayerStyle(projectId);
+      return;
+    case 'edit.pasteStyle':
+      if (projectId) pasteLayerStyle(projectId);
       return;
     case 'edit.selectAll':
       if (hasDomTextSurface()) {
@@ -728,6 +831,10 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       if (projectId) duplicateSelectedLayers(projectId);
       return;
     case 'edit.delete':
+      if (editingText()) {
+        document.execCommand('delete');
+        return;
+      }
       if (projectId) deleteSelectedLayers(projectId);
       return;
     case 'insert.brush':

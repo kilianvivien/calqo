@@ -141,6 +141,13 @@ Notes for earlier versions are on the
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
+
+1. Open the DMG and drag Calqo to **Applications**.
+2. Double-click Calqo. When macOS says it could not verify the app, click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll to **Security** and click
+   **Open Anyway**, then confirm. macOS asks only once per version.
+
+If you start Calqo from the disk image, it offers to move itself to Applications.
 Check for signed updates under **Settings → Updates**.
 
 Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
@@ -159,6 +166,16 @@ changes. Closing a linked file or quitting asks whether to update the file.
 
 In the browser, **File → Open** imports a copy. Both builds remember each
 open tab’s artboard, zoom, pan and selected layers across restarts.
+
+### Mac additions and their web equivalents
+
+| On the Mac | On the web |
+| --- | --- |
+| One-click cutouts with Apple Vision (macOS 14 or later), with nothing to install | The downloadable U²-Netp model |
+| New photos are framed around faces or the main subject | New photos are framed around their center |
+| Drag a board or selection to any app | Drag to the desktop in Chrome or Edge, otherwise use Export |
+| System share sheet, export progress in the Dock, Show in Finder | The browser's share sheet or a download |
+| System accent color and window material | Calqo's own accent and glass |
 
 ## First steps
 

@@ -9,9 +9,16 @@ export interface CalqoFile {
   assets: { id: string; name: string; mimeType: string; dataUrl: string }[];
 }
 
+export interface SavedFile {
+  /** Path on disk, when the app chose where to save. */
+  path: string | null;
+  cancelled: boolean;
+}
+
 export interface FileImportExportAdapter {
   importProjectFromFile(file: File): Promise<CalqoProject>;
-  downloadBlob(blob: Blob, filename: string): Promise<void>;
+  /** Resolves to where the file went, when the app knows. */
+  downloadBlob(blob: Blob, filename: string): Promise<SavedFile | void>;
   rememberDocuments?(paths: string[], updated: string | null): Promise<void>;
   restoreDocument?(path: string): Promise<boolean>;
   chooseProjectPath?(): Promise<string | null>;

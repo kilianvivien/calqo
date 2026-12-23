@@ -274,6 +274,7 @@ export function TitleBar() {
         </GlassIconButton>
         <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
         <GlassIconButton
+          data-share-anchor
           label={t('editor:title.share')}
           disabled={!activeProjectId}
           onClick={() => invokeAppCommandSync('file.share')}

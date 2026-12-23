@@ -355,7 +355,9 @@
     "progress": "Processing cutout",
     "error": "Cutout failed. Check the source, engine and project limits, then retry.",
     "installError": "Model installation failed. Check storage and connection, then retry.",
-    "unsupported": "Local storage is unavailable. Try the API or manual removal."
+    "unsupported": "Local storage is unavailable. Try the API or manual removal.",
+    "pickSubject": "{{count}} subjects found. Click the ones to keep.",
+    "subject": "Subject {{number}}"
   },
   "lm": {
     "title": "Layer mask",
@@ -843,7 +845,8 @@
     "framePreset_scalloped-edges": "Scalloped",
     "framePreset_torn-paper": "Torn paper",
     "framePreset_photo-booth-strip": "Photo booth",
-    "artboardSettings": "Artboard settings"
+    "artboardSettings": "Artboard settings",
+    "more": "More options"
   },
   "crop": {
     "hint": "Drag to reposition · scroll to zoom · drag handles to reframe",
@@ -856,7 +859,8 @@
     "apply": "Apply",
     "defaults": "Use next",
     "background": "Background",
-    "remove": "Remove color"
+    "remove": "Remove color",
+    "open": "Command palette…"
   },
   "layersPanel": {
     "duplicate": "Duplicate",
@@ -1007,7 +1011,9 @@
       }
     },
     "reviewIssues_one": "The review found {{count}} issue across all formats and languages.",
-    "reviewIssues_other": "The review found {{count}} issues across all formats and languages."
+    "reviewIssues_other": "The review found {{count}} issues across all formats and languages.",
+    "reveal": "Show in Finder",
+    "cancelled": "Export cancelled."
   },
   "recovery": {
     "title": "Import recovery",
@@ -2208,5 +2214,22 @@
       "feed": "feed preview",
       "grid": "board grid"
     }
+  },
+  "dragOut": {
+    "board": "Drag the artboard as a PNG",
+    "selection": "Drag the selection as a PNG",
+    "hint": "Drag this button to your desktop or another app."
+  },
+  "paste": {
+    "failed": "This content could not be pasted."
+  },
+  "interchange": {
+    "open": "Open design file…",
+    "place": "Place as artwork…",
+    "export": "Export for editing…"
+  },
+  "style": {
+    "copy": "Copy style",
+    "paste": "Paste style"
   }
 }

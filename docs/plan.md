@@ -59,7 +59,7 @@ you choose an online AI provider, and responds as fast as you can move.
 
 Proposed targets, measured with the
 [1.3.0 baselines](plan-1.3.0.md#1-fixtures-and-measurements)
-on the 16 GB Apple Silicon reference Mac. Revise them once, with the measured
+on the 24 GB Apple Silicon reference Mac. Revise them once, with the measured
 values and a reason, before work starts on each release.
 
 | What the user feels | 1.3.0 | 1.4.0 | 1.5.0 |

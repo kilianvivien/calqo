@@ -112,6 +112,7 @@ import {
 import { ArtboardBackground } from './ArtboardBackground';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { registerStageSampler } from './stageSampler';
+import { registerStagePoint } from './stagePoint';
 import { useAssetImage } from './useAssetImage';
 import { useCanvasFontsReady } from './canvasFonts';
 import { computeSnap, SNAP_DISTANCE } from './snapping';
@@ -1265,6 +1266,33 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     setActiveTool('select');
   };
 
+  /** Artboard point under a window position; files dropped beside the board
+   * land on its nearest edge, and drops outside the canvas do nothing. */
+  const clientPoint = (clientX: number, clientY: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (
+      !rect ||
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    )
+      return null;
+    return clampPoint(
+      {
+        x: (clientX - rect.left - artboardX) / zoom,
+        y: (clientY - rect.top - artboardY) / zoom,
+      },
+      artboard,
+    );
+  };
+  const clientPointRef = useRef(clientPoint);
+  clientPointRef.current = clientPoint;
+  useEffect(
+    () => registerStagePoint((x, y) => clientPointRef.current(x, y)),
+    [],
+  );
+
   const openAssetPicker = (point: { x: number; y: number }) => {
     setPendingAssetPoint(point);
     fileInputRef.current?.click();
@@ -2066,17 +2094,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        const rect = containerRef.current?.getBoundingClientRect();
-        const point = rect
-          ? clampPoint(
-              {
-                x: (event.clientX - rect.left - artboardX) / zoom,
-                y: (event.clientY - rect.top - artboardY) / zoom,
-              },
-              artboard,
-            )
-          : pendingAssetPoint;
-        void importFiles(event.dataTransfer.files, point);
+        void importFiles(
+          event.dataTransfer.files,
+          clientPoint(event.clientX, event.clientY) ?? pendingAssetPoint,
+        );
       }}
     >
       <input

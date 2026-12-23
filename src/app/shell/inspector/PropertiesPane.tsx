@@ -26,6 +26,7 @@ import {
 } from './TypographyLayoutControls';
 import {
   InlineButton,
+  MoreOptions,
   NumberField,
   Row,
   Section,
@@ -1229,7 +1230,6 @@ export function PropertiesPane({
               : layerSubtitle(t, layer)
           }
         />
-        <ResizeConstraints projectId={project.id} board={artboard} layer={layer} />
         <MaskControls key={layer.id} projectId={project.id} layers={selected} />
         <LayerControls
           projectId={project.id}
@@ -1778,7 +1778,6 @@ function LayerControls({
         <ComponentControls project={project} artboard={artboard} layer={layer} />
       )}
       {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
-      {project && <VariableBindingControls project={project} layer={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
       <Section
         title={t('properties.sectionLayout')}
@@ -2014,17 +2013,23 @@ function LayerControls({
 
       <EffectsControls layer={layer} update={update} />
 
-      {(layer.type === 'text' ||
-        layer.type === 'shape' ||
-        layer.type === 'image' ||
-        layer.type === 'svg') && (
-        <StickerControls
-          sticker={layer.sticker}
-          onChange={(sticker) => update({ sticker })}
-        />
-      )}
-
       <ExportWarnings layer={layer} />
+
+      <MoreOptions>
+        {project && artboard && (
+          <ResizeConstraints projectId={projectId} board={artboard} layer={layer} />
+        )}
+        {project && <VariableBindingControls project={project} layer={layer} />}
+        {(layer.type === 'text' ||
+          layer.type === 'shape' ||
+          layer.type === 'image' ||
+          layer.type === 'svg') && (
+          <StickerControls
+            sticker={layer.sticker}
+            onChange={(sticker) => update({ sticker })}
+          />
+        )}
+      </MoreOptions>
     </>
   );
 }

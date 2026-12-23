@@ -16,6 +16,8 @@ import {
 } from '@/lib/adapters/video/VideoExportAdapter';
 
 export type ThemeMode = 'light' | 'dark';
+/** `auto` follows the system while the app runs. */
+export type ThemeChoice = ThemeMode | 'auto';
 
 /** Editor-only platform overlay (1.2, Phase 5). Never exported. */
 export interface PlatformPreview {
@@ -59,6 +61,9 @@ export type AiDialog =
   | 'translate'
   | 'edit'
   | 'generate';
+
+/** Tool windows added in 1.3, at most one at a time. */
+export type ToolDialog = 'interchange' | 'exportEditable';
 
 /** Brush feel for the freehand tool. */
 export type { BrushStyle } from '../schema/brushes';
@@ -142,9 +147,14 @@ function safeSet(key: string, value: string): void {
   }
 }
 
-function resolveInitialTheme(): ThemeMode {
+function savedTheme(): ThemeMode | null {
   const saved = safeGet(THEME_KEY);
-  if (saved === 'light' || saved === 'dark') return saved;
+  return saved === 'light' || saved === 'dark' ? saved : null;
+}
+
+function resolveInitialTheme(): ThemeMode {
+  const saved = savedTheme();
+  if (saved) return saved;
   if (
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches
@@ -172,7 +182,9 @@ export function applyUiAttributes(
 }
 
 interface UiState {
+  /** The appearance in use. */
   theme: ThemeMode;
+  themeChoice: ThemeChoice;
   transparency: TransparencyMode;
   activeTool: EditorTool;
   editingPathId: string | null;
@@ -204,6 +216,8 @@ interface UiState {
   /** Whether the "see all" artboard overview grid is open. Transient (not
    * persisted): a Figma-like contact sheet of every artboard in the project. */
   overviewMode: boolean;
+  /** Which 1.3 tool window is open. */
+  toolDialog: ToolDialog | null;
   /** Whether the insert-SVG dialog (library / AI / upload) is open. */
   svgDialog: boolean;
   /** Whether the emoji picker dialog is open. */
@@ -228,7 +242,8 @@ interface UiState {
   videoEncoderPreference: VideoEncoderPreference;
   /** Brand-profile font defaults the text/list tools read, or null. */
   brandFontDefaults: BrandFontDefaults | null;
-  setTheme: (theme: ThemeMode) => void;
+  setTheme: (theme: ThemeChoice) => void;
+  followSystemTheme: (dark: boolean) => void;
   toggleTheme: () => void;
   setTransparency: (mode: TransparencyMode) => void;
   setActiveTool: (tool: EditorTool) => void;
@@ -249,6 +264,7 @@ interface UiState {
   setWelcomeOpen: (open: boolean) => void;
   setOverviewMode: (open: boolean) => void;
   toggleOverviewMode: () => void;
+  setToolDialog: (dialog: ToolDialog | null) => void;
   setSvgDialog: (open: boolean) => void;
   setEmojiDialog: (open: boolean) => void;
   setMarkerPickerLayerId: (id: string | null) => void;
@@ -263,6 +279,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set, get) => ({
   theme: resolveInitialTheme(),
+  themeChoice: savedTheme() ?? 'auto',
   transparency: resolveInitialTransparency(),
   activeTool: 'select',
   editingPathId: null,
@@ -290,6 +307,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   aiDialog: 'none',
   welcomeOpen: false,
   overviewMode: false,
+  toolDialog: null,
   svgDialog: false,
   emojiDialog: false,
   markerPickerLayerId: null,
@@ -301,8 +319,16 @@ export const useUiStore = create<UiState>((set, get) => ({
   assetHealthThresholds: { ...DEFAULT_ASSET_HEALTH_THRESHOLDS },
   videoEncoderPreference: DEFAULT_VIDEO_ENCODER_PREFERENCE,
   brandFontDefaults: null,
-  setTheme: (theme) => {
-    safeSet(THEME_KEY, theme);
+  setTheme: (themeChoice) => {
+    // "auto" is not light or dark, so boot.js reads the system as well.
+    safeSet(THEME_KEY, themeChoice);
+    const theme = resolveInitialTheme();
+    applyUiAttributes(theme, get().transparency);
+    set({ theme, themeChoice });
+  },
+  followSystemTheme: (dark) => {
+    const theme = dark ? 'dark' : 'light';
+    if (get().themeChoice !== 'auto' || theme === get().theme) return;
     applyUiAttributes(theme, get().transparency);
     set({ theme });
   },
@@ -363,6 +389,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   setWelcomeOpen: (welcomeOpen) => set({ welcomeOpen }),
   setOverviewMode: (overviewMode) => set({ overviewMode }),
   toggleOverviewMode: () => set({ overviewMode: !get().overviewMode }),
+  setToolDialog: (toolDialog) => set({ toolDialog }),
   setSvgDialog: (svgDialog) => set({ svgDialog }),
   setEmojiDialog: (emojiDialog) => set({ emojiDialog }),
   setMarkerPickerLayerId: (markerPickerLayerId) => set({ markerPickerLayerId }),

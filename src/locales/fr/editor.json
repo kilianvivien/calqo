@@ -355,7 +355,9 @@
     "progress": "Détourage en cours",
     "error": "Échec du détourage. Vérifiez la source, le moteur et les limites du projet, puis réessayez.",
     "installError": "Échec de l’installation. Vérifiez le stockage et la connexion, puis réessayez.",
-    "unsupported": "Stockage local indisponible. Essayez l’API ou le détourage manuel."
+    "unsupported": "Stockage local indisponible. Essayez l’API ou le détourage manuel.",
+    "pickSubject": "{{count}} sujets trouvés. Cliquez sur ceux à garder.",
+    "subject": "Sujet {{number}}"
   },
   "lm": {
     "title": "Masque de calque",
@@ -843,7 +845,8 @@
     "framePreset_scalloped-edges": "Festonné",
     "framePreset_torn-paper": "Papier déchiré",
     "framePreset_photo-booth-strip": "Photomaton",
-    "artboardSettings": "Réglages du plan de travail"
+    "artboardSettings": "Réglages du plan de travail",
+    "more": "Plus d’options"
   },
   "crop": {
     "hint": "Glissez pour repositionner · molette pour zoomer · poignées pour recadrer",
@@ -856,7 +859,8 @@
     "apply": "Appliquer",
     "defaults": "Pour le prochain",
     "background": "Arrière-plan",
-    "remove": "Retirer la couleur"
+    "remove": "Retirer la couleur",
+    "open": "Palette de commandes…"
   },
   "layersPanel": {
     "duplicate": "Dupliquer",
@@ -1007,7 +1011,9 @@
       }
     },
     "reviewIssues_one": "La vérification a trouvé {{count}} problème dans les formats et les langues.",
-    "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues."
+    "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues.",
+    "reveal": "Afficher dans le Finder",
+    "cancelled": "Export annulé."
   },
   "recovery": {
     "title": "Récupération d'import",
@@ -2208,5 +2214,22 @@
       "feed": "l’aperçu du fil",
       "grid": "la grille des tableaux"
     }
+  },
+  "dragOut": {
+    "board": "Faire glisser le plan de travail en PNG",
+    "selection": "Faire glisser la sélection en PNG",
+    "hint": "Faites glisser ce bouton vers le bureau ou une autre app."
+  },
+  "paste": {
+    "failed": "Ce contenu n’a pas pu être collé."
+  },
+  "interchange": {
+    "open": "Ouvrir un fichier de design…",
+    "place": "Placer comme illustration…",
+    "export": "Exporter pour modification…"
+  },
+  "style": {
+    "copy": "Copier le style",
+    "paste": "Coller le style"
   }
 }

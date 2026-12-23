@@ -48,16 +48,18 @@ async function openPath(): Promise<string | null> {
 export const tauriFileAdapter: FileImportExportAdapter = {
   importProjectFromFile: browserFileAdapter.importProjectFromFile,
 
-  async downloadBlob(blob, name): Promise<void> {
+  async downloadBlob(blob, name) {
     const { save } = await dialog();
     const path = await save({
       title: 'Save File',
       defaultPath: name,
       filters: [{ name: 'File', extensions: [name.split('.').pop() ?? 'txt'] }],
     });
-    if (!path) return;
+    if (!path) return { path: null, cancelled: true };
     const { writeFile } = await fs();
-    await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+    // Streamed in chunks, so a large export is not copied whole.
+    await writeFile(path, blob.stream());
+    return { path, cancelled: false };
   },
 
   chooseProjectPath: openPath,
