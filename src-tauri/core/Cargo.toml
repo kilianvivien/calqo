@@ -1,0 +1,10 @@
+[package]
+name = "calqo-core"
+version = "0.1.0"
+description = "Calqo's portable rules: no Tauri, no disk, no network"
+edition = "2021"
+license = "MIT"
+
+# Kept free of dependencies: the same source is linked into the Mac app and
+# compiled to WebAssembly for the web view and the browser.
+[dependencies]

@@ -1,0 +1,5 @@
+# The committed WebAssembly was built with this version. Changing it needs a
+# new `pnpm core:build`.
+[toolchain]
+channel = "1.97.0"
+targets = ["wasm32-unknown-unknown"]

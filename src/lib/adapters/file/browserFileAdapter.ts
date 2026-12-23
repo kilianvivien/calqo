@@ -43,6 +43,33 @@ export const browserFileAdapter: FileImportExportAdapter = {
   },
 
   downloadBlob,
+
+  async openSink(filename) {
+    const picker = (
+      window as {
+        showSaveFilePicker?: (options: object) => Promise<FileSystemFileHandle>;
+      }
+    ).showSaveFilePicker;
+    if (!picker) return null;
+    let handle: FileSystemFileHandle;
+    try {
+      handle = await picker({ suggestedName: filename });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError')
+        throw error;
+      return null; // Blocked in an embedded page, for example.
+    }
+    // The browser writes to a temporary file and swaps it in on close.
+    const stream = await handle.createWritable();
+    return {
+      write: (data) => stream.write(data),
+      async close() {
+        await stream.close();
+        return { path: null, cancelled: false };
+      },
+      abort: () => stream.abort().catch(() => undefined),
+    };
+  },
 };
 
 export { downloadBlob };

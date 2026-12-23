@@ -28,7 +28,7 @@ import { exportArtboardSvg } from '@/editor/export/svgExport';
 import { htmlSnippet, htmlStandalone } from '@/editor/export/htmlExport';
 import { analyzeHtmlFidelity, exportArtboardHtmlLayout } from '@/editor/export/htmlLayoutExport';
 import { warningIdentity, type HtmlExportWarning } from '@/editor/export/exportWarnings';
-import { blobToBytes, createZip } from '@/editor/export/zip';
+import { exportArchive } from '@/editor/export/exportArchive';
 import {
   collectExportWarnings,
   collectLayerExportIssues,
@@ -169,6 +169,56 @@ export function ExportDialog({
     const saved = await files.downloadBlob(blob, name);
     if (saved?.cancelled) throw new DOMException('Cancelled', 'AbortError');
     setSavedPath(saved?.path ?? null);
+  };
+  /** A finished part of a large batch, waiting for a click: browsers block
+   * downloads that follow each other without one. */
+  const [waitingPart, setWaitingPart] = useState<{
+    part: number;
+    save: () => void;
+  } | null>(null);
+  /** Save one file as it is, or several as an archive that is never held in
+   * memory whole. */
+  const saveOutputs = async (
+    jobs: (() => Promise<{ name: string; blob: Blob }>)[],
+    name: string,
+    signal: AbortSignal,
+    onProgress?: (done: number) => void,
+    expectedBytes?: number,
+  ) => {
+    if (jobs.length === 1) {
+      const output = await jobs[0]();
+      signal.throwIfAborted();
+      onProgress?.(1);
+      await saveFile(output.blob, output.name);
+      return;
+    }
+    const { path } = await exportArchive({
+      files: jobs,
+      name,
+      expectedBytes,
+      signal,
+      onProgress,
+      async savePart(blob, partName, part) {
+        if (part > 1)
+          await new Promise<void>((resolve, reject) => {
+            const cancel = () => {
+              setWaitingPart(null);
+              reject(new DOMException('Cancelled', 'AbortError'));
+            };
+            signal.addEventListener('abort', cancel, { once: true });
+            setWaitingPart({
+              part,
+              save: () => {
+                signal.removeEventListener('abort', cancel);
+                setWaitingPart(null);
+                resolve();
+              },
+            });
+          });
+        await saveFile(blob, partName);
+      },
+    });
+    setSavedPath(path);
   };
   useEffect(() => {
     const run = animProgress ?? progress;
@@ -494,8 +544,7 @@ export function ExportDialog({
       };
       const sceneBoard = carouselView(project, artboard);
       const stem = hasClip ? 'clip' : artboardSlug;
-      const outputs: { name: string; blob: Blob }[] = [];
-      for (const locale of animLocaleTargets) {
+      const render = async (locale: LocaleCode) => {
         const dir = animLocaleTargets.length > 1 ? `${locale}/` : '';
         const onProgress = (p: {
           completedFrames: number;
@@ -520,9 +569,8 @@ export function ExportDialog({
                 onProgress,
               });
           collected.push(...result.warnings);
-          if (result.blob) {
-            outputs.push({ name: `${dir}${projectSlug}-${stem}.mp4`, blob: result.blob });
-          }
+          if (!result.blob) throw new Error('The encoder returned no file');
+          return { name: `${dir}${projectSlug}-${stem}.mp4`, blob: result.blob };
         } else {
           const result = hasClip
             ? await exportAnimatedSceneGif({
@@ -539,9 +587,14 @@ export function ExportDialog({
                 onProgress,
               });
           collected.push(...result.warnings);
-          outputs.push({ name: `${dir}${projectSlug}-${stem}.gif`, blob: result.blob });
+          return { name: `${dir}${projectSlug}-${stem}.gif`, blob: result.blob };
         }
-      }
+      };
+      await saveOutputs(
+        animLocaleTargets.map((locale) => () => render(locale)),
+        `${projectSlug}.zip`,
+        controller.signal,
+      );
       // Merge pre-export config notes (codec/dimension) with runtime warnings.
       const configWarnings =
         format === 'mp4' && videoCaps
@@ -550,14 +603,6 @@ export function ExportDialog({
       setAnimExportWarnings(
         dedupeAnimWarnings([...configWarnings, ...collected]),
       );
-      if (outputs.length === 1) {
-        await saveFile(outputs[0].blob, outputs[0].name);
-      } else if (outputs.length > 1) {
-        const entries = await Promise.all(
-          outputs.map(async (o) => ({ name: o.name, data: await blobToBytes(o.blob) })),
-        );
-        await saveFile(createZip(entries), `${projectSlug}.zip`);
-      }
       setStatus(t('export.done'));
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
@@ -587,32 +632,21 @@ export function ExportDialog({
     const projectSlug = slug(project.name);
     const artboardSlug = slug(artboard.name);
     try {
-      const outputs: { name: string; blob: Blob }[] = [];
-      for (const locale of localeTargets) {
+      const render = async (locale: LocaleCode) => {
         const dir = localeTargets.length > 1 ? `${locale}-` : '';
         const pkg = await buildAnimationPackage(project, carouselView(project, artboard), locale);
-        signal.throwIfAborted();
         notes.push(...pkg.warnings);
-        outputs.push({
+        return {
           name: `${dir}${projectSlug}-${artboardSlug}-animation.zip`,
           blob: new Blob([pkg.zip], { type: 'application/zip' }),
-        });
-      }
+        };
+      };
+      await saveOutputs(
+        localeTargets.map((locale) => () => render(locale)),
+        `${projectSlug}-animation.zip`,
+        signal,
+      );
       setRuntimeFidelityNotes(notes);
-      if (outputs.length === 1) {
-        await saveFile(outputs[0].blob, outputs[0].name);
-      } else {
-        const entries = await Promise.all(
-          outputs.map(async (o) => ({
-            name: o.name,
-            data: await blobToBytes(o.blob),
-          })),
-        );
-        await saveFile(
-          createZip(entries),
-          `${projectSlug}-animation.zip`,
-        );
-      }
       setStatus(t('export.done'));
     } catch (error) {
       if (isAbort(error)) setStatus(t('export.videoCancelled'));
@@ -654,31 +688,21 @@ export function ExportDialog({
     const notes: HtmlExportWarning[] = [];
     setRuntimeFidelityNotes([]);
     try {
-      const outputs = [];
-      for (const locale of localeTargets) {
-        for (let i = 0; i < targets.length; i++) {
-          outputs.push(await renderTarget(targets[i], stems[i], locale, notes));
-          signal.throwIfAborted();
-          setProgress({ done: outputs.length, total });
-        }
-      }
+      await saveOutputs(
+        localeTargets.flatMap((locale) =>
+          targets.map(
+            (target, i) => () => renderTarget(target, stems[i], locale, notes),
+          ),
+        ),
+        `${slug(project.name)}.zip`,
+        signal,
+        (done) => setProgress({ done, total }),
+        // Compressed artwork is seldom above one byte per pixel.
+        localeTargets.length *
+          targets.reduce((sum, { width, height }) => sum + width * height, 0) *
+          (format === 'svg' ? 1 : pixelRatio ** 2),
+      );
       setRuntimeFidelityNotes(notes);
-      if (outputs.length === 1) {
-        await saveFile(outputs[0].blob, outputs[0].name);
-      } else {
-        // Bundle every artboard into one ZIP — a single download the browser
-        // won't block, unlike a burst of per-file downloads.
-        const entries = await Promise.all(
-          outputs.map(async (o) => ({
-            name: o.name,
-            data: await blobToBytes(o.blob),
-          })),
-        );
-        await saveFile(
-          createZip(entries),
-          `${slug(project.name)}.zip`,
-        );
-      }
       setStatus(t('export.done'));
     } catch (error) {
       if (isAbort(error)) setStatus(t('export.videoCancelled'));
@@ -1190,21 +1214,28 @@ export function ExportDialog({
                 {t('export.videoCancel')}
               </GlassButton>
             )}
-            <GlassButton
-              variant="primary"
-              onClick={handleExport}
-              disabled={
-                busy ||
-              unsafeSize ||
-                needsFallbackConsent ||
-                (isAnimation(format) && !animatable) ||
-                (format === 'mp4' && videoCaps !== null && !h264Usable)
-              }
-              loading={busy}
-            >
-              {!busy && <Download size={14} />}
-              {busy ? animationBusyLabel(format, animProgress, progress, asTranslate(t)) : t('export.download')}
-            </GlassButton>
+            {waitingPart ? (
+              <GlassButton variant="primary" onClick={waitingPart.save}>
+                <Download size={14} />
+                {t('export.savePart', { part: waitingPart.part })}
+              </GlassButton>
+            ) : (
+              <GlassButton
+                variant="primary"
+                onClick={handleExport}
+                disabled={
+                  busy ||
+                unsafeSize ||
+                  needsFallbackConsent ||
+                  (isAnimation(format) && !animatable) ||
+                  (format === 'mp4' && videoCaps !== null && !h264Usable)
+                }
+                loading={busy}
+              >
+                {!busy && <Download size={14} />}
+                {busy ? animationBusyLabel(format, animProgress, progress, asTranslate(t)) : t('export.download')}
+              </GlassButton>
+            )}
           </div>
         </footer>
     </ModalOverlay>

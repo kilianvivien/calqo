@@ -5,9 +5,11 @@ import {
 } from '@/editor/utils/shapeParams';
 import { COLLECTION_LIMITS, DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import paper from 'paper/dist/paper-core';
+import { compute } from '@/lib/adapters';
 import type { ShapeLayer, PathSegment, TextLayer } from '@/lib/schema';
 import { pressureOutlinePoints } from '../canvas/freehandGeometry';
 import { strokePathData } from '../export/svgExport';
+import { anchors, combinePaths, type CombineInput } from './combine';
 import {
   contours,
   flatten,
@@ -27,32 +29,6 @@ export type PathAction =
   | 'exclude'
   | 'join';
 export type Source = ShapeLayer | TextLayer;
-paper.setup(new paper.Size(1, 1));
-paper.settings.insertItems = false;
-
-function anchors(item: paper.PathItem) {
-  const paths = item instanceof paper.CompoundPath ? item.children : [item];
-  return flatten(
-    paths.flatMap((path) => {
-      if (!(path instanceof paper.Path) || path.segments.length < 2) return [];
-      return [
-        path.segments.map(({ point, handleIn, handleOut }, i) => ({
-          x: point.x,
-          y: point.y,
-          inX: handleIn.x,
-          inY: handleIn.y,
-          outX: handleOut.x,
-          outY: handleOut.y,
-          smooth:
-            !handleIn.isZero() &&
-            !handleOut.isZero() &&
-            handleIn.isCollinear(handleOut),
-          close: path.closed && i === path.segments.length - 1,
-        })),
-      ];
-    }),
-  );
-}
 export function parsePath(d: string) {
   if (
     !d.trim().match(/^[Mm]/) ||
@@ -157,19 +133,24 @@ export async function operate(
       throw Error('Select two open curves');
     nodes = joinPaths(nodes, parts[1].nodes);
   } else if (action !== 'convert') {
-    const items = parts.map((p, i) => {
-      const item = paper.PathItem.create(pathData(p.nodes));
-      const source = layers[i];
-      item.fillRule =
-        source.type === 'shape' ? (source.fillRule ?? 'nonzero') : 'evenodd';
-      return item;
-    });
-    const [base, ...rest] = items;
-    const result = rest.reduce<paper.PathItem>(
-      (a, b) => a[action === 'union' ? 'unite' : action](b, { insert: false }),
-      base,
-    );
-    nodes = anchors(result);
+    const input: CombineInput = {
+      action: action === 'union' ? 'unite' : action,
+      parts: parts.map((part, i) => {
+        const source = layers[i];
+        return {
+          d: pathData(part.nodes),
+          fillRule:
+            source.type === 'shape'
+              ? (source.fillRule ?? 'nonzero')
+              : 'evenodd',
+        };
+      }),
+    };
+    // Simple shapes take less time than the trip to the worker.
+    nodes =
+      parts.reduce((count, part) => count + part.nodes.length, 0) < 200
+        ? combinePaths(input)
+        : await compute.run('paths.combine', input);
     fillRule = 'nonzero';
   }
   return { nodes, fill, stroke, fillRule };

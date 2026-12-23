@@ -260,38 +260,51 @@ Transparency and Increase Contrast on.
 
 ## Phase 4 · Heavy work and the Rust core
 
-> **Not started.** Size L. Depends on phase 1. Choose Rust work only after the
-> baselines exist.
+> **In progress (2026-12-23).** Size L. Written and tested in Chromium on Linux.
+> **Still open:** the packaged Mac app, Safari and phones, and the input gate
+> during a 120-file export on the reference Mac. No Rust candidate made a whole
+> task twice as fast, so none is adopted. See the
+> [decisions](performance/core.md).
 
 **Goal** — Decode, retouch and export large artwork without freezing the editor,
 with one implementation for both builds.
 
 ### 1. Keep the interface free
 
-- [ ] Move expensive decoding, path parsing, thumbnails and ZIP work to workers.
+- [x] Move expensive decoding, path parsing, thumbnails and ZIP work to workers.
       Transfer buffers once, limit concurrent decodes by estimated pixel cost and
-      discard stale results when the user switches tabs.
-- [ ] Cache image previews by asset revision and target size. Evict by decoded byte
+      discard stale results when the user switches tabs. Photos above 4 MP,
+      including those in thumbnails, combining outlines above 200 points,
+      background removal and ZIP checksums run in workers. Thumbnails are still
+      drawn by Konva on the main thread, when the user pauses.
+- [x] Cache image previews by asset revision and target size. Evict by decoded byte
       cost, release object URLs on close and keep full resolution for export.
-      Compare exports before and after eviction.
+      Compare exports before and after eviction. Exports are identical. Photo
+      memory kept after closing the 24 MP fixture fell from 92 to 6 MB.
 - [ ] Stream large outputs to disk where supported. On browsers with little memory,
       extend `exportBudget.ts` with a bounded queue, numbered batches and
-      cancellation between files.
+      cancellation between files. Written: the Mac app and, for large batches,
+      Chrome and Edge write to the chosen file. Other browsers save numbered
+      ZIP files of at most 192 MB, or 48 MB on phones. **Check** on a Mac, in
+      Safari and on a phone.
 
 ### 2. Set up the shared core
 
-- [ ] Follow the layout that already worked in NotaBene. Put the rules in
+- [x] Follow the layout that already worked in NotaBene. Put the rules in
       `src-tauri/core`, with no Tauri or disk access, and a thin wrapper in
       `src-tauri/core-wasm`. Link the core into the Mac app and compile it to
-      WebAssembly for the web view and browser.
-- [ ] Commit the generated WebAssembly so that web contributors do not need Rust.
+      WebAssembly for the web view and browser. The core is not linked into the
+      Mac app yet, because no native job needs it.
+- [x] Commit the generated WebAssembly so that web contributors do not need Rust.
       Add a test that fails when it is older than its source. Pin the toolchain and
-      bindings version. Only `src/lib/core/` may import it.
-- [ ] Load it on demand and stay within the 32 MB per-file offline cache limit.
+      bindings version. Only `src/lib/core/` may import it. Rust is pinned to
+      1.97.0. Plain C functions with a version check replace a bindings tool.
+- [x] Load it on demand and stay within the 32 MB per-file offline cache limit.
+      The module is 49 KB, and release builds leave it out while nothing uses it.
 
 ### 3. Move work that wins
 
-- [ ] Benchmark the candidates in this order:
+- [x] Benchmark the candidates in this order (in Chromium on Linux):
 
   | Work | Why it may pay | Compare with |
   | --- | --- | --- |
@@ -303,14 +316,15 @@ with one implementation for both builds.
 
 - [ ] Adopt a candidate only if the whole task, including data transfer, is at
       least twice as fast in both Chrome and the packaged app, and results match on
-      shared fixtures. Record download size and launch cost.
-- [ ] Leave selection, layout and ordinary edits in TypeScript unless a trace says
+      shared fixtures. Record download size and launch cost. None qualified in
+      Chrome. **Confirm in the packaged app** with the **Compare core** button.
+- [x] Leave selection, layout and ordinary edits in TypeScript unless a trace says
       otherwise. In NotaBene, text matching ran ten times faster, but passing a
       whole document across cost 9.9 ms against 0.5 ms in TypeScript.
 - [ ] On the Mac, use WebAssembly for interactive work in the web view and native
       code where it already owns the file, such as decoding and export. Sending
       large pixel buffers to native code can cost more than it saves.
-- [ ] Run one fixture set natively, in WebAssembly and against the old TypeScript.
+- [x] Run one fixture set natively, in WebAssembly and against the old TypeScript.
       Fuzz the file parsers. Keep Zod as the authority for project data. Remove the
       old version after one release without a mismatch.
 

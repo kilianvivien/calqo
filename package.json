@@ -21,6 +21,7 @@
     "lint": "eslint .",
     "starters:thumbnails": "node scripts/render-starter-thumbnails.mjs",
     "bench:build": "vite build --mode bench --outDir dist-bench && node scripts/bench/fixtures.mjs dist-bench/bench",
+    "core:build": "node scripts/build-core.mjs",
     "bench": "node scripts/bench/run.mjs",
     "format": "prettier --write .",
     "test": "vitest run",

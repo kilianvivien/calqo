@@ -25,7 +25,8 @@ import { frameRender, type FrameNodeSpec } from './frameNodes';
 import { usePhotoPreview } from '@/lib/state/photoPreview';
 import { buildImageFilterPipeline, coverCropRect } from './imageFilters';
 import { drawMaskPath } from './maskClip';
-import { useAssetImage } from './useAssetImage';
+import { useAssetImage, useAssetPreview } from './useAssetImage';
+import type { PreviewImage } from './imagePreviews';
 import { notifyContentChanged } from './contentSurface';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
@@ -387,7 +388,7 @@ function useLayerEffects(
   nodeRefs: LayerRendererProps['nodeRefs'],
   layer: CalqoLayer | null,
   activeLocale: string,
-  asset?: HTMLImageElement | null,
+  asset?: PreviewImage | null,
   atlas?: HTMLImageElement | null,
   preview?: number,
 ) {
@@ -929,7 +930,13 @@ function ImageLayerNode({
   interactive: boolean;
   onSelect: LayerSelectHandler;
 }) {
-  const { image, missing } = useAssetImage(layer.assetId);
+  const { preview, missing } = useAssetPreview(
+    layer.assetId,
+    layer.w,
+    layer.h,
+    layer.crop,
+  );
+  const image = preview?.image ?? null;
   const imageRef = useRef<Konva.Image>(null);
   const { image: atlas } = useAssetImage(layer.filters?.lut?.assetId ?? null);
   const fraction = usePhotoPreview((s) =>
@@ -967,7 +974,21 @@ function ImageLayerNode({
   }, [image, layer, atlas, dragging]);
   useLayerEffects(nodeRefs, layer, activeLocale, image, atlas, fraction);
 
-  if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
+  if (!preview || !image)
+    return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
+  // The picture may be a smaller copy; crops use the original's pixels.
+  const ratio = preview.width
+    ? ((image as HTMLImageElement).naturalWidth || image.width) / preview.width
+    : 1;
+  const source = (crop: { x: number; y: number; width: number; height: number }) =>
+    ratio === 1
+      ? crop
+      : {
+          x: crop.x * ratio,
+          y: crop.y * ratio,
+          width: crop.width * ratio,
+          height: crop.height * ratio,
+        };
 
   // A frame insets the image content; without one the content fills the box.
   const caption = layer.frame?.caption?.[activeLocale] ?? Object.values(layer.frame?.caption ?? {})[0] ?? '';
@@ -985,7 +1006,7 @@ function ImageLayerNode({
       y: 0,
       width: cw,
       height: ch,
-      crop: { x: layer.crop.x, y: layer.crop.y, width: layer.crop.w, height: layer.crop.h },
+      crop: source({ x: layer.crop.x, y: layer.crop.y, width: layer.crop.w, height: layer.crop.h }),
     };
   } else if (layer.fit === 'cover') {
     imageProps = {
@@ -994,12 +1015,12 @@ function ImageLayerNode({
       y: 0,
       width: cw,
       height: ch,
-      crop: coverCropRect(image.width, image.height, cw, ch, layer.focalPoint),
+      crop: source(coverCropRect(preview.width, preview.height, cw, ch, layer.focalPoint)),
     };
   } else if (layer.fit === 'contain') {
-    const scale = Math.min(cw / image.width, ch / image.height);
-    const width = image.width * scale;
-    const height = image.height * scale;
+    const scale = Math.min(cw / preview.width, ch / preview.height);
+    const width = preview.width * scale;
+    const height = preview.height * scale;
     imageProps = {
       image,
       x: (cw - width) / 2,

@@ -64,11 +64,29 @@ export async function applyRasterEdits(
   return current;
 }
 
+/** Ops that need nothing but the pixels, so the whole bake can leave the main
+ * thread. The others read stored patches or paint with a DOM canvas. */
+const WORKER_OPS = new Set(['colorKey']);
+
 /** Decode a source blob, replay ops, and encode a PNG derivative. */
 export async function bakeRasterEdits(
   source: Blob,
   ops: readonly RasterEditOp[],
 ): Promise<BakedRaster> {
+  if (
+    typeof Worker !== 'undefined' &&
+    typeof OffscreenCanvas !== 'undefined' &&
+    ops.every((op) => WORKER_OPS.has(op.kind))
+  )
+    try {
+      const { compute } = await import('@/lib/adapters');
+      return await compute.run<unknown, BakedRaster>('raster.bake', {
+        source,
+        ops,
+      });
+    } catch (error) {
+      console.warn('[Calqo] background bake failed, retrying here', error);
+    }
   const pixels = await blobToImageData(source);
   const result = await applyRasterEdits(pixels, ops);
   return {

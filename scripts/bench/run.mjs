@@ -4,6 +4,7 @@
 //   pnpm bench                          quick check, all fixtures
 //   pnpm bench --full                   recorded baseline: five cold opens each
 //   pnpm bench poster vectors           only these fixtures
+//   pnpm bench --core                   Rust core against TypeScript
 //   pnpm bench --update-references      rewrite the reference renders
 //   --chrome <path>  --headed  --out <file>
 import { execFile, execFileSync } from 'node:child_process';
@@ -34,12 +35,17 @@ const { values: flags, positionals } = parseArgs({
   options: {
     full: { type: 'boolean', default: false },
     headed: { type: 'boolean', default: false },
+    core: { type: 'boolean', default: false },
     'update-references': { type: 'boolean', default: false },
     chrome: { type: 'string' },
     out: { type: 'string' },
   },
 });
-const ids = positionals.length ? positionals : [...FIXTURE_IDS];
+const ids = flags.core
+  ? []
+  : positionals.length
+    ? positionals
+    : [...FIXTURE_IDS];
 const unknown = ids.filter((id) => !FIXTURE_IDS.includes(id));
 if (unknown.length) {
   console.error(`Unknown fixture: ${unknown.join(', ')}`);
@@ -158,6 +164,14 @@ const report = {
 
 let failed = false;
 try {
+  if (flags.core) {
+    const { value, version } = await withPage((page) =>
+      page.evaluate(() => window.calqoBench.core()),
+    );
+    report.browser = version;
+    report.core = value;
+    console.log(JSON.stringify(value, null, 2));
+  }
   for (const id of ids) {
     if (flags['update-references']) {
       const { value } = await withPage((page) =>

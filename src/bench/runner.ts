@@ -177,12 +177,23 @@ function editorStage(): Stage | null {
   return best;
 }
 
-function loadedImages(stage: Stage): HTMLImageElement[] {
+type Photo = HTMLImageElement | ImageBitmap;
+const photoBytes = (image: Photo) =>
+  ('naturalWidth' in image
+    ? image.naturalWidth * image.naturalHeight
+    : image.width * image.height) * 4;
+
+function loadedImages(stage: Stage): Photo[] {
   return stage
     .find<KonvaImage>('Image')
     .map((node) => node.image())
-    .filter((image): image is HTMLImageElement =>
-      Boolean(image && 'naturalWidth' in image && image.naturalWidth),
+    .filter((image): image is Photo =>
+      Boolean(
+        image &&
+        ('naturalWidth' in image
+          ? image.naturalWidth
+          : image instanceof ImageBitmap && image.width),
+      ),
     );
 }
 
@@ -350,7 +361,7 @@ function heapBytes(): number | null {
  * still reachable after a forced collection. */
 async function measureMemory(file: File, cycles: number) {
   const gc = (globalThis as { gc?: () => void }).gc;
-  const refs: { ref: WeakRef<HTMLImageElement>; bytes: number }[] = [];
+  const refs: { ref: WeakRef<Photo>; bytes: number }[] = [];
   const retained: number[] = [];
   const heap: number[] = [];
   for (let i = 0; i < cycles; i++) {
@@ -358,7 +369,7 @@ async function measureMemory(file: File, cycles: number) {
     for (const image of loadedImages(editorStage()!))
       refs.push({
         ref: new WeakRef(image),
-        bytes: image.naturalWidth * image.naturalHeight * 4,
+        bytes: photoBytes(image),
       });
     selectionStore.getState().selectOne(DRAG_LAYER_ID);
     nudgeSelectedLayers(id, 1, 0);

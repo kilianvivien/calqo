@@ -15,10 +15,21 @@ export interface SavedFile {
   cancelled: boolean;
 }
 
+/** A file on disk that is written piece by piece. */
+export interface FileSink {
+  write(data: Uint8Array<ArrayBuffer> | Blob): Promise<void>;
+  close(): Promise<SavedFile>;
+  /** Discard what was written. */
+  abort(): Promise<void>;
+}
+
 export interface FileImportExportAdapter {
   importProjectFromFile(file: File): Promise<CalqoProject>;
   /** Resolves to where the file went, when the app knows. */
   downloadBlob(blob: Blob, filename: string): Promise<SavedFile | void>;
+  /** Ask where to save and write there directly. Resolves to null where the
+   * browser cannot; rejects with an AbortError if the user cancels. */
+  openSink?(filename: string): Promise<FileSink | null>;
   rememberDocuments?(paths: string[], updated: string | null): Promise<void>;
   restoreDocument?(path: string): Promise<boolean>;
   chooseProjectPath?(): Promise<string | null>;

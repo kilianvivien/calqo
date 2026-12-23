@@ -7,6 +7,7 @@ import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { ArtboardBackground } from './ArtboardBackground';
 import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
 import { useCanvasFontsReady } from './canvasFonts';
+import { PreviewScaleContext } from './useAssetImage';
 
 interface ArtboardThumbnailProps {
   project: CalqoProject;
@@ -73,23 +74,25 @@ const Thumbnail = memo(function Thumbnail({
         clipWidth={artboard.width}
         clipHeight={artboard.height}
       >
-        <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
-        {resolveMasks(view.layers).map((layer) => (
-          <LayerRenderer
-            key={layer.id}
-            layer={layer}
-            activeLocale={project.activeContentLocale}
-            interactive={false}
-            nodeRefs={nodeRefs}
-            onSelect={noop}
-            onDragStart={noop}
-            onDragMove={noop}
-            onDragEnd={noop}
-            onTransformStart={noop}
-            onTransformEnd={noop}
-            onTextEdit={noop}
-          />
-        ))}
+        <PreviewScaleContext.Provider value={scale}>
+          <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
+          {resolveMasks(view.layers).map((layer) => (
+            <LayerRenderer
+              key={layer.id}
+              layer={layer}
+              activeLocale={project.activeContentLocale}
+              interactive={false}
+              nodeRefs={nodeRefs}
+              onSelect={noop}
+              onDragStart={noop}
+              onDragMove={noop}
+              onDragEnd={noop}
+              onTransformStart={noop}
+              onTransformEnd={noop}
+              onTextEdit={noop}
+            />
+          ))}
+        </PreviewScaleContext.Provider>
       </Layer>
     </Stage>
   );

@@ -40,7 +40,13 @@ export function Inspector() {
   const [visited, visit] = useState(false);
   const [attention, notify] = useState(false);
   useEffect(() => {
-    void appSettings.get<boolean>('agentWide').then((v) => setWide(!!v));
+    let open = true;
+    void appSettings.get<boolean>('agentWide').then((v) => {
+      if (open) setWide(!!v);
+    });
+    return () => {
+      open = false;
+    };
   }, []);
   const [pane, setPane] = useState<PaneId>('properties');
 

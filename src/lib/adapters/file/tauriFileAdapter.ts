@@ -62,6 +62,50 @@ export const tauriFileAdapter: FileImportExportAdapter = {
     return { path, cancelled: false };
   },
 
+  async openSink(name) {
+    const { save } = await dialog();
+    const path = await save({
+      title: 'Save File',
+      defaultPath: name,
+      filters: [{ name: 'File', extensions: [name.split('.').pop() ?? 'zip'] }],
+    });
+    if (!path) throw new DOMException('Cancelled', 'AbortError');
+    const { writeFile, remove } = await fs();
+    // One chunk waits at a time, so rendering never runs ahead of the disk.
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = writable.getWriter();
+    let failure: unknown;
+    const written = writeFile(path, readable).catch((error: unknown) => {
+      failure = error ?? new Error('The file could not be written.');
+      // Unblocks a write that waits for the reader.
+      void writer.abort(failure).catch(() => undefined);
+    });
+    return {
+      async write(data) {
+        if (failure) throw failure;
+        if (!(data instanceof Blob)) return writer.write(data);
+        const reader = data.stream().getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return;
+          await writer.write(value);
+        }
+      },
+      async close() {
+        await writer.close();
+        await written;
+        if (failure) throw failure;
+        return { path, cancelled: false };
+      },
+      async abort() {
+        // Ends the copy, then removes the incomplete file.
+        await writer.abort().catch(() => undefined);
+        await written;
+        await remove(path).catch(() => undefined);
+      },
+    };
+  },
+
   chooseProjectPath: openPath,
 
   async rememberDocuments(paths, updated) {

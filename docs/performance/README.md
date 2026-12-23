@@ -14,6 +14,7 @@ pnpm bench:build             # app + fixtures into dist-bench/
 pnpm bench                   # quick check, about a minute and a half
 pnpm bench --full            # recorded baseline: five cold opens per fixture
 pnpm bench poster vectors    # only these fixtures
+pnpm bench --core            # Rust core against TypeScript, see core.md
 ```
 
 Results go to `bench-results/` as JSON, with the browser, machine and commit.
@@ -149,3 +150,20 @@ Launch, median of eight loads of the production build, before / after the launch
 picture and on-demand loading: first paint 152 / 72 ms, first control 261 / 301
 ms. The picture appears sooner, and the controls slightly later because the
 app's code is now fetched in a second step.
+
+### Heavy work (phase 4)
+
+Same container, quick runs on 2026-12-23 in headless Chromium 159, before phase 4 /
+after it. Both reference renders still match exactly.
+
+|                                  | `photos`      | `campaign`    |
+| -------------------------------- | ------------- | ------------- |
+| Preview, ms                      | 2,437 / 2,331 | 435 / 409     |
+| Editable, ms                     | 3,556 / 2,964 | 476 / 468     |
+| PNG exports per minute           | 37 / 38       | 894 / 741     |
+| Peak memory of the browser, MB   | 2,200 / 2,604 | 1,425 / 1,457 |
+| Photo bytes kept after close, MB | 92 / 6        | 7 / 7         |
+
+These are single runs. The export rate and peak memory vary between runs by more
+than 10%, so the lower `campaign` rate and higher `photos` peak are not explained.
+Check both on the reference Mac.

@@ -1013,7 +1013,8 @@
     "reviewIssues_one": "La vérification a trouvé {{count}} problème dans les formats et les langues.",
     "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues.",
     "reveal": "Afficher dans le Finder",
-    "cancelled": "Export annulé."
+    "cancelled": "Export annulé.",
+    "savePart": "Enregistrer la partie {{part}}"
   },
   "recovery": {
     "title": "Récupération d'import",

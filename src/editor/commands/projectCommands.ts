@@ -1,3 +1,4 @@
+import { releaseUnusedPreviews } from '@/editor/canvas/imagePreviews';
 import { timeStage } from '@/lib/diagnostics/stageTimings';
 import {
   DEFAULT_STAR_INNER,
@@ -533,6 +534,8 @@ export function releaseProjectTab(id: string): void {
   projectStore.getState().removeProject(id);
   desktopFileStore.getState().clearFile(id);
   historyStore.getState().clear(id);
+  // Once the closed canvas is gone, nothing should hold its photos.
+  setTimeout(releaseUnusedPreviews, 400);
 }
 
 /** Permanently delete a project from storage and the workspace. */

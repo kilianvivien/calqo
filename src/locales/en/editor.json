@@ -1013,7 +1013,8 @@
     "reviewIssues_one": "The review found {{count}} issue across all formats and languages.",
     "reviewIssues_other": "The review found {{count}} issues across all formats and languages.",
     "reveal": "Show in Finder",
-    "cancelled": "Export cancelled."
+    "cancelled": "Export cancelled.",
+    "savePart": "Save part {{part}}"
   },
   "recovery": {
     "title": "Import recovery",

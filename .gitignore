@@ -39,3 +39,7 @@ pnpm-debug.log*
 
 # Local Claude Code harness config
 .claude/
+
+# Rust build folders of the shared core
+src-tauri/core/target
+src-tauri/core-wasm/target
