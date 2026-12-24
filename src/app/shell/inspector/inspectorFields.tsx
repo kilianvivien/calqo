@@ -1,3 +1,4 @@
+import { GlassSegmentedControl } from '@/components/glass';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { useDisclosure } from '@/lib/state/disclosure';
@@ -132,9 +133,100 @@ export function NumberField({
           const next = Number(event.target.value);
           if (Number.isFinite(next)) onChange(next);
         }}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
       />
     </label>
+  );
+}
+
+/** Two short numbers a row, such as a position or a size. */
+export function NumberGrid({
+  fields,
+}: {
+  fields: {
+    label: string;
+    value: number;
+    min?: number;
+    onChange: (value: number) => void;
+  }[];
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-2 py-1">
+      {fields.map(({ label, value, min, onChange }) => (
+        <label
+          key={label}
+          className="flex h-8 min-w-0 items-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] focus-within:border-[var(--calqo-accent)] focus-within:ring-2 focus-within:ring-[var(--calqo-accent-ring)]"
+        >
+          <span className="w-3 shrink-0 text-[var(--calqo-text-3)]">
+            {label}
+          </span>
+          <input
+            type="number"
+            value={Number.isFinite(value) ? Math.round(value * 100) / 100 : 0}
+            min={min}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              if (Number.isFinite(next)) onChange(next);
+            }}
+            className="w-full min-w-0 bg-transparent text-[var(--calqo-text)] outline-none"
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** One choice out of a few, shown as pictures. The names are tooltips. */
+export function IconChoice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; icon: React.ReactNode }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
+      <span className="text-[var(--calqo-text-3)]">{label}</span>
+      <GlassSegmentedControl
+        ariaLabel={label}
+        className="flex w-full [&>button]:flex-1"
+        value={value}
+        onChange={onChange}
+        options={options}
+      />
+    </div>
+  );
+}
+
+/** Actions side by side, each an icon over one word. */
+export function ActionTile({
+  icon: Icon,
+  label,
+  name,
+  onClick,
+}: {
+  icon: LucideIcon;
+  /** The word that is shown. */
+  label: string;
+  /** The full name, for the tooltip and screen readers. */
+  name: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={name}
+      aria-label={name}
+      onClick={onClick}
+      className="flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--calqo-radius-sm)] text-[11px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+    >
+      <Icon size={15} aria-hidden="true" />
+      {label}
+    </button>
   );
 }
 
@@ -154,7 +246,7 @@ export function TextField({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
       />
     </label>
   );
@@ -248,20 +340,26 @@ export function SelectField({
   value,
   options,
   onChange,
+  title,
 }: {
   label: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
+  /** What the choice is for, as a tooltip. */
+  title?: string;
 }) {
   return (
-    <label className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
+    <label
+      title={title}
+      className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]"
+    >
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <select
         title={options.find((option) => option.value === value)?.label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]"
+        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

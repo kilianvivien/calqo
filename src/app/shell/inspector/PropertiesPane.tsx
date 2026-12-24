@@ -1,3 +1,10 @@
+import { useDisclosure } from '@/lib/state/disclosure';
+import {
+  CAP_ICONS,
+  FIT_ICONS,
+  JOIN_ICONS,
+  LINE_ICONS,
+} from './choiceIcons';
 import { BrushSample } from './BrushSample';
 import { CampaignLocks } from './CampaignLocks';
 import { qrLabel } from '@/editor/qr/qr';
@@ -27,9 +34,11 @@ import {
   TypographyStyleControls,
 } from './TypographyLayoutControls';
 import {
+  ActionTile,
+  IconChoice,
   InlineButton,
+  NumberGrid,
   MoreOptions,
-  NumberField,
   Row,
   Section,
   SelectField,
@@ -37,7 +46,7 @@ import {
   TextField,
 } from './inspectorFields';
 import { PhotoControls } from './PhotoControls';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlignCenter,
@@ -91,6 +100,10 @@ import {
   Triangle,
   Type,
   type LucideIcon,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
+  ChevronRight,
 } from 'lucide-react';
 import { assetStorage } from '@/lib/adapters';
 import {
@@ -407,17 +420,15 @@ function FillField({
       )}
       {fill.type === 'image' && (
         <>
-          <SelectField
+          <IconChoice
             label={t('properties.fit')}
             value={fill.fit}
-            options={[
-              { value: 'cover', label: t('properties.cover') },
-              { value: 'contain', label: t('properties.contain') },
-              { value: 'stretch', label: t('properties.stretch') },
-            ]}
-            onChange={(fit) =>
-              onChange({ ...fill, fit: fit as typeof fill.fit })
-            }
+            options={FIT_OPTIONS.map((fit) => ({
+              value: fit,
+              label: t(`properties.${fit}`),
+              icon: FIT_ICONS[fit],
+            }))}
+            onChange={(fit) => onChange({ ...fill, fit })}
           />
           <div className="px-2 py-1.5">
             <button
@@ -630,17 +641,15 @@ function BackgroundFillField({
         )}
       {background.type === 'image' && (
         <>
-          <SelectField
+          <IconChoice
             label={t('properties.fit')}
             value={background.fit}
-            options={[
-              { value: 'cover', label: t('properties.cover') },
-              { value: 'contain', label: t('properties.contain') },
-              { value: 'stretch', label: t('properties.stretch') },
-            ]}
-            onChange={(fit) =>
-              onChange({ ...background, fit: fit as typeof background.fit })
-            }
+            options={FIT_OPTIONS.map((fit) => ({
+              value: fit,
+              label: t(`properties.${fit}`),
+              icon: FIT_ICONS[fit],
+            }))}
+            onChange={(fit) => onChange({ ...background, fit })}
           />
           <div className="px-2 py-1.5">
             <button
@@ -656,6 +665,8 @@ function BackgroundFillField({
     </div>
   );
 }
+
+const FIT_OPTIONS = ['cover', 'contain', 'stretch'] as const;
 
 const STROKE_STYLE_OPTIONS: {
   value: NonNullable<StrokeStyle['style']>;
@@ -704,21 +715,16 @@ function StrokeStyleField({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">
-        {t('properties.strokeStyle')}
-      </span>
-      <GlassSegmentedControl
-        ariaLabel={t('properties.strokeStyle')}
-        className="flex w-full [&>button]:flex-1"
-        value={value}
-        onChange={(next) => onChange(next as NonNullable<StrokeStyle['style']>)}
-        options={STROKE_STYLE_OPTIONS.map((option) => ({
-          value: option.value,
-          label: t(option.labelKey),
-        }))}
-      />
-    </div>
+    <IconChoice
+      label={t('properties.strokeStyle')}
+      value={value}
+      onChange={onChange}
+      options={STROKE_STYLE_OPTIONS.map((option) => ({
+        value: option.value,
+        label: t(option.labelKey),
+        icon: LINE_ICONS[option.value],
+      }))}
+    />
   );
 }
 
@@ -798,28 +804,59 @@ function StrokeAdvancedControls({
           />
         </>
       )}
-      <SelectField
+      <IconChoice
         label={t('properties.strokeCap')}
         value={base.cap ?? 'round'}
         options={STROKE_CAP_OPTIONS.map((option) => ({
           value: option.value,
           label: t(option.labelKey),
+          icon: CAP_ICONS[option.value],
         }))}
-        onChange={(cap) =>
-          onChange({ ...base, cap: cap as NonNullable<StrokeStyle['cap']> })
-        }
+        onChange={(cap) => onChange({ ...base, cap })}
       />
-      <SelectField
+      <IconChoice
         label={t('properties.strokeJoin')}
         value={base.join ?? 'round'}
         options={STROKE_JOIN_OPTIONS.map((option) => ({
           value: option.value,
           label: t(option.labelKey),
+          icon: JOIN_ICONS[option.value],
         }))}
-        onChange={(join) =>
-          onChange({ ...base, join: join as NonNullable<StrokeStyle['join']> })
-        }
+        onChange={(join) => onChange({ ...base, join })}
       />
+    </>
+  );
+}
+
+/** Line ends, corners and looks, for a stroke that is there. */
+function StrokeOptions({
+  stroke,
+  children,
+}: {
+  stroke: StrokeStyle | undefined;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation('editor');
+  const [open, setOpen] = useDisclosure(
+    'strokeOptions',
+    Boolean(stroke?.look && stroke.look !== 'plain'),
+  );
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-1 px-2 py-1.5 text-left text-[12px] text-[var(--calqo-text-2)]"
+      >
+        <ChevronRight
+          size={12}
+          aria-hidden="true"
+          className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
+        />
+        {t('properties.strokeOptions')}
+      </button>
+      {open && children}
     </>
   );
 }
@@ -896,7 +933,7 @@ function StickerControls({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <Section title={t('properties.sticker')}>
+    <Section title={t('properties.sticker')} defaultOpen={Boolean(sticker)}>
       {!sticker ? (
         <InlineButton
           label={t('properties.stickerAdd')}
@@ -944,7 +981,7 @@ function FrameControls({
   const { t } = useTranslation('editor');
   const frame = layer.frame;
   return (
-    <Section title={t('properties.frame')}>
+    <Section title={t('properties.frame')} defaultOpen={Boolean(frame)}>
       <div className="flex flex-wrap gap-1.5 px-2 py-1.5">
         {FRAME_PRESET_IDS.map((id) => {
           const selected = frame?.kind === id;
@@ -1237,8 +1274,8 @@ export function PropertiesPane({
               : layerSubtitle(t, layer)
           }
         />
-        <MaskControls key={layer.id} projectId={project.id} layers={selected} />
         <LayerControls
+          key={layer.id}
           projectId={project.id}
           artboardId={artboard.id}
           layer={layer}
@@ -1504,6 +1541,15 @@ function MultiControls({
   const shapeIds = shapeLayers.map((l) => l.id);
   const textIds = textLayers.map((l) => l.id);
   const textFonts = useFontOptions(textFirst?.style.fontFamily);
+  const onlyPhotos = photos.length === layers.length;
+  const photoTools = photos.length > 0 && (
+    <>
+      <CutoutPanel projectId={projectId} layers={photos} />
+      <Section title={t('photo.title')} defaultOpen={onlyPhotos}>
+        <PhotoControls projectId={projectId} layers={photos} />
+      </Section>
+    </>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -1513,45 +1559,7 @@ function MultiControls({
         subtitle={`${layers.length} ${t('properties.layers').toLowerCase()}`}
       />
 
-      <PathControls projectId={projectId} layers={layers} />
-      <TextOnPathButton projectId={projectId} layers={layers} />
-      <MaskControls projectId={projectId} layers={layers} />
-      <CutoutPanel projectId={projectId} layers={photos} />
-      {photos.length > 0 && (
-        <Section title={t('photo.title')}>
-          <PhotoControls projectId={projectId} layers={photos} />
-        </Section>
-      )}
-      <AddAutoLayoutButton projectId={projectId} />
-      <CreateComponentButton projectId={projectId} />
-      <Section title={t('properties.sectionLayout')}>
-        <SliderField
-          label={t('properties.opacity')}
-          value={Math.round((first.opacity ?? 1) * 100)}
-          min={0}
-          max={100}
-          onChange={(opacity) => bulk({ opacity: opacity / 100 })}
-        />
-        <div className="flex gap-1.5 px-2 py-1.5">
-          <button
-            type="button"
-            onClick={() => bulk({ visible: !allVisible })}
-            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
-          >
-            {allVisible ? <EyeOff size={13} /> : <Eye size={13} />}
-            {allVisible ? t('properties.hideAll') : t('properties.showAll')}
-          </button>
-          <button
-            type="button"
-            onClick={() => bulk({ locked: !allLocked })}
-            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
-          >
-            {allLocked ? <Unlock size={13} /> : <Lock size={13} />}
-            {allLocked ? t('properties.unlockAll') : t('properties.lockAll')}
-          </button>
-        </div>
-      </Section>
-
+      {onlyPhotos && photoTools}
       {arrangeableCount >= 2 && (
         <Section title={t('properties.arrange')}>
           <div className="grid grid-cols-6 gap-1 p-1">
@@ -1613,28 +1621,14 @@ function MultiControls({
         </Section>
       )}
 
+      <TextOnPathButton projectId={projectId} layers={layers} />
+      <PathControls projectId={projectId} layers={layers} />
       {shapeFirst && (
         <Section title={t('properties.appearance')}>
           <FillField
             fill={shapeFirst.fill}
             projectId={projectId}
             onChange={(fill) => bulk({ fill }, shapeIds)}
-          />
-          <ColorField
-            label={t('properties.stroke')}
-            value={shapeFirst.stroke?.color ?? '#007AFF'}
-            onChange={(color) =>
-              bulk(
-                {
-                  stroke: {
-                    ...shapeFirst.stroke,
-                    color,
-                    width: shapeFirst.stroke?.width ?? 2,
-                  },
-                },
-                shapeIds,
-              )
-            }
           />
           <SliderField
             label={t('properties.strokeWidth')}
@@ -1658,6 +1652,24 @@ function MultiControls({
               )
             }
           />
+          {Boolean(shapeFirst.stroke?.width) && (
+          <ColorField
+            label={t('properties.stroke')}
+            value={shapeFirst.stroke?.color ?? '#007AFF'}
+            onChange={(color) =>
+              bulk(
+                {
+                  stroke: {
+                    ...shapeFirst.stroke,
+                    color,
+                    width: shapeFirst.stroke?.width ?? 2,
+                  },
+                },
+                shapeIds,
+              )
+            }
+          />
+          )}
         </Section>
       )}
 
@@ -1698,6 +1710,40 @@ function MultiControls({
           />
         </Section>
       )}
+      <Section title={t('properties.sectionLayout')}>
+        <SliderField
+          label={t('properties.opacity')}
+          value={Math.round((first.opacity ?? 1) * 100)}
+          min={0}
+          max={100}
+          onChange={(opacity) => bulk({ opacity: opacity / 100 })}
+        />
+        <div className="flex gap-1.5 px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => bulk({ visible: !allVisible })}
+            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+          >
+            {allVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+            {allVisible ? t('properties.hideAll') : t('properties.showAll')}
+          </button>
+          <button
+            type="button"
+            onClick={() => bulk({ locked: !allLocked })}
+            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+          >
+            {allLocked ? <Unlock size={13} /> : <Lock size={13} />}
+            {allLocked ? t('properties.unlockAll') : t('properties.lockAll')}
+          </button>
+        </div>
+      </Section>
+
+      <MoreOptions>
+        <MaskControls projectId={projectId} layers={layers} />
+        <CreateComponentButton projectId={projectId} />
+        <AddAutoLayoutButton projectId={projectId} />
+        {!onlyPhotos && photoTools}
+      </MoreOptions>
     </div>
   );
 }
@@ -1788,6 +1834,7 @@ function RoleControl({
   return (
     <Section title={t('themes.role')} collapsible defaultOpen={Boolean(layer.role)}>
       <SelectField
+        title={t('themes.roleHint')}
         label={t('themes.role')}
         value={layer.role ?? ''}
         options={[
@@ -1806,9 +1853,6 @@ function RoleControl({
           setLayerRole(projectId, layer.id, (role || null) as LayerRole | null)
         }
       />
-      <p className="px-2 pb-1 text-[11.5px] text-[var(--calqo-text-3)]">
-        {t('themes.roleHint')}
-      </p>
     </Section>
   );
 }
@@ -1834,43 +1878,48 @@ function LayerControls({
   const project = useActiveProject();
   // An instance's layout comes from its component; edit it on the main.
   const ownLayout = layer.type === 'group' && (!layer.component || layer.component.main);
-  return (
-    <>
-      {project && artboard && (
-        <ComponentControls project={project} artboard={artboard} layer={layer} />
-      )}
-      {project && artboard && (
-        <RoleControl projectId={project.id} artboard={artboard} layer={layer} />
-      )}
-      {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
-      {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
+  // Groups a layer already uses come forward. Decided once per selection, so
+  // nothing moves while it is being edited.
+  const [used] = useState(() => ({
+    mask: Boolean(layer.layerMask),
+    role: Boolean(layer.role),
+    sticker: 'sticker' in layer && Boolean(layer.sticker),
+    path: layer.type === 'shape' && layer.shape === 'path',
+  }));
+  const component = project && artboard && (
+    <ComponentControls project={project} artboard={artboard} layer={layer} />
+  );
+  // A plain group only offers to become a component.
+  const plainGroup = layer.type === 'group' && !layer.component;
+  const role = project && artboard && (
+    <RoleControl projectId={project.id} artboard={artboard} layer={layer} />
+  );
+  const mask = <MaskControls projectId={projectId} layers={[layer]} />;
+  const paths = (
+    <PathControls projectId={projectId} layers={[layer]} locale={locale} />
+  );
+  const sticker = (layer.type === 'text' ||
+    layer.type === 'shape' ||
+    layer.type === 'image' ||
+    layer.type === 'svg') && (
+    <StickerControls
+      sticker={layer.sticker}
+      onChange={(sticker) => update({ sticker })}
+    />
+  );
+  const layout = (
       <Section
         title={t('properties.sectionLayout')}
         collapsible
-        defaultOpen={false}
+        defaultOpen={plainGroup}
       >
-        <Row label={t('properties.type')} value={layer.type} mono />
-        <NumberField
-          label="X"
-          value={layer.x}
-          onChange={(x) => update({ x })}
-        />
-        <NumberField
-          label="Y"
-          value={layer.y}
-          onChange={(y) => update({ y })}
-        />
-        <NumberField
-          label="W"
-          value={layer.w}
-          min={1}
-          onChange={(w) => update({ w })}
-        />
-        <NumberField
-          label="H"
-          value={layer.h}
-          min={1}
-          onChange={(h) => update({ h })}
+        <NumberGrid
+          fields={[
+            { label: 'X', value: layer.x, onChange: (x) => update({ x }) },
+            { label: 'Y', value: layer.y, onChange: (y) => update({ y }) },
+            { label: 'W', value: layer.w, min: 1, onChange: (w) => update({ w }) },
+            { label: 'H', value: layer.h, min: 1, onChange: (h) => update({ h }) },
+          ]}
         />
         <SliderField
           label={t('properties.rotate')}
@@ -1887,8 +1936,11 @@ function LayerControls({
           onChange={(opacity) => update({ opacity: opacity / 100 })}
         />
       </Section>
-
-      <PathControls key={layer.id} projectId={projectId} layers={[layer]} locale={locale} />
+  );
+  return (
+    <>
+      {!plainGroup && component}
+      {used.path && paths}
       {layer.type === 'shape' && (
         <Section title={t('properties.appearance')}>
           {isFilledShape(layer) && (
@@ -1916,19 +1968,6 @@ function LayerControls({
           {layer.shape === 'polygon' && layer.polygon && (
             <PolygonControls layer={layer} update={update} />
           )}
-          <ColorField
-            label={t('properties.stroke')}
-            value={layer.stroke?.color ?? '#007AFF'}
-            onChange={(color) =>
-              update({
-                stroke: {
-                  ...layer.stroke,
-                  color,
-                  width: layer.stroke?.width ?? 2,
-                },
-              })
-            }
-          />
           <SliderField
             label={t('properties.strokeWidth')}
             value={layer.stroke?.width ?? 0}
@@ -1957,6 +1996,21 @@ function LayerControls({
               onChange={(arrow) => update({ arrow })}
             />
           )}
+          {Boolean(layer.stroke?.width) && (
+            <>
+          <ColorField
+            label={t('properties.stroke')}
+            value={layer.stroke?.color ?? '#007AFF'}
+            onChange={(color) =>
+              update({
+                stroke: {
+                  ...layer.stroke,
+                  color,
+                  width: layer.stroke?.width ?? 2,
+                },
+              })
+            }
+          />
           <StrokeStyleField
             value={layer.stroke?.style ?? 'solid'}
             onChange={(style) =>
@@ -1970,6 +2024,7 @@ function LayerControls({
               })
             }
           />
+          <StrokeOptions stroke={layer.stroke}>
           <StrokeAdvancedControls
             stroke={layer.stroke}
             fallbackColor="#007AFF"
@@ -1980,6 +2035,9 @@ function LayerControls({
             fallbackColor="#007AFF"
             onChange={(stroke) => update({ stroke })}
           />
+          </StrokeOptions>
+            </>
+          )}
           {convertibleKind(layer) && (
             <SelectField
               label={t('properties.shape')}
@@ -2094,24 +2152,25 @@ function LayerControls({
         </Section>
       )}
 
+      {layout}
+      {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
+      {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
+      {used.role && role}
+      {used.mask && mask}
       <EffectsControls layer={layer} update={update} />
-
-      <ExportWarnings layer={layer} />
+      {used.sticker && sticker}
 
       <MoreOptions>
+        {!used.mask && mask}
+        {!used.path && paths}
+        {plainGroup && component}
+        {!used.sticker && sticker}
+        {!used.role && role}
         {project && artboard && (
           <ResizeConstraints projectId={projectId} board={artboard} layer={layer} />
         )}
         {project && <VariableBindingControls project={project} layer={layer} />}
-        {(layer.type === 'text' ||
-          layer.type === 'shape' ||
-          layer.type === 'image' ||
-          layer.type === 'svg') && (
-          <StickerControls
-            sticker={layer.sticker}
-            onChange={(sticker) => update({ sticker })}
-          />
-        )}
+        <ExportWarnings layer={layer} />
       </MoreOptions>
     </>
   );
@@ -2152,7 +2211,7 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   }
   if (warnings.length === 0) return null;
   return (
-    <Section title={t('properties.exportWarnings')}>
+    <Section title={t('properties.exportWarnings')} defaultOpen={false}>
       <ul className="flex flex-col gap-1.5 px-2 py-1.5">
         {warnings.map((message) => (
           <li
@@ -2206,22 +2265,16 @@ function ImageControls({
   return (
     <>
       <Section title={t('properties.image')}>
-        <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
-          <span className="text-[var(--calqo-text-3)]">
-            {t('properties.fit')}
-          </span>
-          <GlassSegmentedControl
-            ariaLabel={t('properties.fit')}
-            className="flex w-full [&>button]:flex-auto [&>button]:px-1.5"
-            value={layer.fit}
-            onChange={(fit) => update({ fit })}
-            options={[
-              { value: 'cover', label: t('properties.cover') },
-              { value: 'contain', label: t('properties.contain') },
-              { value: 'stretch', label: t('properties.stretch') },
-            ]}
-          />
-        </div>
+        <IconChoice
+          label={t('properties.fit')}
+          value={layer.fit}
+          options={FIT_OPTIONS.map((fit) => ({
+            value: fit,
+            label: t(`properties.${fit}`),
+            icon: FIT_ICONS[fit],
+          }))}
+          onChange={(fit) => update({ fit })}
+        />
         {layer.fit === 'cover' && !layer.crop && (
           <>
             <SliderField
@@ -2244,38 +2297,45 @@ function ImageControls({
             />
           </>
         )}
-        <InlineButton
-          label={t('properties.cropImage')}
-          icon={Crop}
-          onClick={() => setCroppingLayerId(layer.id)}
-        />
-        {(layer.crop || layer.focalPoint) && (
-          <InlineButton
-            label={t('properties.resetCrop')}
-            icon={RotateCcw}
-            onClick={() => update({ crop: null, focalPoint: null })}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(58px,1fr))] gap-0.5 px-1 py-1">
+          <ActionTile
+            icon={Crop}
+            label={t('properties.tileCrop')}
+            name={t('properties.cropImage')}
+            onClick={() => setCroppingLayerId(layer.id)}
           />
-        )}
-        <ReplaceAssetButton projectId={projectId} layer={layer} />
-        {!layer.locked && (
-          <>
-            <InlineButton
+          {!layer.locked && (
+            <ActionTile
               icon={Brush}
-              label={t('retouch.title')}
+              label={t('properties.tileRetouch')}
+              name={t('retouch.title')}
               onClick={() => setRetouching(true)}
             />
-            {retouching && (
-              <Suspense fallback={null}>
-                <RetouchDialog
-                  key={layer.id}
-                  layer={layer}
-                  projectId={projectId}
-                  onClose={() => setRetouching(false)}
-                />
-              </Suspense>
-            )}
-          </>
+          )}
+          <ReplaceAssetButton projectId={projectId} layer={layer} tile />
+          {(layer.crop || layer.focalPoint) && (
+            <ActionTile
+              icon={RotateCcw}
+              label={t('properties.tileReset')}
+              name={t('properties.resetCrop')}
+              onClick={() => update({ crop: null, focalPoint: null })}
+            />
+          )}
+        </div>
+        {!layer.locked && retouching && (
+          <Suspense fallback={null}>
+            <RetouchDialog
+              key={layer.id}
+              layer={layer}
+              projectId={projectId}
+              onClose={() => setRetouching(false)}
+            />
+          </Suspense>
         )}
+      </Section>
+      {!layer.locked && (
+      <Section title={t('cutout.title')} defaultOpen={Boolean(layer.rasterEdits?.some((edit) => edit.kind === 'cutout') ||
+              layer.backgroundRemoval)}>
         <CutoutPanel
           projectId={projectId}
           layers={[layer]}
@@ -2286,8 +2346,12 @@ function ImageControls({
           }
         />
       </Section>
+      )}
 
-      <Section title={t('properties.mask')}>
+      <Section
+        title={t('properties.mask')}
+        defaultOpen={Boolean(layer.mask)}
+      >
         <SelectField
           label={t('properties.mask')}
           value={maskShape}
@@ -2328,7 +2392,10 @@ function ImageControls({
         )}
       </Section>
 
-      <Section title={t('photo.title')}>
+      <Section
+        title={t('photo.title')}
+        defaultOpen={hasActiveFilters(layer.filters)}
+      >
         <PhotoControls
           key={layer.id}
           projectId={projectId}
@@ -2700,7 +2767,15 @@ function EffectsControls({
     layer.type !== 'text' && layer.type !== 'list' && !!shadow;
 
   return (
-    <Section title={t('properties.effects')}>
+    <Section
+      title={t('properties.effects')}
+      defaultOpen={Boolean(
+        effects?.blur ||
+          showShadow ||
+          effects?.stack?.length ||
+          (layer.blendMode && layer.blendMode !== 'normal'),
+      )}
+    >
       {layer.type !== 'image' && (
         <SliderField
           label={t('properties.blur')}
@@ -2769,28 +2844,24 @@ function EffectsControls({
                   })
                 }
               />
-              <NumberField
-                label="X"
-                value={shadow.offsetX}
-                onChange={(offsetX) =>
+              <NumberGrid
+                fields={[
+                  { label: 'X', value: shadow.offsetX, onChange: (offsetX) =>
                   update({
                     effects: nextEffects(effects, {
                       shadow: { ...shadow, offsetX },
                     }),
                   })
-                }
-              />
-              <NumberField
-                label="Y"
-                value={shadow.offsetY}
-                onChange={(offsetY) =>
+                 },
+                  { label: 'Y', value: shadow.offsetY, onChange: (offsetY) =>
                   update({
                     effects: nextEffects(effects, {
                       shadow: { ...shadow, offsetY },
                     }),
                   })
-                }
-              />
+                 },
+                ]}
+/>
               <SliderField
                 label={t('properties.opacity')}
                 value={Math.round((shadow.opacity ?? 1) * 100)}
@@ -3030,7 +3101,7 @@ function TextControls({
         />
       )}
 
-      <Section title={t('properties.presets')}>
+      <Section title={t('properties.presets')} defaultOpen={false}>
         <TextPresetRow
           onApply={(id) => update({ style: textPresetStyle(id) })}
         />
@@ -3112,7 +3183,7 @@ function TextEffectsControls({
   };
   const presetButton = 'tool-action';
   return (
-    <Section title={t('textFx.title')}>
+    <Section title={t('textFx.title')} defaultOpen={Boolean(layer.textEffects)}>
       <div className="tool-controls grid grid-cols-2 gap-1.5 px-2 py-2">
         {TEXT_EFFECT_PRESET_IDS.map((id) => (
           <button
@@ -3501,14 +3572,10 @@ function TextStrokeControls({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <Section title={t('properties.stroke')}>
-      <ColorField
-        label={t('properties.color')}
-        value={style.stroke?.color ?? '#000000'}
-        onChange={(color) =>
-          onChange({ stroke: { color, width: style.stroke?.width ?? 1 } })
-        }
-      />
+    <Section
+      title={t('properties.stroke')}
+      defaultOpen={Boolean(style.stroke?.width)}
+    >
       <SliderField
         label={t('properties.strokeWidth')}
         value={style.stroke?.width ?? 0}
@@ -3526,12 +3593,20 @@ function TextStrokeControls({
       />
       {style.stroke && style.stroke.width > 0 && (
         <>
+      <ColorField
+        label={t('properties.color')}
+        value={style.stroke?.color ?? '#000000'}
+        onChange={(color) =>
+          onChange({ stroke: { color, width: style.stroke?.width ?? 1 } })
+        }
+      />
           <StrokeStyleField
             value={style.stroke.style ?? 'solid'}
             onChange={(strokeStyle) =>
               onChange({ stroke: { ...style.stroke!, style: strokeStyle } })
             }
           />
+          <StrokeOptions stroke={style.stroke}>
           <StrokeAdvancedControls
             stroke={style.stroke}
             fallbackColor="#000000"
@@ -3542,6 +3617,7 @@ function TextStrokeControls({
             fallbackColor="#000000"
             onChange={(stroke) => onChange({ stroke })}
           />
+          </StrokeOptions>
         </>
       )}
     </Section>
@@ -3558,7 +3634,7 @@ function TextShadowControls({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <Section title={t('properties.shadow')}>
+    <Section title={t('properties.shadow')} defaultOpen={Boolean(shadow)}>
       <label className="flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[12px] text-[var(--calqo-text-2)]">
         <input
           type="checkbox"
@@ -3584,16 +3660,12 @@ function TextShadowControls({
             max={60}
             onChange={(blur) => onChange({ ...shadow, blur })}
           />
-          <NumberField
-            label="X"
-            value={shadow.offsetX}
-            onChange={(offsetX) => onChange({ ...shadow, offsetX })}
-          />
-          <NumberField
-            label="Y"
-            value={shadow.offsetY}
-            onChange={(offsetY) => onChange({ ...shadow, offsetY })}
-          />
+          <NumberGrid
+            fields={[
+              { label: 'X', value: shadow.offsetX, onChange: (offsetX) => onChange({ ...shadow, offsetX }) },
+              { label: 'Y', value: shadow.offsetY, onChange: (offsetY) => onChange({ ...shadow, offsetY }) },
+            ]}
+/>
           <SliderField
             label={t('properties.opacity')}
             value={Math.round((shadow.opacity ?? 1) * 100)}
@@ -4023,7 +4095,7 @@ function ListControls({
         )}
       </Section>
 
-      <Section title={t('list.presets')}>
+      <Section title={t('list.presets')} defaultOpen={false}>
         <TextPresetRow
           onApply={(id) => update({ style: textPresetStyle(id) })}
         />
@@ -4050,16 +4122,19 @@ function ListControls({
 function ReplaceAssetButton({
   projectId,
   layer,
+  tile = false,
 }: {
   projectId: string;
   layer: Extract<CalqoLayer, { type: 'image' | 'svg' }>;
+  /** One of a row of tiles, instead of a full-width button. */
+  tile?: boolean;
 }) {
   const { t } = useTranslation('editor');
   const inputRef = useRef<HTMLInputElement>(null);
   const accept =
     layer.type === 'svg' ? 'image/svg+xml' : 'image/png,image/jpeg,image/webp';
   return (
-    <div className="px-2 py-1.5">
+    <div className={tile ? 'grid' : 'px-2 py-1.5'}>
       <input
         ref={inputRef}
         type="file"
@@ -4080,6 +4155,14 @@ function ReplaceAssetButton({
           event.currentTarget.value = '';
         }}
       />
+      {tile ? (
+        <ActionTile
+          icon={Repeat}
+          label={t('properties.tileReplace')}
+          name={t('properties.replaceAsset')}
+          onClick={() => inputRef.current?.click()}
+        />
+      ) : (
       <button
         type="button"
         className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-3 text-[12px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
@@ -4088,6 +4171,7 @@ function ReplaceAssetButton({
         <Repeat size={13} className="shrink-0" />
         {t('properties.replaceAsset')}
       </button>
+      )}
     </div>
   );
 }
@@ -4356,17 +4440,27 @@ function VerticalAlignField({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <SelectField
+    <IconChoice
       label={t('properties.verticalAlign')}
       value={value}
       options={[
-        { value: 'top', label: t('properties.valignTop') },
-        { value: 'middle', label: t('properties.valignMiddle') },
-        { value: 'bottom', label: t('properties.valignBottom') },
+        {
+          value: 'top',
+          label: t('properties.valignTop'),
+          icon: <AlignVerticalJustifyStart size={13} />,
+        },
+        {
+          value: 'middle',
+          label: t('properties.valignMiddle'),
+          icon: <AlignVerticalJustifyCenter size={13} />,
+        },
+        {
+          value: 'bottom',
+          label: t('properties.valignBottom'),
+          icon: <AlignVerticalJustifyEnd size={13} />,
+        },
       ]}
-      onChange={(v) =>
-        onChange(v as NonNullable<TextLayer['style']['verticalAlign']>)
-      }
+      onChange={onChange}
     />
   );
 }
@@ -4432,7 +4526,7 @@ export function ColorField({
     <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className="grid min-w-0 max-w-[204px] grid-cols-6 items-center gap-1.5">
           {swatches.map((color) => {
             const active = color.toLowerCase() === normalized.toLowerCase();
             return (
@@ -4442,7 +4536,7 @@ export function ColorField({
                 aria-label={`${label} ${color}`}
                 onClick={() => onChange(color)}
                 className={[
-                  'h-7 w-7 shrink-0 rounded-[8px] border transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]',
+                  'aspect-square w-full rounded-[8px] border transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]',
                   active
                     ? 'border-[var(--calqo-accent)] ring-2 ring-[var(--calqo-accent-ring)]'
                     : 'border-black/10',
@@ -4458,7 +4552,7 @@ export function ColorField({
             aria-haspopup="dialog"
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((open) => !open)}
-            className="h-7 w-7 shrink-0 rounded-[8px] border border-[var(--calqo-divider)] shadow-[0_0_0_2px_var(--calqo-glass-thin)_inset] transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]"
+            className="aspect-square w-full rounded-[8px] border border-[var(--calqo-divider)] shadow-[0_0_0_2px_var(--calqo-glass-thin)_inset] transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]"
             style={{
               background:
                 'conic-gradient(from 90deg, #ff3b30, #ffcc00, #34c759, #32ade6, #5856d6, #ff2d55, #ff3b30)',
@@ -4468,7 +4562,7 @@ export function ColorField({
             type="button"
             aria-label={`${label} ${t('color.pickFromScreen')}`}
             onClick={pickWithEyedropper}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] text-[var(--calqo-text-2)] transition-colors hover:text-[var(--calqo-text)]"
+            className="flex aspect-square w-full items-center justify-center rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] text-[var(--calqo-text-2)] transition-colors hover:text-[var(--calqo-text)]"
           >
             <Pipette size={13} />
           </button>

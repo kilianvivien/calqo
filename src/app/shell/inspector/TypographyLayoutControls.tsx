@@ -61,7 +61,7 @@ function Toggle({
   hint?: string;
 }) {
   return (
-    <label className="flex items-start gap-2 px-2 py-1.5 text-[12px]">
+    <label title={hint} className="flex items-start gap-2 px-2 py-1.5 text-[12px]">
       <input
         type="checkbox"
         className="mt-0.5"
@@ -70,9 +70,6 @@ function Toggle({
       />
       <span>
         <span className="text-[var(--calqo-text-2)]">{label}</span>
-        {hint && (
-          <span className="block text-[11px] text-[var(--calqo-text-3)]">{hint}</span>
-        )}
       </span>
     </label>
   );
@@ -192,11 +189,7 @@ export function TextRangeList({
   const { t } = useTranslation('editor');
   const runs = runsFor(layer, locale);
   const value = layer.text[locale] ?? Object.values(layer.text)[0] ?? '';
-  if (!runs.length) {
-    return (
-      <p className="px-2 py-1 text-[11px] text-[var(--calqo-text-3)]">{t('textRuns.hint')}</p>
-    );
-  }
+  if (!runs.length) return null;
   const describe = (run: (typeof runs)[number]) =>
     [
       run.fontWeight !== undefined && t('textRuns.weight', { weight: run.fontWeight }),
@@ -271,7 +264,7 @@ export function TypographyStyleControls({
   const trimmed = name.trim();
   const boards = new Set(impact.map((item) => item.artboardId)).size;
   return (
-    <Section title={t('typo.styles')}>
+    <Section title={t('typo.styles')} defaultOpen={Boolean(linked)}>
       <SelectField
         label={t('typo.linkedStyle')}
         value={linked?.id ?? ''}
@@ -360,9 +353,9 @@ export function TypographyStyleControls({
           <GlassButton variant="ghost" onClick={() => detachTypographyStyle(project.id, [layer.id])}>
             {t('typo.detach')}
           </GlassButton>
-          <GlassButton variant="ghost" onClick={() => deleteTypographyStyle(project.id, linked.id)}>
+          <GlassButton variant="ghost" title={t('typo.deleteStyle')} aria-label={t('typo.deleteStyle')} onClick={() => deleteTypographyStyle(project.id, linked.id)}>
             <Trash2 size={12} />
-            {t('typo.deleteStyle')}
+            {t('typo.deleteShort')}
           </GlassButton>
         </div>
       )}
@@ -402,7 +395,7 @@ export function AutoLayoutControls({
   const set = (patch: Partial<AutoLayout>) =>
     setAutoLayout(projectId, group.id, { ...(layout ?? DEFAULT_AUTO_LAYOUT), ...patch });
   return (
-    <Section title={t('autoLayout.title')}>
+    <Section title={t('autoLayout.title')} defaultOpen={Boolean(layout)}>
       <Toggle
         label={t('autoLayout.enable')}
         hint={t('autoLayout.hint')}

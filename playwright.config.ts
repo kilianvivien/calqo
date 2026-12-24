@@ -1,5 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Inspector groups that start closed. Specs reach them without a click. */
+const openGroups = {
+  more: true,
+  strokeOptions: true,
+  Stroke: true,
+  Shadow: true,
+  'Type presets': true,
+  Presets: true,
+  Frame: true,
+  Mask: true,
+  'Sticker outline': true,
+  'Export notes': true,
+  'Text effects': true,
+  Effects: true,
+  Adjustments: true,
+  'Typography style': true,
+  'Auto layout': true,
+  'Smart cutout': true,
+};
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -19,7 +39,7 @@ export default defineConfig({
           localStorage: [
             { name: 'calqo-welcome-seen', value: '1' },
             // Specs reach every inspector group without opening it first.
-            { name: 'calqo-disclosure', value: '{"more":true}' },
+            { name: 'calqo-disclosure', value: JSON.stringify(openGroups) },
           ],
         },
       ],

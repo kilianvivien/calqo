@@ -455,9 +455,9 @@ function InstanceControls({
           {t('components.detach')}
         </GlassButton>
         {main && (
-          <GlassButton variant="ghost" onClick={() => deleteComponent(project.id, def.id)}>
+          <GlassButton variant="ghost" title={t('components.delete')} aria-label={t('components.delete')} onClick={() => deleteComponent(project.id, def.id)}>
             <Trash2 size={12} />
-            {t('components.delete')}
+            {t('components.deleteShort')}
           </GlassButton>
         )}
       </div>

@@ -17,15 +17,23 @@ export function ThemeButtons({
     useUiStore.getState().setToolDialog({ kind: 'themes', tab });
   };
   return (
-    <div className={only ? '' : 'grid grid-cols-2 gap-2'}>
+    <div className={only ? '' : 'flex flex-wrap gap-2'}>
       {only !== 'motion' && (
-        <GlassButton className="w-full" onClick={() => open('design')}>
+        <GlassButton
+          className="grow"
+          style={{ whiteSpace: 'nowrap' }}
+          onClick={() => open('design')}
+        >
           <Palette size={13} />
           {t('themes.openDesign')}
         </GlassButton>
       )}
       {only !== 'design' && (
-        <GlassButton className="w-full" onClick={() => open('motion')}>
+        <GlassButton
+          className="grow"
+          style={{ whiteSpace: 'nowrap' }}
+          onClick={() => open('motion')}
+        >
           <Sparkles size={13} />
           {t('themes.openMotion')}
         </GlassButton>
