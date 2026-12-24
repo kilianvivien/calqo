@@ -58,9 +58,8 @@ export interface CanvasGuide {
  * inspector can trigger them without prop drilling. */
 export type AiDialog =
   | 'none'
-  | 'template'
+  | 'design'
   | 'translate'
-  | 'edit'
   | 'generate';
 
 /** Tool windows added in 1.3, at most one at a time. */

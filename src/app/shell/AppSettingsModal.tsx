@@ -1,14 +1,16 @@
 import { ModelPicker } from '@/app/shell/ModelPicker';
+import { GithubIcon } from '@/components/GithubIcon';
+import { invokeAppCommandSync } from '@/app/commands/appCommands';
+import { APP_VERSION } from '@/lib/appInfo';
 import { AiReadinessNote } from './AiReadinessNote';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   Bot,
   DatabaseBackup,
   Download,
+  Gauge,
   Gem,
-  Palette,
   RefreshCw,
   Settings2,
   Sparkles,
@@ -19,6 +21,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   GlassButton,
+  GlassDisclosure,
   GlassIconButton,
   GlassSegmentedControl,
   ModalOverlay,
@@ -63,14 +66,7 @@ import {
 
 type LanguageMode = 'auto' | AppLanguage;
 export type SettingsTab =
-  | 'general'
-  | 'appearance'
-  | 'brand'
-  | 'ai'
-  | 'agent'
-  | 'data'
-  | 'updates'
-  | 'diagnostics';
+  'general' | 'brand' | 'ai' | 'agent' | 'data' | 'updates' | 'diagnostics';
 
 const LANGUAGE_KEY = 'calqo-language';
 
@@ -227,11 +223,6 @@ export function AppSettingsModal({
   const tabOptions = useMemo(
     () => [
       { id: 'general' as const, label: t('settings.general'), icon: Settings2 },
-      {
-        id: 'appearance' as const,
-        label: t('settings.appearance'),
-        icon: Palette,
-      },
       { id: 'brand' as const, label: t('settings.brand.title'), icon: Gem },
       { id: 'ai' as const, label: t('settings.ai.title'), icon: Sparkles },
       {
@@ -271,20 +262,15 @@ export function AppSettingsModal({
       open={open}
       onClose={onClose}
       labelledBy="app-settings-title"
-      className="flex max-h-[80vh] w-[min(760px,100%)] overflow-hidden"
+      className="flex h-[min(620px,85vh)] w-[min(780px,100%)] overflow-hidden"
     >
       <nav className="flex w-[200px] shrink-0 flex-col gap-0.5 border-r border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-3">
-        <div className="mb-2 px-2 pt-1">
-          <h2
-            id="app-settings-title"
-            className="text-[15px] font-semibold text-[var(--calqo-text)]"
-          >
-            {t('settings.title')}
-          </h2>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--calqo-text-3)]">
-            {t('settings.subtitle')}
-          </p>
-        </div>
+        <h2
+          id="app-settings-title"
+          className="mb-3 px-2.5 pt-1 text-[15px] font-semibold text-[var(--calqo-text)]"
+        >
+          {t('settings.title')}
+        </h2>
         <div
           role="tablist"
           aria-labelledby="app-settings-title"
@@ -304,7 +290,7 @@ export function AppSettingsModal({
                 className={[
                   'flex items-center gap-2.5 rounded-[var(--calqo-radius-sm)] px-2.5 py-2 text-left text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent-ring)]',
                   selected
-                    ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)] outline outline-[0.5px] outline-[var(--calqo-accent-ring)]'
+                    ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
                     : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
                 ].join(' ')}
               >
@@ -314,6 +300,18 @@ export function AppSettingsModal({
             );
           })}
         </div>
+        <footer className="mt-auto flex items-center justify-between gap-2 px-2.5 pt-3 text-[11.5px] text-[var(--calqo-text-3)]">
+          <span>{t('app.versionLabel', { version: APP_VERSION })}</span>
+          <button
+            type="button"
+            title={t('editor:title.github')}
+            onClick={() => invokeAppCommandSync('help.github')}
+            className="flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+          >
+            <GithubIcon size={13} />
+            GitHub
+          </button>
+        </footer>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -338,7 +336,11 @@ export function AppSettingsModal({
             <section className="space-y-5">
               <SettingsRow
                 label={t('settings.languageMode')}
-                hint={t('settings.autoLanguageHint')}
+                hint={
+                  languageMode === 'auto'
+                    ? t('settings.autoLanguageHint')
+                    : undefined
+                }
               >
                 <select
                   aria-label={t('settings.languageMode')}
@@ -357,6 +359,32 @@ export function AppSettingsModal({
                   ))}
                 </select>
               </SettingsRow>
+              <SettingsRow label={t('settings.theme')}>
+                <GlassSegmentedControl<ThemeChoice>
+                  ariaLabel={t('settings.theme')}
+                  options={[
+                    { value: 'auto', label: t('theme.auto') },
+                    { value: 'light', label: t('theme.light') },
+                    { value: 'dark', label: t('theme.dark') },
+                  ]}
+                  value={theme}
+                  onChange={setTheme}
+                  className="justify-self-start"
+                />
+              </SettingsRow>
+              <SettingsRow label={t('transparency.label')}>
+                <GlassSegmentedControl<TransparencyMode>
+                  ariaLabel={t('transparency.label')}
+                  options={[
+                    { value: 'auto', label: t('transparency.auto') },
+                    { value: 'glass', label: t('transparency.glass') },
+                    { value: 'solid', label: t('transparency.solid') },
+                  ]}
+                  value={transparency}
+                  onChange={setTransparency}
+                  className="justify-self-start"
+                />
+              </SettingsRow>
               <SettingsRow label={t('welcome.settings')}>
                 <GlassButton
                   className="justify-self-start"
@@ -368,54 +396,6 @@ export function AppSettingsModal({
                   {t('welcome.open')}
                 </GlassButton>
               </SettingsRow>
-              <div className="border-t border-[var(--calqo-divider)] pt-5">
-                <h4 className="mb-1 text-[13px] font-semibold text-[var(--calqo-text)]">
-                  {t('settings.assetHealth.title')}
-                </h4>
-                <p className="mb-4 text-[11.5px] text-[var(--calqo-text-3)]">
-                  {t('settings.assetHealth.hint')}
-                </p>
-                <div className="space-y-3">
-                  <NumberSetting
-                    label={t('settings.assetHealth.decodedMb')}
-                    value={Math.round(
-                      assetHealthThresholds.maxAssetDecodedBytes /
-                        (1024 * 1024),
-                    )}
-                    onCommit={(value) =>
-                      void saveAssetHealthThresholds({
-                        maxAssetDecodedBytes: value * 1024 * 1024,
-                      })
-                    }
-                  />
-                  <NumberSetting
-                    label={t('settings.assetHealth.longEdge')}
-                    value={assetHealthThresholds.maxAssetEdge}
-                    onCommit={(value) =>
-                      void saveAssetHealthThresholds({ maxAssetEdge: value })
-                    }
-                  />
-                  <NumberSetting
-                    label={t('settings.assetHealth.envelopeMb')}
-                    value={Math.round(
-                      assetHealthThresholds.maxEnvelopeBytes / (1024 * 1024),
-                    )}
-                    onCommit={(value) =>
-                      void saveAssetHealthThresholds({
-                        maxEnvelopeBytes: value * 1024 * 1024,
-                      })
-                    }
-                  />
-                  <div className="grid grid-cols-[132px_minmax(0,1fr)] gap-3">
-                    <span />
-                    <GlassButton
-                      onClick={() => void resetAssetHealthThresholds()}
-                    >
-                      {t('settings.assetHealth.reset')}
-                    </GlassButton>
-                  </div>
-                </div>
-              </div>
               {/* Browser builds only ever have WebCodecs, so the choice is
                     meaningful on the desktop shell alone. */}
               {isTauri && (
@@ -451,40 +431,52 @@ export function AppSettingsModal({
                   />
                 </div>
               )}
-              <p className="border-t border-[var(--calqo-divider)] pt-5 text-[12px] leading-relaxed text-[var(--calqo-text-2)]">
-                {t('settings.limitations')}
-              </p>
-            </section>
-          )}
-
-          {activeTab === 'appearance' && (
-            <section className="space-y-5">
-              <SettingsRow label={t('theme.toggle')}>
-                <GlassSegmentedControl<ThemeChoice>
-                  ariaLabel={t('theme.toggle')}
-                  options={[
-                    { value: 'auto', label: t('theme.auto') },
-                    { value: 'light', label: t('theme.light') },
-                    { value: 'dark', label: t('theme.dark') },
-                  ]}
-                  value={theme}
-                  onChange={setTheme}
-                  className="justify-self-start"
-                />
-              </SettingsRow>
-              <SettingsRow label={t('transparency.label')}>
-                <GlassSegmentedControl<TransparencyMode>
-                  ariaLabel={t('transparency.label')}
-                  options={[
-                    { value: 'auto', label: t('transparency.auto') },
-                    { value: 'glass', label: t('transparency.glass') },
-                    { value: 'solid', label: t('transparency.solid') },
-                  ]}
-                  value={transparency}
-                  onChange={setTransparency}
-                  className="justify-self-start"
-                />
-              </SettingsRow>
+              <GlassDisclosure
+                icon={Gauge}
+                title={t('settings.assetHealth.title')}
+              >
+                <p className="mb-3 text-[11.5px] text-[var(--calqo-text-3)]">
+                  {t('settings.assetHealth.hint')}
+                </p>
+                <div className="space-y-3">
+                  <NumberSetting
+                    label={t('settings.assetHealth.decodedMb')}
+                    value={Math.round(
+                      assetHealthThresholds.maxAssetDecodedBytes /
+                        (1024 * 1024),
+                    )}
+                    onCommit={(value) =>
+                      void saveAssetHealthThresholds({
+                        maxAssetDecodedBytes: value * 1024 * 1024,
+                      })
+                    }
+                  />
+                  <NumberSetting
+                    label={t('settings.assetHealth.longEdge')}
+                    value={assetHealthThresholds.maxAssetEdge}
+                    onCommit={(value) =>
+                      void saveAssetHealthThresholds({ maxAssetEdge: value })
+                    }
+                  />
+                  <NumberSetting
+                    label={t('settings.assetHealth.envelopeMb')}
+                    value={Math.round(
+                      assetHealthThresholds.maxEnvelopeBytes / (1024 * 1024),
+                    )}
+                    onCommit={(value) =>
+                      void saveAssetHealthThresholds({
+                        maxEnvelopeBytes: value * 1024 * 1024,
+                      })
+                    }
+                  />
+                  <GlassButton
+                    variant="ghost"
+                    onClick={() => void resetAssetHealthThresholds()}
+                  >
+                    {t('settings.assetHealth.reset')}
+                  </GlassButton>
+                </div>
+              </GlassDisclosure>
             </section>
           )}
 
@@ -494,7 +486,6 @@ export function AppSettingsModal({
 
           {activeTab === 'ai' && (
             <section className="space-y-5">
-              <AiReadinessNote />
               <SettingsRow label={t('settings.ai.provider')}>
                 <select
                   aria-label={t('settings.ai.provider')}
@@ -521,19 +512,12 @@ export function AppSettingsModal({
                   PROVIDER_PRESETS[aiSettings.providerId] ??
                   PROVIDER_PRESETS.off;
                 if (!preset.remote) {
-                  return (
-                    <SettingsNote>{t('settings.ai.offHint')}</SettingsNote>
-                  );
+                  return null;
                 }
                 const providerId = preset.id;
                 const config = aiSettings.providers[providerId];
                 return (
                   <>
-                    <SettingsNote>
-                      {preset.adapterKind === 'official'
-                        ? t('settings.ai.officialHint')
-                        : t('settings.ai.compatibleHint')}
-                    </SettingsNote>
                     {providerId === 'apple' && (
                       <div className="space-y-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-3 text-[12px] text-[var(--calqo-text-2)]">
                         <label className="flex items-center justify-between gap-3 text-[13px] font-medium text-[var(--calqo-text)]">
@@ -623,20 +607,13 @@ export function AppSettingsModal({
                         )}
                         <SettingsNote>
                           {secureSettings ? (
-                            <span className="flex items-start gap-2 rounded-[var(--calqo-radius-sm)] bg-[#E8B339]/10 px-3 py-2.5 text-[12px] text-[#B7791F]">
+                            <span>
                               {config.apiKey.trim().length > 0
                                 ? t('settings.ai.keychainNote')
                                 : t('settings.ai.desktopKeyWarning')}
                             </span>
                           ) : (
-                            <span className="flex items-start gap-2 rounded-[var(--calqo-radius-sm)] bg-[#E8B339]/10 px-3 py-2.5 text-[12px] text-[#B7791F]">
-                              {(!aiSettings.storeKey ||
-                                config.apiKey.trim().length === 0) && (
-                                <AlertTriangle
-                                  size={15}
-                                  className="mt-0.5 shrink-0"
-                                />
-                              )}
+                            <span>
                               {aiSettings.storeKey &&
                               config.apiKey.trim().length > 0
                                 ? t('settings.ai.keySavedNote')
@@ -649,6 +626,7 @@ export function AppSettingsModal({
                   </>
                 );
               })()}
+              <AiReadinessNote inSettings />
             </section>
           )}
 
@@ -661,18 +639,10 @@ export function AppSettingsModal({
           {activeTab === 'agent' && <AgentDrawingPane />}
 
           {activeTab === 'data' && (
-            <section className="flex flex-col items-start gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]">
-                <DatabaseBackup size={22} />
-              </span>
-              <div className="space-y-1.5">
-                <p className="text-[14px] font-semibold text-[var(--calqo-text)]">
-                  {t('settings.data.title')}
-                </p>
-                <p className="max-w-md text-[12.5px] leading-relaxed text-[var(--calqo-text-3)]">
-                  {t('settings.data.hint')}
-                </p>
-              </div>
+            <section className="space-y-4">
+              <p className="max-w-[60ch] text-[12.5px] leading-relaxed text-[var(--calqo-text-2)]">
+                {t('settings.data.hint')}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <GlassButton
                   variant="primary"
@@ -702,12 +672,14 @@ export function AppSettingsModal({
                   }}
                 />
               </div>
-              <p className="flex items-start gap-2 rounded-[var(--calqo-radius-sm)] bg-[#E8B339]/10 px-3 py-2.5 text-[12px] text-[#B7791F]">
-                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+              <p className="max-w-[60ch] text-[12px] text-[var(--calqo-text-3)]">
                 {t('settings.data.secretsNote')}
               </p>
               {backupStatus && (
-                <p className="text-[12px] text-[var(--calqo-text-2)]">
+                <p
+                  role="status"
+                  className="text-[12px] text-[var(--calqo-text-2)]"
+                >
                   {backupStatus}
                 </p>
               )}

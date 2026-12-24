@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { LayoutGrid, Plus } from 'lucide-react';
-import { addArtboard, setActiveArtboard } from '@/editor/commands/projectCommands';
+import {
+  addArtboard,
+  setActiveArtboard,
+} from '@/editor/commands/projectCommands';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
@@ -10,7 +13,12 @@ import { cn } from '@/lib/utils/cn';
  * bottom of the canvas. Each dot switches the active artboard; the active one
  * is elongated and labelled so the current page is always legible. Hidden for
  * single-artboard projects, where it would be noise. */
-export function ArtboardDots() {
+export function ArtboardDots({
+  bottom = 0,
+}: {
+  /** Height of the panel docked under the canvas. */
+  bottom?: number;
+}) {
   const { t } = useTranslation('editor');
   const project = useActiveProject();
   const activeArtboardId = useSelectionStore((s) => s.activeArtboardId);
@@ -22,7 +30,10 @@ export function ArtboardDots() {
   // a plain "+" that hints at — and creates — additional workspaces.
   if (project.artboards.length < 2) {
     return (
-      <div className="glass absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.18)]">
+      <div
+        style={{ bottom: bottom + 8 }}
+        className="glass absolute left-1/2 z-10 flex -translate-x-1/2 items-center rounded-full p-1 shadow-[0_8px_28px_rgba(0,0,0,0.18)]"
+      >
         <button
           type="button"
           title={t('artboards.add')}
@@ -44,7 +55,8 @@ export function ArtboardDots() {
 
   return (
     <div
-      className="glass absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.18)]"
+      style={{ bottom: bottom + 8 }}
+      className="glass absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.18)]"
     >
       <span className="max-w-[160px] truncate text-[11px] font-medium text-[var(--calqo-text-2)]">
         {activeArtboard?.name}
@@ -77,7 +89,10 @@ export function ArtboardDots() {
         })}
       </div>
       <span className="h-3 w-px bg-[var(--calqo-divider)]" aria-hidden="true" />
-      <OverviewToggle label={t('overview.toggle')} onClick={toggleOverviewMode} />
+      <OverviewToggle
+        label={t('overview.toggle')}
+        onClick={toggleOverviewMode}
+      />
     </div>
   );
 }

@@ -51,7 +51,7 @@ test('stagger, shift and undo on the expanded timeline', async ({ page }) => {
     [420, 300],
     [540, 360],
   ]) {
-    await page.locator('[data-tool="rect"]').click();
+    await page.keyboard.press('r');
     await canvas.dragTo(canvas, {
       sourcePosition: { x, y },
       targetPosition: { x: x + 60, y: y + 40 },

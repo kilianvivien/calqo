@@ -327,7 +327,8 @@
     "run": "Generate",
     "busy": "Generating the image…",
     "layerName": "Generated image",
-    "error": "No image was added. Check the key, the model access and your description, then try again."
+    "error": "No image was added. Check the key, the model access and your description, then try again.",
+    "menu": "Generate an image…"
   },
   "cutout": {
     "title": "Smart cutout",
@@ -512,7 +513,8 @@
     "brush": "Brush",
     "image": "Image",
     "svg": "Icon / SVG",
-    "emoji": "Emoji"
+    "emoji": "Emoji",
+    "elements": "Icons, emoji and QR codes"
   },
   "workspace": {
     "empty": "No project open",
@@ -535,7 +537,10 @@
     "noBrandProfile": "No brand profile",
     "browseStarters": "Browse the templates",
     "startersTitle": "Start from a template",
-    "startersHint": "Ready-made designs to adapt with your own text, colors and photos."
+    "startersHint": "Ready-made designs to adapt with your own text, colors and photos.",
+    "recent": "Recent projects",
+    "allProjects": "See all",
+    "openFile": "Open a file…"
   },
   "title": {
     "rename": "Rename project",
@@ -1089,21 +1094,21 @@
     }
   },
   "ai": {
-    "promptTemplate": "Prompt a template",
-    "translate": "Translate",
-    "setup": "Set up AI templates",
-    "setupTranslate": "Set up AI translation",
+    "translate": "Translate…",
+    "setup": "Choose an AI provider…",
     "readiness": {
-      "localHint": "Content is sent to your local AI server. It must be running.",
-      "remoteHint": "Content is sent to the selected provider when you run this action. A network connection is required.",
-      "off": "AI is off. Select a provider in Settings → AI provider.",
-      "disabled": "Apple Intelligence is selected but turned off. Enable it in Settings → AI provider.",
-      "endpoint": "Set a valid HTTP(S) endpoint without embedded credentials in Settings → AI provider.",
-      "model": "Choose a model in Settings → AI provider.",
-      "key": "Add an API key in Settings → AI provider.",
-      "storageError": "Settings could not be saved securely. Keys entered now remain available for this session; retry setup before restarting."
+      "localHint": "Your content stays on this computer. The AI server must be running.",
+      "remoteHint": "Your content is sent to this provider when you start.",
+      "off": "AI is off. Choose a provider to use this.",
+      "disabled": "Apple Intelligence is selected but turned off.",
+      "endpoint": "The server address must start with http:// or https://, without a user name or password.",
+      "model": "Choose a model for this provider.",
+      "key": "Add the API key of this provider.",
+      "storageError": "Settings could not be saved securely. Keys entered now remain available for this session; retry setup before restarting.",
+      "offInSettings": "Choose a provider to create, edit and translate designs with AI."
     },
-    "editDesign": "Edit with AI"
+    "menu": "AI",
+    "openSettings": "AI settings"
   },
   "content": {
     "locales": "Content locales",
@@ -1165,8 +1170,6 @@
     "overflowing": "{{count}} may not fit the box"
   },
   "promptTemplate": {
-    "title": "Prompt a template",
-    "subtitle": "Describe a visual and the AI will draft an editable project.",
     "placeholder": "e.g. A bold sale announcement for a coffee shop, navy and gold.",
     "format": "Format",
     "locale": "Language",
@@ -1180,7 +1183,7 @@
     "provider": "Provider",
     "model": "Model",
     "retries": "Retries",
-    "styleReference": "Style reference (optional)",
+    "styleReference": "Style options",
     "referenceImage": "Sample image",
     "removeReference": "Remove reference",
     "brandProfile": "Brand",
@@ -1194,8 +1197,6 @@
     "cancel": "Cancel"
   },
   "editDesign": {
-    "title": "Edit with AI",
-    "subtitle": "Describe a change and the AI adjusts the current artboard. Everything stays editable.",
     "placeholder": "e.g. Make the headline bigger and move the badge to the top right.",
     "suggestions": {
       "contrast": "Improve text contrast",
@@ -1354,12 +1355,14 @@
     "saveFailed": "Save failed",
     "zoom": "Zoom",
     "selection": "Selection",
-    "snap": "Snap to grid",
+    "snap": "Snap",
     "fitToScreen": "Fit to screen",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "agentConnected": "{{client}} connected",
-    "agentDrawing": "{{client}} is drawing…"
+    "agentDrawing": "{{client}} is drawing…",
+    "selected": "{{count}} selected",
+    "zoomActual": "Zoom to 100%"
   },
   "projects": {
     "menu": "Open projects…",
@@ -2069,7 +2072,7 @@
     "name": "Variable name",
     "uses": "Linked layers",
     "delete": "Delete variable",
-    "newName": "New variable name",
+    "newName": "Name",
     "addColor": "Color",
     "addSpacing": "Spacing",
     "background": "Artboard background",
@@ -2933,5 +2936,14 @@
       "layout": "Lock position and size",
       "style": "Lock style"
     }
+  },
+  "aiDesign": {
+    "title": "Design with AI",
+    "menu": "Create or edit with AI…",
+    "mode": "What the AI should do",
+    "new": "New design",
+    "edit": "Edit this artboard",
+    "newHint": "Describe a post and get a project you can edit.",
+    "editHint": "Describe a change. Every layer stays editable."
   }
 }

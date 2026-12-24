@@ -141,18 +141,10 @@ export function AgentDrawingPane() {
 
   if (!isTauri) {
     return (
-      <section className="flex flex-col items-start gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-5">
-        <span className="flex h-11 w-11 items-center justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]">
-          <Bot size={22} />
-        </span>
-        <div className="space-y-1.5">
-          <p className="text-[14px] font-semibold text-[var(--calqo-text)]">
-            {t('settings.agentDrawing.title')}
-          </p>
-          <p className="max-w-md text-[12.5px] leading-relaxed text-[var(--calqo-text-3)]">
-            {t('settings.agentDrawing.browserOnly')}
-          </p>
-        </div>
+      <section className="space-y-4">
+        <p className="max-w-[60ch] text-[12.5px] leading-relaxed text-[var(--calqo-text-2)]">
+          {t('settings.agentDrawing.browserOnly')}
+        </p>
         <SkillDownloads />
       </section>
     );
@@ -183,10 +175,9 @@ export function AgentDrawingPane() {
     <section className="space-y-5">
       <AgentSetup/>
       {/* Step 1 — enable */}
-      <div className="flex items-start justify-between gap-4 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--calqo-text)]">
-            <Bot size={15} className="text-[var(--calqo-accent)]" />
             {t('settings.agentDrawing.enable')}
           </p>
           <p className="max-w-sm text-[12px] leading-relaxed text-[var(--calqo-text-3)]">
@@ -231,9 +222,6 @@ export function AgentDrawingPane() {
             <p className="text-[13px] font-medium text-[var(--calqo-text)]">
               {t('settings.agentDrawing.setupTitle')}
             </p>
-            <p className="text-[12px] leading-relaxed text-[var(--calqo-text-3)]">
-              {t('settings.agentDrawing.setupHint')}
-            </p>
             <ol className="grid gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-3 text-[11.5px] leading-relaxed text-[var(--calqo-text-2)]">
               <li>
                 <strong>1.</strong> {t('settings.agentDrawing.setupStepCopy')}
@@ -264,9 +252,6 @@ export function AgentDrawingPane() {
                 setSetupState({ kind: 'idle' });
               }}
             />
-            <pre className="calqo-scroll overflow-x-auto rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-3 font-mono text-[11px] leading-relaxed text-[var(--calqo-text-2)]">
-              {snippet}
-            </pre>
             <div className="flex flex-wrap gap-2">
               {snippetHost !== 'generic' && (
                 <GlassButton
@@ -306,13 +291,13 @@ export function AgentDrawingPane() {
                 {setupState.message}
               </p>
             )}
-            <p className="text-[11.5px] leading-snug text-[var(--calqo-text-3)]">
-              {t('settings.agentDrawing.restartHint')}
-            </p>
             <details className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
               <summary className="cursor-pointer text-[11.5px] font-medium text-[var(--calqo-text-2)]">
                 {t('settings.agentDrawing.advancedSecurity')}
               </summary>
+            <pre className="mt-2 calqo-scroll overflow-x-auto rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-3 font-mono text-[11px] leading-relaxed text-[var(--calqo-text-2)]">
+              {snippet}
+            </pre>
               <div className="mt-2 flex flex-wrap gap-2">
                 <CopyButton
                   value={settings.token}

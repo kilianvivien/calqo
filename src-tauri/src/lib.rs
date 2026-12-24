@@ -106,9 +106,9 @@ const APP_COMMAND_IDS: &[&str] = &[
     "view.fit",
     "view.toggleSnap",
     "view.theme",
-    "ai.promptTemplate",
+    "ai.design",
+    "ai.generateImage",
     "ai.translate",
-    "ai.editDesign",
     "ai.toggleAgentDrawing",
     "window.shortcuts",
     "help.welcome",
@@ -659,18 +659,14 @@ fn build_menu<R: Runtime>(
     let ai_menu = SubmenuBuilder::new(app, tr(lang, "AI", "IA"))
         .item(&item(
             app,
-            "ai.promptTemplate",
-            tr(lang, "Prompt to Template…", "Prompt vers modèle…"),
+            "ai.design",
+            tr(lang, "Create or Edit with AI…", "Créer ou modifier avec l’IA…"),
             None,
         )?)
         .item(&item(
             app,
-            "ai.editDesign",
-            tr(
-                lang,
-                "Edit Design with AI…",
-                "Modifier le design avec l’IA…",
-            ),
+            "ai.generateImage",
+            tr(lang, "Generate an Image…", "Générer une image…"),
             None,
         )?)
         .item(&item(

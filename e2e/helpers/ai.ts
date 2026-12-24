@@ -79,13 +79,22 @@ export async function enableTestAi(page: Page) {
 
   await page.getByRole('button', { name: 'Open settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await settings.getByRole('tab', { name: 'AI provider' }).click();
+  await settings.getByRole('tab', { name: 'AI' }).click();
   await expect(
     settings.getByLabel('Provider').locator('option[value="demo"]'),
   ).toHaveCount(0);
   await settings.getByLabel('Provider').selectOption('local');
   await settings.getByRole('button', { name: 'Close' }).click();
   await expect(
-    page.getByRole('button', { name: 'Prompt a template' }),
+    page.getByRole('button', { name: 'AI', exact: true }),
   ).toBeVisible();
+}
+
+/** Pick an entry of the title bar's AI menu. */
+export async function openAi(
+  page: Page,
+  entry: 'Create or edit with AI…' | 'Generate an image…' | 'Translate…',
+) {
+  await page.getByRole('button', { name: 'AI', exact: true }).click();
+  await page.getByRole('menuitem', { name: entry }).click();
 }

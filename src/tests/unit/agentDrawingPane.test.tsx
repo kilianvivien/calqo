@@ -96,7 +96,7 @@ describe('AgentDrawingPane (desktop)', () => {
       sessionWriteGranted: true,
     });
     render(<AgentDrawingPane />);
-    const revoke = screen.getByRole('button', { name: /revoke|révoquer/i });
+    const revoke = screen.getByRole('button', { name: /stop its access|couper son accès/i });
     fireEvent.click(revoke);
     expect(useMcpStore.getState().sessionWriteGranted).toBe(false);
   });
@@ -132,7 +132,7 @@ describe('AgentDrawingPane (desktop)', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /copy connection|copier la connexion/i,
+        name: /copy the connection|copier la connexion/i,
       }),
     );
 

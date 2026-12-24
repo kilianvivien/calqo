@@ -327,7 +327,8 @@
     "run": "Générer",
     "busy": "Génération de l’image…",
     "layerName": "Image générée",
-    "error": "Aucune image ajoutée. Vérifiez la clé, l’accès au modèle et votre description, puis réessayez."
+    "error": "Aucune image ajoutée. Vérifiez la clé, l’accès au modèle et votre description, puis réessayez.",
+    "menu": "Générer une image…"
   },
   "cutout": {
     "title": "Détourage intelligent",
@@ -512,7 +513,8 @@
     "brush": "Pinceau",
     "image": "Image",
     "svg": "Icône / SVG",
-    "emoji": "Emoji"
+    "emoji": "Emoji",
+    "elements": "Icônes, emoji et QR codes"
   },
   "workspace": {
     "empty": "Aucun projet ouvert",
@@ -535,7 +537,10 @@
     "noBrandProfile": "Aucun profil de marque",
     "browseStarters": "Parcourir les modèles",
     "startersTitle": "Partez d’un modèle",
-    "startersHint": "Des visuels prêts à adapter avec vos textes, vos couleurs et vos photos."
+    "startersHint": "Des visuels prêts à adapter avec vos textes, vos couleurs et vos photos.",
+    "recent": "Projets récents",
+    "allProjects": "Tout voir",
+    "openFile": "Ouvrir un fichier…"
   },
   "title": {
     "rename": "Renommer le projet",
@@ -1089,21 +1094,21 @@
     }
   },
   "ai": {
-    "promptTemplate": "Générer un modèle",
-    "translate": "Traduire",
-    "setup": "Configurer les modèles IA",
-    "setupTranslate": "Configurer la traduction IA",
+    "translate": "Traduire…",
+    "setup": "Choisir un fournisseur d’IA…",
     "readiness": {
-      "localHint": "Le contenu est envoyé à votre serveur IA local. Celui-ci doit être démarré.",
-      "remoteHint": "Le contenu est envoyé au fournisseur choisi lorsque vous lancez cette action. Une connexion réseau est nécessaire.",
-      "off": "L’IA est désactivée. Choisissez un fournisseur dans Réglages → Fournisseur IA.",
-      "disabled": "Apple Intelligence est sélectionné mais désactivé. Activez-le dans Réglages → Fournisseur IA.",
-      "endpoint": "Configurez une adresse HTTP(S) valide, sans identifiants intégrés, dans Réglages → Fournisseur IA.",
-      "model": "Choisissez un modèle dans Réglages → Fournisseur IA.",
-      "key": "Ajoutez une clé API dans Réglages → Fournisseur IA.",
-      "storageError": "Les réglages n’ont pas pu être enregistrés de façon sécurisée. Les clés saisies restent disponibles pour cette session ; réessayez avant de redémarrer."
+      "localHint": "Votre contenu reste sur cet ordinateur. Le serveur d’IA doit être démarré.",
+      "remoteHint": "Votre contenu est envoyé à ce fournisseur au lancement.",
+      "off": "L’IA est désactivée. Choisissez un fournisseur pour l’utiliser.",
+      "disabled": "Apple Intelligence est sélectionné mais désactivé.",
+      "endpoint": "L’adresse du serveur doit commencer par http:// ou https://, sans nom d’utilisateur ni mot de passe.",
+      "model": "Choisissez un modèle pour ce fournisseur.",
+      "key": "Ajoutez la clé API de ce fournisseur.",
+      "storageError": "Les réglages n’ont pas pu être enregistrés de façon sécurisée. Les clés saisies restent disponibles pour cette session ; réessayez avant de redémarrer.",
+      "offInSettings": "Choisissez un fournisseur pour créer, modifier et traduire des visuels avec l’IA."
     },
-    "editDesign": "Modifier avec l’IA"
+    "menu": "IA",
+    "openSettings": "Réglages de l’IA"
   },
   "content": {
     "locales": "Langues de contenu",
@@ -1165,8 +1170,6 @@
     "overflowing": "{{count}} risque(nt) de dépasser du cadre"
   },
   "promptTemplate": {
-    "title": "Générer un modèle",
-    "subtitle": "Décrivez un visuel et l'IA proposera un projet modifiable.",
     "placeholder": "ex. Une annonce de soldes audacieuse pour un café, bleu marine et or.",
     "format": "Format",
     "locale": "Langue",
@@ -1180,7 +1183,7 @@
     "provider": "Fournisseur",
     "model": "Modèle",
     "retries": "Reprises",
-    "styleReference": "Référence de style (facultatif)",
+    "styleReference": "Options de style",
     "referenceImage": "Image d'exemple",
     "removeReference": "Retirer la référence",
     "brandProfile": "Marque",
@@ -1194,8 +1197,6 @@
     "cancel": "Annuler"
   },
   "editDesign": {
-    "title": "Modifier avec l’IA",
-    "subtitle": "Décrivez un changement et l’IA ajuste le plan de travail actuel. Tout reste modifiable.",
     "placeholder": "ex. Agrandis le titre et place le badge en haut à droite.",
     "suggestions": {
       "contrast": "Améliorer le contraste du texte",
@@ -1354,12 +1355,14 @@
     "saveFailed": "Échec de l'enregistrement",
     "zoom": "Zoom",
     "selection": "Sélection",
-    "snap": "Magnétisme grille",
+    "snap": "Magnétisme",
     "fitToScreen": "Ajuster à l'écran",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "agentConnected": "{{client}} connecté",
-    "agentDrawing": "{{client}} dessine…"
+    "agentDrawing": "{{client}} dessine…",
+    "selected": "{{count}} sélectionnés",
+    "zoomActual": "Zoom à 100 %"
   },
   "projects": {
     "menu": "Ouvrir des projets…",
@@ -2069,7 +2072,7 @@
     "name": "Nom de la variable",
     "uses": "Calques liés",
     "delete": "Supprimer la variable",
-    "newName": "Nom de la nouvelle variable",
+    "newName": "Nom",
     "addColor": "Couleur",
     "addSpacing": "Espacement",
     "background": "Arrière-plan",
@@ -2933,5 +2936,14 @@
       "layout": "Verrouiller la position et la taille",
       "style": "Verrouiller le style"
     }
+  },
+  "aiDesign": {
+    "title": "Créer avec l’IA",
+    "menu": "Créer ou modifier avec l’IA…",
+    "mode": "Ce que l’IA doit faire",
+    "new": "Nouveau visuel",
+    "edit": "Modifier ce plan de travail",
+    "newHint": "Décrivez un post : vous obtenez un projet modifiable.",
+    "editHint": "Décrivez un changement. Tous les calques restent modifiables."
   }
 }

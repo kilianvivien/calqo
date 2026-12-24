@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enableTestAi } from './helpers/ai';
+import { enableTestAi, openAi } from './helpers/ai';
 
 async function downloadBuffer(download: import('@playwright/test').Download): Promise<Buffer> {
   const stream = await download.createReadStream();
@@ -210,7 +210,7 @@ test('missing-asset repair badge and modal appear for a broken import', async ({
   };
 
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import .calqo' }).click();
+  await page.getByRole('button', { name: 'Open a file…' }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: 'broken.calqo',
@@ -252,8 +252,9 @@ test('asset health: oversized import previews and applies an undoable optimizati
   // the same flow as a large phone photo without bloating the repository.
   await page.getByRole('button', { name: 'Open settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await settings.getByLabel('Long edge (px)').fill('50');
-  await settings.getByLabel('Long edge (px)').blur();
+  await settings.getByText('Large file warnings').click();
+  await settings.getByLabel('Longest side (px)').fill('50');
+  await settings.getByLabel('Longest side (px)').blur();
   await settings.getByRole('button', { name: 'Close' }).click();
 
   const dataUrl = await page.evaluate(() => {
@@ -275,7 +276,7 @@ test('asset health: oversized import previews and applies an undoable optimizati
     },
   };
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import .calqo' }).click();
+  await page.getByRole('button', { name: 'Open a file…' }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({ name: 'health.calqo', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(envelope)) });
   await expect(page.getByRole('status')).toContainText('large.png');
@@ -323,12 +324,13 @@ test('Brand Lite applies a profile to projects, prompt generation, and logo inse
   await page.getByRole('button', { name: 'Open settings' }).click();
   settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByRole('tab', { name: 'Brand' }).click();
-  await settings.getByRole('button', { name: 'Insert into current project' }).click();
+  await settings.getByRole('button', { name: 'Add to the open project' }).click();
   await expect(settings.getByText('Logo inserted into the open project.')).toBeVisible();
   await settings.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByRole('button', { name: 'Prompt a template' }).click();
-  const prompt = page.getByRole('dialog', { name: 'Prompt a template' });
+  await openAi(page, 'Create or edit with AI…');
+  const prompt = page.getByRole('dialog', { name: 'Design with AI' });
+  await prompt.getByRole('radio', { name: 'New design' }).click();
   await prompt.getByLabel('Brand').selectOption({ label: 'Acme' });
   await prompt.getByPlaceholder(/bold sale announcement/i).fill('Acme launch');
   await prompt.getByRole('button', { name: 'Generate' }).click();

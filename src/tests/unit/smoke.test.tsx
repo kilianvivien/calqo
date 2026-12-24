@@ -10,15 +10,14 @@ describe('App shell', () => {
     expect(screen.getAllByText('Calqo').length).toBeGreaterThan(0);
   });
 
-  it('renders product metadata and opens the GitHub repository', () => {
+  it('shows the version in the settings and opens the GitHub repository', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
 
-    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open GitHub repository' }),
-    );
+    expect(await screen.findByText(APP_VERSION, { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'GitHub' }));
     expect(open).toHaveBeenCalledWith(
       APP_REPOSITORY_URL,
       '_blank',

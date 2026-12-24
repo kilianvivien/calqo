@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { enableTestAi } from './helpers/ai';
+import { enableTestAi, openAi } from './helpers/ai';
 
-test('prompt a template with no project open, then edit it with AI', async ({
+test('create a design with no project open, then edit it with AI', async ({
   page,
 }) => {
   await page.goto('/');
   await enableTestAi(page);
 
-  // Prompt-a-template creates its own project, so it must work from the
+  // A new design creates its own project, so it must work from the
   // empty workspace.
-  await page.getByRole('button', { name: 'Prompt a template' }).click();
+  await openAi(page, 'Create or edit with AI…');
   const templateDialog = page.getByRole('dialog', {
-    name: 'Prompt a template',
+    name: 'Design with AI',
   });
   await templateDialog
     .getByRole('textbox')
@@ -23,8 +23,17 @@ test('prompt a template with no project open, then edit it with AI', async ({
     page.getByRole('button', { name: 'Streamed launch card' }),
   ).toBeVisible();
 
-  await page.getByRole('button', { name: 'Edit with AI' }).click();
-  const editDialog = page.getByRole('dialog', { name: 'Edit with AI' });
+  await openAi(page, 'Create or edit with AI…');
+  const editDialog = page.getByRole('dialog', { name: 'Design with AI' });
+  // With a design open, editing it comes first; a new one is a click away.
+  await expect(
+    editDialog.getByRole('radio', { name: 'Edit this artboard' }),
+  ).toBeChecked();
+  await editDialog.getByRole('radio', { name: 'New design' }).click();
+  await expect(
+    editDialog.getByRole('button', { name: 'Generate' }),
+  ).toBeVisible();
+  await editDialog.getByRole('radio', { name: 'Edit this artboard' }).click();
   await editDialog.getByRole('textbox').fill('Rename the first layer');
   await editDialog.getByRole('button', { name: 'Apply' }).click();
   await expect(editDialog.getByText('Renamed the first layer.')).toBeVisible();

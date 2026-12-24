@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Bot, Check, Copy, Wand2 } from 'lucide-react';
 import { AiReadinessNote } from '@/app/shell/AiReadinessNote';
-import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
+import { GlassButton } from '@/components/glass';
+import type { AiDesignFormProps } from './AiDesignDialog';
 import { clipboard } from '@/lib/adapters';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import {
@@ -17,25 +18,12 @@ import { undoProject } from '@/editor/commands/projectCommands';
 import { useActiveProject } from '@/lib/state/selectors';
 import { projectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
-import { useUiStore } from '@/lib/state/uiStore';
 import { isTauri } from '@/lib/platform/runtime';
-
-let editDraft = '';
 
 /** Enough for a model to judge layout, spacing and contrast. */
 const EDIT_PREVIEW_MAX_EDGE = 768;
 
 const SUGGESTIONS = ['contrast', 'spacing', 'hierarchy', 'palette'] as const;
-
-export function EditDesignDialog({
-  onOpenAgentSettings,
-}: {
-  onOpenAgentSettings: () => void;
-}) {
-  const aiDialog = useUiStore((s) => s.aiDialog);
-  if (aiDialog !== 'edit') return null;
-  return <EditDesignDialogInner onOpenAgentSettings={onOpenAgentSettings} />;
-}
 
 /** Render the artboard for vision-capable providers. Best effort: the edit
  * still works from the layer JSON alone if rendering is unavailable. */
@@ -60,20 +48,24 @@ async function renderPreview(
   }
 }
 
-function EditDesignDialogInner({
+/** Changes the artboard on screen from a description. */
+export function EditDesign({
+  prompt: instruction,
+  setPrompt: setInstruction,
+  onBusy,
   onOpenAgentSettings,
-}: {
-  onOpenAgentSettings: () => void;
-}) {
+}: AiDesignFormProps) {
   const { t } = useTranslation('editor');
   const project = useActiveProject();
   const activeArtboardId = useSelectionStore((s) => s.activeArtboardId);
   const selectedIds = useSelectionStore((s) => s.selectedLayerIds);
-  const setAiDialog = useUiStore((s) => s.setAiDialog);
   const settings = useAiSettingsStore((s) => s.settings);
 
-  const [instruction, setInstruction] = useState(editDraft);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const setBusy = (next: boolean) => {
+    setBusyState(next);
+    onBusy(next);
+  };
   const [phase, setPhase] = useState<
     'waiting' | 'thinking' | 'drafting' | 'repair'
   >('waiting');
@@ -90,11 +82,6 @@ function EditDesignDialogInner({
     };
   }, []);
 
-  const close = () => {
-    abortRef.current?.abort();
-    setAiDialog('none');
-  };
-
   const artboard =
     project?.artboards.find((ab) => ab.id === activeArtboardId) ??
     project?.artboards[0];
@@ -102,7 +89,7 @@ function EditDesignDialogInner({
 
   const run = async () => {
     const text = instruction.trim();
-    if (!text) return;
+    if (busy || !text) return;
     const provider = getProvider(settings);
     if (!provider) return;
     setBusy(true);
@@ -143,7 +130,6 @@ function EditDesignDialogInner({
       if (!alive.current) return;
       setOutcome(result);
       if (result.ok && result.changed) {
-        editDraft = '';
         setInstruction('');
       }
     } catch (error) {
@@ -168,30 +154,14 @@ function EditDesignDialogInner({
   const success = outcome?.ok ? outcome : null;
 
   return (
-    <ModalOverlay
-      open
-      onClose={close}
-      labelledBy="edit-design-title"
-      className="max-h-[88vh] overflow-y-auto calqo-scroll w-[min(520px,100%)] p-5"
-    >
-      <ModalHeader
-        id="edit-design-title"
-        title={t('editDesign.title')}
-        subtitle={t('editDesign.subtitle')}
-        onClose={close}
-      />
-
+    <>
       <div className="space-y-3">
-        <AiReadinessNote />
         <textarea
           autoFocus
           value={instruction}
-          aria-label={t('editDesign.title')}
+          aria-label={t('aiDesign.title')}
           placeholder={t('editDesign.placeholder')}
-          onChange={(event) => {
-            editDraft = event.target.value;
-            setInstruction(editDraft);
-          }}
+          onChange={(event) => setInstruction(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
@@ -207,10 +177,7 @@ function EditDesignDialogInner({
               key={key}
               type="button"
               disabled={busy}
-              onClick={() => {
-                editDraft = t(`editDesign.suggestions.${key}`);
-                setInstruction(editDraft);
-              }}
+              onClick={() => setInstruction(t(`editDesign.suggestions.${key}`))}
               className="rounded-full border border-[var(--calqo-divider)] px-2.5 py-1 text-[11.5px] text-[var(--calqo-text-2)] transition-colors hover:bg-[var(--calqo-hover)] disabled:opacity-50"
             >
               {t(`editDesign.suggestions.${key}`)}
@@ -226,6 +193,8 @@ function EditDesignDialogInner({
               })
             : t('editDesign.scopeArtboard', { artboard: artboard.name })}
         </p>
+
+        <AiReadinessNote />
 
         {success && (
           <div
@@ -319,10 +288,7 @@ function EditDesignDialogInner({
           <GlassButton
             variant="ghost"
             className="mr-auto"
-            onClick={() => {
-              close();
-              onOpenAgentSettings();
-            }}
+            onClick={onOpenAgentSettings}
           >
             <Bot size={14} />
             {t('promptTemplate.agentDrawingSettings')}
@@ -336,12 +302,10 @@ function EditDesignDialogInner({
             {t(`editDesign.progress.${phase}`)}
           </span>
         )}
-        {busy ? (
+        {busy && (
           <GlassButton onClick={() => abortRef.current?.abort()}>
             {t('promptTemplate.cancel')}
           </GlassButton>
-        ) : (
-          <GlassButton onClick={close}>{t('export.close')}</GlassButton>
         )}
         <GlassButton
           variant="primary"
@@ -353,6 +317,6 @@ function EditDesignDialogInner({
           {busy ? t('editDesign.working') : t('editDesign.apply')}
         </GlassButton>
       </footer>
-    </ModalOverlay>
+    </>
   );
 }

@@ -136,25 +136,26 @@ export function Inspector() {
                 target?.click();
               }}
               aria-selected={active}
-              title={label}
-              aria-label={label}
               onClick={() => {
                 if (id === 'agent') visit(true);
                 setPane(id);
               }}
               className={cn(
-                'relative flex h-9 min-w-0 items-center justify-center rounded-[var(--calqo-radius-sm)] focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
+                'relative flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--calqo-radius-sm)] focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
                 'transition-colors duration-[var(--calqo-t-fast)]',
                 active
-                  ? 'bg-[var(--calqo-accent-soft)] font-semibold text-[var(--calqo-accent)] outline outline-[0.5px] outline-[var(--calqo-accent-ring)]'
+                  ? 'bg-[var(--calqo-accent-soft)] font-semibold text-[var(--calqo-accent)]'
                   : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
               )}
             >
               <Icon
                 aria-hidden="true"
-                size={19}
+                size={17}
                 strokeWidth={active ? 2.1 : 1.75}
               />
+              <span className="max-w-full truncate text-[10.5px] leading-tight">
+                {label}
+              </span>
               {id === 'agent' && attention && (
                 <span className="absolute right-2 top-2 size-1.5 rounded-full bg-orange-500" />
               )}

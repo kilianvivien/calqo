@@ -83,7 +83,7 @@ test('badge workflow: constrained drafting, shape handles, marquee and cancel', 
   const cy = c.y + c.height / 2;
 
   // Shift locks the rect to a square, with a live size label.
-  await page.locator('[data-tool="rect"]').click();
+  await page.keyboard.press('r');
   await page.mouse.move(cx - 160, cy - 120);
   await page.mouse.down();
   await page.keyboard.down('Shift');
@@ -110,7 +110,7 @@ test('badge workflow: constrained drafting, shape handles, marquee and cancel', 
   ).toBe(startRadius);
 
   // A star keeps its parametric spec, and its depth is editable on canvas.
-  await page.locator('[data-tool="polygon-group"]').click();
+  await page.locator('[data-tool="shapes"]').click();
   await page.locator('[data-tool="star"]').click();
   await page.mouse.move(cx + 40, cy + 20);
   await page.mouse.down();

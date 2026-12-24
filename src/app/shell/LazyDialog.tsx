@@ -22,8 +22,8 @@ export const AppSettingsModal = lazy(() =>
 export const ExportDialog = lazy(() =>
   loaders.export().then((m) => ({ default: m.ExportDialog })),
 );
-export const PromptTemplateDialog = lazy(() =>
-  loaders.template().then((m) => ({ default: m.PromptTemplateDialog })),
+export const AiDesignDialog = lazy(() =>
+  loaders.aiDesign().then((m) => ({ default: m.AiDesignDialog })),
 );
 export const SvgLibraryDialog = lazy(() =>
   loaders.svg().then((m) => ({ default: m.SvgLibraryDialog })),
@@ -39,9 +39,6 @@ export const TranslateDialog = lazy(() =>
 );
 export const GenerateImageDialog = lazy(() =>
   loaders.generate().then((m) => ({ default: m.GenerateImageDialog })),
-);
-export const EditDesignDialog = lazy(() =>
-  loaders.editDesign().then((m) => ({ default: m.EditDesignDialog })),
 );
 export const NewProjectModal = lazy(() =>
   loaders.newProject().then((m) => ({ default: m.NewProjectModal })),

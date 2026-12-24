@@ -12,6 +12,7 @@ import {
   Minus,
   MoveUpRight,
   PenTool,
+  QrCode,
   Brush,
   Star,
   Triangle,
@@ -28,36 +29,36 @@ import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 interface ToolDef {
   id: EditorTool;
   icon: LucideIcon;
-  group: 'navigation' | 'drawing' | 'shapes' | 'freeform';
+  group: 'navigation' | 'type' | 'draw';
   shortcut?: string;
 }
-
-/** Polygon shapes share one rail slot with a flyout — they are variations on
- * the same "place a polygon" action. */
-const POLYGON_TOOLS: { id: EditorTool; icon: LucideIcon }[] = [
-  { id: 'triangle', icon: Triangle },
-  { id: 'diamond', icon: Diamond },
-  { id: 'star', icon: Star },
-  { id: 'badge', icon: Badge },
-];
-const POLYGON_IDS = new Set<EditorTool>(POLYGON_TOOLS.map((tool) => tool.id));
 
 const TOOLS: ToolDef[] = [
   { id: 'select', icon: MousePointer2, group: 'navigation', shortcut: 'V' },
   { id: 'marquee', icon: BoxSelect, group: 'navigation', shortcut: 'M' },
   { id: 'pan', icon: Hand, group: 'navigation', shortcut: 'H' },
-  { id: 'text', icon: Type, group: 'drawing', shortcut: 'T' },
-  { id: 'list', icon: List, group: 'drawing', shortcut: 'Shift+L' },
-  { id: 'rect', icon: Square, group: 'drawing', shortcut: 'R' },
-  { id: 'ellipse', icon: Circle, group: 'drawing', shortcut: 'E' },
-  { id: 'line', icon: Minus, group: 'drawing', shortcut: 'L' },
-  { id: 'arrow', icon: MoveUpRight, group: 'drawing', shortcut: 'A' },
-  { id: 'pen', icon: PenTool, group: 'freeform', shortcut: 'P' },
-  { id: 'brush', icon: Brush, group: 'freeform', shortcut: 'B' },
-  { id: 'image', icon: ImageIcon, group: 'freeform', shortcut: 'I' },
-  { id: 'svg', icon: Shapes, group: 'freeform' },
-  { id: 'emoji', icon: Smile, group: 'freeform' },
+  { id: 'text', icon: Type, group: 'type', shortcut: 'T' },
+  { id: 'list', icon: List, group: 'type', shortcut: 'Shift+L' },
+  { id: 'pen', icon: PenTool, group: 'draw', shortcut: 'P' },
+  { id: 'brush', icon: Brush, group: 'draw', shortcut: 'B' },
+  { id: 'image', icon: ImageIcon, group: 'draw', shortcut: 'I' },
 ];
+
+/** One slot for every shape: they are all placed the same way. */
+const SHAPES: { id: EditorTool; icon: LucideIcon; shortcut?: string }[] = [
+  { id: 'rect', icon: Square, shortcut: 'R' },
+  { id: 'ellipse', icon: Circle, shortcut: 'E' },
+  { id: 'line', icon: Minus, shortcut: 'L' },
+  { id: 'arrow', icon: MoveUpRight, shortcut: 'A' },
+  { id: 'triangle', icon: Triangle },
+  { id: 'diamond', icon: Diamond },
+  { id: 'star', icon: Star },
+  { id: 'badge', icon: Badge },
+];
+const SHAPE_IDS = new Set<EditorTool>(SHAPES.map((tool) => tool.id));
+
+const ACTIVE =
+  'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_2px_8px_var(--calqo-accent-ring)]';
 
 /** Vertical tool rail; tool selection drives the canvas and inspector. */
 export function ToolRail() {
@@ -70,25 +71,6 @@ export function ToolRail() {
         ? (s.modeByProject[s.activeProjectId] ?? 'design')
         : 'design') === 'animate',
   );
-  const setSvgDialog = useUiStore((s) => s.setSvgDialog);
-  const setEmojiDialog = useUiStore((s) => s.setEmojiDialog);
-  const setMarkerPickerLayerId = useUiStore((s) => s.setMarkerPickerLayerId);
-
-  // The SVG and emoji tools open an insert dialog rather than arming a canvas
-  // placement mode.
-  const handleSelect = (tool: EditorTool) => {
-    if (tool === 'svg') {
-      setMarkerPickerLayerId(null);
-      setSvgDialog(true);
-      return;
-    }
-    if (tool === 'emoji') {
-      setEmojiDialog(true);
-      return;
-    }
-    setActive(tool);
-  };
-
   // Animate mode collapses the rail to select/pan — drawing tools would author
   // static geometry, not animation (§6.1). Geometry editing stays available via
   // the canvas transform handles and inspector.
@@ -101,13 +83,12 @@ export function ToolRail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animate, active]);
 
-  // Render the drawing group first, then the polygon flyout, then freeform —
-  // the polygon slot sits between them as its own divided section.
   const navigation = TOOLS.filter(
-    (tool) => tool.group === 'navigation' && (!animate || animateTools.has(tool.id)),
+    (tool) =>
+      tool.group === 'navigation' && (!animate || animateTools.has(tool.id)),
   );
-  const drawing = TOOLS.filter((tool) => tool.group === 'drawing');
-  const freeform = TOOLS.filter((tool) => tool.group === 'freeform');
+  const type = TOOLS.filter((tool) => tool.group === 'type');
+  const draw = TOOLS.filter((tool) => tool.group === 'draw');
 
   const renderTool = (tool: ToolDef) => {
     const Icon = tool.icon;
@@ -120,12 +101,8 @@ export function ToolRail() {
         size={36}
         active={active === tool.id}
         data-tool={tool.id}
-        className={
-          active === tool.id
-            ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_4px_14px_var(--calqo-accent-ring)]'
-            : undefined
-        }
-        onClick={() => handleSelect(tool.id)}
+        className={active === tool.id ? ACTIVE : undefined}
+        onClick={() => setActive(tool.id)}
       >
         <Icon size={18} />
       </GlassIconButton>
@@ -143,36 +120,44 @@ export function ToolRail() {
       {!animate && (
         <>
           {divider}
-          {drawing.map(renderTool)}
-          <PolygonToolButton active={active} setActive={setActive} />
+          {type.map(renderTool)}
+          <ShapesButton active={active} setActive={setActive} />
           {divider}
-          {freeform.map(renderTool)}
+          {draw.map(renderTool)}
+          <ElementsButton />
         </>
       )}
     </nav>
   );
 }
 
-/** A single rail slot for triangle / diamond / star / badge. Shows the last
- * picked shape and opens a flyout to switch between them. */
-function PolygonToolButton({
-  active,
-  setActive,
+interface FlyoutItem {
+  id: string;
+  icon: LucideIcon;
+  label: string;
+  shortcut?: string;
+  active?: boolean;
+  choose: () => void;
+}
+
+/** A rail slot that opens a named list beside it. */
+function RailFlyout({
+  label,
+  tool,
+  icon: Icon,
+  active = false,
+  items,
+  onOpen,
 }: {
-  active: EditorTool;
-  setActive: (tool: EditorTool) => void;
+  label: string;
+  tool: string;
+  icon: LucideIcon;
+  active?: boolean;
+  items: FlyoutItem[];
+  onOpen?: () => void;
 }) {
-  const { t } = useTranslation('editor');
-  const [shape, setShape] = useState<EditorTool>('triangle');
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-
-  const isGroupActive = POLYGON_IDS.has(active);
-  // Keep the rail icon in sync if the active tool changed elsewhere (e.g. a
-  // shortcut or a generated template).
-  useEffect(() => {
-    if (isGroupActive && active !== shape) setShape(active);
-  }, [active, isGroupActive, shape]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -183,70 +168,163 @@ function PolygonToolButton({
     return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, [open]);
 
-  const choose = (next: EditorTool) => {
-    setShape(next);
-    setActive(next);
-    setOpen(false);
-  };
-
-  const ActiveIcon = POLYGON_TOOLS.find((tool) => tool.id === shape)?.icon ?? Triangle;
-
   return (
-    <div ref={wrapperRef} className="relative">
+    <div
+      ref={wrapperRef}
+      className="relative"
+      onKeyDown={(event) => {
+        if (!open) return;
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          setOpen(false);
+          wrapperRef.current?.querySelector('button')?.focus();
+          return;
+        }
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rows = Array.from(
+          wrapperRef.current!.querySelectorAll<HTMLElement>('[role^=menuitem]'),
+        );
+        const at = rows.indexOf(document.activeElement as HTMLElement);
+        rows[
+          at < 0 && step < 0
+            ? rows.length - 1
+            : (at + step + rows.length) % rows.length
+        ]?.focus();
+      }}
+    >
       <GlassIconButton
-        label={t('tools.shapes')}
+        label={label}
+        showTitle={!open}
         tooltipPlacement="right"
         size={36}
-        active={isGroupActive}
+        active={active}
         aria-haspopup="menu"
         aria-expanded={open}
-        data-tool="polygon-group"
-        className={
-          isGroupActive
-            ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_4px_14px_var(--calqo-accent-ring)]'
-            : undefined
-        }
+        data-tool={tool}
+        className={active ? ACTIVE : undefined}
         onClick={() => {
-          setActive(shape);
+          onOpen?.();
           setOpen((value) => !value);
         }}
       >
-        <ActiveIcon size={18} />
+        <Icon size={18} />
       </GlassIconButton>
-      {/* Corner caret hints that this slot holds a group of shapes. */}
+      {/* The corner hints that this slot holds more than one thing. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-1 right-1 h-0 w-0 border-b-[4px] border-l-[4px] border-b-current border-l-transparent opacity-50"
+        className={`pointer-events-none absolute bottom-1 right-1 h-0 w-0 border-b-[4px] border-l-[4px] border-b-current border-l-transparent opacity-60 ${active ? 'text-[var(--calqo-text-on-accent)]' : ''}`}
       />
       {open && (
         <div
           role="menu"
-          className="glass glass-strong absolute left-[calc(100%+8px)] top-0 z-50 flex gap-1 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-1 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
+          aria-label={label}
+          className="glass glass-strong absolute left-[calc(100%+12px)] top-0 z-50 flex min-w-[180px] flex-col border border-[var(--calqo-divider)] p-1"
         >
-          {POLYGON_TOOLS.map((tool) => {
-            const Icon = tool.icon;
-            return (
-              <GlassIconButton
-                key={tool.id}
-                label={t(`tools.${tool.id}`)}
-                tooltipPlacement="top"
-                size={36}
-                active={active === tool.id}
-                role="menuitem"
-                data-tool={tool.id}
-                className={
-                  active === tool.id
-                    ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_4px_14px_var(--calqo-accent-ring)]'
-                    : undefined
-                }
-                onClick={() => choose(tool.id)}
-              >
-                <Icon size={18} />
-              </GlassIconButton>
-            );
-          })}
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role={item.active === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.active}
+              data-tool={item.id}
+              onClick={() => {
+                setOpen(false);
+                item.choose();
+              }}
+              className={`flex h-8 items-center gap-2.5 rounded-[var(--calqo-radius-sm)] px-2.5 text-left text-[12.5px] ${
+                item.active
+                  ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
+                  : 'text-[var(--calqo-text)] hover:bg-[var(--calqo-hover)]'
+              }`}
+            >
+              <item.icon size={15} aria-hidden="true" className="shrink-0" />
+              <span className="flex-1 whitespace-nowrap">{item.label}</span>
+              {item.shortcut && (
+                <kbd
+                  aria-hidden="true"
+                  className="text-[11px] text-[var(--calqo-text-3)]"
+                >
+                  {item.shortcut}
+                </kbd>
+              )}
+            </button>
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** Arms the shape used last, and lists the others. */
+function ShapesButton({
+  active,
+  setActive,
+}: {
+  active: EditorTool;
+  setActive: (tool: EditorTool) => void;
+}) {
+  const { t } = useTranslation('editor');
+  const [shape, setShape] = useState<EditorTool>('rect');
+  const isShape = SHAPE_IDS.has(active);
+  // A shortcut or the menu can pick a shape too.
+  useEffect(() => {
+    if (isShape) setShape(active);
+  }, [active, isShape]);
+
+  return (
+    <RailFlyout
+      label={t('tools.shapes')}
+      tool="shapes"
+      icon={SHAPES.find((tool) => tool.id === shape)?.icon ?? Square}
+      active={isShape}
+      onOpen={() => setActive(shape)}
+      items={SHAPES.map((tool) => ({
+        id: tool.id,
+        icon: tool.icon,
+        label: t(`tools.${tool.id}`),
+        shortcut: tool.shortcut,
+        active: active === tool.id,
+        choose: () => setActive(tool.id),
+      }))}
+    />
+  );
+}
+
+/** Ready-made things to insert. Each opens its own window. */
+function ElementsButton() {
+  const { t } = useTranslation('editor');
+  const ui = useUiStore.getState;
+  return (
+    <RailFlyout
+      label={t('tools.elements')}
+      tool="elements"
+      icon={Shapes}
+      items={[
+        {
+          id: 'svg',
+          icon: Shapes,
+          label: t('tools.svg'),
+          choose: () => {
+            ui().setMarkerPickerLayerId(null);
+            ui().setSvgDialog(true);
+          },
+        },
+        {
+          id: 'emoji',
+          icon: Smile,
+          label: t('tools.emoji'),
+          choose: () => ui().setEmojiDialog(true),
+        },
+        {
+          id: 'qr',
+          icon: QrCode,
+          label: t('qr.title'),
+          choose: () => ui().setToolDialog({ kind: 'qr' }),
+        },
+      ]}
+    />
   );
 }

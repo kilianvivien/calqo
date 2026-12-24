@@ -11,9 +11,11 @@ import type { CalqoProject } from '@/lib/schema';
 export function ProjectThumbnail({
   projectId,
   size = 52,
+  className = 'ml-3',
 }: {
   projectId: string;
   size?: number;
+  className?: string;
 }) {
   const [project, setProject] = useState<CalqoProject | null>(null);
 
@@ -37,7 +39,7 @@ export function ProjectThumbnail({
 
   return (
     <span
-      className="ml-3 grid shrink-0 place-items-center overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]"
+      className={`${className} grid shrink-0 place-items-center overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]`}
       style={{ width: size, height: size }}
     >
       {project && artboard ? (

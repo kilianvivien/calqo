@@ -94,7 +94,10 @@ test('shows a reduced photo, exports the original and frees it on close', async 
     const { workspaceStore } = await load('/src/lib/state/workspaceStore.ts');
     await closeProject(workspaceStore.getState().activeProjectId);
   });
-  await expect.poll(async () => (await canvasPhoto(page)).total).toBe(0);
+  // Only the thumbnail of the start page is left.
+  await expect
+    .poll(async () => (await canvasPhoto(page)).total)
+    .toBeLessThan(200_000);
 });
 
 test('combines detailed outlines without blocking the page', async ({ page }) => {

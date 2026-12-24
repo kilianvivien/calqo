@@ -2,8 +2,9 @@ import { AiReadinessNote } from '@/app/shell/AiReadinessNote';
 import { aiReadiness } from '@/editor/ai/readiness';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bot, Copy, ImagePlus, Sparkles, X } from 'lucide-react';
-import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
+import { Bot, Copy, ImagePlus, Palette, Sparkles, X } from 'lucide-react';
+import { GlassButton, GlassDisclosure } from '@/components/glass';
+import type { AiDesignFormProps } from './AiDesignDialog';
 import { clipboard } from '@/lib/adapters';
 import { extractPalette } from '@/lib/utils/palette';
 import { prepareReferenceImage } from '@/editor/ai/referenceImage';
@@ -26,24 +27,9 @@ import {
   applyBrandProfile,
 } from '@/editor/commands/projectCommands';
 import { useActiveProject } from '@/lib/state/selectors';
-import { useUiStore } from '@/lib/state/uiStore';
 import type { LocaleCode } from '@/lib/schema';
 import type { AIProviderDiagnostics } from '@/editor/ai/AIProvider';
 import { isTauri } from '@/lib/platform/runtime';
-
-let templateDraft = '';
-
-export function PromptTemplateDialog({
-  onOpenAgentSettings,
-}: {
-  onOpenAgentSettings: () => void;
-}) {
-  const aiDialog = useUiStore((s) => s.aiDialog);
-  if (aiDialog !== 'template') return null;
-  return (
-    <PromptTemplateDialogInner onOpenAgentSettings={onOpenAgentSettings} />
-  );
-}
 
 interface FailState {
   error: string;
@@ -52,30 +38,27 @@ interface FailState {
   diagnostics?: AIProviderDiagnostics;
 }
 
-function PromptTemplateDialogInner({
+/** Drafts a new project from a description. */
+export function CreateDesign({
+  prompt,
+  setPrompt,
+  onBusy,
+  onClose,
   onOpenAgentSettings,
-}: {
-  onOpenAgentSettings: () => void;
-}) {
+}: AiDesignFormProps) {
   const { t, i18n } = useTranslation('editor');
   const project = useActiveProject();
-  const setAiDialog = useUiStore((s) => s.setAiDialog);
   const settings = useAiSettingsStore((s) => s.settings);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      abortRef.current?.abort();
     };
   }, []);
   const abortRef = useRef<AbortController | null>(null);
-  const close = () => {
-    alive.current = false;
-    abortRef.current?.abort();
-    setAiDialog('none');
-  };
 
-  const [prompt, setPrompt] = useState(templateDraft);
   const [preset, setPreset] = useState<ArtboardPresetId>('ig-square');
   const [locale, setLocale] = useState<LocaleCode>(
     project?.activeContentLocale ?? 'en',
@@ -107,7 +90,11 @@ function PromptTemplateDialogInner({
   const [referencePalette, setReferencePalette] = useState<string[]>([]);
   const [referenceName, setReferenceName] = useState<string | null>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const setBusy = (next: boolean) => {
+    setBusyState(next);
+    onBusy(next);
+  };
   const [failure, setFailure] = useState<FailState | null>(null);
 
   const onPickReference = async (file: File) => {
@@ -129,7 +116,7 @@ function PromptTemplateDialogInner({
   const cancel = () => abortRef.current?.abort();
 
   const generate = async () => {
-    if (!prompt.trim()) return;
+    if (busy || !prompt.trim()) return;
     setBusy(true);
     setFailure(null);
     setProgress(null);
@@ -185,7 +172,8 @@ function PromptTemplateDialogInner({
       if (validation.ok) {
         const newProjectId = await adoptProject(validation.project);
         if (brandProfile) applyBrandProfile(newProjectId, brandProfile);
-        close();
+        setPrompt('');
+        onClose();
       } else {
         setFailure({
           error: validation.error,
@@ -208,28 +196,19 @@ function PromptTemplateDialogInner({
   };
 
   return (
-    <ModalOverlay
-      open
-      onClose={close}
-      labelledBy="prompt-template-title"
-      className="max-h-[88vh] overflow-y-auto calqo-scroll w-[min(560px,100%)] p-5"
-    >
-      <ModalHeader
-        id="prompt-template-title"
-        title={t('promptTemplate.title')}
-        subtitle={t('promptTemplate.subtitle')}
-        onClose={close}
-      />
-
+    <>
       <div className="space-y-4">
-        <AiReadinessNote />
         <textarea
           autoFocus
           value={prompt}
+          aria-label={t('aiDesign.title')}
           placeholder={t('promptTemplate.placeholder')}
-          onChange={(event) => {
-            templateDraft = event.target.value;
-            setPrompt(templateDraft);
+          onChange={(event) => setPrompt(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              void generate();
+            }
           }}
           className="min-h-24 w-full resize-y rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2.5 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
         />
@@ -285,86 +264,92 @@ function PromptTemplateDialogInner({
           </Field>
         )}
 
-        {(project?.palette.length ?? 0) > 0 && (
-          <label className="flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[var(--calqo-text-2)]">
-            <input
-              type="checkbox"
-              checked={usePalette}
-              onChange={(event) => setUsePalette(event.target.checked)}
-              className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
-            />
-            {t('promptTemplate.usePalette')}
-            <span className="flex gap-1">
-              {project?.palette.slice(0, 5).map((c, i) => (
-                <span
-                  key={`${c}-${i}`}
-                  className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
-                  style={{ background: c }}
+        <GlassDisclosure
+          icon={Palette}
+          title={t('promptTemplate.styleReference')}
+        >
+          <div className="space-y-3 pt-1">
+            {(project?.palette.length ?? 0) > 0 && (
+              <label className="flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[var(--calqo-text-2)]">
+                <input
+                  type="checkbox"
+                  checked={usePalette}
+                  onChange={(event) => setUsePalette(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--calqo-accent)]"
                 />
-              ))}
-            </span>
-          </label>
-        )}
-
-        <div className="space-y-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] p-2.5">
-          <p className="text-[11.5px] font-medium text-[var(--calqo-text-2)]">
-            {t('promptTemplate.styleReference')}
-          </p>
-          <input
-            ref={referenceInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void onPickReference(file);
-              event.currentTarget.value = '';
-            }}
-          />
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => referenceInputRef.current?.click()}
-              className="flex h-8 items-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-2.5 text-[11.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
-            >
-              <ImagePlus size={13} />
-              {t('promptTemplate.referenceImage')}
-            </button>
-            {referenceName && (
-              <span className="flex min-w-0 items-center gap-1.5">
-                {referencePalette.map((c, i) => (
-                  <span
-                    key={`${c}-${i}`}
-                    className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
-                    style={{ background: c }}
-                  />
-                ))}
-                <span className="truncate text-[11px] text-[var(--calqo-text-3)]">
-                  {referenceName}
+                {t('promptTemplate.usePalette')}
+                <span className="flex gap-1">
+                  {project?.palette.slice(0, 5).map((c, i) => (
+                    <span
+                      key={`${c}-${i}`}
+                      className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
+                      style={{ background: c }}
+                    />
+                  ))}
                 </span>
+              </label>
+            )}
+
+            <div className="space-y-2">
+              <input
+                ref={referenceInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void onPickReference(file);
+                  event.currentTarget.value = '';
+                }}
+              />
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label={t('promptTemplate.removeReference')}
-                  onClick={clearReference}
-                  className="text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
+                  onClick={() => referenceInputRef.current?.click()}
+                  className="flex h-8 items-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] px-2.5 text-[11.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
                 >
-                  <X size={12} />
+                  <ImagePlus size={13} />
+                  {t('promptTemplate.referenceImage')}
                 </button>
-              </span>
-            )}
+                {referenceName && (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {referencePalette.map((c, i) => (
+                      <span
+                        key={`${c}-${i}`}
+                        className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
+                        style={{ background: c }}
+                      />
+                    ))}
+                    <span className="truncate text-[11px] text-[var(--calqo-text-3)]">
+                      {referenceName}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('promptTemplate.removeReference')}
+                      onClick={clearReference}
+                      className="text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-[var(--calqo-text-3)]">
+                {t('promptTemplate.referenceHint')}
+              </p>
+              <input
+                type="text"
+                value={referenceNote}
+                aria-label={t('promptTemplate.referenceNote')}
+                placeholder={t('promptTemplate.referenceNote')}
+                onChange={(event) => setReferenceNote(event.target.value)}
+                className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              />
+            </div>
           </div>
-          <p className="text-[11px] text-[var(--calqo-text-3)]">
-            {t('promptTemplate.referenceHint')}
-          </p>
-          <input
-            type="text"
-            value={referenceNote}
-            aria-label={t('promptTemplate.referenceNote')}
-            placeholder={t('promptTemplate.referenceNote')}
-            onChange={(event) => setReferenceNote(event.target.value)}
-            className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
-          />
-        </div>
+        </GlassDisclosure>
+
+        <AiReadinessNote />
 
         {failure && (
           <div className="rounded-[var(--calqo-radius-sm)] border border-[#FF5F57]/40 bg-[#FF5F57]/10 p-3">
@@ -426,13 +411,7 @@ function PromptTemplateDialogInner({
 
       <footer className="mt-5 flex items-center gap-2">
         {isTauri && (
-          <GlassButton
-            variant="ghost"
-            onClick={() => {
-              close();
-              onOpenAgentSettings();
-            }}
-          >
+          <GlassButton variant="ghost" onClick={onOpenAgentSettings}>
             <Bot size={14} />
             {t('promptTemplate.agentDrawingSettings')}
           </GlassButton>
@@ -452,12 +431,10 @@ function PromptTemplateDialogInner({
                 : t('promptTemplate.progressWaiting')}
             </span>
           )}
-          {busy ? (
+          {busy && (
             <GlassButton onClick={cancel}>
               {t('promptTemplate.cancel')}
             </GlassButton>
-          ) : (
-            <GlassButton onClick={close}>{t('export.close')}</GlassButton>
           )}
           <GlassButton
             variant="primary"
@@ -472,7 +449,7 @@ function PromptTemplateDialogInner({
           </GlassButton>
         </div>
       </footer>
-    </ModalOverlay>
+    </>
   );
 }
 

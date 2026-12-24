@@ -3,7 +3,7 @@ import '@/editor/ai/imaging/retouchEngines';
 import '@/editor/ai/imaging/generationEngines';
 import { isApiOnly } from '@/lib/models/modelPackManifest';
 import { useEffect, useMemo, useState } from 'react';
-import { Cpu, Download, ExternalLink, Trash2, X } from 'lucide-react';
+import { Download, ExternalLink, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, ModalOverlay } from '@/components/glass';
 import {
@@ -37,14 +37,13 @@ export function ImageModelsPane() {
   return (
     <section
       aria-labelledby="image-models-title"
-      className="tool-controls mt-4 space-y-3 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-4"
+      className="tool-controls mt-6 space-y-3 border-t border-[var(--calqo-divider)] pt-5"
     >
       <div className="space-y-1">
         <p
           id="image-models-title"
           className="flex items-center gap-2 text-[13.5px] font-semibold text-[var(--calqo-text)]"
         >
-          <Cpu size={15} className="text-[var(--calqo-accent)]" />
           {t('settings.imageModels.title')}
         </p>
         <p className="max-w-md text-[12px] leading-relaxed text-[var(--calqo-text-3)]">
@@ -173,7 +172,7 @@ function CapabilityRow({
             onChange={(event) =>
               store.setApiEngine(capability, event.target.value || null)
             }
-            className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
+            className="min-w-[190px] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
           >
             <option value="">{t('settings.imageModels.askEachTime')}</option>
             {apiEngines.map((engine) => (

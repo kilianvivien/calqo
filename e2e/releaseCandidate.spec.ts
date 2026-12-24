@@ -125,10 +125,15 @@ test('keyboard access and focus return in solid, reduced-motion mode', async ({
     () => (document.documentElement.dataset.transparency = 'solid'),
   );
   const trigger = page.getByRole('button', {
-    name: 'Generate image',
+    name: 'AI',
     exact: true,
   });
   await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('menuitem', { name: 'Choose an AI provider…' }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Generate image' });
   await expect(dialog).toBeVisible();

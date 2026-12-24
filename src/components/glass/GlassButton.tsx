@@ -1,10 +1,10 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 type Variant = 'glass' | 'primary' | 'ghost';
 
-interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface GlassButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: Variant;
   loading?: boolean;
 }

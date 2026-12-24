@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openAi } from './helpers/ai';
 
 const KEY = 'fixture-only';
 const PROMPT = 'private lighthouse prompt';
@@ -119,7 +120,7 @@ test('without a key every AI imaging tool explains itself and sends nothing', as
     return route.abort();
   });
   await open(page, false);
-  await page.getByRole('button', { name: 'Generate image' }).click();
+  await openAi(page, 'Generate an image…');
   const generate = page.getByRole('dialog', { name: 'Generate image' });
   await generate.getByRole('textbox').fill(PROMPT);
   await expect(generate.getByText(/Add a .*key in AI settings/)).toBeVisible();
@@ -160,7 +161,7 @@ test('generation adds one private, undoable image layer', async ({ page }) => {
     if (fail) return route.fulfill({ status: 400, body: KEY + PROMPT });
     return route.fulfill({ json: { data: [{ b64_json: data }] } });
   });
-  await page.getByRole('button', { name: 'Generate image' }).click();
+  await openAi(page, 'Generate an image…');
   const dialog = page.getByRole('dialog', { name: 'Generate image' });
   await dialog.getByRole('textbox').fill(PROMPT);
   await dialog.getByLabel('Shape').selectOption('9:16');
