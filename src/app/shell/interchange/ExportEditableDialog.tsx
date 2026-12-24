@@ -8,6 +8,7 @@ import {
   GlassSegmentedControl,
   ModalOverlay,
 } from '@/components/glass';
+import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
 import { files } from '@/lib/adapters';
 import { carouselView } from '@/editor/carousel';
 import { exportArchive } from '@/editor/export/exportArchive';
@@ -32,7 +33,7 @@ export function ExportEditableDialog() {
 }
 
 function ExportEditableDialogInner() {
-  const { t } = useTranslation('editor');
+  const { t, i18n } = useTranslation('editor');
   const project = useActiveProject();
   const artboard = useActiveArtboard();
   const setToolDialog = useUiStore((s) => s.setToolDialog);
@@ -200,7 +201,9 @@ function ExportEditableDialogInner() {
               className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)]"
             >
               {project.contentLocales.map((code) => (
-                <option key={code}>{code}</option>
+                <option key={code} value={code}>
+                  {localeLabel(code, i18n.language)}
+                </option>
               ))}
               <option value={ALL}>{t('interchange.allLanguages')}</option>
             </select>

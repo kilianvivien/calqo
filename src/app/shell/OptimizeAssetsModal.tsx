@@ -36,7 +36,8 @@ export function OptimizeAssetsModal() {
   const project = useActiveProject();
   const [entries, setEntries] = useState<AssetHealthEntry[] | null>(null);
   const [approved, setApproved] = useState<Record<string, boolean>>({});
-  const [previews, setPreviews] = useState<Record<string, { blob: Blob; width: number; height: number }>>({});
+  /** The smaller copies, or null while they are being made. */
+  const [previews, setPreviews] = useState<Record<string, { blob: Blob; width: number; height: number }> | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -54,6 +55,7 @@ export function OptimizeAssetsModal() {
     if (!open || !project) return undefined;
     let alive = true;
     setEntries(null);
+    setPreviews(null);
     void (async () => {
       const bytes = new Map<string, number>();
       await Promise.all(
@@ -97,7 +99,7 @@ export function OptimizeAssetsModal() {
   const selected = entries?.filter((entry) => approved[entry.ref.id]) ?? [];
 
   const apply = async () => {
-    if (!projectId || selected.length === 0) return;
+    if (!projectId || !previews || selected.length === 0) return;
     setBusy(true);
     setStatus(null);
     let succeeded = 0;
@@ -173,7 +175,7 @@ export function OptimizeAssetsModal() {
                 entry.ref.height ?? 0,
                 entry.recommendedMaxEdge,
               );
-              const preview = previews[entry.ref.id];
+              const preview = previews?.[entry.ref.id];
               const target = preview ?? estimatedTarget;
               return (
                 <li
@@ -221,7 +223,7 @@ export function OptimizeAssetsModal() {
           <GlassButton onClick={close}>{t('export.close')}</GlassButton>
           <GlassButton
             variant="primary"
-            disabled={busy || selected.length === 0}
+            disabled={busy || selected.length === 0 || !previews}
             loading={busy}
             onClick={() => void apply()}
           >

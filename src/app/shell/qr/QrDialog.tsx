@@ -254,7 +254,7 @@ function Inner({ layerId }: { layerId?: string }) {
           </p>
         )}
         <GlassButton type="button" onClick={close}>
-          {t('paths.cancel')}
+          {t('common:actions.cancel')}
         </GlassButton>
         <GlassButton
           type="submit"

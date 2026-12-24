@@ -609,7 +609,7 @@ export function SetupView({
           disabled={busy}
           onClick={() => (at ? setStep(STEPS[at - 1]) : onCancel())}
         >
-          {t(at ? 'campaign.back' : 'paths.cancel')}
+          {t(at ? 'campaign.back' : 'common:actions.cancel')}
         </GlassButton>
         <GlassButton
           variant="primary"

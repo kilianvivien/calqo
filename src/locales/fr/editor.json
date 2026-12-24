@@ -861,7 +861,7 @@
     "background": "Arrière-plan",
     "remove": "Retirer la couleur",
     "open": "Tout rechercher…",
-    "placeholder": "Rechercher une commande, un calque, un plan de travail, un modèle ou un réglage",
+    "placeholder": "Commande, calque, plan de travail, modèle ou réglage",
     "results": "Résultats",
     "none": "Aucun résultat. Essayez un autre mot, en français ou en anglais.",
     "templateFailed": "Le modèle n’a pas pu être ouvert. Vérifiez la connexion et réessayez.",
@@ -1648,7 +1648,7 @@
   },
   "repairAssets": {
     "badge": "{{count}} ressource(s) manquante(s)",
-    "allResolved": "Toutes les références de ressources sont résolues.",
+    "allResolved": "Aucun fichier ne manque.",
     "unknownAsset": "Ressource {{kind}} manquante",
     "relink": "Relier…",
     "removeLayers": "Supprimer le(s) calque(s)",

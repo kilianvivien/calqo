@@ -28,8 +28,8 @@ export const loaders = {
   projects: () => import('./ProjectManagerModal'),
 };
 
-/** The first seconds belong to the project being opened. */
-const PRELOAD_AFTER_MS = 2_000;
+/** Soon after launch, so that everything still opens if the network goes away. */
+const PRELOAD_AFTER_MS = 300;
 
 /** Resolves when nobody is dragging or typing and the browser has time left. */
 const idle = () =>
@@ -48,10 +48,10 @@ export function preloadDialogs(): () => void {
   let cancelled = false;
   const timer = window.setTimeout(async () => {
     for (const load of Object.values(loaders)) {
-      await idle();
       if (cancelled) return;
       // A failed load is retried when the dialog opens.
       await load().catch(() => undefined);
+      await idle();
     }
   }, PRELOAD_AFTER_MS);
   return () => {

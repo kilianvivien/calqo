@@ -104,7 +104,11 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
       active.resolvedLanguage?.startsWith('fr') ? 'en' : 'fr',
     );
     const commands = appCommandDefinitions
-      .filter(({ id }) => id !== 'view.palette')
+      .filter(
+        ({ id }) =>
+          id !== 'view.palette' &&
+          (isTauri || (id !== 'app.quit' && id !== 'app.checkUpdates')),
+      )
       .map((command): PaletteItem => {
         const reason = blocked[command.id];
         return {

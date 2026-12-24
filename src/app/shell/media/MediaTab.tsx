@@ -261,7 +261,7 @@ export function MediaTab({ project }: { project: CalqoProject }) {
                 <p className="truncate text-[11px] text-[var(--calqo-text-3)]">
                   {row.missing && `${t('media.lost')} · `}
                   {t('media.usedOn', { count: row.boards.length })}
-                  {row.layers && `: ${row.layers}`}
+                  {row.layers && ` · ${row.layers}`}
                 </p>
               </div>
               <GlassButton

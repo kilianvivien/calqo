@@ -231,7 +231,7 @@ test('missing-asset repair badge and modal appear for a broken import', async ({
   });
   // Nothing is replaced until the choice is applied.
   await page.getByRole('button', { name: 'Replace 1 file' }).click();
-  await expect(page.getByText('All asset references are resolved.')).toBeVisible();
+  await expect(page.getByText('No files are missing.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText(/missing asset/)).toHaveCount(0);
 

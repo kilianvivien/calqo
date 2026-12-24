@@ -61,7 +61,7 @@ function Inner({ projectId }: { projectId: string }) {
         </div>
         <footer className="flex justify-end gap-2">
           <GlassButton type="button" onClick={close}>
-            {t('paths.cancel')}
+            {t('common:actions.cancel')}
           </GlassButton>
           <GlassButton
             type="submit"

@@ -61,7 +61,7 @@ async function openPoster(page: Page, blend = false) {
     );
     if (withBlend) board.layers.push(shape('over', { blendMode: 'multiply', x: 420, y: 520 }) as never);
     window.stage = () =>
-      (window as never as { Konva: { stages: Stage[] } }).Konva.stages.find(
+      (window as never as { Konva: { stages?: Stage[] } }).Konva.stages?.find(
         (s) => s.findOne('#shadowed') && s.container().isConnected && s.container().clientWidth > 400,
       )!;
     await adoptProject(project as never);

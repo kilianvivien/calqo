@@ -2212,7 +2212,7 @@ function ImageControls({
           </span>
           <GlassSegmentedControl
             ariaLabel={t('properties.fit')}
-            className="flex w-full [&>button]:flex-1"
+            className="flex w-full [&>button]:flex-auto [&>button]:px-1.5"
             value={layer.fit}
             onChange={(fit) => update({ fit })}
             options={[

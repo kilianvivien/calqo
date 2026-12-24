@@ -1648,7 +1648,7 @@
   },
   "repairAssets": {
     "badge": "{{count}} missing asset(s)",
-    "allResolved": "All asset references are resolved.",
+    "allResolved": "No files are missing.",
     "unknownAsset": "Missing {{kind}} asset",
     "relink": "Relink…",
     "removeLayers": "Remove layer(s)",
