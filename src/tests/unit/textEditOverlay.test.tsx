@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type Konva from 'konva';
+import Konva from 'konva';
 import { describe, expect, it, vi } from 'vitest';
 import { TextEditOverlay } from '@/editor/canvas/TextEditOverlay';
 import { createDefaultProject } from '@/lib/schema';
@@ -13,6 +13,7 @@ function stubNode(): Konva.Node {
   const stage = { container: () => container };
   return {
     getStage: () => stage,
+    getAbsoluteTransform: () => new Konva.Transform(),
     getClientRect: () => ({ x: 10, y: 20, width: 200, height: 40 }),
   } as unknown as Konva.Node;
 }

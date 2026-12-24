@@ -151,3 +151,8 @@ canvas {
     visibility: hidden;
   }
 }
+
+/* Selected words keep their own color, so a new one shows at once. */
+.calqo-styled-text ::selection {
+  background: color-mix(in srgb, var(--calqo-accent) 35%, transparent);
+}

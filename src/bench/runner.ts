@@ -333,16 +333,13 @@ async function measureTyping(count: number): Promise<number[]> {
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
   );
   const area = await waitFor('the text editor', () =>
-    document.activeElement instanceof HTMLTextAreaElement
+    document.activeElement instanceof HTMLElement &&
+    document.activeElement.isContentEditable
       ? document.activeElement
       : null,
   );
-  const setValue = Object.getOwnPropertyDescriptor(
-    HTMLTextAreaElement.prototype,
-    'value',
-  )!.set!;
   const samples = await measureInputs(count, (i) => {
-    setValue.call(area, `Headline ${'abcdefghij'.slice(0, (i % 10) + 1)}`);
+    area.textContent = `Headline ${'abcdefghij'.slice(0, (i % 10) + 1)}`;
     area.dispatchEvent(new InputEvent('input', { bubbles: true }));
   });
   area.blur();
