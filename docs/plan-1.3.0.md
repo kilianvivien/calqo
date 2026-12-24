@@ -451,7 +451,21 @@ colors, add the **Calm** animation theme and undo both.
 - [x] Ship **Calm**, **Snap**, **Bounce** and **Editorial** with today's presets,
       stagger and transitions. Assign motion by role, preview on the user's design
       and apply in one undo. Ask before replacing hand-made motion.
-      [1.4.0](plan.md#3-animation-themes--core) expands the set to 12.
+      [1.4.0](plan.md#3-animation-themes--core) expands the set to 16.
+- [x] Add **Cinematic**, **Cascade**, **Float** and **Crossing**, and a **Duration**
+      slider that runs any theme at 40 to 250 % of its own timing. Motion made at another
+      pace is still replaced as theme motion; an edited layer is still kept.
+
+### Simpler inspector
+
+- [x] Show what a layer needs first: its content, type and colors, or its fit and
+      actions. Groups in use open by themselves. The rest starts closed, and layer mask,
+      paths, sticker outline, role, export notes and creating components are under **More
+      options**. Stroke settings appear once there is a stroke.
+- [x] Use icons for fit, alignment, line style, ends and corners, with their names as
+      tooltips. Shorten French labels that wrapped, and stop splitting words.
+- [x] Edit text on the canvas in place, in its real style, so the small toolbar shows its
+      result at once.
 
 ### 4. Templates · Next
 

@@ -1,6 +1,8 @@
 import { produce, type Draft } from 'immer';
 import {
   DEFAULT_SCENE_DURATION_MS,
+  MAX_TRANSITION_MS,
+  MOTION_PACE,
   sceneTransitionDurationMs,
   type CalqoArtboard,
   type CalqoLayer,
@@ -149,10 +151,193 @@ export const MOTION_THEMES: MotionTheme[] = [
     stagger: 150,
     transition: { kind: 'fade', duration: 450 },
   },
+  {
+    id: 'cinematic',
+    enter: {
+      headline: { kind: 'blur-in', duration: 1600, easing: 'ease-out' },
+      supporting: { kind: 'blur-in', duration: 1400, easing: 'ease-out' },
+      photo: { kind: 'blur-in', duration: 2000, easing: 'ease-in-out' },
+      logo: fade(1200),
+      button: fade(1200),
+      shape: fade(1400),
+    },
+    stagger: 350,
+    transition: { kind: 'fade', duration: 1000 },
+  },
+  {
+    id: 'cascade',
+    enter: {
+      headline: {
+        kind: 'slide',
+        direction: 'down',
+        distance: 260,
+        duration: 640,
+        easing: 'overshoot',
+      },
+      supporting: {
+        kind: 'rise',
+        direction: 'down',
+        distance: 160,
+        duration: 560,
+        easing: 'overshoot',
+      },
+      photo: {
+        kind: 'wipe',
+        direction: 'down',
+        duration: 700,
+        easing: 'ease-in-out',
+      },
+      logo: {
+        kind: 'rise',
+        direction: 'down',
+        distance: 80,
+        duration: 420,
+        easing: 'overshoot',
+      },
+      button: {
+        kind: 'slide',
+        direction: 'down',
+        distance: 160,
+        duration: 560,
+        easing: 'bounce',
+      },
+      shape: {
+        kind: 'wipe',
+        direction: 'down',
+        duration: 520,
+        easing: 'ease-in-out',
+      },
+    },
+    stagger: 220,
+    transition: { kind: 'slide', duration: 450 },
+  },
+  {
+    id: 'float',
+    enter: {
+      headline: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 220,
+        duration: 1300,
+        easing: 'ease-out',
+      },
+      supporting: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 150,
+        duration: 1200,
+        easing: 'ease-out',
+      },
+      photo: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 90,
+        duration: 1500,
+        easing: 'ease-out',
+      },
+      logo: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 60,
+        duration: 1000,
+        easing: 'ease-out',
+      },
+      button: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 120,
+        duration: 1200,
+        easing: 'ease-out',
+      },
+      shape: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 60,
+        duration: 1100,
+        easing: 'ease-out',
+      },
+    },
+    button: { kind: 'float', duration: 2600, easing: 'ease-in-out' },
+    stagger: 120,
+    transition: { kind: 'fade', duration: 700 },
+  },
+  {
+    id: 'crossing',
+    enter: {
+      headline: {
+        kind: 'rise',
+        direction: 'left',
+        distance: 320,
+        duration: 560,
+        easing: 'ease-out',
+      },
+      supporting: {
+        kind: 'rise',
+        direction: 'right',
+        distance: 240,
+        duration: 520,
+        easing: 'ease-out',
+      },
+      photo: {
+        kind: 'wipe',
+        direction: 'right',
+        duration: 600,
+        easing: 'ease-in-out',
+      },
+      logo: {
+        kind: 'rise',
+        direction: 'right',
+        distance: 100,
+        duration: 400,
+        easing: 'ease-out',
+      },
+      button: {
+        kind: 'rise',
+        direction: 'left',
+        distance: 200,
+        duration: 480,
+        easing: 'overshoot',
+      },
+      shape: {
+        kind: 'rise',
+        direction: 'right',
+        distance: 180,
+        duration: 480,
+        easing: 'ease-out',
+      },
+    },
+    button: { kind: 'wiggle', duration: 900, easing: 'ease-in-out' },
+    stagger: 100,
+    transition: { kind: 'slide', duration: 400 },
+  },
 ];
 
 export const motionTheme = (id: string) =>
   MOTION_THEMES.find((theme) => theme.id === id);
+
+const timed = <T extends Move | undefined>(move: T, pace: number): T =>
+  move && { ...move, duration: Math.round((move.duration * pace) / 100) };
+
+/** A theme with every duration at `pace` % of its own. */
+export function pacedTheme(theme: MotionTheme, pace: number): MotionTheme {
+  if (pace === 100) return theme;
+  const ms = (value: number) => Math.round((value * pace) / 100);
+  return {
+    ...theme,
+    enter: Object.fromEntries(
+      Object.entries(theme.enter).map(([role, move]) => [
+        role,
+        timed(move, pace),
+      ]),
+    ) as MotionTheme['enter'],
+    button: timed(theme.button, pace),
+    stagger: ms(theme.stagger),
+    transition: {
+      ...theme.transition,
+      duration: Math.min(MAX_TRANSITION_MS, ms(theme.transition.duration)),
+    },
+  };
+}
 
 const sameMove = (a: PresetInstance | undefined, b: Move | undefined) =>
   a === b ||
@@ -165,26 +350,53 @@ const sameMove = (a: PresetInstance | undefined, b: Move | undefined) =>
 
 /** Motion that an animation theme made and nobody edited since. */
 export function isThemeMotion(animation: LayerAnimation): boolean {
+  if (animation.mode !== 'preset') return false;
+  const pace = animation.pace ?? 100;
   return (
-    animation.mode === 'preset' &&
     !animation.exit &&
     MOTION_THEMES.some(
       (theme) =>
         Object.values(theme.enter).some((move) =>
-          sameMove(animation.enter, move),
+          sameMove(animation.enter, timed(move, pace)),
         ) &&
-        (!animation.emphasis || sameMove(animation.emphasis, theme.button)),
+        (!animation.emphasis ||
+          sameMove(animation.emphasis, timed(theme.button, pace))),
     )
   );
 }
 
 export interface MotionOptions {
   theme: MotionTheme;
+  /** % of the theme's own durations, 100 by default. */
+  pace?: number;
   /** Every board when absent. */
   artboardIds?: readonly string[];
   /** Replace motion somebody set by hand. Kept by default. */
   replaceCustom?: boolean;
 }
+
+/** The pace of theme motion that is already there, to start from. */
+export function currentPace(
+  project: CalqoProject,
+  artboardIds?: readonly string[],
+): number {
+  for (const board of boardsIn(project, artboardIds))
+    for (const { animation } of flattenLayers(board.layers))
+      if (animation?.mode === 'preset' && isThemeMotion(animation))
+        return animation.pace ?? 100;
+  return 100;
+}
+
+/** When the last layer of a board has arrived, in ms. */
+export const entranceEnd = (board: CalqoArtboard): number =>
+  Math.max(
+    0,
+    ...flattenLayers(board.layers).map(({ animation }) =>
+      animation?.mode === 'preset' && animation.enter
+        ? animation.enter.delay + animation.enter.duration
+        : 0,
+    ),
+  );
 
 const boardsIn = (project: CalqoProject, ids?: readonly string[]) =>
   project.artboards.filter((board) => !ids || ids.includes(board.id));
@@ -258,8 +470,15 @@ const hasMotion = (layer: CalqoLayer): boolean =>
 /** Animate a project draft. Use it as an `editProject` recipe. */
 export function applyMotionToDraft(
   draft: Draft<CalqoProject>,
-  { theme, artboardIds, replaceCustom = false }: MotionOptions,
+  {
+    theme: original,
+    pace: asked = 100,
+    artboardIds,
+    replaceCustom = false,
+  }: MotionOptions,
 ): void {
+  const pace = Math.min(MOTION_PACE.max, Math.max(MOTION_PACE.min, asked));
+  const theme = pacedTheme(original, pace);
   const boards = boardsIn(draft as CalqoProject, artboardIds);
   const wanted = new Map<string, { least: number; best: number }>();
   for (const board of boards) {
@@ -306,7 +525,10 @@ export function applyMotionToDraft(
     let delay = 0;
     let last: (typeof units)[number] | undefined;
     let end = 0;
-    const budget = Math.min(theme.stagger, 1500 / Math.max(1, units.length));
+    const budget = Math.min(
+      theme.stagger,
+      (15 * pace) / Math.max(1, units.length),
+    );
     for (const unit of units) {
       const together =
         last &&
@@ -336,6 +558,7 @@ export function applyMotionToDraft(
       target.animation = {
         mode: 'preset',
         enter,
+        ...(pace === 100 ? {} : { pace }),
         ...(unit.role === 'button' && theme.button
           ? { emphasis: { ...theme.button, delay: 0 } }
           : {}),

@@ -87,7 +87,7 @@ The [1.3.0 plan](plan-1.3.0.md) details each phase with its steps and acceptance
 | [3 · At home on the Mac](plan-1.3.0.md#phase-3--at-home-on-the-mac) | Finder, menus, system materials and on-device cutouts |
 | [4 · Heavy work and the Rust core](plan-1.3.0.md#phase-4--heavy-work-and-the-rust-core) | Large files and exports that never block the editor |
 | [5 · Open, place and send back](plan-1.3.0.md#phase-5--open-place-and-send-back) | Safe import and export, with editable SVG and PDF |
-| [6 · Themes and templates](plan-1.3.0.md#phase-6--themes-and-templates) | 16 design themes, 4 animation themes, a larger library |
+| [6 · Themes and templates](plan-1.3.0.md#phase-6--themes-and-templates) | 16 design themes, 8 animation themes, a larger library |
 | [7 · Photoshop](plan-1.3.0.md#phase-7--photoshop) | Layered PSD in and out |
 | [8 · Figma](plan-1.3.0.md#phase-8--figma) | Round trips through a plugin |
 | [9 · Campaigns and shortcuts](plan-1.3.0.md#phase-9--campaigns-and-shortcuts) | Bulk creation, command palette and QR codes |
@@ -143,9 +143,9 @@ preview.
 An animation theme gives a whole design one coordinated way of moving. It
 sets entrances, emphasis, exits, stagger, easing and board transitions by
 **role** (headline, supporting text, photo, logo, button, background), so it
-works on any design. 1.3.0 ships four themes built on today's presets.
+works on any design. 1.3.0 ships eight themes built on today's presets.
 
-- [ ] Expand to 12 themes. Each must read as a distinct personality:
+- [ ] Expand to 16 themes. Each must read as a distinct personality:
 
   | Theme | Character | Ships in |
   | --- | --- | --- |
@@ -153,6 +153,10 @@ works on any design. 1.3.0 ships four themes built on today's presets.
   | Snap | Quick slides, firm stops | 1.3.0 |
   | Bounce | Playful pops with overshoot | 1.3.0 |
   | Editorial | Line-by-line wipes, long holds | 1.3.0 |
+  | Cinematic | Long pulls into focus | 1.3.0 |
+  | Cascade | Everything drops into place | 1.3.0 |
+  | Float | Long soft rises, a hovering button | 1.3.0 |
+  | Crossing | Arrivals from both sides | 1.3.0 |
   | Neon | Flicker, glow and pulse | 1.4.0 |
   | Paper | Cutouts that drop, tilt and settle | 1.4.0 |
   | Kinetic | Large type that drives the layout | 1.4.0 |

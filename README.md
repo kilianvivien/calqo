@@ -226,8 +226,9 @@ This works on the web, on Mac and offline. [What survives, and the limits
   16 themes, light and dark, with **Shuffle colors** and a live preview of your own
   design. It never touches photos, logos or locked layers, and colors linked to
   your brand stay.
-- **Animation theme** moves each layer by its role: **Calm**, **Snap**, **Bounce** or
-  **Editorial**. Scenes last long enough to read, and motion you set by hand stays
+- **Animation theme** moves each layer by its role: **Calm**, **Snap**, **Bounce**,
+  **Editorial**, **Cinematic**, **Cascade**, **Float** or **Crossing**. **Duration**
+  makes any of them faster or slower. Scenes last long enough to read, and motion you set by hand stays
   unless you say otherwise.
 - Each is one undo. **Edit as my theme** saves your own version to the Library,
   where you can share it as a file. Brand profiles with colors appear as themes too.
@@ -304,7 +305,7 @@ edits move it along with the text. Under **Spacing and alignment**, set
 paragraph spacing, per-pair kerning, **Balanced lines** for headlines and
 **Optical alignment** to hang quotes and punctuation.
 
-Select a few layers and choose **Add auto layout** to stack them with a
+Select a few layers and choose **More options → Add auto layout** to stack them with a
 fixed gap and padding. Text grows with its copy, so a longer translation
 pushes the button below it down instead of overlapping it, and Magic Resize
 keeps the stack. Save a layer's type as a **Typography style** to link other

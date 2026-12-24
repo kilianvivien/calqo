@@ -16,6 +16,8 @@ import { withTheme } from '@/editor/themes/applyTheme';
 import { brandColors, brandTheme } from '@/editor/themes/brandTheme';
 import { DESIGN_THEMES } from '@/editor/themes/catalog';
 import {
+  currentPace,
+  entranceEnd,
   handMadeMotion,
   MOTION_THEMES,
   motionTheme,
@@ -317,6 +319,34 @@ describe('animation themes', () => {
       ).toEqual([]);
       undoProject(project.id);
       expect(live(project.id).artboards).toEqual(project.artboards);
+    },
+  );
+
+  it.each(MOTION_THEMES.map((item) => [item.id]))(
+    '%s can be sped up and slowed down, and is still known as its own',
+    (id) => {
+      const project = starter('howto-carousel');
+      const theme = motionTheme(id)!;
+      const longest = (p: CalqoProject) =>
+        Math.max(...p.artboards.map(entranceEnd));
+      const at = (pace: number, from = project) =>
+        withMotion(from, { theme, pace });
+      const [fast, usual, slow] = [at(50), at(100), at(200)];
+      expect(longest(fast)).toBeLessThan(longest(usual) * 0.6);
+      expect(longest(slow)).toBeGreaterThan(longest(usual) * 1.6);
+      for (const made of [fast, usual, slow]) {
+        expect(safeImportProject(made).ok).toBe(true);
+        expect(handMadeMotion(made)).toEqual([]);
+      }
+      expect(currentPace(slow)).toBe(200);
+      // Another pace replaces it whole, and an edit makes it the user's.
+      expect(layersOf(at(100, slow)).map((l) => l.animation)).toEqual(
+        layersOf(usual).map((l) => l.animation),
+      );
+      const edited = structuredClone(slow);
+      const moved = layersOf(edited).find((l) => l.animation)!;
+      if (moved.animation?.mode === 'preset') moved.animation.enter!.duration++;
+      expect(handMadeMotion(edited)).toEqual([moved.id]);
     },
   );
 

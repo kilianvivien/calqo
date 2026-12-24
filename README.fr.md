@@ -227,7 +227,8 @@ limites (en anglais) →](docs/interchange.md)
   votre propre design. Les photos, les logos et les calques verrouillés ne changent pas,
   et les couleurs liées à votre marque restent.
 - **Thème d’animation** anime chaque calque selon son rôle : **Calme**, **Vif**,
-  **Rebond** ou **Éditorial**. Les animations réglées à la main sont gardées, sauf si vous
+  **Rebond**, **Éditorial**, **Cinéma**, **Cascade**, **Flottant** ou **Croisé**.
+  **Durée** accélère ou ralentit chacun d’eux. Les animations réglées à la main sont gardées, sauf si vous
   en décidez autrement.
 - Une seule annulation suffit à chaque fois. **Modifier comme mon thème** enregistre votre
   version dans la Bibliothèque, d’où vous pouvez la partager.

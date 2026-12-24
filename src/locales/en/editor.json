@@ -616,6 +616,11 @@
     "gradientAngle": "Angle",
     "stroke": "Stroke",
     "strokeWidth": "Stroke width",
+    "tileCrop": "Crop",
+    "tileRetouch": "Retouch",
+    "tileReplace": "Replace",
+    "tileReset": "Reset",
+    "strokeOptions": "Stroke options",
     "strokeStyle": "Stroke style",
     "styleSolid": "Solid",
     "styleDashed": "Dashed",
@@ -1952,6 +1957,7 @@
     "warnHtml": "Curved text and outlines are rasterized in editable HTML."
   },
   "textRuns": {
+    "field": "Edit text",
     "toolbar": "Style selection",
     "bold": "Bold",
     "italic": "Italic",
@@ -1961,7 +1967,6 @@
     "clear": "Clear styling",
     "color": "Color {{color}}",
     "remove": "Remove styled range",
-    "hint": "Select words in the text above, then use the toolbar or ⌘B, ⌘I, ⌘U to style them.",
     "weight": "Weight {{weight}}",
     "tracking": "Tracking {{value}}"
   },
@@ -1992,6 +1997,7 @@
     "apply": "Apply to all",
     "detach": "Detach",
     "deleteStyle": "Delete style",
+    "deleteShort": "Delete",
     "newStyleName": "New style name",
     "saveStyle": "Save style",
     "keys": {
@@ -2112,6 +2118,7 @@
     "makeMain": "Make main",
     "detach": "Detach",
     "delete": "Delete component",
+    "deleteShort": "Delete",
     "part": "Part of {{name}}",
     "mainPartHint": "Edits to this part update every instance.",
     "partHint": "Text, image, color and visibility changes stay on this instance. Other edits are undone.",
@@ -2606,17 +2613,27 @@
       "background": "Background",
       "none": "None"
     },
+    "pace": "Duration",
+    "paceHint": "{{percent}}% · everything is in by {{seconds}} s",
     "motions": {
       "calm": "Calm",
       "snap": "Snap",
       "bounce": "Bounce",
-      "editorial": "Editorial"
+      "editorial": "Editorial",
+      "cinematic": "Cinematic",
+      "cascade": "Cascade",
+      "float": "Float",
+      "crossing": "Crossing"
     },
     "motionHints": {
       "calm": "Slow fades and a gentle rise",
       "snap": "Quick slides and wipes",
       "bounce": "Pops, overshoot and a pulsing button",
-      "editorial": "Measured wipes, like turning a page"
+      "editorial": "Measured wipes, like turning a page",
+      "cinematic": "Long pulls into focus, one after another",
+      "cascade": "Everything drops into place, piece by piece",
+      "float": "Long soft rises and a button that hovers",
+      "crossing": "Arrivals from both sides and a button that wiggles"
     }
   },
   "presets.screens": "Screens",

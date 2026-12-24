@@ -236,6 +236,30 @@ test('saves a theme of your own, and uses it from the library', async ({
   expect((await state(page)).undo).toBe(1);
 });
 
+test('an animation theme can be slowed down, and starts from there again', async ({
+  page,
+}) => {
+  await openStarter(page, 'campaign-kit');
+  const entrances = async () =>
+    (await state(page)).project.artboards[0].layers
+      .map((l: Any) => l.animation?.enter?.duration)
+      .filter(Boolean) as number[];
+  await apply(page, 'motion', 'Cinematic');
+  const usual = await entrances();
+  await run(page, 'object.motionTheme');
+  const slider = dialog(page).getByRole('slider', { name: /^Duration/ });
+  await expect(slider).toHaveValue('100');
+  await slider.fill('200');
+  await dialog(page)
+    .getByRole('radio', { name: /^Cinematic/ })
+    .click();
+  await dialog(page).getByRole('button', { name: 'Apply' }).click();
+  expect(await entrances()).toEqual(usual.map((ms) => ms * 2));
+  await run(page, 'object.motionTheme');
+  await expect(slider).toHaveValue('200');
+  await expect(dialog(page).getByText(/set by hand/)).toHaveCount(0);
+});
+
 test('asks before replacing motion set by hand', async ({ page }) => {
   await openStarter(page, 'neon-open-mic');
   const motion = (s: Any) =>

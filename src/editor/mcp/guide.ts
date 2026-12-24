@@ -1,5 +1,5 @@
 import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
-import { BLEND_MODES } from '@/lib/schema';
+import { BLEND_MODES, MOTION_PACE } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -121,7 +121,8 @@ Both return new artboard ids in \`createdArtboardIds\` where they create any.
 \`applyTheme\` restyles every artboard, or \`artboardIds\`, and leaves photos, logos,
 locked layers and brand-linked layers alone. Themes: ${DESIGN_THEME_IDS.join(', ')}.
 Raise \`shuffle\` for another arrangement of the theme's colors. \`applyMotionTheme\`
-animates by role (${MOTION_THEME_IDS.join(', ')}) and lengthens scenes for reading.
+animates by role (${MOTION_THEME_IDS.join(', ')}) and lengthens scenes for reading;
+\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations.
 Both go by each layer's role; correct one with the \`role\` patch field:
 "headline"|"supporting"|"photo"|"logo"|"button"|"background".
 

@@ -1,3 +1,4 @@
+import { MOTION_PACE } from '@/lib/schema';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Shuffle, X } from 'lucide-react';
@@ -22,6 +23,8 @@ import { DESIGN_THEMES } from '@/editor/themes/catalog';
 import {
   handMadeMotion,
   MOTION_THEMES,
+  currentPace,
+  entranceEnd,
   motionTheme,
   withMotion,
   type MotionTheme,
@@ -410,14 +413,15 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
   const { t, i18n } = useTranslation('editor');
   const setToast = useUiStore((s) => s.setToast);
   const [id, setId] = useState<MotionTheme['id']>('calm');
+  const [pace, setPace] = useState(() => currentPace(project, artboardIds));
   const [replaceCustom, setReplaceCustom] = useState(false);
   const byHand = useMemo(
     () => handMadeMotion(project, artboardIds).length,
     [project, artboardIds],
   );
   const options = useMemo(
-    () => ({ theme: motionTheme(id)!, artboardIds, replaceCustom }),
-    [id, artboardIds, replaceCustom],
+    () => ({ theme: motionTheme(id)!, pace, artboardIds, replaceCustom }),
+    [id, pace, artboardIds, replaceCustom],
   );
   const next = useMemo(() => withMotion(project, options), [project, options]);
   const board = next.artboards.find((b) => b.id === artboard.id) ?? artboard;
@@ -459,6 +463,25 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
               </button>
             ))}
           </div>
+          <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--calqo-text)]">
+            {t('themes.pace')}
+            <input
+              type="range"
+              min={MOTION_PACE.min}
+              max={MOTION_PACE.max}
+              step={MOTION_PACE.step}
+              value={pace}
+              onChange={(event) => setPace(Number(event.target.value))}
+              onDoubleClick={() => setPace(100)}
+              className="w-full cursor-pointer accent-[var(--calqo-accent)]"
+            />
+            <span className={`col-start-2 ${note}`}>
+              {t('themes.paceHint', {
+                percent: pace,
+                seconds: seconds(entranceEnd(board)),
+              })}
+            </span>
+          </label>
           <p className={note}>
             {t('themes.sceneLength', {
               seconds: seconds(board.timing?.duration),

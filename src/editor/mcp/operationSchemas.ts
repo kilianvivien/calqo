@@ -3,6 +3,7 @@ import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
+  MOTION_PACE,
   pathSegmentsSchema,
   cornerRadiiSchema,
   layerRoleSchema,
@@ -248,6 +249,12 @@ export const applyMotionThemeOperationSchema = z
   .object({
     type: z.literal('applyMotionTheme'),
     theme: z.enum(MOTION_THEME_IDS),
+    /** % of the theme's own durations: 50 is twice as fast. */
+    pace: z
+      .number()
+      .min(MOTION_PACE.min)
+      .max(MOTION_PACE.max)
+      .default(100),
     /** Replace motion set by hand. Ask the user first. */
     replaceCustom: z.boolean().default(false),
     ...themeScope,

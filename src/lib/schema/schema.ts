@@ -432,6 +432,9 @@ function refinePresetSlot(
   }
 }
 
+/** How far the durations of an animation theme can be tuned, in %. */
+export const MOTION_PACE = { min: 40, max: 250, step: 10 } as const;
+
 /** Per-layer animation: preset-authored (enter/emphasis/exit) or custom raw
  * tracks — a `mode`-tagged union so a layer is one or the other, never both.
  * `z.union` (not `discriminatedUnion`) because each arm carries a `superRefine`;
@@ -443,6 +446,9 @@ export const layerAnimationSchema = z.union([
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
+      /** % of an animation theme's own durations, when the theme that made
+       * this was slowed down or sped up. Tells its motion from hand edits. */
+      pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max).optional(),
     })
     .superRefine((anim, ctx) => {
       if (anim.enter)
