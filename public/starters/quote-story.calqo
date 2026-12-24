@@ -1,0 +1,244 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-quote-story",
+    "name": "Quiet quote — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F3F1E7",
+      "#26331F",
+      "#4B6B3A",
+      "#C98B4E",
+      "#E4E6D3"
+    ],
+    "artboards": [
+      {
+        "id": "ab-quotstor-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#F3F1E7"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "quotstor-1-1",
+            "name": "Quote mark",
+            "x": 84,
+            "y": 374,
+            "w": 400,
+            "h": 232,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "“",
+              "fr": "“"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 230,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4B6B3A",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "quotstor-1-3",
+            "name": "Headline",
+            "x": 84,
+            "y": 596,
+            "w": 912,
+            "h": 412,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Slow is a perfectly good speed.",
+              "fr": "Lentement, c’est une très bonne vitesse."
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 124,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#26331F",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "id": "quotstor-1-4",
+            "name": "Rule",
+            "x": 84,
+            "y": 1074,
+            "w": 90,
+            "h": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "quotstor-1-5",
+            "name": "Author",
+            "x": 204,
+            "y": 1052,
+            "w": 792,
+            "h": 55,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Note to self",
+              "fr": "Note à moi-même"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 36,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#51604A",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "quotstor-1-6",
+            "name": "Corner disc",
+            "x": 745,
+            "y": 1585,
+            "w": 670,
+            "h": 670,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "quotstor-1-7",
+            "name": "Corner dot",
+            "x": 598,
+            "y": 1505,
+            "w": 134,
+            "h": 134,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5000
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Quiet quote — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

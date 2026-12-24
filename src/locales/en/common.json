@@ -2,8 +2,6 @@
   "app": {
     "name": "Calqo",
     "webName": "Calqo Web",
-    "tagline": "A simple, glass-native social visual maker",
-    "version": "Calqo {{version}}",
     "versionLabel": "Calqo version {{version}}"
   },
   "actions": {
@@ -17,9 +15,16 @@
     "confirm": "Confirm",
     "delete": "Delete",
     "duplicate": "Duplicate",
-    "rename": "Rename",
     "close": "Close",
     "back": "Back"
+  },
+  "progress": {
+    "loading": "Loading…",
+    "open": "Opening the project…",
+    "save": "Saving the file…",
+    "export": "Preparing the file…",
+    "image": "Adding the image…",
+    "starter": "Saving the template…"
   },
   "menu": {
     "more": "More actions",
@@ -93,7 +98,8 @@
     "doubleClick": "Double-click",
     "zoomToggle": "Empty canvas: zoom in or fit",
     "zoomStep": "Zoom in or out",
-    "zoomFit": "Fit to screen"
+    "zoomFit": "Fit to screen",
+    "palette": "Find anything"
   },
   "settings": {
     "open": "Open settings",
@@ -108,6 +114,8 @@
       "export": "Back up everything",
       "restore": "Restore from backup…",
       "exported": "Backed up {{count}} project(s).",
+      "parts": "Your library is large, so the backup has {{count}} files. Keep them all, and restore them one by one.",
+      "tooLarge": "Too large to restore from this backup: {{names}}. Remove unused photos from it, then back up again.",
       "restoreTitle": "Restore from backup",
       "restoreConfirm": "Add {{count}} project(s) from this backup and apply its settings? The app will reload.",
       "secretsNote": "API keys are not included in backups — you'll re-enter them after restoring.",
@@ -163,7 +171,6 @@
       "keyWarning": "The browser is not a secure keychain. If remembered, keys are stored in IndexedDB for this site and may be readable by scripts running here. Leave this off unless you accept that tradeoff.",
       "desktopKeyWarning": "Desktop remembers API keys with app settings so provider setup survives restart. This is reliable, but not an OS keychain.",
       "keySavedNote": "API key saved on this device. It will be remembered after restart.",
-      "agentSkill": "AI agent skill",
       "agentSkillHint": "Download a SKILL.md guide for coding agents that generate editable .calqo files from prompts.",
       "downloadSkill": "Download SKILL.md",
       "downloadClaudeSkill": "Download Claude .skill",
@@ -324,10 +331,10 @@
   "theme": {
     "toggle": "Toggle theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "auto": "Automatic"
   },
   "language": {
-    "label": "Language",
     "en": "English",
     "fr": "Français"
   },
@@ -426,5 +433,12 @@
       "blank": "Start blank"
     },
     "done": "Done"
+  },
+  "relocate": {
+    "title": "Move Calqo to Applications?",
+    "message": "Calqo is running from a disk image or a temporary folder, where it cannot update itself. Calqo will save your work, copy itself to Applications and reopen.",
+    "replaceTitle": "Replace the installed copy?",
+    "replaceMessage": "Applications already contains Calqo. Your projects are kept.",
+    "failed": "Calqo could not be moved. Drag it to Applications in Finder instead."
   }
 }

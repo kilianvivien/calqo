@@ -24,7 +24,7 @@
   <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Télécharger pour Mac ↓</strong></a>
   &nbsp; · &nbsp; <a href="#lancer-depuis-les-sources">Utiliser dans le navigateur</a>
   &nbsp; · &nbsp; <a href="#galerie-de-modèles">Voir les modèles</a>
-  &nbsp; · &nbsp; <a href="docs/roadmap-1.0.md">Feuille de route (en anglais)</a>
+  &nbsp; · &nbsp; <a href="docs/plan.md">Feuille de route (en anglais)</a>
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@ un ZIP avec un dossier par langue.
 
 | | Ce que vous pouvez faire |
 | --- | --- |
-| **Concevoir** | Partez de l’un des 56 modèles ou d’un canevas vierge. Ajoutez vos polices, logos, palettes, photos et SVG. |
+| **Concevoir** | Partez de l’un des 90 modèles ou d’un canevas vierge. Changez le style ou animez un design avec un seul thème. Ajoutez vos polices, logos, palettes, photos et SVG. |
 | **Retoucher des photos** | Supprimez un arrière-plan, effacez une imperfection, ajustez les courbes et les couleurs, ou appliquez l’un des 20 looks. L’original reste intact. |
 | **Dessiner et styliser le texte** | Utilisez une plume de Bézier, combinez des formes, courbez du texte et remplissez un titre avec une photo ou un dégradé. |
 | **Redimensionner** | Déclinez une publication en plusieurs formats d’un coup. Vérifiez les copies, ou annulez l’ensemble en une seule étape. |
@@ -58,8 +58,25 @@ un ZIP avec un dossier par langue.
 </p>
 
 Choisissez un aperçu pour examiner son fichier de projet, ou
-[parcourez les 56 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
+[parcourez les 90 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
 remplacez les textes, couleurs et images d’exemple par les vôtres.
+
+## Nouveautés de la 1.3.0
+
+- **Vitesse** — Déplacer, annuler et zoomer ne redessinent que ce qui change. Les grandes photos et les exports ne bloquent plus l’éditeur.
+- **Fichiers de design** — Ouvrez des fichiers SVG, PDF, Photoshop et Illustrator compatibles PDF en calques modifiables, et renvoyez du SVG, du PDF ou du PSD. Un plugin relie Figma. [En savoir plus →](#travailler-avec-dautres-apps)
+- **Thèmes et modèles** — Changez le style d’un design ou animez-le en un clic, ou partez de l’un des 90 modèles. [En savoir plus →](#thèmes-et-modèles)
+- **Campagnes** — À partir d’un design et d’un tableau, créez tous vos posts, dans chaque langue et chaque format. [En savoir plus →](#campagnes)
+- **Sur Mac** — Ouvrez un fichier `.calqo` d’un double-clic, retrouvez les fichiers récents, faites glisser vos créations vers d’autres apps et détourez une photo avec Apple Vision.
+- **Au quotidien** — Trouvez toutes les commandes avec <kbd>⌘K</kbd>, ajoutez un QR code, gardez vos pinceaux et retrouvez les fichiers manquants. [En savoir plus →](#raccourcis-du-quotidien)
+
+**Faites une sauvegarde avant la mise à jour** dans **Réglages → Sauvegarde**. Une fois
+un projet enregistré par la 1.3.0, la 1.2.1 ne peut plus ouvrir la copie de sa bibliothèque.
+
+## Nouveautés de la 1.2.1
+
+- Le menu du canevas, plus court, s’ouvre au niveau du pointeur. Le faire défiler ne déplace plus le canevas, et les commandes secondaires se trouvent sous **Plus d’actions**.
+- La vérification signale moins de faux problèmes pour les ombres de texte, les titres rapprochés et les illustrations.
 
 ## Nouveautés de la 1.2.0
 
@@ -145,12 +162,25 @@ Les notes des versions précédentes se trouvent sur la
 
 ## Télécharger
 
-**[Télécharger Calqo 1.2.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
+**[Télécharger Calqo 1.3.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
 
 L’app Mac est signée ad hoc et n’est pas notarisée. Au premier lancement, macOS
 peut vous demander de l’autoriser dans **Réglages Système → Confidentialité et
 sécurité → Ouvrir quand même**. Les mises à jour signées se vérifient dans
 **Réglages → Mises à jour**.
+
+Sur Mac, double-cliquez sur un fichier `.calqo` dans le Finder pour l’ouvrir. Un point
+dans le bouton rouge de fermeture signale des modifications non enregistrées.
+
+### Les ajouts sur Mac et leur équivalent sur le web
+
+| Sur Mac | Sur le web |
+| --- | --- |
+| Détourage en un clic avec Apple Vision (macOS 14 ou ultérieur), sans rien installer | Le modèle U²-Netp à télécharger |
+| Les nouvelles photos sont cadrées sur les visages ou le sujet principal | Les nouvelles photos sont cadrées sur leur centre |
+| Glisser un plan de travail ou une sélection vers n’importe quelle app | Glisser vers le bureau dans Chrome ou Edge, sinon utiliser l’export |
+| Feuille de partage, progression de l’export dans le Dock, affichage dans le Finder | La feuille de partage du navigateur ou un téléchargement |
+| Couleur d’accentuation et matière de fenêtre du système | L’accent et le verre de Calqo |
 
 Chaque version détaille ses changements sur la
 [page des versions](https://github.com/kilianvivien/calqo/releases). Pour
@@ -170,6 +200,70 @@ Essayez ensuite ceci sur votre propre design :
 3. **Redimensionner le design.** Ouvrez **Calques → Redimensionner vers…** et choisissez plusieurs formats. Une seule annulation défait l’ensemble. Sur téléphone, Redimensionner se trouve dans **Espace**.
 4. **L’emporter avec vous.** Choisissez **Enregistrer le fichier .calqo** pour conserver ensemble les photos d’origine, les masques et les modifications enregistrées.
 
+## Travailler avec d’autres apps
+
+- **Fichier → Ouvrir un fichier de design** transforme un fichier SVG, PDF, Photoshop ou
+  Illustrator compatible PDF en nouveau projet. **Placer comme illustration** l’ajoute au
+  plan de travail actuel sous forme de groupe. Vous pouvez aussi déposer un fichier PDF,
+  Photoshop ou Illustrator sur le canevas.
+- Avant tout ajout, Calqo compare le résultat avec l’original et indique ce qui reste
+  modifiable, ce qui a changé, ce qui est devenu une image et ce qui a été laissé de côté.
+- **Fichier → Exporter pour modification** crée un SVG ou un PDF vectoriel avec du texte
+  modifiable ou vectorisé, ou un PSD avec ses calques. Dans un PSD, le texte est en pixels.
+- **Figma** passe par un [petit plugin](plugins/figma/README.md) (en anglais) à installer
+  vous-même. Les cadres, composants et variables voyagent dans les deux sens sous forme
+  de fichiers, et Calqo peut ne reprendre que ce qui a changé.
+- **Illustrator** dispose d’un [script](plugins/illustrator/README.md) (en anglais) qui
+  recrée un design en objets modifiables. C’est un prototype, pas encore essayé dans
+  Illustrator.
+
+Tout cela fonctionne sur le web, sur Mac et hors ligne. [Ce qui est conservé, et les
+limites (en anglais) →](docs/interchange.md)
+
+## Thèmes et modèles
+
+- **Objet → Thème de design**, ou l’onglet Style, donne un nouveau style à un design
+  terminé : 16 thèmes, clairs et sombres, avec **Mélanger les couleurs** et un aperçu de
+  votre propre design. Les photos, les logos et les calques verrouillés ne changent pas,
+  et les couleurs liées à votre marque restent.
+- **Thème d’animation** anime chaque calque selon son rôle : **Calme**, **Vif**,
+  **Rebond**, **Éditorial**, **Cinéma**, **Cascade**, **Flottant** ou **Croisé**.
+  **Durée** accélère ou ralentit chacun d’eux. Les animations réglées à la main sont gardées, sauf si vous
+  en décidez autrement.
+- Une seule annulation suffit à chaque fois. **Modifier comme mon thème** enregistre votre
+  version dans la Bibliothèque, d’où vous pouvez la partager.
+- Calqo reconnaît le rôle de chaque calque : titre, texte secondaire, photo, logo, bouton
+  ou fond. Corrigez-le sous **Rôle** dans l’inspecteur.
+- Cherchez un modèle par usage, format, style ou animation, et survolez-le pour le voir
+  bouger.
+
+## Campagnes
+
+- **Fichier → Campagne** crée de nombreux posts à partir d’un design. Collez les lignes
+  d’un tableau ou ouvrez un fichier CSV, associez chaque colonne à un texte, une image ou
+  un QR code, puis choisissez les formats. Une colonne peut contenir une seule langue.
+- Vérifiez trois posts et tous les manques avant de lancer la création. La planche
+  affiche ensuite tous les posts côte à côte.
+- Modifiez le design ou le tableau plus tard, puis vérifiez l’effet sur chaque post. Ce
+  que vous avez changé à la main reste, et vous pouvez le verrouiller.
+- Exportez avec des noms comme `{locale}/{product}-{format}`. Après une interruption,
+  Calqo n’exporte que les fichiers manquants, en échec ou dépassés.
+
+Un projet contient au plus 100 plans de travail, posts de campagne compris.
+
+## Raccourcis du quotidien
+
+- <kbd>⌘K</kbd> trouve commandes, calques, plans de travail, modèles et réglages, en
+  français ou en anglais. Si une commande est indisponible, Calqo dit pourquoi.
+- **QR code**, dans ⌘K ou d’un clic droit sur le canevas, crée hors ligne un code pour un
+  lien, un texte ou des coordonnées.
+- **Fichier → Médias et polices** retrouve les fichiers manquants dans un dossier et
+  remplace une image ou une police partout.
+- **Coller une partie du style**, dans ⌘K, ne reprend que le fond, le contour, les effets,
+  le texte ou les réglages photo d’un calque copié.
+- **Mes pinceaux**, dans les réglages du pinceau, garde vos pinceaux sur cet appareil et
+  les partage sous forme de fichier.
+
 ## Outils photo
 
 Sélectionnez une photo pour ajuster l’exposition, les courbes, les bandes de
@@ -188,7 +282,7 @@ d’arrière-plan n’a besoin ni de l’un ni de l’autre.
 > Silicon. L’installation de l’app web sur l’écran d’accueil est expérimentale.
 > Les téléphones affichent tous les designs, mais certains outils, comme la
 > plume et le mode Animation, nécessitent un écran plus grand. La
-> [feuille de route](docs/roadmap-1.0.md) liste les vérifications en cours.
+> [feuille de route](docs/plan.md) liste les vérifications en cours.
 
 ## Dessin et sélection
 
@@ -325,7 +419,7 @@ envoient le contenu indiqué lorsque vous validez.
 L’app Mac stocke les clés dans le trousseau. Le stockage dans le navigateur
 nécessite votre accord. Les clés ne figurent jamais dans les fichiers de projet
 ni dans les sauvegardes.
-[Lire le guide des fournisseurs et de la confidentialité (en anglais) →](docs/ai-providers.md)
+[Lire le guide des fournisseurs et de la confidentialité (en anglais) →](docs/Old/ai-providers.md)
 
 ## Dessin par agent
 
@@ -414,7 +508,7 @@ audio ni séquences importées.
 ## Contribuer
 
 Les [tickets](https://github.com/kilianvivien/calqo/issues) et les pull requests
-sont les bienvenus. Consultez la [feuille de route](docs/roadmap-1.0.md) pour
+sont les bienvenus. Consultez la [feuille de route](docs/plan.md) pour
 connaître les priorités actuelles et lancez `pnpm typecheck` et `pnpm test`
 avant de committer.
 

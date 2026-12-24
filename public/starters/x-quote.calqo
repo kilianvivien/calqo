@@ -82,6 +82,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "“"
             },
@@ -125,6 +126,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "The best social visuals are the ones your whole team can edit."
             },
@@ -170,6 +172,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Casey Duran — Head of Communications"
             },

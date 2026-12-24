@@ -3,7 +3,8 @@ import {
   derivativeRecipes,
   recoverDerivatives,
 } from '@/editor/images/raster/recoverDerivatives';
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { timeStage, timeStageSync } from '@/lib/diagnostics/stageTimings';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
 import { assetStorage, files, storage } from '@/lib/adapters';
@@ -16,8 +17,14 @@ import {
 import { noticeIfOversized } from '@/lib/utils/imageAsset';
 import { createId } from '@/lib/utils/ids';
 import { projectStore } from '@/lib/state/projectStore';
+import { restoreAccess, unavailableDocument } from './documentSession';
+import { workspaceStore } from '@/lib/state/workspaceStore';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
+import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { adoptProject } from '@/editor/commands/projectCommands';
+
+/** Reading a file this large blocks the window for a noticeable moment. */
+const HEAVY_BYTES = 16 * 1024 * 1024;
 
 /** Filename-safe slug for downloaded `.calqo` files. */
 export function slugifyFileName(value: string): string {
@@ -39,6 +46,23 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** Decode base64 in one step where the browser can (Chrome 140, Safari 18.2).
+ * Fetching a data URL takes several trips between processes. */
+function decodeBase64(dataUrl: string): Blob | null {
+  const { fromBase64 } = Uint8Array as unknown as {
+    fromBase64?: (text: string) => Uint8Array<ArrayBuffer>;
+  };
+  const head = /^data:(image\/[a-z+]+);base64,/i.exec(dataUrl.slice(0, 64));
+  if (!fromBase64 || !head) return null;
+  try {
+    const bytes = fromBase64.call(Uint8Array, dataUrl.slice(head[0].length));
+    return new Blob([bytes], { type: head[1].toLowerCase() });
+  } catch {
+    // `fetch` accepts a few more spellings, and reports what is wrong.
+    return null;
+  }
+}
+
 export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   if (
     typeof dataUrl !== 'string' ||
@@ -51,8 +75,8 @@ export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
       'Asset must be a bounded, embedded PNG, JPEG, WebP, or SVG.',
     );
   }
-  const response = await fetch(dataUrl);
-  const blob = await response.blob();
+  const blob =
+    decodeBase64(dataUrl) ?? (await (await fetch(dataUrl)).blob());
   if (blob.size > DOCUMENT_LIMITS.assetBytes)
     throw new Error('Asset exceeds the 32 MB limit.');
   return blob;
@@ -112,6 +136,21 @@ export async function buildV1CompatibleCalqoFileText(
   return JSON.stringify(envelope, null, 2);
 }
 
+function buildFileTextWithProgress(
+  project: CalqoProject,
+  kind: 'export' | 'save',
+): Promise<string> {
+  return withProgress(
+    kind,
+    async (signal) => {
+      const text = await buildCalqoFileText(project);
+      signal.throwIfAborted();
+      return text;
+    },
+    { cancellable: true },
+  );
+}
+
 /** Export a project to a downloaded `.calqo` JSON file. Works for an open
  * document or one that only lives in storage (project-manager rows). */
 export async function exportProjectFile(projectId: string): Promise<void> {
@@ -119,21 +158,46 @@ export async function exportProjectFile(projectId: string): Promise<void> {
     projectStore.getState().projects[projectId] ??
     (await storage.getProject(projectId));
   if (!project) return;
-  const blob = new Blob([await buildCalqoFileText(project)], {
-    type: 'application/json',
-  });
+  let text: string;
+  try {
+    text = await buildFileTextWithProgress(project, 'export');
+  } catch (error) {
+    if (isAbort(error)) return;
+    throw error;
+  }
+  const blob = new Blob([text], { type: 'application/json' });
   await files.downloadBlob(blob, `${slugifyFileName(project.name)}.calqo`);
 }
 
-export async function importProjectText(
+type ImportOptions = { sourcePath?: string; preserveId?: boolean };
+
+/** Parse, validate and open a project. Shows progress with Cancel for a file
+ * that takes a moment, and rejects with an AbortError when cancelled. */
+export function importProjectText(
   text: string,
-  options: { sourcePath?: string; preserveId?: boolean } = {},
+  options: ImportOptions = {},
 ): Promise<string> {
-  if (new Blob([text]).size > DOCUMENT_LIMITS.fileBytes)
-    throw new Error('Project file exceeds the 128 MB limit.');
+  return withProgress(
+    'open',
+    (signal) => importText(text, options, signal),
+    { cancellable: true, heavy: text.length > HEAVY_BYTES },
+  );
+}
+
+async function importText(
+  text: string,
+  options: ImportOptions,
+  signal: AbortSignal,
+): Promise<string> {
+  // A character takes at most three bytes, so most files need no exact count.
+  if (
+    text.length * 3 > DOCUMENT_LIMITS.fileBytes &&
+    new Blob([text]).size > DOCUMENT_LIMITS.fileBytes
+  )
+    throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = timeStageSync('decode', () => JSON.parse(text));
   } catch {
     throw new Error('File is not valid JSON.');
   }
@@ -148,6 +212,7 @@ export async function importProjectText(
     envelope ? envelope.project : parsed,
     envelope,
     options.preserveId,
+    signal,
   );
   const id = await adoptProject(project);
   if (options.sourcePath) {
@@ -162,6 +227,7 @@ export async function restoreEnvelope(
   rawProject: unknown,
   envelope: CalqoFile | null,
   preserveId = false,
+  signal?: AbortSignal,
 ): Promise<CalqoProject> {
   if (
     envelope &&
@@ -172,7 +238,7 @@ export async function restoreEnvelope(
     throw new Error('Unsupported or malformed project envelope.');
   }
 
-  const result = safeImportProject(rawProject);
+  const result = timeStageSync('validate', () => safeImportProject(rawProject));
   if (!result.ok) {
     throw new Error(result.issues?.join('; ') ?? result.error);
   }
@@ -205,6 +271,7 @@ export async function restoreEnvelope(
   const seen = new Set<string>();
   let totalBytes = 0;
   for (const asset of envelope?.assets ?? []) {
+    signal?.throwIfAborted();
     if (!asset || typeof asset.id !== 'string' || seen.has(asset.id))
       throw new Error('Malformed or duplicate asset entry.');
     seen.add(asset.id);
@@ -216,7 +283,7 @@ export async function restoreEnvelope(
       ref.mimeType === 'image/png';
     let blob: Blob;
     try {
-      blob = await dataUrlToBlob(asset.dataUrl);
+      blob = await timeStage('decode', () => dataUrlToBlob(asset.dataUrl));
     } catch (error) {
       // Only a damaged embedded PNG cache may be discarded.
       if (
@@ -257,19 +324,32 @@ export async function restoreEnvelope(
       ]),
     ].map((id) => [id, createId('asset')]),
   );
-  project = remapProjectAssetIds(project, idMap);
+  const imported = project;
+  project = timeStageSync('convert', () => remapProjectAssetIds(imported, idMap));
   const restored: string[] = [];
   try {
-    for (const { oldId, blob } of prepared) {
+    signal?.throwIfAborted();
+    const writes = prepared.flatMap(({ oldId, blob }) => {
       const ref = project.assets.find(
         (candidate) => candidate.id === idMap.get(oldId),
       );
-      if (!ref) continue;
+      if (!ref) return [];
       noticeIfOversized(ref.name, ref.kind, ref.width, ref.height);
-      await assetStorage.restoreAsset(project.id, ref, blob);
       restored.push(ref.id);
-    }
-    if (recipes.size) await recoverDerivatives(project, restored, totalBytes);
+      return [
+        timeStage('persist', () =>
+          assetStorage.restoreAsset(project.id, ref, blob),
+        ),
+      ];
+    });
+    // Let every write end first, so that a failure can remove them all.
+    const failed = (await Promise.allSettled(writes)).find(
+      (result) => result.status === 'rejected',
+    );
+    if (failed) throw failed.reason;
+    if (recipes.size)
+      await timeStage('convert', () => recoverDerivatives(project, restored, totalBytes));
+    signal?.throwIfAborted();
   } catch (error) {
     await Promise.allSettled(
       restored.map((id) => assetStorage.deleteAsset(id)),
@@ -285,19 +365,47 @@ export async function restoreEnvelope(
  * never clobbers an open document. */
 export async function importProjectFile(file: File): Promise<string> {
   if (file.size > DOCUMENT_LIMITS.fileBytes)
-    throw new Error('Project file exceeds the 128 MB limit.');
+    throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
   return importProjectText(await file.text());
 }
 
-export async function openNativeProjectFile(): Promise<string | null> {
-  const opened = await files.openProjectFileFromDisk?.();
-  if (!opened) return null;
-  const text = files.readTextFileFromDisk
-    ? await files.readTextFileFromDisk(opened.path)
-    : JSON.stringify(opened.project);
-  return importProjectText(text, {
-    sourcePath: opened.path,
+// Serialize Finder, drops and the dialog so a second request sees the tab
+// linked by the first, even if the first is still restoring embedded assets.
+let pendingOpen = Promise.resolve();
+
+export function openNativeProjectPath(path: string): Promise<string> {
+  const result = pendingOpen.then(async () => {
+    const workspace = workspaceStore.getState();
+    const links = desktopFileStore.getState().files;
+    const existing = workspace.openTabIds.find(
+      (id) => links[id]?.path === path,
+    );
+    if (existing && !(await restoreAccess(path))) {
+      // An explicit Finder or dialog open can refer to a replacement.
+      // Keep the local tab, but import the new file independently.
+      desktopFileStore.getState().clearFile(existing);
+      unavailableDocument();
+    } else if (existing) {
+      desktopFileStore.getState().promote(path);
+      workspace.setActiveTab(existing);
+      return existing;
+    }
+    if (!files.readTextFileFromDisk)
+      throw new Error('Native file access unavailable');
+    return importProjectText(await files.readTextFileFromDisk(path), {
+      sourcePath: path,
+    });
   });
+  pendingOpen = result.then(
+    () => {},
+    () => {},
+  );
+  return result;
+}
+
+export async function openNativeProjectFile(): Promise<string | null> {
+  const path = await files.chooseProjectPath?.();
+  return path ? openNativeProjectPath(path) : null;
 }
 
 async function saveNativeProjectFileOnce(
@@ -310,9 +418,15 @@ async function saveNativeProjectFileOnce(
   const store = desktopFileStore.getState();
   try {
     store.setDiskState(projectId, 'saving');
-    const text = await buildCalqoFileText(project);
+    const text = await buildFileTextWithProgress(project, 'save');
+    if (mode === 'save' && meta?.path && !(await restoreAccess(meta.path))) {
+      mode = 'saveAs';
+      unavailableDocument();
+    }
     if (mode === 'save' && meta?.path && files.writeTextFileToDisk) {
-      await files.writeTextFileToDisk(meta.path, text);
+      const { path } = meta;
+      const { writeTextFileToDisk } = files;
+      await withProgress('save', () => writeTextFileToDisk(path, text));
       store.linkFile(
         projectId,
         meta.path,
@@ -346,6 +460,10 @@ async function saveNativeProjectFileOnce(
       );
     return path ?? null;
   } catch (error) {
+    if (isAbort(error)) {
+      store.setDiskState(projectId, meta?.path ? 'unsaved' : 'unlinked');
+      return null;
+    }
     console.error('[Calqo] native project save failed', error);
     store.setDiskState(projectId, 'error');
     return null;
@@ -353,6 +471,11 @@ async function saveNativeProjectFileOnce(
 }
 
 const nativeSaves = new Map<string, Promise<string | null>>();
+
+export async function waitForNativeSave(id: string): Promise<boolean> {
+  const active = nativeSaves.get(id);
+  return !active || !!(await active);
+}
 
 /** Disk writes and Save As dialogs run sequentially for each document. */
 export function saveNativeProjectFile(

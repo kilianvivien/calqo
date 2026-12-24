@@ -20,8 +20,8 @@ Use this table when an export looks different from the canvas.
 
 | Feature                                                         | PNG / JPG / WebP | SVG                                                                             | HTML (image wrapper)    | HTML (editable)                                                                 |
 | --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
-| Layout, fills, strokes, text                                    | Exact            | Exact (flat fills)                                                              | Exact (it embeds a PNG) | Exact (real text/CSS nodes)                                                     |
-| Gradient / pattern / image fills                                | Exact            | Flattened to a solid colour                                                     | Exact                   | Gradients exact (CSS); patterns rasterized per layer                            |
+| Layout, fills, strokes, text                                    | Exact            | Exact                                                                           | Exact (it embeds a PNG) | Exact (real text/CSS nodes)                                                     |
+| Gradient / pattern / image fills                                | Exact            | Gradients exact; pattern and image fills embedded as a layer PNG (warned)       | Exact                   | Gradients exact (CSS); patterns rasterized per layer                            |
 | Image filters / background removal                              | Baked in         | Adjusted PNG or removal result                                                                     | Baked in                | Rasterized per layer (warned)                                                   |
 | Image masks (rounded, circle, ellipse, triangle, star, hexagon) | Exact            | Not applied (full image shown)                                                  | Exact                   | Rounded/circle/ellipse exact (CSS); others rasterized (warned)                  |
 | Layer blur, shadows, glow, overlays and duotone                  | Baked in         | Embedded layer PNG (warned)                                                     | Baked in                | Embedded layer PNG (warned)                                                    |
@@ -70,6 +70,11 @@ editable HTML. Those files therefore keep their typography when moved to a
 machine without the fonts installed. Export remains local-first and still
 works offline; in that case system fonts and unavailable web fonts use the
 documented fallback warning.
+
+## Export for editing
+
+**File → Export for editing** writes SVG or PDF meant for another design app, and
+lists beforehand what will change. See [Design files](interchange.md).
 
 ## Blend modes and layer effects
 

@@ -13,7 +13,7 @@ setup, then the per-release routine.
 
 Run `pnpm verify` before packaging. The Linux Verify workflow covers browser
 checks without starting a macOS build. Complete the platform checks in
-[refinement verification](refinement-verification.md), especially Keychain and
+[refinement verification](Old/refinement-verification.md), especially Keychain and
 scoped file access, before publishing a native artifact. Passing browser tests
 does not certify an installed PWA or native package.
 
@@ -155,7 +155,7 @@ That is the entire manual setup. Steps 1–3 happen once, ever.
      Download all listed files into one directory and run
      `shasum -a 256 -c SHA256SUMS` before testing the downloaded DMG.
 
-   For 1.0, complete the [candidate matrix](roadmap-1.0.md#batch-11--hardening-flag-removal--release-candidate-l)
+   For 1.3.0, complete the [release checklist](release-1.3.0.md)
    before publication. Keep browser quarantine on the DMG. Check first launch
    through Open Anyway, local pack installation and offline inference, native
    video export and a signed update from the preceding version. Draft assets

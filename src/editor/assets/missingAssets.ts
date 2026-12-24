@@ -9,7 +9,7 @@ export interface AssetLayerRef {
   /** Absent for artboard-background references. */
   layerId?: string;
   layerName?: string;
-  role: 'layer' | 'fill' | 'marker' | 'background';
+  role: 'layer' | 'fill' | 'marker' | 'background' | 'campaign';
 }
 
 export interface MissingAsset {
@@ -87,6 +87,15 @@ export function collectAssetUsage(
     };
     visit(artboard.layers);
   }
+  // Images picked for the table of a campaign (1.3), used or not yet.
+  for (const campaign of project.campaigns ?? [])
+    for (const record of campaign.records)
+      for (const { assetId } of Object.values(record.images ?? {}))
+        add(assetId, {
+          artboardId: campaign.id,
+          artboardName: campaign.name,
+          role: 'campaign',
+        });
   // Component content (1.2) keeps its assets alive and travels with the
   // project, even when no instance shows them right now.
   for (const def of project.components ?? []) {

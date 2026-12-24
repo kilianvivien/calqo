@@ -8,9 +8,9 @@ Claude remains external while we evaluate the installed CLI (§5.2.2).
 **Starting point:** `1.0.2`, with Agent drawing (the embedded MCP server) shipped
 and opt-in on macOS.
 **Related docs:** [`mcp-known-limitations.md`](mcp-known-limitations.md),
-[`ai-providers.md`](ai-providers.md),
+[`ai-providers.md`](Old/ai-providers.md),
 [`Old/calqo-tauri-agent-drawing-plan.md`](Old/calqo-tauri-agent-drawing-plan.md),
-[`roadmap-1.0.md`](roadmap-1.0.md).
+[`roadmap-1.0.md`](Old/roadmap-1.0.md).
 
 ---
 

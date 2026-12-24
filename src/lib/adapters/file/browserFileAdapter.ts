@@ -1,4 +1,4 @@
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import type {
   CalqoFile,
@@ -22,7 +22,7 @@ function downloadBlob(blob: Blob, filename: string): Promise<void> {
 export const browserFileAdapter: FileImportExportAdapter = {
   async importProjectFromFile(file): Promise<CalqoProject> {
     if (file.size > DOCUMENT_LIMITS.fileBytes)
-      throw new Error('Project file exceeds the 128 MB limit.');
+      throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
     const text = await file.text();
     let parsed: unknown;
     try {
@@ -43,6 +43,33 @@ export const browserFileAdapter: FileImportExportAdapter = {
   },
 
   downloadBlob,
+
+  async openSink(filename) {
+    const picker = (
+      window as {
+        showSaveFilePicker?: (options: object) => Promise<FileSystemFileHandle>;
+      }
+    ).showSaveFilePicker;
+    if (!picker) return null;
+    let handle: FileSystemFileHandle;
+    try {
+      handle = await picker({ suggestedName: filename });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError')
+        throw error;
+      return null; // Blocked in an embedded page, for example.
+    }
+    // The browser writes to a temporary file and swaps it in on close.
+    const stream = await handle.createWritable();
+    return {
+      write: (data) => stream.write(data),
+      async close() {
+        await stream.close();
+        return { path: null, cancelled: false };
+      },
+      abort: () => stream.abort().catch(() => undefined),
+    };
+  },
 };
 
 export { downloadBlob };

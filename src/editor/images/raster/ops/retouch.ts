@@ -40,7 +40,7 @@ export function paintRetouch(
 
 // Derive the same square context on replay, including for edge strokes.
 // Keep padding outside narrow photos transparent and never resize the source.
-function region({ width, height }: ImageData, strokes: RetouchStroke[]) {
+export function region({ width, height }: ImageData, strokes: RetouchStroke[]) {
   let left = width,
     top = height,
     right = 0,
@@ -109,7 +109,7 @@ const directions = [
 ];
 // Interpolate between unpainted samples across the stroke. Prefer the
 // direction with the smallest colour discontinuity to continue nearby edges.
-function heal(
+export function heal(
   data: Uint8ClampedArray,
   out: Uint8ClampedArray,
   index: number,

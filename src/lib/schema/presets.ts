@@ -1,4 +1,5 @@
-/** Social-media artboard presets (PRD §5.4 / plan §11.1). */
+/** Artboard presets: social-media formats (PRD §5.4 / plan §11.1), and a few
+ * screens for mock-ups that go to or come from Figma. */
 
 export interface ArtboardPreset {
   id: string;
@@ -22,11 +23,23 @@ export const ARTBOARD_PRESETS = {
   'threads': { id: 'threads', name: 'Threads', width: 1080, height: 1350 },
   'tiktok-cover': { id: 'tiktok-cover', name: 'TikTok cover', width: 1080, height: 1920 },
   'bluesky': { id: 'bluesky', name: 'Bluesky', width: 1200, height: 675 },
+  // Screens, at the size designers draw them, not in device pixels.
+  'screen-iphone': { id: 'screen-iphone', name: 'iPhone', width: 402, height: 874 },
+  'screen-android': { id: 'screen-android', name: 'Android phone', width: 412, height: 917 },
+  'screen-tablet': { id: 'screen-tablet', name: 'Tablet', width: 834, height: 1194 },
+  'screen-laptop': { id: 'screen-laptop', name: 'Laptop', width: 1440, height: 900 },
+  'screen-desktop': { id: 'screen-desktop', name: 'Desktop', width: 1920, height: 1080 },
 } as const satisfies Record<string, ArtboardPreset>;
 
 export type ArtboardPresetId = keyof typeof ARTBOARD_PRESETS;
 
-export const ARTBOARD_PRESET_LIST: ArtboardPreset[] = Object.values(ARTBOARD_PRESETS);
+const isScreen = ({ id }: ArtboardPreset) => id.startsWith('screen-');
+/** The social formats, which Calqo is for. */
+export const ARTBOARD_PRESET_LIST: ArtboardPreset[] =
+  Object.values<ArtboardPreset>(ARTBOARD_PRESETS).filter((p) => !isScreen(p));
+/** Offered after the social formats, in a group of their own. */
+export const SCREEN_PRESET_LIST: ArtboardPreset[] =
+  Object.values<ArtboardPreset>(ARTBOARD_PRESETS).filter(isScreen);
 
 export const DEFAULT_PRESET_ID: ArtboardPresetId = 'ig-square';
 

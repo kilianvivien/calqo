@@ -27,12 +27,13 @@ export function StyleLibrary({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    void listStyles()
-      .then(setStyles)
-      .catch(() => setFailed(true));
-    void listBrandProfiles()
-      .then(setBrands)
-      .catch(() => setFailed(true));
+    let active = true;
+    const fail = () => active && setFailed(true);
+    void listStyles().then((list) => active && setStyles(list), fail);
+    void listBrandProfiles().then((list) => active && setBrands(list), fail);
+    return () => {
+      active = false;
+    };
   }, []);
   const change = async (action: () => Promise<LayerStyle[]>) => {
     setBusy(true);

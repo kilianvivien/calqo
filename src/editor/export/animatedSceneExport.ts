@@ -14,7 +14,7 @@ import type { FrameSource } from '@/editor/rendering/offscreenScene';
 import { evenDimensions, planGifOutput, type AnimExportWarning } from './animationExportReadiness';
 import { frameCountFor, frameTimestampMicros } from './animatedFrameExport';
 import {
-  createInlineGifEncoder,
+  defaultGifEncoder,
   type GifEncoderClient,
 } from './gif/gifExport';
 
@@ -206,12 +206,6 @@ function downscaleSampler(): (source: FrameSource, width: number, height: number
     ctx.drawImage(source as CanvasImageSource, 0, 0, width, height);
     return ctx.getImageData(0, 0, width, height).data;
   };
-}
-
-function defaultGifEncoder(): GifEncoderClient {
-  // The worker encoder is used for the single-artboard GIF path; the sequence
-  // path reuses the same pure stream inline (the frame loop already yields).
-  return createInlineGifEncoder();
 }
 
 /** Render + encode a multi-scene clip at one locale to a (capped) GIF. */

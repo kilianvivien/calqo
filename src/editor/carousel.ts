@@ -19,12 +19,20 @@ export function carouselBackground(
   ).background;
 }
 
+const hasNumbers = (layer: CalqoLayer): boolean =>
+  layer.type === 'group'
+    ? layer.children.some(hasNumbers)
+    : layer.type === 'text' &&
+      Object.values(layer.text).some((text) => text.includes('{{page'));
+
 function resolveNumbers(
   layers: CalqoLayer[],
   index: number,
   count: number,
 ): CalqoLayer[] {
   return layers.map((layer) => {
+    // Keep the identity of other layers, so the canvas can skip them.
+    if (!hasNumbers(layer)) return layer;
     if (layer.type === 'group')
       return {
         ...layer,

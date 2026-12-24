@@ -142,6 +142,8 @@ mod tests {
                 require_bearer,
             ));
         let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        // Already installed when a model test ran first in this process.
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
         for (token, expected) in [
             ("external-token", StatusCode::UNAUTHORIZED),

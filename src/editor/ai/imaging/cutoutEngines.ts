@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { compute, modelPacks } from '@/lib/adapters';
+import { compute, desktop, modelPacks } from '@/lib/adapters';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import { getProvider } from '../providerRegistry';
 import { aiSettingsStore } from '../aiSettings';
@@ -138,5 +138,26 @@ export const apiCutout: CutoutEngine = {
     return imageDataToPngBlob(pixels);
   },
 };
+/** Apple's Vision framework (macOS 14 or later): nothing to download. `subjects`
+ * lists the ones to keep; empty keeps all of them. */
+export const visionCutout = (subjects: number[] = []): CutoutEngine => ({
+  id: 'apple-vision-cutout',
+  capability: 'cutout',
+  label: 'Apple Vision',
+  capabilities: { ...common, local: true, system: 'apple-vision' },
+  async availability() {
+    return (await desktop.visionAvailable().catch(() => false))
+      ? { ready: true }
+      : { ready: false, reason: 'unsupported' };
+  },
+  async run(blob, { signal, onProgress } = {}) {
+    onProgress?.(0.2);
+    const mask = await desktop.subjectMask(blob, subjects);
+    signal?.throwIfAborted();
+    return mask;
+  },
+});
+// First, so a Mac that has it needs no model pack.
+registerImagingEngine(visionCutout());
 registerImagingEngine(localCutout);
 registerImagingEngine(apiCutout);

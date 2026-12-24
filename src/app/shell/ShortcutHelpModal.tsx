@@ -16,6 +16,7 @@ export function ShortcutHelpModal({
       {
         title: t('shortcuts.file'),
         items: [
+          ['⌘K', t('shortcuts.palette')],
           ['⌘S', t('shortcuts.save')],
           ['⌘Z', t('shortcuts.undo')],
           ['⇧⌘Z / ⌘Y', t('shortcuts.redo')],

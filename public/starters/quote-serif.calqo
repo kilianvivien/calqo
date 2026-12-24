@@ -1,0 +1,222 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-quote-serif",
+    "name": "Serif quote — square",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FAF6EF",
+      "#1F1B16",
+      "#9C2F1F",
+      "#C9A36A",
+      "#EFE7DA"
+    ],
+    "artboards": [
+      {
+        "id": "ab-quotseri-1",
+        "name": "Instagram square",
+        "preset": "ig-square",
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FAF6EF"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "quotseri-1-1",
+            "name": "Quote mark",
+            "x": 158,
+            "y": 148,
+            "w": 400,
+            "h": 232,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "“",
+              "fr": "“"
+            },
+            "style": {
+              "fontFamily": "Playfair Display",
+              "fontSize": 230,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#9C2F1F",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": -2.3
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "quotseri-1-3",
+            "name": "Headline",
+            "x": 158,
+            "y": 370,
+            "w": 764,
+            "h": 473,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Good design starts with one honest sentence.",
+              "fr": "Un bon design commence par une phrase honnête."
+            },
+            "style": {
+              "fontFamily": "Playfair Display",
+              "fontSize": 112,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#1F1B16",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": -1.1
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "id": "quotseri-1-4",
+            "name": "Rule",
+            "x": 158,
+            "y": 909,
+            "w": 90,
+            "h": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#9C2F1F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "quotseri-1-5",
+            "name": "Author",
+            "x": 278,
+            "y": 887,
+            "w": 644,
+            "h": 55,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Your name",
+              "fr": "Votre nom"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 36,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#5E544A",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "id": "quotseri-1-6",
+            "name": "Corner disc",
+            "x": 853,
+            "y": 853,
+            "w": 454,
+            "h": 454,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C9A36A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5200
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Serif quote — square. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

@@ -6,6 +6,7 @@ import type {
   LayoutItem,
   CalqoArtboard,
   CalqoLayer,
+  LayerRole,
   Fill,
   GroupLayer,
   ImageLayer,
@@ -22,9 +23,11 @@ import type {
 export type LayerPatch = Partial<
   Omit<
     CalqoLayer,
-    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem'
+    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role'
   >
 > & {
+  /** `null` goes back to the detected role. */
+  role?: LayerRole | null;
   /** Text-only styled ranges per locale (1.2). `null` clears them all; a
    * locale mapped to an empty list clears that locale. */
   runs?: TextLayer['runs'] | null;
@@ -149,6 +152,10 @@ export function removeLayer(
 
 export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if ('resizeHints' in patch) layer.resizeHints = patch.resizeHints;
+  if (patch.role !== undefined) {
+    if (patch.role === null) delete layer.role;
+    else layer.role = patch.role;
+  }
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
   if (patch.y !== undefined) layer.y = patch.y;
@@ -276,7 +283,8 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
       else layer.frame = patch.frame;
     }
   }
-  if (layer.type === 'svg' && patch.color !== undefined) {
+  // A QR code has two colors of its own. One tint would make it unreadable.
+  if (layer.type === 'svg' && !layer.qr && patch.color !== undefined) {
     if (patch.color === null) delete layer.color;
     else layer.color = patch.color;
   }
@@ -295,14 +303,6 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
 export function layerLabel(layer: CalqoLayer): string {
   if (layer.type === 'shape') return `${layer.shape} shape`;
   return layer.type;
-}
-
-export function isRasterImageLayer(layer: CalqoLayer): layer is ImageLayer {
-  return layer.type === 'image';
-}
-
-export function isSvgLayer(layer: CalqoLayer): layer is SvgLayer {
-  return layer.type === 'svg';
 }
 
 export function isListLayer(layer: CalqoLayer): layer is ListLayer {

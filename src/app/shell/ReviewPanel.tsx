@@ -42,6 +42,7 @@ import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { getProvider } from '@/editor/ai/providerRegistry';
 import { aiReadiness } from '@/editor/ai/readiness';
+import { useIssueText } from './useIssueText';
 
 type Tab = 'issues' | 'platform' | 'export' | 'critique';
 
@@ -119,18 +120,6 @@ function useRunChecks(project: CalqoProject) {
     runPreflight(project, {
       missingAssetIds: new Set((missing ?? []).map((asset) => asset.assetId)),
     });
-}
-
-/** Translated message for one issue. */
-function useIssueText() {
-  const { t } = useTranslation('editor');
-  return (issue: PreflightIssue) => {
-    const params: Record<string, string | number> = { ...issue.params };
-    if (typeof params.zone === 'string') params.zone = t(`platforms.zones.${params.zone}`);
-    if (typeof params.crop === 'string') params.crop = t(`platforms.crops.${params.crop}`);
-    if (typeof params.platform === 'string') params.platform = t(`platforms.names.${params.platform}`);
-    return t(`review.kinds.${issue.kind}`, params);
-  };
 }
 
 /** Whether anything the checks read changed. Dismissals do not count. */
@@ -225,7 +214,7 @@ function IssuesTab({ project }: { project: CalqoProject }) {
                         <GlassIconButton
                           label={t('repairAssets.open')}
                           size={24}
-                          onClick={() => useUiStore.getState().setRepairAssetsOpen(true)}
+                          onClick={() => useUiStore.getState().setToolDialog({ kind: 'media' })}
                         >
                           <Wrench size={13} />
                         </GlassIconButton>

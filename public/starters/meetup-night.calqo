@@ -1,0 +1,423 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-meetup-night",
+    "name": "Meetup night — square",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFF4DC",
+      "#2B1B54",
+      "#D61F69",
+      "#FFC02E",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-meetnigh-1",
+        "name": "Instagram square",
+        "preset": "ig-square",
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FFF4DC"
+        },
+        "layers": [
+          {
+            "id": "meetnigh-1-1",
+            "name": "Tile",
+            "x": 0,
+            "y": 0,
+            "w": 271,
+            "h": 270,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFC02E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-2",
+            "name": "Disc",
+            "x": 51,
+            "y": 51,
+            "w": 167,
+            "h": 167,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#D61F69"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-3",
+            "name": "Tile",
+            "x": 270,
+            "y": 0,
+            "w": 271,
+            "h": 270,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-4",
+            "name": "Arch",
+            "x": 321,
+            "y": 51,
+            "w": 167,
+            "h": 167,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FFC02E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-5",
+            "name": "Tile",
+            "x": 540,
+            "y": 0,
+            "w": 271,
+            "h": 270,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFC02E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-6",
+            "name": "Triangle",
+            "x": 591,
+            "y": 51,
+            "w": 167,
+            "h": 167,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#D61F69"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-7",
+            "name": "Tile",
+            "x": 810,
+            "y": 0,
+            "w": 271,
+            "h": 270,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "meetnigh-1-8",
+            "name": "Square",
+            "x": 861,
+            "y": 51,
+            "w": 167,
+            "h": 167,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#D61F69"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "meetnigh-1-9",
+            "name": "Kicker",
+            "x": 158,
+            "y": 333,
+            "w": 764,
+            "h": 48,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Thursday 7 pm",
+              "fr": "Jeudi 19 h"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#5A4A80",
+              "align": "left",
+              "lineHeight": 1.35,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 260
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "meetnigh-1-11",
+            "name": "Headline",
+            "x": 158,
+            "y": 411,
+            "w": 764,
+            "h": 422,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Makers’ meetup",
+              "fr": "Rencontre des créateurs"
+            },
+            "style": {
+              "fontFamily": "Poppins",
+              "fontSize": 132,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#2B1B54",
+              "align": "left",
+              "lineHeight": 1.06,
+              "letterSpacing": -2.6
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 130
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "meetnigh-1-10",
+            "name": "Supporting text",
+            "x": 158,
+            "y": 863,
+            "w": 764,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Demos, snacks and good questions.",
+              "fr": "Démos, grignotage et bonnes questions."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#5A4A80",
+              "align": "left",
+              "lineHeight": 1.35,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 390
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5000
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Meetup night — square. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

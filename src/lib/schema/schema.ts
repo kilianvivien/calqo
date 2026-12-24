@@ -261,10 +261,6 @@ const ANIM_PROP_RANGE: Record<AnimProp, { min: number; max: number }> = {
   blur: { min: 0, max: ANIM_CAPS.blur },
 };
 
-export function animPropRange(prop: AnimProp): { min: number; max: number } {
-  return ANIM_PROP_RANGE[prop];
-}
-
 export const keyframeSchema = z.object({
   /** 0–1, normalized to the owning window. */
   t: z.number().min(0).max(1),
@@ -436,6 +432,9 @@ function refinePresetSlot(
   }
 }
 
+/** How far the durations of an animation theme can be tuned, in %. */
+export const MOTION_PACE = { min: 40, max: 250, step: 10 } as const;
+
 /** Per-layer animation: preset-authored (enter/emphasis/exit) or custom raw
  * tracks — a `mode`-tagged union so a layer is one or the other, never both.
  * `z.union` (not `discriminatedUnion`) because each arm carries a `superRefine`;
@@ -447,6 +446,9 @@ export const layerAnimationSchema = z.union([
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
+      /** % of an animation theme's own durations, when the theme that made
+       * this was slowed down or sped up. Tells its motion from hand edits. */
+      pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max).optional(),
     })
     .superRefine((anim, ctx) => {
       if (anim.enter)
@@ -566,7 +568,8 @@ const subjectSchema = z
       .string()
       .regex(/^[a-f0-9]{40}$/)
       .optional(),
-    provider: z.literal('gemini').optional(),
+    /** `apple-vision` is part of macOS and has no model revision. */
+    provider: z.enum(['gemini', 'apple-vision']).optional(),
     width: z.number().int().positive().max(16384),
     height: z.number().int().positive().max(16384),
   })
@@ -766,7 +769,21 @@ export const autoLayoutSchema = z.object({
 });
 export type AutoLayout = z.infer<typeof autoLayoutSchema>;
 
+/** What a layer is for (1.3). Themes and animation themes treat layers by role.
+ * Absent means Calqo works it out from type, size and position. */
+export const LAYER_ROLES = [
+  'headline',
+  'supporting',
+  'photo',
+  'logo',
+  'button',
+  'background',
+] as const;
+export const layerRoleSchema = z.enum(LAYER_ROLES);
+export type LayerRole = z.infer<typeof layerRoleSchema>;
+
 const baseLayerShape = {
+  role: layerRoleSchema.optional(),
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
@@ -1222,6 +1239,31 @@ export const imageLayerSchema = z
     { message: 'Cutout result must match the displayed image.' },
   );
 
+/** What a QR code says (1.3). */
+export const qrContentSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('link'), url: z.string().max(1500) }),
+  z.object({ kind: z.literal('text'), text: z.string().max(1500) }),
+  z.object({
+    kind: z.literal('contact'),
+    name: z.string().max(200),
+    organization: z.string().max(200).optional(),
+    phone: z.string().max(100).optional(),
+    email: z.string().max(200).optional(),
+    url: z.string().max(500).optional(),
+  }),
+]);
+export type QrContent = z.infer<typeof qrContentSchema>;
+/** Source of a QR code layer. The layer shows a vector drawn from it, so
+ * readers that ignore this field still show the code. */
+export const qrSpecSchema = z.object({
+  content: qrContentSchema,
+  /** How much damage a scanner can repair. */
+  level: z.enum(['L', 'M', 'Q', 'H']).default('M'),
+  dark: hexish.default('#000000'),
+  light: hexish.default('#FFFFFF'),
+});
+export type QrSpec = z.infer<typeof qrSpecSchema>;
+
 export const svgLayerSchema = z.object({
   ...baseLayerShape,
   type: z.literal('svg'),
@@ -1229,6 +1271,7 @@ export const svgLayerSchema = z.object({
   /** Optional tint re-applied to the asset's fills/strokes at render time so
    * the original SVG stays editable (non-destructive recolour). */
   color: hexish.optional(),
+  qr: qrSpecSchema.optional(),
 });
 
 /** The glyph drawn in front of each list row. `bullet` / `dash` / `arrow` are
@@ -1274,6 +1317,7 @@ export const listLayerSchema = z.object({
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
+  role?: LayerRole;
   resizeHints?: ResizeHints;
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */
@@ -1414,6 +1458,150 @@ function collectOutOfSceneAnimations(
   });
 }
 
+const transferHash = z.string().max(64);
+/** What an artboard, component or variable looked like here and in Figma at the
+ * last transfer (1.3), so that the next one can tell who changed what. Holds
+ * IDs and hashes only. */
+export const boardTransferSchema = z.object({
+  app: z.literal('figma'),
+  /** File and frame it came from. */
+  source: z.string().min(1).max(1100),
+  revision: transferHash,
+  /** Content language that was transferred. */
+  locale: localeCodeSchema,
+  /** By layer ID. Deleted layers stay, so they do not come back. */
+  layers: z
+    .record(
+      z.string().min(1).max(128),
+      z.object({
+        node: z.string().min(1).max(600),
+        remote: transferHash,
+        local: transferHash,
+      }),
+    )
+    .refine(
+      (layers) => Object.keys(layers).length <= 2 * DOCUMENT_LIMITS.layers,
+      'Too many transferred layers.',
+    ),
+});
+export type BoardTransfer = z.infer<typeof boardTransferSchema>;
+const itemTransferSchema = z.object({
+  app: z.literal('figma'),
+  source: z.string().min(1).max(1100),
+  remote: transferHash,
+  local: transferHash,
+});
+export type ItemTransfer = z.infer<typeof itemTransferSchema>;
+
+const campaignId = z.string().min(1).max(128);
+/** What a campaign refresh leaves alone on one layer (1.3). */
+export const CAMPAIGN_ASPECTS = ['content', 'crop', 'layout', 'style'] as const;
+export const campaignAspectSchema = z.enum(CAMPAIGN_ASPECTS);
+export type CampaignAspect = z.infer<typeof campaignAspectSchema>;
+/** Marks an artboard made by a campaign, and what Calqo put on it, so that a
+ * refresh can tell a change made by hand from an old value. */
+export const boardCampaignSchema = z.object({
+  id: campaignId,
+  record: campaignId,
+  format: campaignId,
+  /** Name it was given, to tell a renamed artboard. */
+  name: z.string().max(400),
+  /** Hash of the background and timing, and the background image. */
+  look: z.string().max(64),
+  assetId: z.string().optional(),
+  /** By layer ID. Deleted layers stay, so they do not come back. */
+  layers: z.record(
+    campaignId,
+    z.object({
+      /** Layer of the template. */
+      from: campaignId,
+      /** Hashes per aspect; words have one for each language. */
+      text: z.record(localeCodeSchema, z.string().max(64)).optional(),
+      content: z.string().max(64),
+      assetId: z.string().optional(),
+      crop: z.string().max(64),
+      layout: z.string().max(64),
+      style: z.string().max(64),
+    }),
+  ),
+  /** Kept through every refresh, by layer ID. */
+  locks: z.record(campaignId, z.array(campaignAspectSchema).max(4)).optional(),
+});
+export type BoardCampaign = z.infer<typeof boardCampaignSchema>;
+
+/** One template turned into many posts (1.3): a table of records, which
+ * layers its columns fill, and the formats to make. */
+export const campaignSchema = z.object({
+  id: campaignId,
+  name: z.string().trim().min(1).max(64),
+  /** Artboard the posts are made from. */
+  template: z.string().min(1),
+  columns: z
+    .array(z.object({ id: campaignId, name: z.string().max(200) }))
+    .min(1)
+    .max(COLLECTION_LIMITS.columns),
+  /** Column that names each record in lists and file names. */
+  title: campaignId,
+  records: z
+    .array(
+      z.object({
+        id: campaignId,
+        values: z.record(campaignId, z.string().max(10_000)),
+        images: z
+          .record(campaignId, z.object({ assetId: z.string().min(1) }))
+          .optional(),
+      }),
+    )
+    .max(COLLECTION_LIMITS.records),
+  fields: z
+    .array(
+      z.object({
+        layer: campaignId,
+        column: campaignId,
+        /** One content language, or every language when absent. */
+        locale: localeCodeSchema.optional(),
+      }),
+    )
+    .max(COLLECTION_LIMITS.fields),
+  formats: z
+    .array(
+      z.object({
+        id: campaignId,
+        name: z.string().max(200),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(COLLECTION_LIMITS.formats),
+  /** Every record and format made so far, so that a deleted post stays gone. */
+  made: z.array(z.string().max(300)).max(COLLECTION_LIMITS.made).optional(),
+  output: z
+    .object({
+      pattern: z.string().max(200),
+      type: z.enum(['png', 'jpeg', 'webp', 'mp4']),
+      scale: z.number().int().min(1).max(3),
+      locales: z.array(localeCodeSchema),
+    })
+    .optional(),
+  /** Result of the last export of each file, by record, format and language. */
+  files: z
+    .record(
+      z.string().max(400),
+      z.object({
+        name: z.string().max(400),
+        status: z.enum(['saved', 'failed']),
+        /** Hash of the artwork and settings that were exported. */
+        revision: z.string().max(64),
+        at: z.string().max(40),
+      }),
+    )
+    .optional(),
+});
+export type Campaign = z.infer<typeof campaignSchema>;
+export type CampaignRecord = Campaign['records'][number];
+export type CampaignFormat = Campaign['formats'][number];
+
 export const artboardSchema = z
   .object({
     id: z.string(),
@@ -1436,6 +1624,8 @@ export const artboardSchema = z
     layoutGrid: layoutGridSchema.optional(),
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
+    transfer: boardTransferSchema.optional(),
+    campaign: boardCampaignSchema.optional(),
   })
   .superRefine((artboard, ctx) => {
     const sceneDuration = artboard.timing?.duration ?? DEFAULT_SCENE_DURATION_MS;
@@ -1450,8 +1640,17 @@ export const assetRefSchema = z.object({
   mimeType: z.string(),
   width: z.number().optional(),
   height: z.number().optional(),
+  /** Detected subject of a photo; new layers start from it (1.3). */
+  focalPoint: z
+    .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+    .optional(),
   storageKey: z.string(),
   createdAt: z.string(),
+  /** SHA-256 of the file, for finding it again when it goes missing (1.3). */
+  hash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 
 export const projectMetadataSchema = z
@@ -1487,12 +1686,14 @@ export const colorVariableSchema = z.object({
   id: z.string().min(1).max(128),
   name: variableNameSchema,
   value: hexish,
+  transfer: itemTransferSchema.optional(),
 });
 export type ColorVariable = z.infer<typeof colorVariableSchema>;
 export const spacingVariableSchema = z.object({
   id: z.string().min(1).max(128),
   name: variableNameSchema,
   value: z.number().min(0).max(10_000),
+  transfer: itemTransferSchema.optional(),
 });
 export type SpacingVariable = z.infer<typeof spacingVariableSchema>;
 export const projectVariablesSchema = z.object({
@@ -1521,6 +1722,7 @@ export const componentDefinitionSchema = z.object({
       version: z.number().int().positive(),
     })
     .optional(),
+  transfer: itemTransferSchema.optional(),
 });
 export type ComponentDefinition = z.infer<typeof componentDefinitionSchema>;
 
@@ -1555,6 +1757,11 @@ export const projectSchema = z
     components: z
       .array(componentDefinitionSchema)
       .max(COLLECTION_LIMITS.components)
+      .optional(),
+    /** Campaigns: templates filled from a table (1.3). */
+    campaigns: z
+      .array(campaignSchema)
+      .max(COLLECTION_LIMITS.campaigns)
       .optional(),
     /** Optional clip-level animation settings (schema v2). Absent on a static
      * project; `fps` defaults to 30 once present. */

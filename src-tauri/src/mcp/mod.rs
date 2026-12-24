@@ -59,21 +59,6 @@ pub async fn mcp_stop_server(state: State<'_, McpShared>) -> Result<(), String> 
     Ok(())
 }
 
-#[derive(serde::Serialize)]
-pub struct McpServerStatus {
-    running: bool,
-    port: Option<u16>,
-}
-
-#[tauri::command]
-pub async fn mcp_server_status(state: State<'_, McpShared>) -> Result<McpServerStatus, String> {
-    let guard = state.server.lock().await;
-    Ok(McpServerStatus {
-        running: guard.is_some(),
-        port: guard.as_ref().map(|handle| handle.port),
-    })
-}
-
 /// Webview answer to a forwarded `calqo-mcp-request` event.
 #[tauri::command]
 pub fn mcp_bridge_respond(

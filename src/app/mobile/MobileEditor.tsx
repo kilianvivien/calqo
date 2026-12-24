@@ -17,6 +17,7 @@ import {
   Move,
   Palette,
   Plus,
+  QrCode,
   Redo2,
   Share2,
   SlidersHorizontal,
@@ -110,7 +111,7 @@ function isRecolorable(layer: CalqoLayer | null): boolean {
     layer?.type === 'list' ||
     layer?.type === 'shape' ||
     layer?.type === 'image' ||
-    layer?.type === 'svg'
+    (layer?.type === 'svg' && !layer.qr)
   );
 }
 
@@ -173,6 +174,10 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
     }
     if (kind === 'svg') {
       setSheet('svg');
+      return;
+    }
+    if (kind === 'qr') {
+      useUiStore.getState().setToolDialog({ kind: 'qr' });
       return;
     }
     if (kind === 'brush') {
@@ -250,7 +255,20 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
               },
             ]
           : []),
-        ...(selectedLayer.type === 'svg'
+        ...(selectedLayer.type === 'svg' && selectedLayer.qr
+          ? [
+              {
+                id: 'qr',
+                label: t('qr.title'),
+                icon: QrCode,
+                accent: true,
+                onClick: () =>
+                  useUiStore
+                    .getState()
+                    .setToolDialog({ kind: 'qr', layerId: selectedLayer.id }),
+              },
+            ]
+          : selectedLayer.type === 'svg'
           ? [{ id: 'svg-text', label: t('svgText.title'), icon: Type, onClick: () => setSheet('text') }]
           : []),
         ...(selectedLayer.type === 'image' && !selectedLayer.locked

@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Download, FileText, Pencil, Trash2, X } from 'lucide-react';
+import { Copy, Download, Pencil, Trash2, X } from 'lucide-react';
 import {
   GlassButton,
   GlassIconButton,
   GlassSegmentedControl,
   ModalOverlay,
 } from '@/components/glass';
-import {
-  ARTBOARD_PRESET_LIST,
-  type ArtboardPresetId,
-} from '@/lib/schema/presets';
+import type { ArtboardPresetId } from '@/lib/schema/presets';
 import type {
   BrandProfileRecord,
   CalqoFile,
@@ -18,6 +15,11 @@ import type {
 } from '@/lib/adapters';
 import { dialog } from '@/lib/adapters';
 import { ArtboardThumbnail } from '@/editor/canvas/ArtboardThumbnail';
+import { loadCanvasFontFaces } from '@/editor/canvas/canvasFonts';
+import { MotionThumbnail } from '@/editor/canvas/MotionThumbnail';
+import { withTheme } from '@/editor/themes/applyTheme';
+import { brandTheme } from '@/editor/themes/brandTheme';
+import { themeFaces } from '@/editor/themes/theme';
 import {
   createProjectFromStarter,
   deleteUserStarter,
@@ -37,6 +39,9 @@ import {
 import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import { useUiStore } from '@/lib/state/uiStore';
 import { FormatGrid } from './FormatGrid';
+import { StarterFilterBar } from './starters/StarterFilterBar';
+import { StarterPreview } from './starters/StarterPreview';
+import { useStarterFilters } from './starters/useStarterFilters';
 
 export type NewProjectTab = 'blank' | 'starters';
 
@@ -50,43 +55,14 @@ const STARTER_CATEGORY_ORDER = [
   'lifestyle',
   'diplomacy',
   'playful',
+  'careers',
+  'seasonal',
 ];
 
 interface BundledStarter {
   entry: StarterIndexEntry;
   envelope: CalqoFile | null;
   project: CalqoProject | null;
-}
-
-/** Card preview: bundled and user starters carry a pre-rendered thumbnail; one
- * without it renders live through the shared ArtboardThumbnail. */
-function StarterPreview({
-  project,
-  thumbnail,
-}: {
-  project: CalqoProject | null;
-  thumbnail?: string;
-}) {
-  return (
-    <span className="mb-2 grid h-24 w-full grid-rows-1 place-items-center overflow-hidden rounded-[10px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]">
-      {thumbnail ? (
-        <img
-          src={thumbnail}
-          alt=""
-          className="h-full w-full object-contain"
-        />
-      ) : project && project.artboards[0] ? (
-        <ArtboardThumbnail
-          project={project}
-          artboard={project.artboards[0]}
-          maxWidth={148}
-          maxHeight={92}
-        />
-      ) : (
-        <FileText size={18} className="text-[var(--calqo-text-3)]" />
-      )}
-    </span>
-  );
 }
 
 export function NewProjectModal({
@@ -101,8 +77,9 @@ export function NewProjectModal({
   const { t } = useTranslation('editor');
   const [tab, setTab] = useState<NewProjectTab>(initialTab);
   const [category, setCategory] = useState<string>('all');
-  const [query, setQuery] = useState('');
-  const [format, setFormat] = useState('all');
+  const { filters, setFilters, reset, matches } = useStarterFilters();
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [inBrand, setInBrand] = useState(false);
   const [preview, setPreview] = useState<CalqoFile | null>(null);
   const [error, setError] = useState(false);
   const [bundled, setBundled] = useState<BundledStarter[] | null>(null);
@@ -134,12 +111,12 @@ export function NewProjectModal({
     setBundled(null);
     setUserStarters(null);
     setCategory('all');
-    setQuery('');
-    setFormat('all');
+    reset();
+    setPlaying(null);
     setPreview(null);
     setError(false);
     setRenamingId(null);
-  }, [open]);
+  }, [open, reset]);
 
   useEffect(() => {
     if (!open || tab !== 'starters' || bundled !== null) return undefined;
@@ -183,8 +160,32 @@ export function NewProjectModal({
     };
   }, [open, tab]);
 
+  const profile = profiles.find((candidate) => candidate.id === profileId);
+  const brand = useMemo(
+    () =>
+      inBrand && profile && profile.palette.length > 0
+        ? brandTheme(profile)
+        : null,
+    [inBrand, profile],
+  );
+  /** The starter restyled in the brand's colors and fonts, when asked for. */
+  const inBrandColors = (envelope: CalqoFile): CalqoFile => {
+    if (!brand) return envelope;
+    const result = safeImportProject(envelope.project);
+    if (!result.ok) return envelope;
+    const { project } = withTheme(result.project, {
+      theme: brand,
+      variant: 'light',
+      label: (key) => t(`themes.slots.${key}`),
+    });
+    return { ...envelope, project };
+  };
+  const openPreview = async (envelope: CalqoFile) => {
+    if (brand) await loadCanvasFontFaces(themeFaces(brand));
+    setPreview(inBrandColors(envelope));
+  };
+
   const applyProfileIfSelected = (projectId: string) => {
-    const profile = profiles.find((candidate) => candidate.id === profileId);
     if (profile) applyBrandProfile(projectId, profile);
     else useUiStore.getState().setBrandFontDefaults(null);
   };
@@ -233,30 +234,16 @@ export function NewProjectModal({
     await refreshUserStarters();
   };
 
-  const matches = (name: string, presets: string[], tags: string[] = []) => {
-    const text = [
-      name,
-      ...presets.map((id) => t(`presets.${id}`, { defaultValue: id })),
-      ...tags,
-    ]
-      .join(' ')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase();
-    const search = query
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase();
-    return (
-      (format === 'all' || presets.includes(format)) && text.includes(search)
-    );
-  };
   const mine = (userStarters ?? []).filter((starter) =>
-    matches(
-      starter.name,
-      starter.envelope.project.artboards.map((ab) => ab.preset),
-    ),
+    matches({
+      name: starter.name,
+      presets: starter.envelope.project.artboards.map((ab) => ab.preset),
+      motion: starter.envelope.project.artboards.some(
+        (ab) => ab.layers.some((layer) => layer.animation),
+      )
+        ? 'custom'
+        : undefined,
+    }),
   );
   const hasMine = (userStarters?.length ?? 0) > 0;
   const categories = bundled
@@ -268,13 +255,7 @@ export function NewProjectModal({
     bundled?.filter(
       (starter) =>
         (category === 'all' || starter.entry.category === category) &&
-        matches(
-          t(`starters.names.${starter.entry.id}`, {
-            defaultValue: starter.entry.name,
-          }),
-          starter.entry.presets,
-          starter.entry.tags,
-        ),
+        matches(starter.entry),
     ) ?? [];
   const showMine =
     mine.length > 0 && (category === 'all' || category === 'mine');
@@ -282,6 +263,10 @@ export function NewProjectModal({
    * home even before the first one exists. */
   const showMineEmptyHint =
     category === 'mine' && (userStarters?.length ?? 0) === 0;
+
+  const Preview = preview?.project.artboards[0]?.layers.some((l) => l.animation)
+    ? MotionThumbnail
+    : ArtboardThumbnail;
 
   const categoryChip = (id: string, label: string) => (
     <button
@@ -355,29 +340,19 @@ export function NewProjectModal({
       </div>
 
       {tab === 'starters' && !preview && (
-        <div className="mb-3 flex gap-2">
+        <StarterFilterBar filters={filters} onChange={setFilters} />
+      )}
+      {tab === 'starters' && profile && (
+        <label className="mb-3 flex items-center gap-2 text-[12px] text-[var(--calqo-text-2)]">
           <input
-            type="search"
-            aria-label={t('starters.search')}
-            placeholder={t('starters.search')}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="h-9 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12px] text-[var(--calqo-text)]"
+            type="checkbox"
+            checked={inBrand && profile.palette.length > 0}
+            disabled={profile.palette.length === 0}
+            onChange={(event) => setInBrand(event.target.checked)}
+            className="accent-[var(--calqo-accent)]"
           />
-          <select
-            aria-label={t('starters.format')}
-            value={format}
-            onChange={(event) => setFormat(event.target.value)}
-            className="h-9 max-w-[45%] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)]"
-          >
-            <option value="all">{t('starters.allFormats')}</option>
-            {ARTBOARD_PRESET_LIST.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {t(`presets.${preset.id}`, { defaultValue: preset.name })}
-              </option>
-            ))}
-          </select>
-        </div>
+          {t(profile.palette.length ? 'starters.inBrand' : 'starters.inBrandNone')}
+        </label>
       )}
       {tab === 'starters' && !preview && bundled !== null && (
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -400,7 +375,7 @@ export function NewProjectModal({
         {tab === 'starters' && preview ? (
           <div className="space-y-3">
             <div className="grid place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-3">
-              <ArtboardThumbnail
+              <Preview
                 project={preview.project}
                 artboard={preview.project.artboards[0]}
                 maxWidth={520}
@@ -454,12 +429,18 @@ export function NewProjectModal({
                     key={entry.id}
                     type="button"
                     disabled={busy || !envelope}
-                    onClick={() => envelope && setPreview(envelope)}
+                    onClick={() => envelope && void openPreview(envelope)}
+                    onPointerEnter={() => setPlaying(entry.id)}
+                    onPointerLeave={() => setPlaying(null)}
+                    onFocus={() => setPlaying(entry.id)}
+                    onBlur={() => setPlaying(null)}
                     className="min-w-0 rounded-[12px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-2.5 text-left transition-[border-color,background,box-shadow,transform] duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-out)] hover:-translate-y-0.5 hover:border-[var(--calqo-accent)] hover:bg-[var(--calqo-accent-soft)]"
                   >
                     <StarterPreview
                       project={project}
                       thumbnail={entry.thumbnail}
+                      playing={playing === entry.id && Boolean(entry.motion)}
+                      brand={brand}
                     />
                     <span className="block truncate text-[12px] font-semibold text-[var(--calqo-text)]">
                       {t(`starters.names.${entry.id}`, {
@@ -476,6 +457,11 @@ export function NewProjectModal({
                       <span className="rounded-full bg-[var(--calqo-accent-soft)] px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--calqo-accent)]">
                         {t('starters.badgeBundled')}
                       </span>
+                      {entry.motion && (
+                        <span className="rounded-full bg-[var(--calqo-glass)] px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--calqo-text-3)]">
+                          {t('starters.animated')}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
@@ -496,7 +482,7 @@ export function NewProjectModal({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => setPreview(starter.envelope)}
+                        onClick={() => void openPreview(starter.envelope)}
                         className="block w-full text-left"
                       >
                         <StarterPreview

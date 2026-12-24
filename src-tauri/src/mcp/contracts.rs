@@ -191,6 +191,24 @@ pub struct PathSegmentParam {
 
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
+pub enum LayerRole {
+    Headline,
+    Supporting,
+    Photo,
+    Logo,
+    Button,
+    Background,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeVariant {
+    Light,
+    Dark,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
 pub enum FillRule {
     Nonzero,
     Evenodd,
@@ -687,6 +705,9 @@ pub enum MarkerKind {
 pub struct LayerPatchParam {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// What themes take the layer for. `null` goes back to automatic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<LayerRole>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -798,6 +819,30 @@ pub enum McpOperationParam {
     SetCarousel {
         artboard_ids: Vec<String>,
         carousel: Option<CarouselParam>,
+    },
+    /// Restyle every artboard, or `artboardIds`, with a built-in design theme:
+    /// minimal, editorial, bold, pastel, neon, retro, brutalist, luxe, organic,
+    /// tech, playful, institutional, sport, food, festival or handmade.
+    #[serde(rename = "applyTheme")]
+    ApplyTheme {
+        theme: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        variant: Option<ThemeVariant>,
+        /// Another arrangement of the theme's own colors.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        shuffle: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_ids: Option<Vec<String>>,
+    },
+    /// Animate by layer role: calm, snap, bounce or editorial.
+    #[serde(rename = "applyMotionTheme")]
+    ApplyMotionTheme {
+        theme: String,
+        /// Replace motion set by hand. Ask the user first.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        replace_custom: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_ids: Option<Vec<String>>,
     },
     #[serde(rename = "setActiveArtboard")]
     SetActiveArtboard { artboard_id: String },

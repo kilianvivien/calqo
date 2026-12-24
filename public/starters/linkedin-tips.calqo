@@ -41,6 +41,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "3 habits of teams that ship weekly"
             },
@@ -68,6 +69,7 @@
             "visible": true,
             "locked": false,
             "type": "list",
+            "role": "supporting",
             "items": [
               {
                 "id": "item-starter-023",
@@ -173,6 +175,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "3×"
             },
@@ -228,6 +231,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "faster reviews"
             },

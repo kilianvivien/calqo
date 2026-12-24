@@ -70,7 +70,7 @@ export function getPatternCanvas(
 
 /** Project a gradient direction (degrees) onto a box, returning the start/end
  * points that span the box edge-to-edge along that direction. */
-function gradientEndpoints(angle: number, w: number, h: number, centered: boolean) {
+export function gradientEndpoints(angle: number, w: number, h: number, centered: boolean) {
   const a = ((angle % 360) * Math.PI) / 180;
   const dx = Math.cos(a);
   const dy = Math.sin(a);

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Calqo",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "identifier": "dev.calqo.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -72,6 +72,19 @@
     "resources": ["resources/models/*-manifest.json"],
     "active": true,
     "targets": ["dmg", "app"],
+    "fileAssociations": [
+      {
+        "ext": ["calqo"],
+        "name": "Calqo Project",
+        "role": "Editor",
+        "rank": "Owner",
+        "contentTypes": ["dev.calqo.project"],
+        "exportedType": {
+          "identifier": "dev.calqo.project",
+          "conformsTo": ["public.json"]
+        }
+      }
+    ],
     "category": "GraphicsAndDesign",
     "shortDescription": "A simple, glass-native social visual maker",
     "longDescription": "Calqo is a local-first maker for static social posts, thumbnails, stories, and banners.",

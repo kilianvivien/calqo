@@ -24,9 +24,6 @@ import { linkedUpdatePatch, type TypographyValues } from '@/editor/typography/ty
 export type VariableSlot = keyof VariableBindings;
 export type VariableKind = 'color' | 'spacing';
 
-export const COLOR_SLOTS = ['fill', 'stroke', 'text'] as const;
-export const SPACING_SLOTS = ['gap', 'padding'] as const;
-
 export function slotKind(slot: VariableSlot): VariableKind {
   return slot === 'gap' || slot === 'padding' ? 'spacing' : 'color';
 }
@@ -71,7 +68,7 @@ export function readSlot(layer: CalqoLayer, slot: VariableSlot): string | number
 export function writeSlot(layer: CalqoLayer, slot: VariableSlot, value: string | number): void {
   if (slotKind(slot) === 'color' && typeof value === 'string') {
     if (slot === 'fill' && layer.type === 'shape') layer.fill = { type: 'solid', color: value };
-    else if (slot === 'fill' && layer.type === 'svg') layer.color = value;
+    else if (slot === 'fill' && layer.type === 'svg' && !layer.qr) layer.color = value;
     else if (slot === 'stroke' && layer.type === 'shape' && layer.stroke) layer.stroke.color = value;
     else if (slot === 'text' && (layer.type === 'text' || layer.type === 'list')) {
       layer.style.color = value;

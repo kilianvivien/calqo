@@ -19,7 +19,6 @@ export * from './rasterPipeline';
 export * from './imageEditState';
 export {
   COLOR_KEY_OP,
-  colorKeyOp,
   colorKeyOpsFromPasses,
   passesFromColorKeyOps,
   type ColorKeyParams,

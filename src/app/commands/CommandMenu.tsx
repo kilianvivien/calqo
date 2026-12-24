@@ -116,6 +116,7 @@ export function CommandMenu({
                           'CmdOrCtrl+',
                           navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+',
                         )
+                        .replace('Alt+', '⌥')
                         .replace('Shift+', '⇧')}
                     </kbd>
                   )}

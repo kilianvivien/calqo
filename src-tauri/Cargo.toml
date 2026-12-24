@@ -1,6 +1,6 @@
 [package]
 name = "calqo"
-version = "1.2.1"
+version = "1.3.0"
 description = "A simple, glass-native social visual maker"
 authors = ["Calqo contributors"]
 edition = "2021"
@@ -16,7 +16,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # FFI; enable on macOS with `--features video-toolbox`. When off (or on any
 # non-macOS target), the vt_* commands report the encoder unavailable and the
 # web layer falls back to the WebCodecs export path.
-video-toolbox = ["dep:objc2", "dep:objc2-foundation"]
+video-toolbox = ["objc2-foundation/NSDictionary", "objc2-foundation/NSValue", "objc2-foundation/NSURL"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
@@ -58,28 +58,57 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # Model pack installer (roadmap-1.0 §4.3): streaming sha256 + free-space check.
 sha2 = "0.10"
 libc = "0.2"
+# Subject masks from Apple's Vision framework.
+png = "0.18"
 
 [dev-dependencies]
 # Streaming test bodies for the model pack installer tests.
 futures-util = "0.3"
 
-# Native VideoToolbox encoder deps, pulled in only by the `video-toolbox`
-# feature (macOS-only path). Kept optional so the default build graph is
-# unchanged. The encoder itself is additionally `#[cfg(target_os = "macos")]`.
+# AppKit is used by the desktop shell in all Mac builds. VideoToolbox
+# enables the additional Foundation types used by the native encoder.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3.7"
-# Trackpad smart zoom (`gestures.rs`). Both crates are already in Tauri's graph.
+# Native window editing state, quit handling and trackpad smart zoom.
 block2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
     "std",
     "block2",
     "NSEvent",
+    "NSAlert",
+    "NSButton",
+    "NSControl",
+    "NSView",
+    "NSWindow",
+    "NSApplication",
     "NSResponder",
+    # Accent colour and accessibility settings.
+    "NSColor",
+    "NSColorSpace",
+    "NSWorkspace",
+    "NSAccessibility",
+    # Dragging artwork out and the share sheet.
+    "NSDragging",
+    "NSDraggingItem",
+    "NSDraggingSession",
+    "NSImage",
+    "NSPasteboard",
+    "NSSharingService",
+    "objc2-core-foundation",
 ] }
-objc2 = { version = "0.6", optional = true }
-objc2-foundation = { version = "0.3", optional = true, features = [
-    "NSString",
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = [
+    "NSArray",
+    "NSData",
     "NSDictionary",
-    "NSValue",
+    "NSError",
+    "NSGeometry",
+    "NSIndexSet",
+    "NSNotification",
+    "NSOperation",
+    "NSString",
     "NSURL",
 ] }
+objc2-core-foundation = "0.3"
+objc2-core-video = { version = "0.3", features = ["CVPixelBuffer"] }
+objc2-vision = { version = "0.3", features = ["objc2-core-video"] }

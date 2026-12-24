@@ -1,3 +1,4 @@
+import { hashBlob } from '@/lib/utils/hashBlob';
 import { sanitizeSvg } from '@/lib/utils/svg';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import { db, type AssetRecord } from '@/lib/db/dexie';
@@ -35,6 +36,7 @@ export const dexieAssetStorageAdapter: AssetStorageAdapter = {
     blob = await safeBlob(blob, meta.kind);
     const id = createId('asset');
     const createdAt = new Date().toISOString();
+    const hash = await hashBlob(blob).catch(() => undefined);
     await putAsset({
       id,
       projectId,
@@ -56,6 +58,7 @@ export const dexieAssetStorageAdapter: AssetStorageAdapter = {
       // For the browser prototype the Dexie row id is the storage key.
       storageKey: id,
       createdAt,
+      ...(hash ? { hash } : {}),
     };
   },
 

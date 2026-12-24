@@ -65,6 +65,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Welcome!",
               "fr": "Bienvenue !",
@@ -94,6 +95,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "We now speak your language — same design, three markets.",
               "fr": "Nous parlons désormais votre langue — un design, trois marchés.",

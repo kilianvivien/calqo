@@ -11,6 +11,7 @@ import {
 import { useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
+import { stageTimings } from '@/lib/diagnostics/stageTimings';
 import { asTranslate } from '@/lib/i18n/translate';
 import { buildProjectDiagnostics } from '@/editor/diagnostics/projectDiagnostics';
 import { buildAssetHealthReport } from '@/editor/assets/assetHealth';
@@ -74,7 +75,7 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
     [project, settings, t],
   );
   const thresholds = useUiStore((s) => s.assetHealthThresholds);
-  const setRepairAssetsOpen = useUiStore((s) => s.setRepairAssetsOpen);
+  const setToolDialog = useUiStore((s) => s.setToolDialog);
   const setOptimizeAssetsOpen = useUiStore((s) => s.setOptimizeAssetsOpen);
   const missingCount = useMissingAssetsStore((s) =>
     project ? (s.byProject[project.id]?.length ?? 0) : 0,
@@ -120,9 +121,10 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
     setStatus(null);
     try {
       await files.downloadBlob(
-        new Blob([JSON.stringify(diagnostics, null, 2)], {
-          type: 'application/json',
-        }),
+        new Blob(
+          [JSON.stringify({ ...diagnostics, timings: stageTimings() }, null, 2)],
+          { type: 'application/json' },
+        ),
         `${slug(project.name)}-diagnostics.json`,
       );
       setStatus(t('diagnostics.exported'));
@@ -177,7 +179,7 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
               <GlassButton
                 onClick={() => {
                   onNavigate?.();
-                  setRepairAssetsOpen(true);
+                  setToolDialog({ kind: 'media' });
                 }}
               >
                 {t('repairAssets.open')}

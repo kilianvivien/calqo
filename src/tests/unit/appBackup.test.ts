@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { CalqoProject } from '@/lib/schema';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
-import { parseBackup, type CalqoBackup } from '@/editor/backup/appBackup';
+import {
+  parseBackup,
+  splitBackup,
+  type CalqoBackup,
+} from '@/editor/backup/appBackup';
+import type { CalqoFile } from '@/lib/adapters/file/FileImportExportAdapter';
 
 /** A minimal project document carrying an asset referenced from several sites:
  * the manifest, an image layer, a grouped svg layer, a list marker, and an
@@ -124,4 +129,50 @@ it('keeps provider preferences but excludes credentials on backup and restore', 
   } finally {
     await appSettings.remove('ai.settings');
   }
+});
+
+it('splits a large library into files that each restore', () => {
+  const file = (name: string, size: number) =>
+    ({
+      kind: 'calqo.project',
+      formatVersion: 1,
+      project: { name, note: 'é'.repeat(size / 2) },
+      assets: [],
+    }) as unknown as CalqoFile;
+  const backup: CalqoBackup = {
+    kind: 'calqo.backup',
+    formatVersion: 1,
+    app: 'calqo',
+    appVersion: '1.3.0',
+    createdAt: '2026-12-24T00:00:00.000Z',
+    projects: [
+      file('A', 600),
+      file('B', 600),
+      file('C', 100),
+      file('Huge', 4000),
+      file('D', 100),
+    ],
+    settings: { theme: 'dark' },
+    localStorage: {},
+    starters: [],
+  };
+  expect(splitBackup(backup)).toEqual({ parts: [backup], tooLarge: [] });
+
+  const { parts, tooLarge } = splitBackup(backup, 1200);
+  expect(
+    parts.map(({ projects }) => projects.map(({ project }) => project.name)),
+  ).toEqual([['A'], ['B', 'C'], ['Huge'], ['D']]);
+  expect(tooLarge).toEqual(['Huge']);
+  for (const part of parts) {
+    const text = JSON.stringify(part);
+    if (part.projects[0].project.name !== 'Huge')
+      expect(new Blob([text]).size).toBeLessThanOrEqual(1200);
+    expect(parseBackup(text)).toEqual(part);
+  }
+  expect(parts.map(({ settings }) => settings)).toEqual([
+    { theme: 'dark' },
+    {},
+    {},
+    {},
+  ]);
 });

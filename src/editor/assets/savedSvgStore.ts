@@ -108,6 +108,3 @@ export const useSavedSvgStore = create<SavedSvgState>((set, get) => ({
     persist(next);
   },
 }));
-
-/** Non-reactive accessor for non-component callers. */
-export const savedSvgStore = useSavedSvgStore;

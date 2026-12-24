@@ -56,6 +56,14 @@ Use one of these preset ids and matching dimensions:
 - tiktok-cover: 1080 x 1920
 - bluesky: 1200 x 675
 
+Only when asked for a screen or interface mock-up:
+
+- screen-iphone: 402 x 874
+- screen-android: 412 x 917
+- screen-tablet: 834 x 1194
+- screen-laptop: 1440 x 900
+- screen-desktop: 1920 x 1080
+
 ## Project Schema Essentials
 
 Project fields:

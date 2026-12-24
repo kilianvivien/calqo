@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Brush, PaintBucket, Plus, Trash2 } from 'lucide-react';
+import { ThemeButtons } from '../themes/ThemeButtons';
 import { editProject } from '@/editor/commands/projectCommands';
 import { updateLayer } from '@/editor/utils/layers';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
@@ -79,6 +80,8 @@ export function StylePane() {
   return (
     <div className="flex flex-col gap-4">
       <DocumentControls />
+
+      <ThemeButtons />
 
       <section>
         <div className="mb-2">

@@ -1,4 +1,12 @@
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  X,
+  ClipboardPaste,
+  Copy,
+  Eye,
+  RotateCcw,
+} from 'lucide-react';
 import { GlassButton } from '@/components/glass';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -226,9 +234,11 @@ export function PhotoControls({
           {label('save')}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         <button
-          className={button + ' touch-none select-none'}
+          title={label('before')}
+          aria-label={label('before')}
+          className={button + ' grid place-items-center touch-none select-none'}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             setHeld(true);
@@ -241,27 +251,36 @@ export function PhotoControls({
           onKeyUp={() => setHeld(false)}
           onBlur={() => setHeld(false)}
         >
-          {label('before')}
+          <Eye size={15} aria-hidden="true" />
         </button>
         <button
-          className={button}
+          title={label('copy')}
+          aria-label={label('copy')}
+          className={button + ' grid place-items-center'}
           onClick={() =>
             void run(async () => {
               clipboard = await capturePreset('copy', f);
             }, 'copied')
           }
         >
-          {label('copy')}
+          <Copy size={15} aria-hidden="true" />
         </button>
         <button
-          className={button}
+          title={label('paste')}
+          aria-label={label('paste')}
+          className={button + ' grid place-items-center'}
           disabled={!clipboard}
           onClick={() => clipboard && void apply(clipboard)}
         >
-          {label('paste')}
+          <ClipboardPaste size={15} aria-hidden="true" />
         </button>
-        <button className={button} onClick={() => update({}, true)}>
-          {t('properties.resetFilters')}
+        <button
+          title={t('properties.resetFilters')}
+          aria-label={t('properties.resetFilters')}
+          className={button + ' grid place-items-center'}
+          onClick={() => update({}, true)}
+        >
+          <RotateCcw size={15} aria-hidden="true" />
         </button>
       </div>
       <Range

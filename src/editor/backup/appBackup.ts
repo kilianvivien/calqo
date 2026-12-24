@@ -1,5 +1,6 @@
+import { BRUSH_SETTINGS_KEY } from '@/editor/brushes/savedBrushes';
 import { restoreStyles, STYLE_SETTINGS_KEY } from '@/editor/brand/layerStyles';
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import {
   appSettings,
   assetStorage,
@@ -62,6 +63,7 @@ const SETTING_KEYS = [
   'ai.settings',
   'svg.saved',
   'photo.presets',
+  BRUSH_SETTINGS_KEY,
   STYLE_SETTINGS_KEY,
 ] as const;
 
@@ -192,13 +194,59 @@ async function blobToDataUrlSafe(blob: Blob): Promise<string> {
   });
 }
 
-/** Serialize and download a backup as a single `.calqobackup` file. */
-export async function downloadAppBackup(): Promise<number> {
+const jsonBytes = (value: unknown) => new Blob([JSON.stringify(value)]).size;
+
+/** Divide a backup into files that a restore accepts. Each one restores on its
+ * own, and the first also holds everything besides projects. */
+export function splitBackup(
+  backup: CalqoBackup,
+  limit: number = DOCUMENT_LIMITS.fileBytes,
+): { parts: CalqoBackup[]; tooLarge: string[] } {
+  const empty: CalqoBackup = {
+    kind: backup.kind,
+    formatVersion: backup.formatVersion,
+    app: backup.app,
+    appVersion: backup.appVersion,
+    createdAt: backup.createdAt,
+    projects: [],
+    settings: {},
+    localStorage: {},
+  };
+  const parts: CalqoBackup[] = [{ ...backup, projects: [] }];
+  const tooLarge: string[] = [];
+  let size = jsonBytes(parts[0]);
+  for (const file of backup.projects) {
+    // One more byte for the comma.
+    const added = jsonBytes(file) + 1;
+    if (jsonBytes(empty) + added > limit) tooLarge.push(file.project.name);
+    if (size + added > limit) {
+      parts.push({ ...empty, projects: [] });
+      size = jsonBytes(empty);
+    }
+    parts.at(-1)!.projects.push(file);
+    size += added;
+  }
+  return { parts, tooLarge };
+}
+
+/** Download everything as one `.calqobackup` file, or as several when one
+ * would be too large to restore. */
+export async function downloadAppBackup(): Promise<{
+  projects: number;
+  files: number;
+  tooLarge: string[];
+}> {
   const backup = await buildAppBackup();
-  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+  const { parts, tooLarge } = splitBackup(backup);
   const date = backup.createdAt.slice(0, 10);
-  await files.downloadBlob(blob, `calqo-backup-${date}.${BACKUP_EXTENSION}`);
-  return backup.projects.length;
+  for (const [index, part] of parts.entries()) {
+    const number = parts.length > 1 ? `-${index + 1}-${parts.length}` : '';
+    await files.downloadBlob(
+      new Blob([JSON.stringify(part)], { type: 'application/json' }),
+      `calqo-backup-${date}${number}.${BACKUP_EXTENSION}`,
+    );
+  }
+  return { projects: backup.projects.length, files: parts.length, tooLarge };
 }
 
 function isBackup(value: unknown): value is CalqoBackup {
@@ -213,7 +261,7 @@ function isBackup(value: unknown): value is CalqoBackup {
 /** Parse and validate a backup file's text, throwing a readable error. */
 export function parseBackup(text: string): CalqoBackup {
   if (new Blob([text]).size > DOCUMENT_LIMITS.fileBytes)
-    throw new Error('Backup exceeds the 128 MB import limit.');
+    throw new Error(`Backup exceeds the ${FILE_LIMIT_LABEL} import limit.`);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

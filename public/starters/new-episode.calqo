@@ -1,0 +1,381 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-new-episode",
+    "name": "New episode — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#2B1D14",
+      "#F7E8CF",
+      "#F0A03C",
+      "#4FA79F",
+      "#3C2A1E"
+    ],
+    "artboards": [
+      {
+        "id": "ab-newepis-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#2B1D14"
+        },
+        "layers": [
+          {
+            "id": "newepis-1-1",
+            "name": "Orbit",
+            "x": 205,
+            "y": 184,
+            "w": 670,
+            "h": 670,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#F0A03C",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newepis-1-2",
+            "name": "Orbit",
+            "x": 299,
+            "y": 277,
+            "w": 482,
+            "h": 482,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#4FA79F",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newepis-1-3",
+            "name": "Core",
+            "x": 399,
+            "y": 378,
+            "w": 281,
+            "h": 281,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#F0A03C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newepis-1-4",
+            "name": "Satellite",
+            "x": 708,
+            "y": 217,
+            "w": 90,
+            "h": 90,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4FA79F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newepis-1-5",
+            "name": "Satellite",
+            "x": 273,
+            "y": 492,
+            "w": 56,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#F7E8CF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "newepis-1-6",
+            "name": "Kicker",
+            "x": 84,
+            "y": 915,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Episode 12",
+              "fr": "Épisode 12"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#CDB596",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "newepis-1-8",
+            "name": "Headline",
+            "x": 84,
+            "y": 1005,
+            "w": 912,
+            "h": 302,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "The art of saying no",
+              "fr": "L’art de dire non"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 150,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F7E8CF",
+              "align": "center",
+              "lineHeight": 1,
+              "letterSpacing": 1.5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "newepis-1-7",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1337,
+            "w": 912,
+            "h": 72,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Thirty minutes, wherever you listen.",
+              "fr": "Trente minutes, sur votre application."
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 50,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#CDB596",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "newepis-1-10",
+            "name": "Button",
+            "x": 427,
+            "y": 1451,
+            "w": 227,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#F0A03C"
+            },
+            "cornerRadius": 7,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 600,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "newepis-1-9",
+            "name": "Button label",
+            "x": 427,
+            "y": 1477,
+            "w": 227,
+            "h": 40,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Listen now",
+              "fr": "Écouter"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#2B1D14",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.4
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 600,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6400
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "New episode — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,755 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-new-year",
+    "name": "New Year wishes — square",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0F0E0C",
+      "#F5EFE3",
+      "#D2AF6B",
+      "#8C7A55",
+      "#1E1B17"
+    ],
+    "artboards": [
+      {
+        "id": "ab-newyear-1",
+        "name": "Instagram square",
+        "preset": "ig-square",
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#0F0E0C"
+        },
+        "layers": [
+          {
+            "id": "newyear-1-1",
+            "name": "Ray",
+            "x": 540,
+            "y": 432,
+            "w": 1527,
+            "h": 340,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.9749279121818236,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-2",
+            "name": "Ray",
+            "x": 540,
+            "y": 432,
+            "w": 1376,
+            "h": 952,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.6958954867009435
+              },
+              {
+                "x": 0.8677674782351164,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-3",
+            "name": "Ray",
+            "x": 540,
+            "y": 432,
+            "w": 952,
+            "h": 1376,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.8677674782351164
+              },
+              {
+                "x": 0.6958954867009435,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-4",
+            "name": "Ray",
+            "x": 540,
+            "y": 432,
+            "w": 340,
+            "h": 1527,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.9749279121818236
+              },
+              {
+                "x": 3.3450341742108925e-16,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-5",
+            "name": "Ray",
+            "x": -123,
+            "y": 432,
+            "w": 663,
+            "h": 1489,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.48714156836372313,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.9241389610910933,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-6",
+            "name": "Ray",
+            "x": -654,
+            "y": 432,
+            "w": 1194,
+            "h": 1194,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.2025266111175961,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.797473388882404,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-7",
+            "name": "Ray",
+            "x": -949,
+            "y": 432,
+            "w": 1489,
+            "h": 663,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.07586103890890672,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5128584316362771,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-8",
+            "name": "Ray",
+            "x": -987,
+            "y": 92,
+            "w": 1527,
+            "h": 340,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0.9999999999999994
+              },
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.025072087818176398,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-9",
+            "name": "Ray",
+            "x": -836,
+            "y": -520,
+            "w": 1376,
+            "h": 952,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.30410451329905663
+              },
+              {
+                "x": 0.13223252176488368,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-10",
+            "name": "Ray",
+            "x": -412,
+            "y": -944,
+            "w": 952,
+            "h": 1376,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.13223252176488384
+              },
+              {
+                "x": 0.3041045132990566,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-11",
+            "name": "Ray",
+            "x": 200,
+            "y": -1095,
+            "w": 340,
+            "h": 1527,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.025072087818176398
+              },
+              {
+                "x": 0.9999999999999993,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-12",
+            "name": "Ray",
+            "x": 540,
+            "y": -1057,
+            "w": 663,
+            "h": 1489,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5128584316362768,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.07586103890890657,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-13",
+            "name": "Ray",
+            "x": 540,
+            "y": -762,
+            "w": 1194,
+            "h": 1194,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.7974733888824037,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.20252661111759582,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            }
+          },
+          {
+            "id": "newyear-1-14",
+            "name": "Ray",
+            "x": 540,
+            "y": -231,
+            "w": 1489,
+            "h": 663,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.9241389610910934,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.4871415683637228,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1E1B17"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-15",
+            "name": "Center disc",
+            "x": 108,
+            "y": 108,
+            "w": 864,
+            "h": 864,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#0F0E0C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "newyear-1-16",
+            "name": "Ring",
+            "x": 132,
+            "y": 132,
+            "w": 816,
+            "h": 816,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#D2AF6B",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "newyear-1-17",
+            "name": "Kicker",
+            "x": 229,
+            "y": 274,
+            "w": 622,
+            "h": 53,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "From all of us",
+              "fr": "De notre part à tous"
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B7AC98",
+              "align": "center",
+              "lineHeight": 1.5,
+              "letterSpacing": 0.7
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 231
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "newyear-1-19",
+            "name": "Headline",
+            "x": 229,
+            "y": 357,
+            "w": 622,
+            "h": 310,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Happy New Year",
+              "fr": "Bonne année"
+            },
+            "style": {
+              "fontFamily": "Playfair Display",
+              "fontSize": 140,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F5EFE3",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.4
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 115
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "newyear-1-18",
+            "name": "Supporting text",
+            "x": 229,
+            "y": 697,
+            "w": 622,
+            "h": 110,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Health, good company and time to enjoy both.",
+              "fr": "Santé, belles rencontres et du temps pour en profiter."
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 36,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B7AC98",
+              "align": "center",
+              "lineHeight": 1.5,
+              "letterSpacing": 0.7
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 346
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6800
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "New Year wishes — square. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

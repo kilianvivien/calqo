@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type Konva from 'konva';
 import type { TextRun, TextStyle } from '@/lib/schema';
-import { remapRuns } from '@/editor/typography/textRuns';
+import { rangeHas, isBold } from '@/editor/typography/textRuns';
+import { contrast } from '@/editor/themes/theme';
+import { StyledTextField, type StyledTextHandle } from './StyledTextField';
 import { TextRunToolbar } from './TextRunToolbar';
-import {
-  applyRunAction,
-  shortcutAction,
-  type RunAction,
-} from '@/editor/typography/runActions';
+import { shortcutAction } from '@/editor/typography/runActions';
 
 interface TextEditOverlayProps {
   initialValue: string;
@@ -47,32 +46,29 @@ export function TextEditOverlay({
   const [value, setValue] = useState(initialValue);
   const valueRef = useRef(initialValue);
   const [style, setStyle] = useState<React.CSSProperties | null>(null);
+  const [boxTop, setTop] = useState(0);
 
-  const runsRef = useRef<TextRun[] | undefined>(initialRuns);
-  const [, setRunsVersion] = useState(0);
+  const { t } = useTranslation('editor');
+  const field = useRef<StyledTextHandle>(null);
+  const [selection, setSelection] = useState<[number, number]>([0, 0]);
 
   // Keep a ref in sync so onBlur/keydown always commit the latest value even
   // if a stale render closure is active.
   const update = (next: string) => {
-    if (runsRef.current) runsRef.current = remapRuns(runsRef.current, valueRef.current, next);
     valueRef.current = next;
     setValue(next);
   };
 
-  const styleSelection = (action: RunAction) => {
-    const textarea = ref.current;
-    if (!textarea || !runsRef.current) return;
-    runsRef.current = applyRunAction(
-      textStyle,
-      valueRef.current,
-      runsRef.current,
-      textarea.selectionStart,
-      textarea.selectionEnd,
-      action,
-    );
-    setRunsVersion((n) => n + 1);
-  };
-  const [hasSelection, setHasSelection] = useState(false);
+  // The styled field stands in for the text on the canvas.
+  const styled = Boolean(initialRuns);
+  useEffect(() => {
+    if (!node || !styled) return;
+    const opacity = node.opacity();
+    node.opacity(0);
+    return () => {
+      node.opacity(opacity);
+    };
+  }, [node, styled]);
 
   useEffect(() => {
     const textNode = node;
@@ -81,14 +77,19 @@ export function TextEditOverlay({
     if (!textNode || !container || !stage) return;
     const box = textNode.getClientRect({ relativeTo: stage });
     const containerBox = container.getBoundingClientRect();
-    const leftInsetPx = insetLeft * stageScale;
+    // The text's own box, turned with it. `box` is what it covers on screen.
+    const own = textNode.getClientRect({ skipTransform: true });
+    const transform = textNode.getAbsoluteTransform(stage);
+    const turned = transform.decompose();
+    const corner = transform.point({ x: own.x + insetLeft, y: own.y });
+    setTop(containerBox.top + box.y);
     setStyle({
       position: 'fixed',
-      left: containerBox.left + box.x + leftInsetPx,
-      top: containerBox.top + box.y,
-      width: Math.max(40, box.width - leftInsetPx),
-      minHeight: Math.max(32, box.height),
-      transform: `rotate(${rotation}deg)`,
+      left: containerBox.left + corner.x,
+      top: containerBox.top + corner.y,
+      width: Math.max(40, (own.width - insetLeft) * turned.scaleX),
+      minHeight: Math.max(32, own.height * turned.scaleY),
+      transform: `rotate(${turned.rotation}deg)`,
       transformOrigin: 'top left',
       fontFamily: textStyle.fontFamily,
       fontSize: textStyle.fontSize * stageScale,
@@ -129,28 +130,106 @@ export function TextEditOverlay({
 
   if (!style) return null;
 
-  const commit = () =>
-    runsRef.current
-      ? onCommit(valueRef.current, runsRef.current)
-      : onCommit(valueRef.current);
+  if (initialRuns) {
+    const { value: text, runs } = field.current?.read() ?? {
+      value: initialValue,
+      runs: initialRuns,
+    };
+    const has = (test: Parameters<typeof rangeHas>[5]) =>
+      rangeHas(textStyle, text, runs, ...selection, test);
+    const { minHeight, left, top, width, transform, transformOrigin, ...type } =
+      style;
+    const align = textStyle.verticalAlign ?? 'top';
+    return (
+      <>
+        <TextRunToolbar
+          disabled={selection[1] <= selection[0]}
+          active={{
+            bold: has((s) => isBold(s.fontWeight)),
+            italic: has((s) => s.fontStyle === 'italic'),
+            underline: has((s) => s.textDecoration === 'underline'),
+          }}
+          swatches={swatches}
+          onAction={(action) => field.current?.apply(action)}
+          className="glass z-50 rounded-[var(--calqo-radius-sm)] p-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
+          style={{
+            position: 'fixed',
+            left,
+            top: Math.max(4, boxTop - 44),
+          }}
+        />
+        <div
+          className="z-50 flex flex-col rounded-[2px] outline outline-2 outline-offset-2 outline-[var(--calqo-accent)]"
+          style={{
+            position: 'fixed',
+            left,
+            top,
+            width,
+            minHeight,
+            transform,
+            transformOrigin,
+            justifyContent:
+              align === 'middle'
+                ? 'center'
+                : align === 'bottom'
+                  ? 'end'
+                  : 'start',
+          }}
+        >
+          <StyledTextField
+            ref={field}
+            initialValue={initialValue}
+            initialRuns={initialRuns}
+            textStyle={textStyle}
+            scale={stageScale}
+            label={t('textRuns.field')}
+            className="calqo-styled-text w-full whitespace-pre-wrap break-words outline-none"
+            style={{
+              ...type,
+              // Spans carry these, so a range can also switch them off.
+              textDecoration: 'none',
+              letterSpacing: 0,
+              overflow: 'visible',
+              caretColor: textStyle.color,
+            }}
+            onSelection={(start, end) => setSelection([start, end])}
+            onCommit={() => {
+              const now = field.current?.read();
+              if (now) onCommit(now.value, now.runs);
+            }}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              const shortcut = shortcutAction(event);
+              if (shortcut) {
+                event.preventDefault();
+                field.current?.apply(shortcut);
+              } else if (event.key === 'Escape') {
+                event.preventDefault();
+                onCancel();
+              } else if (
+                event.key === 'Enter' &&
+                (event.metaKey || event.ctrlKey)
+              ) {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </div>
+      </>
+    );
+  }
 
-  const textarea = (
+  const commit = () => onCommit(valueRef.current);
+
+  return (
     <textarea
       ref={ref}
       value={value}
       onChange={(event) => update(event.target.value)}
       onBlur={commit}
-      onSelect={(event) =>
-        setHasSelection(event.currentTarget.selectionEnd > event.currentTarget.selectionStart)
-      }
       onKeyDown={(event) => {
         event.stopPropagation();
-        const shortcut = runsRef.current ? shortcutAction(event) : null;
-        if (shortcut) {
-          event.preventDefault();
-          styleSelection(shortcut);
-          return;
-        }
         if (event.key === 'Escape') {
           event.preventDefault();
           onCancel();
@@ -160,25 +239,15 @@ export function TextEditOverlay({
           commit();
         }
       }}
-      className="z-50 resize-none rounded-[var(--calqo-radius-xs)] border border-[var(--calqo-accent)] bg-white/95 p-1 outline-none ring-4 ring-[var(--calqo-accent-ring)]"
-      style={style}
+      className="z-50 resize-none rounded-[var(--calqo-radius-xs)] border border-[var(--calqo-accent)] p-1 outline-none ring-4 ring-[var(--calqo-accent-ring)]"
+      style={{
+        ...style,
+        // Light text needs a dark field to be readable.
+        background:
+          contrast(textStyle.color, '#ffffff') < 2.5
+            ? '#1c1c1ef2'
+            : '#fffffff2',
+      }}
     />
-  );
-  if (!initialRuns) return textarea;
-  return (
-    <>
-      <TextRunToolbar
-        disabled={!hasSelection}
-        swatches={swatches}
-        onAction={styleSelection}
-        className="glass z-50 rounded-[var(--calqo-radius-sm)] p-0.5 shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
-        style={{
-          position: 'fixed',
-          left: style.left,
-          top: Math.max(4, Number(style.top) - 40),
-        }}
-      />
-      {textarea}
-    </>
   );
 }

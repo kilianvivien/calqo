@@ -197,5 +197,3 @@ export const useMotionPresetStore = create<MotionPresetState>((set, get) => ({
     persist(next);
   },
 }));
-
-export const motionPresetStore = useMotionPresetStore;

@@ -1,11 +1,12 @@
 import { Files } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassDisclosure } from '@/components/glass';
 import { carouselPages } from '@/editor/carousel';
 import { ExportBudgetError } from '@/editor/export/exportBudget';
 import { exportPages } from '@/editor/export/pageExport';
 import { canShareFiles } from '@/editor/export/share';
+import { isAbort } from '@/lib/state/progressStore';
 import { files } from '@/lib/adapters';
 import type { PageProps } from './CarouselControls';
 
@@ -24,17 +25,21 @@ export function PageExport({
   const ids =
     selection ?? (group.length ? group : project.artboards).map((b) => b.id);
   const targets = project.artboards.filter((b) => ids.includes(b.id));
+  const controller = useRef<AbortController | null>(null);
   const run = async (format: 'pdf' | 'slices') => {
     setBusy(true);
     setStatus('');
     setPrepared(null);
+    const { signal } = (controller.current = new AbortController());
     try {
       const { name, blob } = await exportPages(
         project,
         targets,
         all ? project.contentLocales : [project.activeContentLocale],
         format,
+        signal,
       );
+      signal.throwIfAborted();
       if (mobile && canShareFiles()) {
         const file = new File([blob], name, { type: blob.type });
         if (navigator.canShare({ files: [file] })) {
@@ -46,7 +51,9 @@ export function PageExport({
       setStatus('mobile.export.downloaded');
     } catch (error) {
       setStatus(
-        error instanceof ExportBudgetError
+        isAbort(error)
+          ? 'export.videoCancelled'
+          : error instanceof ExportBudgetError
           ? 'carousel.budget'
           : 'mobile.export.failed',
       );
@@ -162,6 +169,14 @@ export function PageExport({
           {busy ? t('carousel.busy') : status ? t(status) : ''}
         </span>
       </fieldset>
+      {busy && (
+        <GlassButton
+          className="mt-2"
+          onClick={() => controller.current?.abort()}
+        >
+          {t('export.videoCancel')}
+        </GlassButton>
+      )}
     </GlassDisclosure>
   );
 }

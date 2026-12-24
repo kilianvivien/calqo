@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "scripts/**/*.mjs",
+    "src/bench/panel.ts",
+    "e2e/**/*.spec.ts",
+    "plugins/figma/src/{main,ui}.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "scripts/**/*.mjs",
+    "e2e/**/*.ts",
+    "plugins/figma/**/*.{ts,mjs}"
+  ],
+  "ignoreDependencies": ["tailwindcss", "@fontsource/.+"],
+  "ignoreExportsUsedInFile": true,
+  "exclude": ["duplicates", "types"]
+}

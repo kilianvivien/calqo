@@ -1,4 +1,5 @@
 mod agents;
+mod appearance;
 mod apple_fm;
 mod secrets;
 // The desktop shell is intentionally thin: the .calqo document is the source of
@@ -6,10 +7,17 @@ mod secrets;
 // up the native macOS menu bar (so it has the standard App/Edit/Window submenus,
 // predefined items, and a native About) and system-font discovery. Menu
 // selections are emitted into the webview so React still owns command behavior.
+mod closing;
+mod documents;
+mod finder;
 mod gestures;
 mod mcp;
 mod models;
+mod pasteboard;
+mod relocate;
+mod sharing;
 mod video;
+mod vision;
 
 use std::collections::HashMap;
 use tauri::{
@@ -34,13 +42,21 @@ const APP_COMMAND_IDS: &[&str] = &[
     "file.saveAs",
     "file.saveAsStarter",
     "file.export",
+    "file.openDesign",
+    "file.placeDesign",
+    "file.exportEditable",
     "file.share",
+    "file.campaign",
+    "file.media",
     "file.close",
     "edit.undo",
     "edit.redo",
     "edit.cut",
     "edit.copy",
     "edit.paste",
+    "edit.copyStyle",
+    "edit.pasteStyle",
+    "edit.pasteStyleParts",
     "edit.selectAll",
     "edit.duplicate",
     "edit.delete",
@@ -60,6 +76,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.image",
     "insert.imageFromClipboard",
     "insert.svg",
+    "insert.qr",
+    "insert.brushes",
     "object.group",
     "object.ungroup",
     "object.lock",
@@ -74,12 +92,15 @@ const APP_COMMAND_IDS: &[&str] = &[
     "object.alignBottom",
     "object.distributeH",
     "object.distributeV",
+    "object.designTheme",
+    "object.motionTheme",
     "object.forward",
     "object.backward",
     "object.front",
     "object.back",
     "view.zoomIn",
     "view.zoomOut",
+    "view.palette",
     "view.review",
     "view.overview",
     "view.fit",
@@ -150,7 +171,12 @@ fn check_item<R: Runtime>(
     CheckMenuItem::with_id(app, id, label, true, checked, None::<&str>)
 }
 
-fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<R>> {
+fn build_menu<R: Runtime>(
+    app: &AppHandle<R>,
+    lang: &str,
+    recent: &[String],
+    recent_labels: [&str; 2],
+) -> tauri::Result<Menu<R>> {
     let app_menu = SubmenuBuilder::new(app, "Calqo")
         .item(&PredefinedMenuItem::about(
             app,
@@ -181,6 +207,14 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .quit_with_text(tr(lang, "Quit Calqo", "Quitter Calqo"))
         .build()?;
 
+    let mut history = SubmenuBuilder::new(app, recent_labels[0]).enabled(!recent.is_empty());
+    for (index, label) in recent.iter().take(10).enumerate() {
+        history = history.item(&item(app, &format!("recent.{index}"), label, None)?);
+    }
+    let history = history
+        .separator()
+        .item(&item(app, "recent.clear", recent_labels[1], None)?)
+        .build()?;
     let file_menu = SubmenuBuilder::new(app, tr(lang, "File", "Fichier"))
         .item(&item(
             app,
@@ -194,6 +228,7 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             tr(lang, "Open…", "Ouvrir…"),
             Some("CmdOrCtrl+O"),
         )?)
+        .item(&history)
         .separator()
         .item(&item(
             app,
@@ -216,6 +251,25 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .separator()
         .item(&item(
             app,
+            "file.openDesign",
+            tr(lang, "Open Design File…", "Ouvrir un fichier de design…"),
+            Some("CmdOrCtrl+Alt+O"),
+        )?)
+        .item(&item(
+            app,
+            "file.placeDesign",
+            tr(lang, "Place as Artwork…", "Placer comme illustration…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "file.exportEditable",
+            tr(lang, "Export for Editing…", "Exporter pour modification…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
             "file.export",
             tr(lang, "Export…", "Exporter…"),
             Some("CmdOrCtrl+E"),
@@ -225,6 +279,19 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             "file.share",
             tr(lang, "Share", "Partager"),
             Some("CmdOrCtrl+Shift+E"),
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "file.campaign",
+            tr(lang, "Campaign…", "Campagne…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "file.media",
+            tr(lang, "Media and Fonts…", "Médias et polices…"),
+            None,
         )?)
         .separator()
         .item(&item(
@@ -251,7 +318,12 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .separator()
         // Calqo's copy/paste/select-all act on canvas layers, not OS text, so they
         // are custom items routed to the web command router (not predefined).
-        .item(&item(app, "edit.cut", tr(lang, "Cut", "Couper"), None)?)
+        .item(&item(
+            app,
+            "edit.cut",
+            tr(lang, "Cut", "Couper"),
+            Some("CmdOrCtrl+X"),
+        )?)
         .item(&item(
             app,
             "edit.copy",
@@ -263,6 +335,24 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             "edit.paste",
             tr(lang, "Paste", "Coller"),
             Some("CmdOrCtrl+V"),
+        )?)
+        .item(&item(
+            app,
+            "edit.copyStyle",
+            tr(lang, "Copy Style", "Copier le style"),
+            Some("CmdOrCtrl+Alt+C"),
+        )?)
+        .item(&item(
+            app,
+            "edit.pasteStyle",
+            tr(lang, "Paste Style", "Coller le style"),
+            Some("CmdOrCtrl+Alt+V"),
+        )?)
+        .item(&item(
+            app,
+            "edit.pasteStyleParts",
+            tr(lang, "Paste Part of Style…", "Coller une partie du style…"),
+            None,
         )?)
         .item(&item(
             app,
@@ -364,6 +454,19 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             None,
         )?)
         .item(&item(app, "insert.svg", tr(lang, "SVG", "SVG"), None)?)
+        .item(&item(
+            app,
+            "insert.qr",
+            tr(lang, "QR Code…", "QR code…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "insert.brushes",
+            tr(lang, "My Brushes…", "Mes pinceaux…"),
+            None,
+        )?)
         .build()?;
 
     let object_menu = SubmenuBuilder::new(app, tr(lang, "Object", "Objet"))
@@ -457,6 +560,19 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         .separator()
         .item(&item(
             app,
+            "object.designTheme",
+            tr(lang, "Design Theme…", "Thème de design…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.motionTheme",
+            tr(lang, "Animation Theme…", "Thème d’animation…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
             "object.forward",
             tr(lang, "Bring Forward", "Avancer"),
             Some("]"),
@@ -496,6 +612,13 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
         )?)
         .item(&item(
             app,
+            "view.palette",
+            tr(lang, "Find Anything…", "Tout rechercher…"),
+            Some("CmdOrCtrl+K"),
+        )?)
+        .separator()
+        .item(&item(
+            app,
             "view.review",
             tr(lang, "Review", "Vérifier"),
             None,
@@ -513,17 +636,17 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
             Some("CmdOrCtrl+0"),
         )?)
         .separator()
-        .item(&item(
+        .item(&check_item(
             app,
             "view.toggleSnap",
-            tr(lang, "Toggle Snap", "Basculer l’accrochage"),
-            None,
+            tr(lang, "Snap to Guides", "Aligner sur les repères"),
+            true,
         )?)
-        .item(&item(
+        .item(&check_item(
             app,
             "view.theme",
-            tr(lang, "Toggle Theme", "Basculer le thème"),
-            None,
+            tr(lang, "Dark Appearance", "Apparence sombre"),
+            false,
         )?)
         .separator()
         .fullscreen_with_text(tr(
@@ -622,8 +745,18 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<Menu<
 /// changes. Rebuilding resets every item to enabled, so the web re-applies state
 /// via `set_menu_enabled` afterwards.
 #[tauri::command]
-fn set_menu_locale(app: AppHandle, locale: String) -> tauri::Result<()> {
-    let menu = build_menu(&app, &locale)?;
+fn set_menu_locale(
+    app: AppHandle,
+    locale: String,
+    recent: Vec<String>,
+    recent_labels: [String; 2],
+) -> tauri::Result<()> {
+    let menu = build_menu(
+        &app,
+        &locale,
+        &recent,
+        recent_labels.each_ref().map(String::as_str),
+    )?;
     app.set_menu(menu)?;
     Ok(())
 }
@@ -748,9 +881,29 @@ pub fn run() {
             })
             .build(),
         )
+        .manage(documents::Documents::default())
+        .manage(finder::PendingFiles::default())
         .manage(video::VideoState::default())
         .manage(apple_fm::AppleFmState::default())
         .invoke_handler(tauri::generate_handler![
+            pasteboard::read_pasteboard,
+            appearance::system_appearance,
+            appearance::set_window_material,
+            sharing::stage_shared_file,
+            sharing::drag_shared_file,
+            sharing::share_file,
+            relocate::needs_relocation,
+            relocate::move_to_applications,
+            vision::vision_available,
+            vision::vision_subjects,
+            vision::vision_subject_mask,
+            vision::vision_focal_point,
+            closing::confirm_document_close,
+            closing::set_document_edited,
+            closing::finish_quit,
+            documents::remember_documents,
+            documents::restore_document,
+            finder::take_open_files,
             secrets::read_secret,
             secrets::write_secret,
             secrets::remove_secret,
@@ -772,7 +925,6 @@ pub fn run() {
             agents::agent_stop,
             mcp::mcp_start_server,
             mcp::mcp_stop_server,
-            mcp::mcp_server_status,
             mcp::mcp_bridge_respond,
             mcp::setup::mcp_setup_client,
             video::vt_probe,
@@ -790,22 +942,31 @@ pub fn run() {
         .setup(|app| {
             // Default to English; the web shell pushes the resolved locale via
             // `set_menu_locale` as soon as it mounts.
-            let menu = build_menu(app.handle(), "en")?;
+            let menu = build_menu(app.handle(), "en", &[], ["Open Recent", "Clear Menu"])?;
             app.set_menu(menu)?;
+            appearance::observe(app.handle());
+            sharing::clean();
             agents::init(app.handle());
             mcp::init(app.handle());
+            #[cfg(target_os = "macos")]
+            closing::install(app.handle());
             gestures::forward_smart_zoom(app.handle());
             Ok(())
         })
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
-            if APP_COMMAND_IDS.contains(&id) {
+            if id.starts_with("recent.") || APP_COMMAND_IDS.contains(&id) {
                 let _ = app.emit_to("main", "calqo-menu", id);
             }
         })
         .build(tauri::generate_context!())
         .expect("error while building Calqo")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                finder::enqueue(app, urls);
+            }
+            closing::handle_event(app, &event);
             if matches!(event, tauri::RunEvent::Exit) {
                 agents::shutdown(app);
                 apple_fm::shutdown(app);

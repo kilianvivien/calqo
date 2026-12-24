@@ -6,6 +6,9 @@ node_modules
 # Build output
 dist
 dist-ssr
+dist-bench
+plugins/figma/dist
+bench-results
 src-tauri/target
 src-tauri/gen
 
@@ -37,3 +40,7 @@ pnpm-debug.log*
 
 # Local Claude Code harness config
 .claude/
+
+# Rust build folders of the shared core
+src-tauri/core/target
+src-tauri/core-wasm/target

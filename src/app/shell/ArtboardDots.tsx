@@ -44,15 +44,17 @@ export function ArtboardDots() {
 
   return (
     <div
-      role="tablist"
-      aria-label={t('panels.artboards')}
       className="glass absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.18)]"
     >
       <span className="max-w-[160px] truncate text-[11px] font-medium text-[var(--calqo-text-2)]">
         {activeArtboard?.name}
       </span>
       <span className="h-3 w-px bg-[var(--calqo-divider)]" aria-hidden="true" />
-      <div className="flex items-center gap-1.5">
+      <div
+        role="tablist"
+        aria-label={t('panels.artboards')}
+        className="flex items-center gap-1.5"
+      >
         {project.artboards.map((artboard, index) => {
           const active = index === activeIndex;
           return (

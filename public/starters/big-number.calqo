@@ -1,0 +1,261 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-big-number",
+    "name": "One big number — portrait",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F5F8FC",
+      "#0B1B33",
+      "#0B5CFF",
+      "#00B3D6",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-bignumb-1",
+        "name": "LinkedIn portrait",
+        "preset": "linkedin-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#F5F8FC"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "bignumb-1-1",
+            "name": "Kicker",
+            "x": 84,
+            "y": 84,
+            "w": 912,
+            "h": 55,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "In one number",
+              "fr": "En un chiffre"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 36,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#475872",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "bignumb-1-2",
+            "name": "Big number",
+            "x": 84,
+            "y": 184,
+            "w": 912,
+            "h": 467,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "72%",
+              "fr": "72 %"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 430,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0B5CFF",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -8.6
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "id": "bignumb-1-3",
+            "name": "Track",
+            "x": 84,
+            "y": 681,
+            "w": 912,
+            "h": 30,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "bignumb-1-4",
+            "name": "Bar",
+            "x": 84,
+            "y": 681,
+            "w": 657,
+            "h": 30,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#0B5CFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "bignumb-1-5",
+            "name": "Headline",
+            "x": 84,
+            "y": 761,
+            "w": 912,
+            "h": 234,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "of teams reuse the same five templates",
+              "fr": "des équipes réutilisent cinq modèles"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 80,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0B1B33",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "bignumb-1-6",
+            "name": "Source",
+            "x": 84,
+            "y": 1217,
+            "w": 912,
+            "h": 49,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Example figure. Replace it with your own source.",
+              "fr": "Chiffre d’exemple. À remplacer par votre source."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 32,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#475872",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 600
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 8200
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "One big number — portrait. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

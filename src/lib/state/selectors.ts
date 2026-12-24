@@ -1,3 +1,4 @@
+import { useDesktopFileStore } from './desktopFileStore';
 import { useProjectStore, type SaveState } from './projectStore';
 import { useWorkspaceStore } from './workspaceStore';
 import { useSelectionStore } from './selectionStore';
@@ -12,7 +13,11 @@ export function useActiveProject(): CalqoProject | null {
 /** Save-state of the active project for the status bar. */
 export function useActiveSaveState(): SaveState | null {
   const activeId = useWorkspaceStore((s) => s.activeProjectId);
-  return useProjectStore((s) => (activeId ? (s.saveState[activeId] ?? null) : null));
+  const local = useProjectStore((s) => (activeId ? (s.saveState[activeId] ?? null) : null));
+  const disk = useDesktopFileStore((s) => activeId ? s.files[activeId]?.diskState : undefined);
+  if (local === 'error' || disk === 'error') return 'error';
+  if (disk === 'saving' || disk === 'unsaved') return disk;
+  return local;
 }
 
 /** The artboard the editor is focused on — driven by the selection store, with

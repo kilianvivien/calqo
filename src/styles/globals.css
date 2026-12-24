@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './fonts.css';
 @import './tokens.css';
 @import './glass.css';
 @import './tools.css';
@@ -132,4 +133,26 @@ label {
 .calqo-scroll::-webkit-scrollbar-thumb {
   background: var(--calqo-divider);
   border-radius: 999px;
+}
+
+/* Canvas text inherits the page's letter spacing in browsers that support it.
+ * Exports draw off the page, so the artwork must not pick it up on screen. */
+canvas {
+  letter-spacing: normal;
+}
+
+/* Only shown if loading takes long enough to notice. */
+.loading-note {
+  animation: calqo-loading-note 1ms 100ms both;
+}
+
+@keyframes calqo-loading-note {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* Selected words keep their own color, so a new one shows at once. */
+.calqo-styled-text ::selection {
+  background: color-mix(in srgb, var(--calqo-accent) 35%, transparent);
 }

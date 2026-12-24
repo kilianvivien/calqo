@@ -135,6 +135,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "FREE LIVE WEBINAR"
             },
@@ -162,6 +163,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Design systems\nthat actually scale"
             },
@@ -205,6 +207,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -228,6 +231,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "THU, SEPT 10"
             },
@@ -278,6 +282,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "5 PM CET · 1 H"
             },
@@ -305,6 +310,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "With Nadia Osei (Craft & Co) and Tom Verlaine (Studio North)"
             },
@@ -332,6 +338,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "linear",
@@ -373,6 +380,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "Save my seat"
             },

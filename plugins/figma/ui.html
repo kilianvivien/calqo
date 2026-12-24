@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font:
+          12px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        color: var(--figma-color-text, #1e1e1e);
+        background: var(--figma-color-bg, #fff);
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--figma-color-text-secondary, #5c5c5c);
+      }
+      section {
+        padding: 12px 0;
+        border-top: 1px solid var(--figma-color-border, #e6e6e6);
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: 13px;
+      }
+      button {
+        width: 100%;
+        min-height: 32px;
+        border: 0;
+        border-radius: 6px;
+        font: inherit;
+        font-weight: 600;
+        color: var(--figma-color-text-onbrand, #fff);
+        background: var(--figma-color-bg-brand, #0b6bcb);
+        cursor: pointer;
+      }
+      button:disabled {
+        color: var(--figma-color-text-secondary, #5c5c5c);
+        background: var(--figma-color-bg-secondary, #ececec);
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--figma-color-border-selected, #0b6bcb);
+        outline-offset: 2px;
+      }
+      #status {
+        white-space: pre-line;
+        color: var(--figma-color-text, #1e1e1e);
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <p data-text="intro"></p>
+    <section>
+      <h2 data-text="toCalqo"></h2>
+      <p id="selection"></p>
+      <button id="save" disabled data-text="save"></button>
+    </section>
+    <section>
+      <h2 data-text="toFigma"></h2>
+      <p data-text="hint"></p>
+      <button id="open" data-text="open"></button>
+      <input id="file" type="file" accept=".zip" hidden />
+    </section>
+    <section>
+      <p id="status" role="status"></p>
+      <button id="cancel" hidden data-text="cancel"></button>
+    </section>
+    <script>
+      /* script */
+    </script>
+  </body>
+</html>

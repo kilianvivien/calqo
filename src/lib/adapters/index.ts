@@ -93,15 +93,19 @@ export const videoExport: VideoExportAdapter = isTauri
 // Heavy pixel/inference work (roadmap-1.0 §4.2). Desktop reuses the web path
 // (WebGPU/WASM in a worker); a linked-in native path is optional and none ships
 // yet. Without Worker support, jobs run inline on the main thread.
-export const compute: ComputeAdapter = createWebComputeAdapter({
-  createWorker: () =>
-    typeof Worker === 'undefined'
-      ? null
-      : (new Worker(new URL('../../editor/compute/compute.worker.ts', import.meta.url), {
-          type: 'module',
-        }) as unknown as ComputeWorkerLike),
-  inlineJobs: computeJobs,
-});
+const createWorkerHost = () =>
+  createWebComputeAdapter({
+    createWorker: () =>
+      typeof Worker === 'undefined'
+        ? null
+        : (new Worker(new URL('../../editor/compute/compute.worker.ts', import.meta.url), {
+            type: 'module',
+          }) as unknown as ComputeWorkerLike),
+    inlineJobs: computeJobs,
+  });
+export const compute: ComputeAdapter = createWorkerHost();
+/** Its own worker, so a picture never waits for a cutout or a retouch. */
+export const imageDecoder: ComputeAdapter = createWorkerHost();
 
 // Optional model packs (roadmap-1.0 §4.3): desktop installs through Rust into
 // app data; the browser uses OPFS or IndexedDB. Weights only, verified by sha256.
@@ -113,8 +117,16 @@ export const modelPacks: ModelPackAdapter = lazyModelPackAdapter(() =>
 
 export type { StorageAdapter, ProjectSummary } from './storage/StorageAdapter';
 export type { AssetStorageAdapter, AssetMeta } from './assets/AssetStorageAdapter';
-export type { FileImportExportAdapter, CalqoFile } from './file/FileImportExportAdapter';
-export type { ClipboardAdapter } from './clipboard/ClipboardAdapter';
+export type {
+  FileImportExportAdapter,
+  CalqoFile,
+  FileSink,
+  SavedFile,
+} from './file/FileImportExportAdapter';
+export type {
+  ClipboardAdapter,
+  RichClipboard,
+} from './clipboard/ClipboardAdapter';
 export type { FontAdapter, FontDef, FontVariant } from './fonts/FontAdapter';
 export type { SettingsAdapter } from './settings/SettingsAdapter';
 export type { DialogAdapter } from './dialog/DialogAdapter';
@@ -159,5 +171,10 @@ export type {
   ModelPackInstallOptions,
   StoredPackStatus,
 } from './models/ModelPackAdapter';
-export { ModelPackError } from './models/ModelPackAdapter';
 export { agentHost, type AgentChat, type AgentId, type ChatLine, type Installed } from './agentHost';
+export { workspaceSession } from './workspaceSession';
+export {
+  desktop,
+  type PhotoSubjects,
+  type SystemAppearance,
+} from './desktop';

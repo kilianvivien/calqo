@@ -282,6 +282,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "WEEKNIGHT DINNER · 25 MIN"
             },
@@ -309,6 +310,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "One-pan lemon\n& herb pasta"
             },
@@ -336,6 +338,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "WHAT YOU NEED"
             },
@@ -363,6 +366,7 @@
             "visible": true,
             "locked": false,
             "type": "list",
+            "role": "supporting",
             "items": [
               {
                 "id": "item-recipe-1",
@@ -437,6 +441,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Save this pin — full method on the blog."
             },
@@ -482,6 +487,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "yourblog.com/recipes"
             },

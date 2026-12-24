@@ -110,6 +110,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Summer launch,\nevery format."
             },
@@ -155,6 +156,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "One project. Square, story, and X — in sync."
             },
@@ -265,6 +267,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Summer launch,\nevery format."
             },
@@ -310,6 +313,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "One project. Square, story, and X — in sync."
             },
@@ -420,6 +424,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Summer launch,\nevery format."
             },
@@ -473,6 +478,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "One project. Square, story, and X — in sync."
             },

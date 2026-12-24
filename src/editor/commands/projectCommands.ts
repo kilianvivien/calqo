@@ -1,3 +1,5 @@
+import { releaseUnusedPreviews } from '@/editor/canvas/imagePreviews';
+import { timeStage } from '@/lib/diagnostics/stageTimings';
 import {
   DEFAULT_STAR_INNER,
   parametricPolygonPoints,
@@ -13,10 +15,8 @@ import {
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
-import type { AssetMeta } from '@/lib/adapters';
 import {
   remapProjectAssetIds,
-  rewriteAssetIdsInPlace,
 } from '@/editor/assets/assetRemap';
 import { prepareSvgImport } from '@/editor/assets/svgImport';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
@@ -102,8 +102,10 @@ import {
   type BrushProfile,
 } from '@/editor/canvas/freehandGeometry';
 import { createId } from '@/lib/utils/ids';
+import { whenSettled } from '@/lib/utils/interaction';
 import { SVG_MIME } from '@/lib/utils/svg';
 import { historyStore } from '@/lib/state/historyStore';
+import { withProgress } from '@/lib/state/progressStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
@@ -149,11 +151,19 @@ import type { BrushStyle } from '@/lib/state/uiStore';
 
 const AUTOSAVE_DELAY = 700;
 const pendingSaves = new Map<string, ReturnType<typeof setTimeout>>();
+/** Cancels for autosaves that are due but waiting for the user to pause. */
+const waitingSaves = new Map<string, () => void>();
 const activeSaves = new Map<string, Promise<boolean>>();
+
+function stopWaiting(id: string): void {
+  waitingSaves.get(id)?.();
+  waitingSaves.delete(id);
+}
 
 /** Serialize writes per project and drain edits made while a write is pending.
  * A failed save remains in memory; callers must not close it as if it succeeded. */
 export function saveProject(id: string): Promise<boolean> {
+  stopWaiting(id);
   const timer = pendingSaves.get(id);
   if (timer) {
     clearTimeout(timer);
@@ -170,7 +180,7 @@ export function saveProject(id: string): Promise<boolean> {
       if (!project) return true;
   projectStore.getState().setSaveState(id, 'saving');
   try {
-    await storage.saveProject(project);
+    await timeStage('persist', () => storage.saveProject(project));
       } catch {
         if (projectStore.getState().projects[id]) {
     projectStore.getState().setSaveState(id, 'error');
@@ -192,12 +202,15 @@ export function saveProject(id: string): Promise<boolean> {
 
 /** Debounced autosave; coalesces rapid edits into one write. */
 function scheduleAutosave(id: string): void {
+  stopWaiting(id);
   const existing = pendingSaves.get(id);
   if (existing) clearTimeout(existing);
   pendingSaves.set(
     id,
     setTimeout(() => {
-      void saveProject(id);
+      // A long drag or slider move is one change: save it when it ends.
+      const cancel = whenSettled(() => void saveProject(id));
+      if (pendingSaves.has(id)) waitingSaves.set(id, cancel);
     }, AUTOSAVE_DELAY),
   );
 }
@@ -247,7 +260,21 @@ function snapshotForHistory(id: string): void {
 }
 
 function replaceFromHistory(project: CalqoProject): void {
+  // Files that were exported stay exported when an edit is undone.
+  const files = new Map(
+    projectStore
+      .getState()
+      .projects[project.id]?.campaigns?.map((item) => [item.id, item.files]),
+  );
+  if (project.campaigns?.some((item) => files.has(item.id)))
+    project = {
+      ...project,
+      campaigns: project.campaigns.map((item) =>
+        files.has(item.id) ? { ...item, files: files.get(item.id) } : item,
+      ),
+    };
   projectStore.getState().replaceProject(project, 'unsaved');
+  desktopFileStore.getState().markUnsaved(project.id);
   scheduleAutosave(project.id);
   const selected = selectionStore.getState().selectedLayerIds;
   const artboard = project.artboards.find(
@@ -422,31 +449,9 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
   });
 }
 
-/** Deep-copy a project under a new id and open it. Assets are shared by id for
- * now (no images until Phase B); asset duplication lands with the image layer. */
-export async function duplicateProject(id: string): Promise<string | null> {
-  const source = projectStore.getState().projects[id];
-  if (!source) return null;
-  const now = new Date().toISOString();
-  const copy: CalqoProject = {
-    ...structuredClone(source),
-    id: createId('proj'),
-    name: `${source.name} copy`,
-    createdAt: now,
-    updatedAt: now,
-  };
-  projectStore.getState().upsertProject(copy);
-  workspaceStore.getState().openTab(copy.id, true);
-  selectionStore.getState().setActiveArtboard(copy.artboards[0]?.id ?? null);
-  selectionStore.getState().clearSelection();
-  await saveProject(copy.id);
-  return copy.id;
-}
-
 /**
- * Duplicate a project that may only live in storage (project-manager row), as
- * opposed to {@link duplicateProject} which copies an open in-memory document
- * and opens it. The copy gets its own asset rows (blobs cloned under fresh ids)
+ * Duplicate a project that may only live in storage (project-manager row). The
+ * copy gets its own asset rows (blobs cloned under fresh ids)
  * so deleting either project never strands the other's images. The duplicate is
  * persisted but not opened — the caller refreshes its list. Returns the new id.
  */
@@ -487,12 +492,9 @@ export async function openProject(id: string): Promise<void> {
   const inMemory = projectStore.getState().projects[id];
   if (inMemory) {
     workspaceStore.getState().openTab(id, true);
-    selectionStore
-      .getState()
-      .setActiveArtboard(inMemory.artboards[0]?.id ?? null);
     return;
   }
-  const project = await storage.getProject(id);
+  const project = await withProgress('open', () => storage.getProject(id));
   if (!project) return;
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(id, true);
@@ -531,14 +533,20 @@ export async function closeProject(id: string): Promise<boolean> {
       return false;
   }
   if (isProjectDirty(id)) return false;
+  releaseProjectTab(id);
+  return true;
+}
+
+/** Release only after local persistence and the disk-save decision are complete. */
+export function releaseProjectTab(id: string): void {
   animationPlaybackStore.getState().stopAndReset();
   invalidateProjectClips(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
   desktopFileStore.getState().clearFile(id);
   historyStore.getState().clear(id);
-  selectionStore.getState().clearSelection();
-  return true;
+  // Once the closed canvas is gone, nothing should hold its photos.
+  setTimeout(releaseUnusedPreviews, 400);
 }
 
 /** Permanently delete a project from storage and the workspace. */
@@ -546,12 +554,13 @@ export async function deleteProject(id: string): Promise<void> {
   const pending = pendingSaves.get(id);
   if (pending) clearTimeout(pending);
   pendingSaves.delete(id);
+  stopWaiting(id);
   await activeSaves.get(id);
   await storage.deleteProject(id);
+  desktopFileStore.getState().clearFile(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
   historyStore.getState().clear(id);
-  selectionStore.getState().clearSelection();
 }
 
 /** Flush all pending autosaves immediately (e.g. on page unload). */
@@ -565,35 +574,46 @@ export async function flushPendingSaves(): Promise<void> {
 }
 
 /** On startup, reopen the tabs that were open last session by loading their
- * documents from storage; silently drop any that no longer exist. */
+ * documents from storage; silently drop any that no longer exist. The active
+ * one comes first, so it can be used while the others load. */
 export async function hydrateWorkspace(): Promise<void> {
   const { openTabIds, activeProjectId } = workspaceStore.getState();
-  if (openTabIds.length === 0) return;
-
-  const loaded: string[] = [];
-  for (const id of openTabIds) {
+  const order = [...openTabIds].sort(
+    (a, b) => Number(b === activeProjectId) - Number(a === activeProjectId),
+  );
+  const missing = new Set<string>();
+  for (const id of order) {
     try {
       const project = await storage.getProject(id);
-      if (project) {
+      if (!project) missing.add(id);
+      // Closed while loading, or already open with newer edits.
+      else if (
+        workspaceStore.getState().openTabIds.includes(id) &&
+        !projectStore.getState().projects[id]
+      ) {
         projectStore.getState().upsertProject(project);
-        loaded.push(id);
       }
     } catch (err) {
+      missing.add(id);
       console.error(`[Calqo] failed to load project ${id}`, err);
     }
   }
 
-  const nextActive =
-    activeProjectId && loaded.includes(activeProjectId)
-      ? activeProjectId
-      : (loaded[0] ?? null);
-  workspaceStore.getState().hydrate({
-    openTabIds: loaded,
-    activeProjectId: nextActive,
-  });
-  const active = nextActive ? projectStore.getState().projects[nextActive] : null;
-  selectionStore.getState().setActiveArtboard(active?.artboards[0]?.id ?? null);
-  selectionStore.getState().clearSelection();
+  const current = workspaceStore.getState();
+  if (missing.size) {
+    const open = current.openTabIds.filter((id) => !missing.has(id));
+    const active =
+      current.activeProjectId && open.includes(current.activeProjectId)
+        ? current.activeProjectId
+        : (open[0] ?? null);
+    current.hydrate({
+      openTabIds: open,
+      activeProjectId: active,
+      modeByProject: current.modeByProject,
+    });
+    for (const id of missing) desktopFileStore.getState().clearFile(id);
+  }
+  workspaceStore.getState().setRestoring(false);
 }
 
 function baseLayer(name: string, x: number, y: number, w: number, h: number) {
@@ -633,6 +653,53 @@ export function createTextLayer(
       letterSpacing: 0,
     },
   };
+}
+
+/** Place text copied from another app as one editable layer. */
+export function addPastedText(
+  projectId: string,
+  artboardId: string,
+  value: import('../clipboard/styledText').StyledText,
+  point: { x: number; y: number },
+): void {
+  const project = projectStore.getState().projects[projectId];
+  const board = project && getArtboard(project, artboardId);
+  if (!project || !board) return;
+  const layer = createTextLayer(project, point.x, point.y) as TextLayer;
+  const locale = project.activeContentLocale;
+  const lines = value.text.split('\n').length;
+  layer.name = value.text.trim().split('\n')[0].slice(0, 40) || layer.name;
+  layer.text = { [locale]: value.text };
+  if (value.runs.length) layer.runs = { [locale]: value.runs };
+  layer.style = {
+    ...layer.style,
+    // Long passages read as body text, short ones as a heading.
+    fontSize: value.text.length > 120 || lines > 3 ? 28 : 48,
+    fontWeight: value.base.fontWeight ?? 400,
+    fontStyle: value.base.fontStyle ?? 'normal',
+    textDecoration: value.base.textDecoration ?? 'none',
+    ...(value.base.fontFamily ? { fontFamily: value.base.fontFamily } : {}),
+    ...(value.base.color ? { color: value.base.color } : {}),
+    ...(value.align ? { align: value.align } : {}),
+  };
+  layer.w = Math.min(
+    Math.round(board.width * 0.7),
+    Math.max(360, Math.round(board.width * 0.95 - point.x)),
+  );
+  const perLine = Math.max(1, layer.w / (layer.style.fontSize * 0.55));
+  const rows = value.text
+    .split('\n')
+    .reduce(
+      (sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)),
+      0,
+    );
+  layer.h = Math.ceil(rows * layer.style.fontSize * layer.style.lineHeight);
+  editProject(
+    projectId,
+    (draft) => void getArtboard(draft, artboardId)?.layers.push(layer),
+    { undoable: true },
+  );
+  selectionStore.getState().selectOne(layer.id);
 }
 
 /** Build a new list layer with two starter rows seeded for the active locale. */
@@ -1028,6 +1095,7 @@ export function createAssetLayer(
     type: 'image',
     assetId: asset.id,
     fit: 'cover',
+    ...(asset.focalPoint ? { focalPoint: asset.focalPoint } : {}),
   };
 }
 
@@ -1125,6 +1193,61 @@ export function addImportedAssetLayer(
     { undoable: true },
   );
   selectionStore.getState().selectOne(layer.id);
+}
+
+/** Add a converted design and its saved pictures, as one undoable edit. */
+export function placeDesign(
+  projectId: string,
+  artboardId: string,
+  layer: CalqoLayer,
+  assets: CalqoAssetRef[],
+): void {
+  editProject(
+    projectId,
+    (draft) => {
+      draft.assets.push(...assets);
+      getArtboard(draft, artboardId)?.layers.push(layer);
+    },
+    { undoable: true },
+  );
+  if (activeArtboardId(projectStore.getState().projects[projectId]) === artboardId)
+    selectionStore.getState().selectOne(layer.id);
+}
+
+/** Take over a project that an import has prepared from this one, as one
+ * undoable edit. Only what differs is replaced. */
+export function applyDesign(
+  projectId: string,
+  next: CalqoProject,
+  select?: { artboardId: string; layerId: string },
+): void {
+  const now = projectStore.getState().projects[projectId];
+  if (!now) return;
+  const differs = (a: unknown, b: unknown) =>
+    JSON.stringify(a) !== JSON.stringify(b);
+  const boards = new Map(next.artboards.map((board) => [board.id, board]));
+  editProject(
+    projectId,
+    (draft) => {
+      const known = new Set(draft.assets.map((asset) => asset.id));
+      draft.assets.push(...next.assets.filter(({ id }) => !known.has(id)));
+      for (const key of [
+        'variables',
+        'typographyStyles',
+        'components',
+      ] as const)
+        if (differs(now[key], next[key]))
+          Object.assign(draft, { [key]: next[key] });
+      draft.artboards.forEach((board, i) => {
+        const found = boards.get(board.id);
+        if (found && differs(now.artboards[i], found))
+          draft.artboards[i] = found;
+      });
+    },
+    { undoable: true },
+  );
+  if (select && activeArtboardId(projectStore.getState().projects[projectId]) === select.artboardId)
+    selectionStore.getState().selectOne(select.layerId);
 }
 
 /** Import one SVG into a specific artboard, as one undoable edit. */
@@ -1270,6 +1393,7 @@ export function replaceLayerAsset(
         }
         if (layer.type === 'svg' && asset.kind === 'svg') {
           layer.assetId = asset.id;
+          delete layer.qr;
         }
       });
     },
@@ -1326,7 +1450,9 @@ export async function editSvgLayerText(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers, layerId, (layer) => {
-        if (layer.type === 'svg') layer.assetId = replacement.id;
+        if (layer.type !== 'svg') return;
+        layer.assetId = replacement.id;
+        delete layer.qr;
       });
       // Older asset blobs remain available to undo, like other asset swaps.
       if (!shared) draft.assets = draft.assets.filter((asset) => asset.id !== assetId);
@@ -1336,35 +1462,6 @@ export async function editSvgLayerText(
     await assetStorage.deleteAsset(replacement.id).catch(() => undefined);
     throw error;
   }
-}
-
-/**
- * Repair a broken asset reference by storing a replacement blob under a fresh
- * id and rewriting every reference to the old asset (layers, fills, list
- * markers, backgrounds, background-removal refs) in one undoable step. Layer
- * geometry, frames, masks, filters, crops, and focal points are untouched —
- * only the asset reference changes. Also used by the optimize-assets flow to
- * swap in a downscaled blob.
- */
-export async function relinkAsset(
-  projectId: string,
-  oldAssetId: string,
-  blob: Blob,
-  meta: AssetMeta,
-): Promise<CalqoAssetRef | null> {
-  const project = projectStore.getState().projects[projectId];
-  if (!project) return null;
-  const newRef = await assetStorage.saveAsset(projectId, blob, meta);
-  editProject(
-    projectId,
-    (draft) => {
-      rewriteAssetIdsInPlace(draft.artboards, new Map([[oldAssetId, newRef.id]]));
-      draft.assets = draft.assets.filter((ref) => ref.id !== oldAssetId);
-      draft.assets.push(newRef);
-    },
-    { undoable: true },
-  );
-  return newRef;
 }
 
 /**
@@ -1424,6 +1521,10 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
             }
             return layer;
           });
+      for (const campaign of draft.campaigns ?? [])
+        for (const record of campaign.records)
+          for (const [column, image] of Object.entries(record.images ?? {}))
+            if (image.assetId === assetId) delete record.images![column];
       draft.artboards.forEach((artboard) => {
         artboard.layers = prune(artboard.layers as CalqoLayer[]);
         if (
@@ -2564,6 +2665,159 @@ export function copySelectedLayers(projectId: string): void {
   if (copied.length > 0) layerClipboard = copied;
 }
 
+/** Look of the last layer whose style was copied, never its content or place. */
+let copiedStyle: CalqoLayer | null = null;
+
+export const hasCopiedStyle = () => copiedStyle !== null;
+
+export function copyLayerStyle(projectId: string): boolean {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find(
+    (b) => b.id === activeArtboardId(project),
+  );
+  const [id] = selectionStore.getState().selectedLayerIds;
+  const layer = board && id ? findLayer(board.layers, id) : undefined;
+  if (!layer) return false;
+  copiedStyle = structuredClone(layer);
+  return true;
+}
+
+/** Parts of a look that can be pasted on their own. */
+export const STYLE_PARTS = [
+  'fill',
+  'stroke',
+  'effects',
+  'type',
+  'adjustments',
+] as const;
+export type StylePart = (typeof STYLE_PARTS)[number];
+
+const TEXT_EFFECT_PART = {
+  fill: 'fill',
+  outlines: 'stroke',
+  highlight: 'effects',
+  shape: 'type',
+} as const;
+const SHAPE_PART = { fill: 'fill', stroke: 'stroke', cornerRadii: 'stroke' } as const;
+
+/** The parts that pasting would change on the selected layers. */
+export function pastableStyleParts(projectId: string): StylePart[] {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find((b) => b.id === activeArtboardId(project));
+  if (!copiedStyle || !board) return [];
+  const { type } = copiedStyle;
+  const words = type === 'text' || type === 'list';
+  const parts = new Set<StylePart>();
+  for (const id of selectionStore.getState().selectedLayerIds) {
+    const layer = findLayer(board.layers, id);
+    if (!layer || layer.locked) continue;
+    parts.add('effects');
+    if (words && (layer.type === 'text' || layer.type === 'list'))
+      (['fill', 'stroke', 'type'] as const).forEach((part) => parts.add(part));
+    if (type === 'shape' && layer.type === 'shape') parts.add('fill').add('stroke');
+    if (type === 'image' && layer.type === 'image') parts.add('adjustments');
+    if (type === 'svg' && layer.type === 'svg' && !layer.qr) parts.add('fill');
+  }
+  return STYLE_PARTS.filter((part) => parts.has(part));
+}
+
+/** Give the selected layers the copied look, or some parts of it. Properties a
+ * layer type does not have are left alone, so a photo's frame never reaches a
+ * headline. */
+export function pasteLayerStyle(
+  projectId: string,
+  parts: readonly StylePart[] = STYLE_PARTS,
+): void {
+  const source = copiedStyle;
+  const ids = selectionStore.getState().selectedLayerIds;
+  if (!source || !ids.length || !parts.length) return;
+  const wants = (part: StylePart) => parts.includes(part);
+  /** Copy the named fields whose part was chosen. Absent ones are removed. */
+  const take = <K extends string>(
+    from: object,
+    to: object,
+    fields: Record<K, StylePart>,
+  ) => {
+    const read = from as Record<string, unknown>;
+    const write = to as Record<string, unknown>;
+    for (const [key, part] of Object.entries<StylePart>(fields)) {
+      if (!wants(part)) continue;
+      if (read[key] === undefined) delete write[key];
+      else write[key] = structuredClone(read[key]);
+    }
+  };
+  editProject(
+    projectId,
+    (draft) => {
+      const board = getArtboard(
+        draft,
+        activeArtboardId(draft as CalqoProject) ?? '',
+      );
+      if (!board) return;
+      for (const id of ids)
+        updateLayer(board.layers as CalqoLayer[], id, (layer) => {
+          if (layer.locked) return;
+          take(source, layer, {
+            opacity: 'effects',
+            blendMode: 'effects',
+            effects: 'effects',
+            sticker: 'effects',
+          });
+          // Duotone only works on photos.
+          if (layer.type !== 'image' && layer.effects?.stack) {
+            layer.effects.stack = layer.effects.stack.filter(
+              (effect) => effect.type !== 'duotone',
+            );
+          }
+          if (
+            (source.type === 'text' || source.type === 'list') &&
+            (layer.type === 'text' || layer.type === 'list')
+          ) {
+            const same = source.type === 'text' && layer.type === 'text';
+            const { color, stroke, shadow, ...type } = structuredClone(
+              source.style,
+            );
+            if (wants('type'))
+              layer.style = {
+                // Between text and a list, settings the source leaves open stay.
+                ...(same ? {} : layer.style),
+                ...type,
+                color: layer.style.color,
+                stroke: layer.style.stroke,
+                shadow: layer.style.shadow,
+              };
+            if (wants('fill')) layer.style.color = color;
+            if (wants('stroke') && (same || stroke)) layer.style.stroke = stroke;
+            if (wants('effects') && (same || shadow)) layer.style.shadow = shadow;
+            for (const key of ['stroke', 'shadow'] as const)
+              if (layer.style[key] === undefined) delete layer.style[key];
+            if (same && source.type === 'text' && layer.type === 'text') {
+              const effects = { ...layer.textEffects };
+              take(source.textEffects ?? {}, effects, TEXT_EFFECT_PART);
+              if (Object.keys(effects).length) layer.textEffects = effects;
+              else delete layer.textEffects;
+              take(source, layer, { typographyStyleId: 'type' });
+              if (wants('type')) delete layer.runs;
+              else if (wants('fill'))
+                for (const runs of Object.values(layer.runs ?? {}))
+                  for (const run of runs) delete run.color;
+            }
+          } else if (source.type === 'shape' && layer.type === 'shape')
+            take(source, layer, SHAPE_PART);
+          else if (source.type === 'image' && layer.type === 'image')
+            take(source, layer, {
+              filters: 'adjustments',
+              frame: 'adjustments',
+              mask: 'adjustments',
+            });
+          else if (source.type === 'svg' && layer.type === 'svg' && !layer.qr)
+            take(source, layer, { color: 'fill' });
+        });
+    },
+    { undoable: true },
+  );
+}
+
 export function hasClipboardLayers(): boolean {
   return layerClipboard.length > 0;
 }
@@ -2856,6 +3110,9 @@ export function duplicateArtboard(
 
   const copy = structuredClone(source) as CalqoArtboard;
   copy.id = createId('ab');
+  // Only the original follows its frame in Figma.
+  delete copy.transfer;
+  delete copy.campaign;
   if (preset) delete copy.carousel;
   for (const layer of flattenLayers(copy.layers)) delete layer.resizeLink;
   copy.name = preset ? `${source.name} → ${preset.name}` : `${source.name} copy`;
@@ -3031,6 +3288,12 @@ export function applyAddContentLocale(
       }
     });
   }
+  // Copied words are not a change made by hand on a campaign's posts.
+  if (options.copyFrom)
+    for (const { campaign } of project.artboards)
+      for (const { text } of Object.values(campaign?.layers ?? {}))
+        if (text?.[options.copyFrom] && !text[locale])
+          text[locale] = text[options.copyFrom];
   project.activeContentLocale = locale;
 }
 
@@ -3070,6 +3333,13 @@ export function removeContentLocale(
           delete row.text[locale];
         }
       });
+      for (const { campaign } of draft.artboards)
+        for (const { text } of Object.values(campaign?.layers ?? {}))
+          delete text?.[locale];
+      for (const campaign of draft.campaigns ?? [])
+        campaign.fields = campaign.fields.filter(
+          (field) => field.locale !== locale,
+        );
       if (draft.activeContentLocale === locale) {
         draft.activeContentLocale = draft.contentLocales[0];
       }
@@ -3740,9 +4010,9 @@ export async function smartCutout(
           width,
           height,
           engine: engine.id,
-          ...(c.local
-            ? { revision: findManifest(c.packId!)!.upstream.revision }
-            : { provider: c.provider as 'gemini' }),
+          ...(c.packId
+            ? { revision: findManifest(c.packId)!.upstream.revision }
+            : { provider: c.system ?? (c.provider as 'gemini') }),
         };
       }
       if (!subject) throw Error('No mask');

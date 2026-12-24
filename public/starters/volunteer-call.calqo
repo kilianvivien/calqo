@@ -1,0 +1,436 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-volunteer-call",
+    "name": "Volunteer call — Facebook",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#1D271A",
+      "#F1F0E2",
+      "#A9C77F",
+      "#D9A066",
+      "#2B3826"
+    ],
+    "artboards": [
+      {
+        "id": "ab-volucall-1",
+        "name": "Facebook link",
+        "preset": "facebook-link",
+        "width": 1200,
+        "height": 630,
+        "background": {
+          "type": "solid",
+          "color": "#1D271A"
+        },
+        "layers": [
+          {
+            "id": "volucall-1-1",
+            "name": "Accent panel",
+            "x": 720,
+            "y": 0,
+            "w": 480,
+            "h": 630,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A9C77F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-2",
+            "name": "Arch",
+            "x": 760,
+            "y": 25,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1D271A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-3",
+            "name": "Triangle",
+            "x": 1000,
+            "y": 25,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#D9A066"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-4",
+            "name": "Disc",
+            "x": 760,
+            "y": 235,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#D9A066"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-5",
+            "name": "Tile",
+            "x": 1000,
+            "y": 235,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#1D271A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-6",
+            "name": "Arch",
+            "x": 760,
+            "y": 445,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#1D271A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "volucall-1-7",
+            "name": "Triangle",
+            "x": 1000,
+            "y": 445,
+            "w": 160,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#D9A066"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "volucall-1-8",
+            "name": "Kicker",
+            "x": 55,
+            "y": 140,
+            "w": 626,
+            "h": 39,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Volunteers",
+              "fr": "Bénévoles"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 25,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B6C0A6",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "volucall-1-10",
+            "name": "Headline",
+            "x": 55,
+            "y": 203,
+            "w": 626,
+            "h": 212,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Lend us two hours",
+              "fr": "Offrez-nous deux heures"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 95,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F1F0E2",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 23,
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "volucall-1-9",
+            "name": "Supporting text",
+            "x": 55,
+            "y": 439,
+            "w": 626,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Help us plant 200 trees on Saturday.",
+              "fr": "Aidez-nous à planter 200 arbres samedi."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 28,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B6C0A6",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 450
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5500
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Volunteer call — Facebook. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

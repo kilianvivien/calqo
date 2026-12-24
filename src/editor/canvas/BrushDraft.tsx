@@ -1,25 +1,32 @@
 import { strokeLookConfig } from './strokeStyle';
+import { useSyncExternalStore } from 'react';
 import { Line } from 'react-konva';
 import type { ShapeDefaults } from '@/lib/state/uiStore';
 import { BRUSH_STYLES, brushWidths } from '../commands/projectCommands';
-import { pressureOutlinePoints, type PressureTrace } from './freehandGeometry';
+import { pressureOutlinePoints, stabilizeStroke } from './freehandGeometry';
+import type { StrokeDraft } from './strokeDraft';
 
+/** Shows the stabilized line, so what you see while the pen is down is exactly
+ * what pen-up commits. */
 export function BrushDraft({
-  points,
+  stroke,
   defaults,
-  trace,
 }: {
-  points: number[];
+  stroke: StrokeDraft;
   defaults: ShapeDefaults;
-  trace: PressureTrace | null;
 }) {
+  useSyncExternalStore(stroke.subscribe, stroke.getVersion);
+  if (!stroke.points) return null;
+  const points = stabilizeStroke(stroke.points, defaults.brushStabilizer);
+  if (points.length < 4) return null;
+  const { trace } = stroke;
   const brush = BRUSH_STYLES[defaults.brushStyle];
   const width = defaults.brushSize * (brush.widthScale ?? 1);
   const widths = brushWidths(
     defaults.brushStyle,
     points,
     width,
-    trace?.real ? trace.values : undefined,
+    trace.real ? trace.values : undefined,
     defaults.brushDynamics,
   );
   const ribbon = widths && pressureOutlinePoints(points, widths);

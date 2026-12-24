@@ -2,8 +2,6 @@
   "app": {
     "name": "Calqo",
     "webName": "Calqo Web",
-    "tagline": "Un créateur de visuels sociaux, simple et tout en verre",
-    "version": "Calqo {{version}}",
     "versionLabel": "Version Calqo {{version}}"
   },
   "actions": {
@@ -17,9 +15,16 @@
     "confirm": "Confirmer",
     "delete": "Supprimer",
     "duplicate": "Dupliquer",
-    "rename": "Renommer",
     "close": "Fermer",
     "back": "Retour"
+  },
+  "progress": {
+    "loading": "Chargement…",
+    "open": "Ouverture du projet…",
+    "save": "Enregistrement du fichier…",
+    "export": "Préparation du fichier…",
+    "image": "Ajout de l’image…",
+    "starter": "Enregistrement du modèle…"
   },
   "menu": {
     "more": "Autres actions",
@@ -93,7 +98,8 @@
     "doubleClick": "Double-clic",
     "zoomToggle": "Zone vide : zoomer ou ajuster",
     "zoomStep": "Zoom avant ou arrière",
-    "zoomFit": "Ajuster à l'écran"
+    "zoomFit": "Ajuster à l'écran",
+    "palette": "Tout rechercher"
   },
   "settings": {
     "open": "Ouvrir les réglages",
@@ -108,6 +114,8 @@
       "export": "Tout sauvegarder",
       "restore": "Restaurer depuis une sauvegarde…",
       "exported": "{{count}} projet(s) sauvegardé(s).",
+      "parts": "Votre bibliothèque est volumineuse : la sauvegarde contient {{count}} fichiers. Gardez-les tous et restaurez-les un par un.",
+      "tooLarge": "Trop volumineux pour être restauré depuis cette sauvegarde : {{names}}. Retirez-en les photos inutilisées, puis recommencez.",
       "restoreTitle": "Restaurer depuis une sauvegarde",
       "restoreConfirm": "Ajouter {{count}} projet(s) de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
       "secretsNote": "Les clés API ne sont pas incluses dans les sauvegardes — vous les saisirez à nouveau après la restauration.",
@@ -163,7 +171,6 @@
       "keyWarning": "Le navigateur n'est pas un trousseau sécurisé. Si elles sont mémorisées, les clés sont stockées dans IndexedDB pour ce site et peuvent être lues par les scripts qui s'y exécutent. Laissez cette option désactivée sauf si vous acceptez ce compromis.",
       "desktopKeyWarning": "L'app desktop mémorise les clés API avec les réglages de l'app pour conserver la configuration après redémarrage. C'est fiable, mais ce n'est pas un trousseau système.",
       "keySavedNote": "Clé API enregistrée sur cet appareil. Elle sera conservée après redémarrage.",
-      "agentSkill": "Skill d'agent IA",
       "agentSkillHint": "Téléchargez un guide SKILL.md pour les agents de code qui génèrent des fichiers .calqo modifiables depuis des prompts.",
       "downloadSkill": "Télécharger SKILL.md",
       "downloadClaudeSkill": "Télécharger .skill Claude",
@@ -324,10 +331,10 @@
   "theme": {
     "toggle": "Changer de thème",
     "light": "Clair",
-    "dark": "Sombre"
+    "dark": "Sombre",
+    "auto": "Automatique"
   },
   "language": {
-    "label": "Langue",
     "en": "English",
     "fr": "Français"
   },
@@ -426,5 +433,12 @@
       "blank": "Partir de zéro"
     },
     "done": "C’est fait"
+  },
+  "relocate": {
+    "title": "Déplacer Calqo dans Applications ?",
+    "message": "Calqo s’exécute depuis une image disque ou un dossier temporaire, où il ne peut pas se mettre à jour. Calqo enregistrera votre travail, se copiera dans Applications et se rouvrira.",
+    "replaceTitle": "Remplacer la copie installée ?",
+    "replaceMessage": "Applications contient déjà Calqo. Vos projets sont conservés.",
+    "failed": "Calqo n’a pas pu être déplacé. Faites-le glisser dans Applications depuis le Finder."
   }
 }

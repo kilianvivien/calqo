@@ -36,6 +36,7 @@ import {
   renameProject,
 } from '@/editor/commands/projectCommands';
 import { importProjectFile } from '@/editor/export/calqoFile';
+import { isAbort } from '@/lib/state/progressStore';
 import {
   ImportRecoveryModal,
   type ImportRecovery,
@@ -60,11 +61,12 @@ export function TitleBar() {
   const activeProjectName = useProjectStore((s) =>
     activeProjectId ? s.projects[activeProjectId]?.name : null,
   );
-  const history = useHistoryStore((s) =>
-    activeProjectId ? s.histories[activeProjectId] : undefined,
+  const canUndo = useHistoryStore(
+    (s) => !!activeProjectId && !!s.histories[activeProjectId]?.past.length,
   );
-  const canUndo = (history?.past.length ?? 0) > 0;
-  const canRedo = (history?.future.length ?? 0) > 0;
+  const canRedo = useHistoryStore(
+    (s) => !!activeProjectId && !!s.histories[activeProjectId]?.future.length,
+  );
 
   useEffect(() => {
     const openImport = () => importInputRef.current?.click();
@@ -177,6 +179,7 @@ export function TitleBar() {
             const file = event.target.files?.[0];
             if (file) {
               void importProjectFile(file).catch(async (error) => {
+                if (isAbort(error)) return;
                 console.error('[Calqo] import failed', error);
                 const rawText = await file.text().catch(() => '');
                 setImportFailure({
@@ -201,7 +204,7 @@ export function TitleBar() {
         <GlassIconButton
           label={t('editor:title.saveFile')}
           disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync('file.saveAs')}
+          onClick={() => invokeAppCommandSync(isTauri ? 'file.save' : 'file.saveAs')}
         >
           <Save size={16} />
         </GlassIconButton>
@@ -271,6 +274,7 @@ export function TitleBar() {
         </GlassIconButton>
         <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
         <GlassIconButton
+          data-share-anchor
           label={t('editor:title.share')}
           disabled={!activeProjectId}
           onClick={() => invokeAppCommandSync('file.share')}

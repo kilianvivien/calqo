@@ -1,3 +1,4 @@
+import { freeze } from 'immer';
 import { create } from 'zustand';
 import type { CalqoProject } from '@/lib/schema';
 
@@ -16,11 +17,17 @@ interface HistoryState {
   clear: (projectId: string) => void;
 }
 
+/** Project documents are immutable, so a step can hold the document itself and
+ * share every unchanged board with the steps around it. Freezing makes a stray
+ * write throw instead of altering history. It is free for a project that
+ * already went through the store. */
+const keep = (project: CalqoProject) => freeze(project, true);
+
 export const useHistoryStore = create<HistoryState>((set, get) => ({
   histories: {},
   push: (projectId, snapshot) => {
     const history = get().histories[projectId] ?? { past: [], future: [] };
-    const past = [...history.past, structuredClone(snapshot)].slice(-HISTORY_LIMIT);
+    const past = [...history.past, keep(snapshot)].slice(-HISTORY_LIMIT);
     set((state) => ({
       histories: {
         ...state.histories,
@@ -37,11 +44,11 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
         ...state.histories,
         [projectId]: {
           past: history.past.slice(0, -1),
-          future: [...history.future, structuredClone(current)],
+          future: [...history.future, keep(current)],
         },
       },
     }));
-    return structuredClone(previous);
+    return previous;
   },
   redo: (projectId, current) => {
     const history = get().histories[projectId] ?? { past: [], future: [] };
@@ -51,12 +58,12 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       histories: {
         ...state.histories,
         [projectId]: {
-          past: [...history.past, structuredClone(current)].slice(-HISTORY_LIMIT),
+          past: [...history.past, keep(current)].slice(-HISTORY_LIMIT),
           future: history.future.slice(0, -1),
         },
       },
     }));
-    return structuredClone(next);
+    return next;
   },
   clear: (projectId) =>
     set((state) => {

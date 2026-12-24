@@ -791,6 +791,8 @@ mod tests {
         for name in [
             "resizeArtboard",
             "setCarousel",
+            "applyTheme",
+            "applyMotionTheme",
             "setLayerPreset",
             "setLayerMotionKeyframe",
             "setSceneTransition",

@@ -9,10 +9,32 @@ export interface CalqoFile {
   assets: { id: string; name: string; mimeType: string; dataUrl: string }[];
 }
 
+export interface SavedFile {
+  /** Path on disk, when the app chose where to save. */
+  path: string | null;
+  cancelled: boolean;
+}
+
+/** A file on disk that is written piece by piece. */
+export interface FileSink {
+  write(data: Uint8Array<ArrayBuffer> | Blob): Promise<void>;
+  close(): Promise<SavedFile>;
+  /** Discard what was written. */
+  abort(): Promise<void>;
+}
+
 export interface FileImportExportAdapter {
   importProjectFromFile(file: File): Promise<CalqoProject>;
-  downloadBlob(blob: Blob, filename: string): Promise<void>;
-  openProjectFileFromDisk?(): Promise<{ project: CalqoProject; path: string } | null>;
+  /** Resolves to where the file went, when the app knows. */
+  downloadBlob(blob: Blob, filename: string): Promise<SavedFile | void>;
+  /** Ask where to save and write there directly. Resolves to null where the
+   * browser cannot; rejects with an AbortError if the user cancels. */
+  openSink?(filename: string): Promise<FileSink | null>;
+  rememberDocuments?(paths: string[], updated: string | null): Promise<void>;
+  restoreDocument?(path: string): Promise<boolean>;
+  chooseProjectPath?(): Promise<string | null>;
+  onOpenFiles?(listener: () => void): Promise<() => void>;
+  takeOpenFiles?(): Promise<string[]>;
   saveTextFileToDisk?(text: string, options: NativeSaveOptions): Promise<string | null>;
   readTextFileFromDisk?(path: string): Promise<string>;
   writeTextFileToDisk?(path: string, text: string): Promise<void>;

@@ -1,7 +1,9 @@
 /** Generous social-design limits, shared by disk/AI imports and raster exports.
  * Check raw input iteratively before migration, cloning, or recursive Zod parsing. */
 export const DOCUMENT_LIMITS = {
-  fileBytes: 128 * 1024 * 1024,
+  /** One `.calqo` or backup file. The whole file is held in memory as text, so
+   * raising this needs a memory check (docs/performance/README.md). */
+  fileBytes: 256 * 1024 * 1024,
   assetBytes: 32 * 1024 * 1024,
   assets: 512,
   artboards: 100,
@@ -12,6 +14,33 @@ export const DOCUMENT_LIMITS = {
   dimension: 16_384,
   rasterPixels: 32_000_000,
 } as const;
+
+/** Limits for artwork from other apps. It is untrusted and can expand a lot,
+ * so it is held to less than a project file. Placed assets must also fit the
+ * project limits above. */
+export const INTERCHANGE_LIMITS = {
+  fileBytes: 128 * 1024 * 1024,
+  phoneFileBytes: 24 * 1024 * 1024,
+  /** Text of an SVG after unpacking, including its embedded images. */
+  expandedBytes: 128 * 1024 * 1024,
+  pages: 500,
+  /** Pages converted in one import. */
+  selectedPages: 50,
+  /** Decoded pixels of one image, and of all images in one import. */
+  imagePixels: 64_000_000,
+  totalPixels: 192_000_000,
+  nesting: 48,
+  /** Objects read from one page. */
+  nodes: 5_000,
+  /** Anchors read from one page. */
+  segments: 400_000,
+  /** Drawing instructions on one PDF page. */
+  operations: 1_000_000,
+  milliseconds: 60_000,
+} as const;
+
+/** The file limit as shown in error messages. */
+export const FILE_LIMIT_LABEL = `${DOCUMENT_LIMITS.fileBytes / 1024 ** 2} MB`;
 
 /** Caps for per-layer collections, keyed by the field name that holds the
  * array. The raw pre-parse walk below enforces them without knowing the schema,
@@ -50,6 +79,13 @@ export const COLLECTION_LIMITS = {
   spacing: 100,
   /** Project components (1.2). */
   components: 200,
+  /** Campaigns and their tables (1.3). */
+  campaigns: 20,
+  columns: 60,
+  records: 100,
+  fields: 200,
+  formats: 20,
+  made: 2_000,
 } as const;
 
 /** Styled ranges per locale on one text layer (1.2). They sit under locale

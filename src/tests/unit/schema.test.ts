@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  ARTBOARD_PRESET_LIST,
   createDefaultProject,
   createArtboard,
   validateProject,
@@ -7,9 +8,25 @@ import {
   detectSchemaVersion,
   fixtureProject,
   CURRENT_SCHEMA_VERSION,
+  SCREEN_PRESET_LIST,
 } from '@/lib/schema';
 
 describe('schema defaults', () => {
+  it('lists screens apart from the social formats', () => {
+    expect(SCREEN_PRESET_LIST.map(({ id }) => id)).toEqual([
+      'screen-iphone',
+      'screen-android',
+      'screen-tablet',
+      'screen-laptop',
+      'screen-desktop',
+    ]);
+    expect(
+      ARTBOARD_PRESET_LIST.some(({ id }) => id.startsWith('screen')),
+    ).toBe(false);
+    const [board] = createDefaultProject({ preset: 'screen-iphone' }).artboards;
+    expect([board.width, board.height]).toEqual([402, 874]);
+  });
+
   it('creates a valid default project', () => {
     const project = createDefaultProject();
     expect(validateProject(project).success).toBe(true);

@@ -5,6 +5,7 @@ import {
   Image as ImageIcon,
   List,
   Minus,
+  QrCode,
   Shapes,
   Square,
   Triangle,
@@ -24,6 +25,7 @@ export type AddKind =
   | 'line'
   | 'image'
   | 'svg'
+  | 'qr'
   | 'brush';
 
 interface AddSheetProps {
@@ -37,6 +39,7 @@ const ITEMS: { kind: AddKind; icon: LucideIcon; labelKey: string }[] = [
   { kind: 'list', icon: List, labelKey: 'tools.list' },
   { kind: 'image', icon: ImageIcon, labelKey: 'tools.image' },
   { kind: 'svg', icon: Shapes, labelKey: 'tools.svg' },
+  { kind: 'qr', icon: QrCode, labelKey: 'qr.title' },
   { kind: 'brush', icon: Brush, labelKey: 'tools.brush' },
   { kind: 'rect', icon: Square, labelKey: 'tools.rect' },
   { kind: 'ellipse', icon: Circle, labelKey: 'tools.ellipse' },

@@ -24,7 +24,7 @@
   <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Download for Mac ↓</strong></a>
   &nbsp; · &nbsp; <a href="#run-from-source">Run in your browser</a>
   &nbsp; · &nbsp; <a href="#starter-gallery">Explore templates</a>
-  &nbsp; · &nbsp; <a href="docs/roadmap-1.0.md">Roadmap</a>
+  &nbsp; · &nbsp; <a href="docs/plan.md">Roadmap</a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 | | What you can do |
 | --- | --- |
-| **Design** | Start with one of 56 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
+| **Design** | Start with one of 90 templates or a blank canvas. Restyle or animate a design with one theme. Bring your own fonts, logos, palettes, photos and SVGs. |
 | **Edit photos** | Remove a background, heal a blemish, adjust curves and color, or apply one of 20 looks. The original stays intact. |
 | **Draw and style type** | Use a Bézier pen, combine shapes, curve text, and fill a headline with a photo or gradient. |
 | **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
@@ -56,8 +56,19 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
   <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.webp" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
+Pick a preview to inspect its project file, or [browse all 90 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
+
+## What's new in 1.3.0
+
+- **Speed** — Dragging, undo and zoom redraw only what changed. Large photos and exports no longer block the editor.
+- **Design files** — Open SVG, PDF, Photoshop and PDF-compatible Illustrator files as editable layers, and send SVG, PDF or PSD back. A plugin connects Figma. [More →](#work-with-other-design-apps)
+- **Themes and templates** — Restyle or animate a design in one click, or start from 90 templates. [More →](#themes-and-templates)
+- **Campaigns** — Turn one design and a spreadsheet into every post, language and format. [More →](#campaigns)
+- **On the Mac** — Double-click `.calqo` files, reopen recent ones, drag artwork to other apps and cut out photos with Apple Vision.
+- **Everyday tools** — Find any command with <kbd>⌘K</kbd>, add QR codes, save brushes and relink files. [More →](#everyday-shortcuts)
+
+**Back up before you update** under **Settings → Backup**. After 1.3.0 saves a project, 1.2.1 can no longer open the copy in its library.
 
 ## What's new in 1.2.1
 
@@ -137,14 +148,45 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.2.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.3.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
+
+1. Open the DMG and drag Calqo to **Applications**.
+2. Double-click Calqo. When macOS says it could not verify the app, click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll to **Security** and click
+   **Open Anyway**, then confirm. macOS asks only once per version.
+
+If you start Calqo from the disk image, it offers to move itself to Applications.
 Check for signed updates under **Settings → Updates**.
 
 Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
 To try unreleased changes, [run from source](#run-from-source).
+
+On Mac, double-click a `.calqo` file in Finder to open it.
+Use **File → Open Recent** to return to one of the last ten files. Reopening
+a linked file switches to its tab. If a file moved, changed outside Calqo or
+is offline, the local copy stays open. Use **Open** to locate the file or
+**Save As** to choose a new destination.
+
+On Mac, a dot in the red close button means at least one tab has unsaved
+changes. Closing a linked file or quitting asks whether to update the file.
+**Don’t Save** leaves the file untouched and keeps your local copy in
+**Projects**. **Cancel** keeps your tabs open.
+
+In the browser, **File → Open** imports a copy. Both builds remember each
+open tab’s artboard, zoom, pan and selected layers across restarts.
+
+### Mac additions and their web equivalents
+
+| On the Mac | On the web |
+| --- | --- |
+| One-click cutouts with Apple Vision (macOS 14 or later), with nothing to install | The downloadable U²-Netp model |
+| New photos are framed around faces or the main subject | New photos are framed around their center |
+| Drag a board or selection to any app | Drag to the desktop in Chrome or Edge, otherwise use Export |
+| System share sheet, export progress in the Dock, Show in Finder | The browser's share sheet or a download |
+| System accent color and window material | Calqo's own accent and glass |
 
 ## First steps
 
@@ -158,6 +200,71 @@ Then try these on your own design:
 2. **Draw a custom shape.** Press <kbd>P</kbd> for the pen. Click for corners, drag for curves and press <kbd>Enter</kbd> to finish.
 3. **Resize the design.** Open **Layers → Resize to…** and choose several formats. One undo reverses the whole batch. On a phone, find Resize in **Workspace**.
 4. **Take it with you.** Choose **Save .calqo file** to keep the original photos, masks and saved edits together.
+
+## Work with other design apps
+
+- **File → Open design file** turns an SVG, a PDF, a Photoshop file or a
+  PDF-compatible Illustrator file into a new project. **Place as artwork** adds
+  it to the current artboard as one group. You can also drop a PDF, Photoshop or
+  Illustrator file on the canvas.
+- Before anything is added, Calqo compares the result with the original and
+  lists what stayed editable, changed, became a picture or was left out.
+- **File → Export for editing** writes SVG or vector PDF with live text or
+  outlines, or a layered PSD. Text in a PSD is saved as pixels.
+- **Figma** works through a [small plugin](plugins/figma/README.md) that you install
+  yourself. Frames, components and variables travel both ways as files, and Calqo can
+  bring over only what changed since the last time.
+- **Illustrator** has a [script](plugins/illustrator/README.md) that rebuilds a design as
+  editable objects. It is a prototype and has not been tried in Illustrator yet.
+
+This works on the web, on Mac and offline. [What survives, and the limits
+→](docs/interchange.md)
+
+## Themes and templates
+
+- **Object → Design theme**, or the Style tab, gives a finished design a new look:
+  16 themes, light and dark, with **Shuffle colors** and a live preview of your own
+  design. It never touches photos, logos or locked layers, and colors linked to
+  your brand stay.
+- **Animation theme** moves each layer by its role: **Calm**, **Snap**, **Bounce**,
+  **Editorial**, **Cinematic**, **Cascade**, **Float** or **Crossing**. **Duration**
+  makes any of them faster or slower. Scenes last long enough to read, and motion you set by hand stays
+  unless you say otherwise.
+- Each is one undo. **Edit as my theme** saves your own version to the Library,
+  where you can share it as a file. Brand profiles with colors appear as themes too.
+- Calqo works out whether a layer is a headline, supporting text, a photo, a logo, a
+  button or a background. Correct it under **Role** in the inspector.
+- Find a template by purpose, format, style or motion. Hover or focus an animated one
+  to see it move, or show them all in your brand colors.
+
+Theme fonts are built in, so this works offline, on the web and on Mac.
+
+## Campaigns
+
+- **File → Campaign** makes many posts from one design. Paste rows from a spreadsheet
+  or open a CSV file, choose which column fills which text, image or QR code, and pick
+  the formats. A column can hold one language, so each post carries its translations.
+- Check three posts and every gap before anything is made. The sheet then shows all
+  posts side by side, filtered by warnings, changes made by hand or posts out of date.
+- Change the design or the table later and review what that does to each post. Text,
+  crops and positions you changed by hand stay, and you can lock them.
+- Export with names such as `{locale}/{product}-{format}`. You can stop and carry on
+  later: Calqo exports only what is missing, failed or out of date, and adds a list of
+  files to each ZIP.
+
+A project holds up to 100 artboards, campaign posts included.
+
+## Everyday shortcuts
+
+- Press <kbd>⌘K</kbd> to find commands, layers, artboards, templates and settings, in
+  English or French. When a command is unavailable, it says why.
+- **QR code**, in ⌘K or the canvas right-click menu, draws a code for a link, text or
+  contact details, offline. The review warns when it is too small, too pale or covered.
+- **File → Media and fonts** finds missing files in a folder and replaces an image or
+  font everywhere, after showing which artboards and line breaks change.
+- **Paste part of style**, in ⌘K, pastes only the fill, stroke, effects, type or photo
+  adjustments of a copied layer.
+- **My brushes**, in the brush settings, keeps named brushes on this device and shares them as a file.
 
 ## Photo tools
 
@@ -174,7 +281,7 @@ background removal needs neither.
 > Calqo is tested mainly in desktop Chrome and on Apple Silicon. Installing the
 > web app to your home screen is experimental. Phones show every design, but
 > some tools, such as the pen and Animate mode, need a larger screen. The
-> [roadmap](docs/roadmap-1.0.md) lists open checks.
+> [roadmap](docs/plan.md) lists open checks.
 
 ## Drawing and selection
 
@@ -198,7 +305,7 @@ edits move it along with the text. Under **Spacing and alignment**, set
 paragraph spacing, per-pair kerning, **Balanced lines** for headlines and
 **Optical alignment** to hang quotes and punctuation.
 
-Select a few layers and choose **Add auto layout** to stack them with a
+Select a few layers and choose **More options → Add auto layout** to stack them with a
 fixed gap and padding. Text grows with its copy, so a longer translation
 pushes the button below it down instead of overlapping it, and Magic Resize
 keeps the stack. Save a layer's type as a **Typography style** to link other
@@ -289,7 +396,7 @@ API provider. Image generation, generative fill, expansion and upscaling use
 your own API key and send the indicated content when you submit.
 
 The Mac app stores keys in Keychain. Browser storage requires your consent.
-Keys stay out of project files and backups. [Read the provider and privacy guide →](docs/ai-providers.md)
+Keys stay out of project files and backups. [Read the provider and privacy guide →](docs/Old/ai-providers.md)
 
 ## Agent drawing
 
@@ -354,6 +461,8 @@ The important boundaries are deliberate:
 - `src/editor/mcp/` validates and executes agent operations through the same
   command path as manual edits.
 - `src/editor/export/` owns raster, SVG, HTML, ZIP, and multi-locale export.
+- `src/editor/interchange/` reads and writes design files through one normalized
+  representation.
 - `src/editor/animation/` compiles animation presets to the keyframe IR that
   live playback and every animated exporter share.
 
@@ -369,7 +478,7 @@ at 60 seconds, with no audio or imported footage.
 ## Contributing
 
 [Issues](https://github.com/kilianvivien/calqo/issues) and pull requests are welcome.
-Check the [roadmap](docs/roadmap-1.0.md) for current priorities and run
+Check the [roadmap](docs/plan.md) for current priorities and run
 `pnpm typecheck` and `pnpm test` before committing.
 
 ## License

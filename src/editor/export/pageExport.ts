@@ -14,6 +14,7 @@ export async function exportPages(
   targets: CalqoArtboard[],
   locales: string[],
   format: 'pdf' | 'slices',
+  signal?: AbortSignal,
 ) {
   if (!targets.length || !locales.length) throw Error('Empty selection');
   const budget = exportBudget();
@@ -29,7 +30,7 @@ export async function exportPages(
     const dir = locales.length > 1 ? folder + '/' : '';
     if (format === 'pdf') {
       const { exportPdf } = await import('./pdfExport');
-      const blob = await exportPdf(boards, locale);
+      const blob = await exportPdf(boards, locale, signal);
       if (locales.length === 1) return { blob, name: stem + '.pdf' };
       budget.archive(blob.size);
       entries.push({
@@ -38,6 +39,7 @@ export async function exportPages(
       });
     } else {
       for (const [i, artboard] of boards.entries()) {
+        signal?.throwIfAborted();
         const blob = await exportArtboardRaster({
           artboard,
           locale,
@@ -57,5 +59,6 @@ export async function exportPages(
       }
     }
   }
+  signal?.throwIfAborted();
   return { blob: createZip(entries), name: stem + '-' + format + '.zip' };
 }

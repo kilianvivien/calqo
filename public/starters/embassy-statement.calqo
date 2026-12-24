@@ -130,6 +130,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "★"
             },
@@ -157,6 +158,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "OFFICIAL STATEMENT"
             },
@@ -184,6 +186,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Joint declaration on\ncultural cooperation"
             },
@@ -211,6 +214,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Both parties reaffirm their commitment to\nacademic exchange, heritage preservation and\njoint cultural programmes in the coming years."
             },
@@ -256,6 +260,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "EMBASSY OF EXAMPLIA · PRESS OFFICE"
             },
@@ -275,6 +280,7 @@
             "id": "seal-ring",
             "name": "Seal ring text",
             "type": "text",
+            "role": "supporting",
             "x": 430,
             "y": 136,
             "w": 220,

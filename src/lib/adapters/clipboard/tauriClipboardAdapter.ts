@@ -59,4 +59,18 @@ export const tauriClipboardAdapter: ClipboardAdapter = {
       return null;
     }
   },
+
+  async readRich() {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const rich = await invoke<{
+      svg: string | null;
+      html: string | null;
+      text: string | null;
+    }>('read_pasteboard').catch(() => ({ svg: null, html: null, text: null }));
+    return {
+      ...rich,
+      text: rich.text ?? (await this.readText!()),
+      image: rich.svg ? null : await this.readImage!(),
+    };
+  },
 };

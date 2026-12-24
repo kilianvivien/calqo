@@ -78,10 +78,6 @@ impl McpBridge {
         }
     }
 
-    pub fn is_chat(&self) -> bool {
-        self.chat_id.is_some()
-    }
-
     pub fn scoped(&self, id: String, image_roots: Vec<PathBuf>) -> Self {
         Self {
             chat_id: Some(id),

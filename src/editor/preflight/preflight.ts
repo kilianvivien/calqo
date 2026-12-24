@@ -16,6 +16,7 @@ import type { TextMetricsProvider } from '@/editor/typography/richText';
 import { typographyDiff } from '@/editor/typography/typographyStyles';
 import { compileClip } from '@/editor/animation/compiler';
 import { evaluateLayer } from '@/editor/animation/evaluator';
+import { QR_MODULE_PX, QUIET_ZONE, qrModules, qrProblem } from '@/editor/qr/qr';
 import { average, blend, contrastRatio, parseColor, toHex, type Rgba } from './color';
 import {
   contains,
@@ -42,6 +43,9 @@ export type PreflightKind =
   | 'platformZone'
   | 'platformCrop'
   | 'offCanvas'
+  | 'qrColors'
+  | 'qrCovered'
+  | 'qrSmall'
   | 'readingTime'
   | 'sceneReadingTime'
   | 'loopJump';
@@ -72,6 +76,9 @@ const SEVERITY: Record<PreflightKind, PreflightSeverity> = {
   platformZone: 'warning',
   platformCrop: 'info',
   offCanvas: 'info',
+  qrColors: 'warning',
+  qrCovered: 'warning',
+  qrSmall: 'warning',
   readingTime: 'warning',
   sceneReadingTime: 'warning',
   loopJump: 'info',
@@ -94,7 +101,7 @@ export const MAX_UPSCALE = 1.25;
 const WORDS_PER_SECOND = 3.3;
 const MIN_READ_MS = 1000;
 
-interface Placed {
+export interface Placed {
   layer: CalqoLayer;
   box: Rect;
   /** Paint order: higher draws on top. */
@@ -102,7 +109,7 @@ interface Placed {
   ancestors: GroupLayer[];
 }
 
-function place(layers: CalqoLayer[]): Placed[] {
+export function place(layers: CalqoLayer[]): Placed[] {
   const out: Placed[] = [];
   const visit = (list: CalqoLayer[], ox: number, oy: number, ancestors: GroupLayer[]) => {
     for (const layer of list) {
@@ -116,7 +123,7 @@ function place(layers: CalqoLayer[]): Placed[] {
   return out;
 }
 
-const textOf = (layer: TextLayer | ListLayer, locale: string): string =>
+export const textOf = (layer: TextLayer | ListLayer, locale: string): string =>
   layer.type === 'text'
     ? (layer.text[locale] ?? '')
     : layer.items.map((item) => item.text[locale] ?? '').join('\n');
@@ -131,7 +138,7 @@ function textLocales(layer: TextLayer | ListLayer): Record<string, string> {
 }
 
 /** Where the words of a text layer actually sit, in artboard pixels. */
-function inkBox(placed: Placed, locale: string, metrics?: TextMetricsProvider): Rect {
+export function inkBox(placed: Placed, locale: string, metrics?: TextMetricsProvider): Rect {
   const { layer, box } = placed;
   if (layer.type !== 'text' || !textOf(layer, locale).trim()) return box;
   try {
@@ -159,9 +166,40 @@ function backgroundColor(board: CalqoArtboard): Rgba | null {
   return null;
 }
 
+/** Whether a path or polygon has its fill at a point, by its anchors. Open
+ * strokes never do. */
+function coversPoint({ layer, box }: Placed, x: number, y: number): boolean {
+  if (layer.type !== 'shape' || (layer.shape !== 'path' && !layer.points)) return true;
+  const contours: { x: number; y: number }[][] = [];
+  if (layer.pathSegments) {
+    if (!layer.pathSegments.some((node) => node.close)) return false;
+    for (const node of layer.pathSegments) {
+      if (node.move || !contours.length) contours.push([]);
+      contours[contours.length - 1].push({
+        x: box.x + node.x * box.w,
+        y: box.y + node.y * box.h,
+      });
+    }
+  } else {
+    if (layer.shape !== 'polygon') return false;
+    const points = layer.points ?? [];
+    contours.push([]);
+    for (let i = 0; i + 1 < points.length; i += 2)
+      contours[0].push({ x: box.x + points[i], y: box.y + points[i + 1] });
+  }
+  let inside = false;
+  for (const contour of contours)
+    contour.forEach((a, i) => {
+      const b = contour[(i || contour.length) - 1];
+      if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x)
+        inside = !inside;
+    });
+  return inside;
+}
+
 /** The colour behind a point, from solid shapes below it, or null when a
  * photo or an unknown fill is in the way. */
-function colorBehind(board: CalqoArtboard, placed: Placed[], target: Placed, box: Rect): Rgba | null {
+export function colorBehind(board: CalqoArtboard, placed: Placed[], target: Placed, box: Rect): Rgba | null {
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
   const below = placed
@@ -172,7 +210,7 @@ function colorBehind(board: CalqoArtboard, placed: Placed[], target: Placed, box
     const layer = p.layer;
     if (layer.type === 'image') return null;
     if (layer.type !== 'shape') continue;
-    if (layer.shape === 'line' || layer.shape === 'arrow' || layer.shape === 'path' || layer.points) continue;
+    if (layer.shape === 'line' || layer.shape === 'arrow' || !coversPoint(p, cx, cy)) continue;
     const fill = layer.fill;
     let color: Rgba | null;
     if (fill.type === 'solid') color = parseColor(fill.color);
@@ -194,7 +232,25 @@ function colorBehind(board: CalqoArtboard, placed: Placed[], target: Placed, box
   return layers.reverse().reduce((acc, color) => blend(color, acc), { ...base, a: 1 });
 }
 
-function textColor(layer: TextLayer | ListLayer): Rgba | null {
+/** What the letters touch: their own highlight box, or a wide outline or
+ * sticker edge, over what is behind the layer. */
+export function textBacking(layer: TextLayer | ListLayer, behind: Rgba): Rgba {
+  let ground = behind;
+  const over = (value: string | undefined, opacity = 1) => {
+    const color = parseColor(value);
+    if (color) ground = blend({ ...color, a: color.a * opacity }, ground);
+  };
+  const wide = layer.style.fontSize * 0.04;
+  if (layer.sticker && layer.sticker.width >= wide) over(layer.sticker.color);
+  if (layer.type === 'text') {
+    const { highlight, outlines } = layer.textEffects ?? {};
+    if (highlight) over(highlight.color, highlight.opacity);
+    if (outlines?.[0] && outlines[0].width >= wide) over(outlines[0].color);
+  }
+  return ground;
+}
+
+export function textColor(layer: TextLayer | ListLayer): Rgba | null {
   if (layer.type === 'text') {
     const fill = layer.textEffects?.fill;
     if (fill && fill.type !== 'solid') return null;
@@ -203,7 +259,7 @@ function textColor(layer: TextLayer | ListLayer): Rgba | null {
   return parseColor(layer.style.color);
 }
 
-function readingMs(text: string): number {
+export function readingMs(text: string): number {
   const cjk = (text.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) ?? []).length;
   const words = text.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g, ' ').split(/\s+/).filter(Boolean).length;
   return Math.max(MIN_READ_MS, 500 + ((words + cjk / 2.5) / WORDS_PER_SECOND) * 1000);
@@ -303,7 +359,8 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
         if (!textOf(layer, locale).trim()) continue;
         // Contrast against what is behind the words.
         const fg = shadows.has(p) ? null : textColor(layer);
-        const bg = fg && colorBehind(board, placed, p, box);
+        const behind = fg && colorBehind(board, placed, p, box);
+        const bg = behind && textBacking(layer, behind);
         if (fg && bg) {
           const opacity = layer.opacity * p.ancestors.reduce((a, g) => a * g.opacity, 1);
           const ratio = contrastRatio(blend({ ...fg, a: fg.a * opacity }, bg), bg);
@@ -402,6 +459,31 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
               { layerId: layer.id },
             );
         }
+      }
+      if (layer.type === 'svg' && layer.qr) {
+        const ids = { layerId: layer.id };
+        const name = { layer: layer.name };
+        const problem = qrProblem(layer.qr);
+        if (problem === 'contrast' || problem === 'inverted')
+          add('qrColors', board, name, ids);
+        const modules = qrModules(layer.qr)?.length;
+        const side = Math.min(p.box.w, p.box.h);
+        if (modules && side / (modules + 2 * QUIET_ZONE) < QR_MODULE_PX)
+          add(
+            'qrSmall',
+            board,
+            { ...name, needed: Math.ceil(QR_MODULE_PX * (modules + 2 * QUIET_ZONE)) },
+            ids,
+          );
+        const cover = placed.find(
+          (q) =>
+            q.order > p.order &&
+            intersection(
+              q.layer.type === 'text' ? inkBox(q, locales[0], options.metrics) : q.box,
+              p.box,
+            ) > 4,
+        );
+        if (cover) add('qrCovered', board, { ...name, other: cover.layer.name }, ids);
       }
       if (layer.type === 'text' && layer.typographyStyleId) {
         const style = project.typographyStyles?.find((s) => s.id === layer.typographyStyleId);

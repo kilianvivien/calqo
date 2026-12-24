@@ -7,11 +7,11 @@ import {
 import { layerPath } from '@/editor/paths/geometry';
 import { svgMask } from './maskSvg';
 import { layoutTextLines } from '@/editor/typography/textLines';
-import { textEffectsNeedRaster, textEffectsSvg } from './textEffectsSvg';
+import { gradientDef, textEffectsNeedRaster, textEffectsSvg } from './textEffectsSvg';
 import { needsTextSpecs } from '@/editor/typography/textEffectsRender';
 import { resolveMasks } from '../canvas/layerMask';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
-import { isGroupLayer } from '@/editor/utils/layers';
+import { isGroupLayer, walkSiblings } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { strokeProps } from '@/editor/canvas/shapeStyle';
 import { strokeLookNeedsRasterWarning } from '@/editor/canvas/strokeStyle';
@@ -41,6 +41,18 @@ export interface SvgExportResult {
 }
 
 const esc = escapeMarkup;
+
+/** A shape's fill as an attribute value, with any gradient it refers to. */
+function shapeFill(layer: ShapeLayer, warnings: string[]) {
+  const { fill } = layer;
+  if (fill.type !== 'linear' && fill.type !== 'radial')
+    return { defs: '', fill: esc(solidFill(fill, warnings)) };
+  const id = `calqoFill-${layer.id.replace(/[^\w-]/g, '')}`;
+  return {
+    defs: `<defs>${gradientDef(fill, layer.w, layer.h, id)}</defs>`,
+    fill: `url(#${id})`,
+  };
+}
 
 function solidFill(fill: ShapeLayer['fill'], warnings: string[]): string {
   if (fill.type === 'solid') return fill.color;
@@ -231,10 +243,17 @@ export function serializeLayer(
     if (strokeLookNeedsRasterWarning(layer.stroke)) {
       warnings.push(EXPORT_WARNINGS.strokeLook);
     }
-    if (layer.shape === 'path')
-      return `${open}<path d="${layerPath(layer)}" fill-rule="${layer.fillRule ?? 'nonzero'}" fill="${esc(solidFill(layer.fill, warnings))}"${stroke} />${close}`;
+    const paint = () => {
+      const { defs, fill } = shapeFill(layer, warnings);
+      return { start: open + defs, fill };
+    };
+    if (layer.shape === 'path') {
+      const { start, fill } = paint();
+      return `${start}<path d="${layerPath(layer)}" fill-rule="${layer.fillRule ?? 'nonzero'}" fill="${fill}"${stroke} />${close}`;
+    }
     if (layer.shape === 'ellipse') {
-      return `${open}<ellipse cx="${layer.w / 2}" cy="${layer.h / 2}" rx="${layer.w / 2}" ry="${layer.h / 2}" fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
+      const { start, fill } = paint();
+      return `${start}<ellipse cx="${layer.w / 2}" cy="${layer.h / 2}" rx="${layer.w / 2}" ry="${layer.h / 2}" fill="${fill}"${stroke} />${close}`;
     }
     // Line-like shapes share the canvas renderer's defaults.
     const lineColor = layer.stroke?.color ?? '#111827';
@@ -284,16 +303,19 @@ export function serializeLayer(
       const pairs: string[] = [];
       for (let i = 0; i < pts.length; i += 2) pairs.push(`${pts[i]},${pts[i + 1]}`);
       const tag = layer.shape === 'polygon' ? 'polygon' : 'polyline';
-      const fill = layer.shape === 'polygon' ? solidFill(layer.fill, warnings) : 'none';
-      return `${open}<${tag} points="${pairs.join(' ')}" fill="${fill}" stroke="${lineColor}" stroke-width="${lineWidth}" stroke-linecap="${cap}" stroke-linejoin="${join}"${dashAttr(layer.stroke)} />${close}`;
+      const { start, fill } =
+        layer.shape === 'polygon' ? paint() : { start: open, fill: 'none' };
+      return `${start}<${tag} points="${pairs.join(' ')}" fill="${fill}" stroke="${lineColor}" stroke-width="${lineWidth}" stroke-linecap="${cap}" stroke-linejoin="${join}"${dashAttr(layer.stroke)} />${close}`;
     }
     const radii = layerCornerRadii(layer);
     const uniform = uniformRadius(radii);
     if (uniform === null) {
-      return `${open}<path d="${roundedRectPath(layer.w, layer.h, radii)}" fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
+      const { start, fill } = paint();
+      return `${start}<path d="${roundedRectPath(layer.w, layer.h, radii)}" fill="${fill}"${stroke} />${close}`;
     }
     const radius = uniform ? ` rx="${round(uniform)}"` : '';
-    return `${open}<rect width="${layer.w}" height="${layer.h}"${radius} fill="${solidFill(layer.fill, warnings)}"${stroke} />${close}`;
+    const { start, fill } = paint();
+    return `${start}<rect width="${layer.w}" height="${layer.h}"${radius} fill="${fill}"${stroke} />${close}`;
   }
 
   if (layer.type === 'text') {
@@ -452,21 +474,43 @@ function serializeList(
   return `${open}${parts.join('')}${close}`;
 }
 
+/** Pattern and picture fills have no portable SVG form. */
+function shapeFillNeedsRaster(layer: CalqoLayer): boolean {
+  return (
+    layer.type === 'shape' &&
+    (layer.fill.type === 'pattern' || layer.fill.type === 'image')
+  );
+}
+
 /** Resolve every asset referenced by an artboard's layers into a data URL map.
  * Shared with the editable HTML serializer. */
 export function loadAssetDataUrls(artboard: CalqoArtboard, includeBackground = false) {
   return loadRenderAssets(artboard, blobToDataUrl, { includeBackground });
 }
 
+/** For exports that go on to another editor. */
+export interface SvgExportOptions {
+  /** Extra attributes for a layer's group, such as its name. */
+  attributes?: (layer: CalqoLayer) => string;
+  /** Layers to embed as a picture that would otherwise stay vector. */
+  raster?: (layer: CalqoLayer) => boolean;
+  onRaster?: (layer: CalqoLayer) => void;
+  /** Pixels for each unit in embedded pictures. */
+  pixelRatio?: number;
+  embedFonts?: boolean;
+}
+
 export async function exportArtboardSvg(
   source: CalqoArtboard,
   locale: string,
+  options: SvgExportOptions = {},
 ): Promise<SvgExportResult> {
+  const { pixelRatio = 1, embedFonts = true } = options;
   const artboard = artboardForLocale(source, locale);
   const warnings: string[] = [];
   const [assets, fontCss] = await Promise.all([
     loadAssetDataUrls(artboard),
-    embeddedFontCss(artboard),
+    embedFonts ? embeddedFontCss(artboard) : '',
   ]);
   // Non-solid backgrounds also supply the backdrop for blend modes.
   const background =
@@ -477,7 +521,7 @@ export async function exportArtboardSvg(
             artboard: { ...artboard, layers: [] },
             locale,
             format: 'png',
-            pixelRatio: 1,
+            pixelRatio,
             transparent: false,
           }),
         )}" />`;
@@ -506,14 +550,18 @@ export async function exportArtboardSvg(
       if (
         hasEffects ||
         textFill ||
+        shapeFillNeedsRaster(layer) ||
+        options.raster?.(layer) ||
         (layer.type === 'image' && hasActiveFilters(layer.filters))
       ) {
         const raster = await rasterizeEffects(
           masks.has(layer) ? { ...layer, layerMask: undefined } : layer,
           artboard,
           locale,
+          pixelRatio,
         );
         if (raster) {
+          options.onRaster?.(layer);
           baked.set(layer, raster);
           if (hasEffects || textFill)
             warnings.push(
@@ -525,6 +573,11 @@ export async function exportArtboardSvg(
   }
   const resolved = resolveMasks(artboard.layers);
   await bake(resolved);
+  const { attributes } = options;
+  if (attributes)
+    walkSiblings(resolved, (layer) => {
+      masks.set(layer, attributes(layer) + (masks.get(layer) ?? ''));
+    });
   const body = resolved
     .map((layer) =>
       serializeLayer(layer, assets, locale, warnings, baked, masks),

@@ -113,8 +113,9 @@ export function PwaInstallPrompt() {
 
   return (
     <div
-      className="fixed inset-x-0 z-[100] flex justify-center px-3"
-      style={{ bottom: 'max(env(safe-area-inset-bottom), 12px)' }}
+      // Above the toolbar and the "new project" button, and below any sheet.
+      className="fixed inset-x-0 z-40 flex justify-center px-3"
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 124px)' }}
     >
       <div className="glass glass-strong w-full max-w-sm rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.28)]">
         <div className="flex items-start gap-3">

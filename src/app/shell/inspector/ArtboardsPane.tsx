@@ -27,10 +27,11 @@ import {
   setActiveArtboard,
 } from '@/editor/commands/projectCommands';
 import { GlassIconButton } from '@/components/glass';
-import { ARTBOARD_PRESET_LIST, type ArtboardPresetId } from '@/lib/schema/presets';
+import { type ArtboardPresetId } from '@/lib/schema/presets';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import type { CalqoArtboard } from '@/lib/schema';
+import { PresetItems } from '@/app/shell/PresetItems';
 import { cn } from '@/lib/utils/cn';
 
 /** Artboard manager: create from preset, reorder, rename, duplicate (incl.
@@ -92,9 +93,9 @@ export function ArtboardsPane() {
       <MagicResize project={project} source={active} />
       {adding && (
         <div className="mb-2 grid grid-cols-2 gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] p-2">
-          {ARTBOARD_PRESET_LIST.map((preset) => (
+          <PresetItems>
+            {(preset) => (
             <button
-              key={preset.id}
               type="button"
               className="rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1.5 text-left text-[11px] transition-colors hover:bg-[var(--calqo-hover)]"
               onClick={() => {
@@ -109,7 +110,8 @@ export function ArtboardsPane() {
                 {preset.width} x {preset.height}
               </span>
             </button>
-          ))}
+          )}
+          </PresetItems>
         </div>
       )}
 
@@ -274,9 +276,9 @@ function ArtboardRow({
             {t('artboards.duplicateSameSize')}
           </button>
           <div className="grid grid-cols-2 gap-1">
-            {ARTBOARD_PRESET_LIST.map((preset) => (
+            <PresetItems>
+              {(preset) => (
               <button
-                key={preset.id}
                 type="button"
                 className="rounded-[6px] px-2 py-1 text-left text-[10.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
                 onClick={() => {
@@ -286,7 +288,8 @@ function ArtboardRow({
               >
                 <span className="block truncate">{t('presets.' + preset.id, { defaultValue: preset.name })}</span>
               </button>
-            ))}
+            )}
+            </PresetItems>
           </div>
         </div>
       )}

@@ -20,13 +20,13 @@ const adapterMocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/adapters', () => adapterMocks);
 
+import { relinkAsset } from '@/editor/commands/mediaCommands';
 import {
   collectAssetUsage,
   detectMissingAssets,
   findMissingAssets,
 } from '@/editor/assets/missingAssets';
 import {
-  relinkAsset,
   removeLayersForAsset,
   undoProject,
 } from '@/editor/commands/projectCommands';

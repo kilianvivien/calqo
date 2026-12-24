@@ -182,10 +182,6 @@ export const ENABLED_PRESET_KINDS: readonly PresetKind[] = [
   ...(TEXT_REVEALS_ENABLED ? TEXT_PRESET_KINDS : []),
 ];
 
-export function getPresetMeta(kind: PresetKind): PresetMeta {
-  return PRESET_CATALOG[kind];
-}
-
 export function isPresetEnabled(kind: PresetKind): boolean {
   return ENABLED_PRESET_KINDS.includes(kind);
 }

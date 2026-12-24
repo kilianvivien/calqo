@@ -1,7 +1,7 @@
 import { hitStrokeWidthFor } from './selectionHits';
 import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { layerPath } from '@/editor/paths/geometry';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Arrow, Circle, Ellipse, Group, Image, Line, Path, Rect, Text } from 'react-konva';
 import { CalqoText } from './CalqoText';
@@ -25,7 +25,10 @@ import { frameRender, type FrameNodeSpec } from './frameNodes';
 import { usePhotoPreview } from '@/lib/state/photoPreview';
 import { buildImageFilterPipeline, coverCropRect } from './imageFilters';
 import { drawMaskPath } from './maskClip';
-import { useAssetImage } from './useAssetImage';
+import { useAssetImage, useAssetPreview } from './useAssetImage';
+import type { PreviewImage } from './imagePreviews';
+import { notifyContentChanged } from './contentSurface';
+import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
 
 export type NodeRegistry = Map<string, Konva.Node>;
@@ -53,14 +56,13 @@ export type LayerSelectHandler = (
   info?: LayerClickInfo,
 ) => void;
 
-interface LayerRendererProps {
+export interface LayerRendererProps {
   layer: CalqoLayer;
   /** Canvas zoom, so hit areas around thin strokes stay constant on screen. */
   zoom?: number;
   /** Selection, so a group member selected directly stays interactive. */
   selectedIds?: readonly string[];
   activeLocale: string;
-  selected: boolean;
   interactive?: boolean;
   nodeRefs: React.MutableRefObject<NodeRegistry>;
   onSelect: LayerSelectHandler;
@@ -386,7 +388,7 @@ function useLayerEffects(
   nodeRefs: LayerRendererProps['nodeRefs'],
   layer: CalqoLayer | null,
   activeLocale: string,
-  asset?: HTMLImageElement | null,
+  asset?: PreviewImage | null,
   atlas?: HTMLImageElement | null,
   preview?: number,
 ) {
@@ -404,6 +406,7 @@ function useLayerEffects(
         node.clearCache();
       }
       refreshEffectAncestors(node);
+      notifyContentChanged(node);
       node.getLayer()?.batchDraw();
     };
     if (layer.layerMask && !layer.layerMask.disabled)
@@ -415,7 +418,44 @@ function useLayerEffects(
   }, [nodeRefs, layer, activeLocale, asset, atlas, preview]);
 }
 
-export function LayerRenderer(props: LayerRendererProps) {
+/** The members of a group that are selected directly, as one comparable key. */
+function selectedMembers(layer: CalqoLayer, ids?: readonly string[]): string {
+  if (layer.type !== 'group' || !ids?.length) return '';
+  const members = new Set(flattenLayers(layer.children).map((l) => l.id));
+  return ids.filter((id) => members.has(id)).join();
+}
+
+/** Zoom only widens the hit area of shapes. */
+function dependsOnZoom(layer: CalqoLayer): boolean {
+  return (
+    layer.type === 'shape' ||
+    (layer.type === 'group' && layer.children.some(dependsOnZoom))
+  );
+}
+
+function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<
+    keyof LayerRendererProps
+  >;
+  for (const key of keys) {
+    if (a[key] === b[key]) continue;
+    if (key === 'zoom' && !dependsOnZoom(b.layer)) continue;
+    if (
+      key === 'selectedIds' &&
+      selectedMembers(a.layer, a.selectedIds) ===
+        selectedMembers(b.layer, b.selectedIds)
+    )
+      continue;
+    return false;
+  }
+  return true;
+}
+
+/** Re-renders only when its own layer, locale or selected members change.
+ * Project edits keep the identity of every layer they do not touch. */
+export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
+
+function LayerRendererView(props: LayerRendererProps) {
   const {
     layer,
     activeLocale,
@@ -431,7 +471,7 @@ export function LayerRenderer(props: LayerRendererProps) {
     onImageCrop,
   } = props;
 
-
+  useLayoutEffect(() => notifyContentChanged(nodeRefs.current.get(layer.id)));
 
   // Image fills load their asset asynchronously; resolve it here so the hook is
   // always called in the same order regardless of layer type.
@@ -472,7 +512,6 @@ export function LayerRenderer(props: LayerRendererProps) {
             key={child.id}
             {...props}
             layer={child}
-            selected={false}
             // Members stay part of the group unless selected directly
             // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
             interactive={interactive && !!props.selectedIds?.includes(child.id)}
@@ -891,7 +930,13 @@ function ImageLayerNode({
   interactive: boolean;
   onSelect: LayerSelectHandler;
 }) {
-  const { image, missing } = useAssetImage(layer.assetId);
+  const { preview, missing } = useAssetPreview(
+    layer.assetId,
+    layer.w,
+    layer.h,
+    layer.crop,
+  );
+  const image = preview?.image ?? null;
   const imageRef = useRef<Konva.Image>(null);
   const { image: atlas } = useAssetImage(layer.filters?.lut?.assetId ?? null);
   const fraction = usePhotoPreview((s) =>
@@ -920,6 +965,7 @@ function ImageLayerNode({
         node.filters([]);
         node.clearCache();
       }
+      notifyContentChanged(node);
       node.getLayer()?.batchDraw();
     } catch {
       /* no canvas (jsdom) — skip caching */
@@ -928,7 +974,21 @@ function ImageLayerNode({
   }, [image, layer, atlas, dragging]);
   useLayerEffects(nodeRefs, layer, activeLocale, image, atlas, fraction);
 
-  if (!image) return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
+  if (!preview || !image)
+    return <AssetPlaceholder layer={layer} base={base} missing={missing} />;
+  // The picture may be a smaller copy; crops use the original's pixels.
+  const ratio = preview.width
+    ? ((image as HTMLImageElement).naturalWidth || image.width) / preview.width
+    : 1;
+  const source = (crop: { x: number; y: number; width: number; height: number }) =>
+    ratio === 1
+      ? crop
+      : {
+          x: crop.x * ratio,
+          y: crop.y * ratio,
+          width: crop.width * ratio,
+          height: crop.height * ratio,
+        };
 
   // A frame insets the image content; without one the content fills the box.
   const caption = layer.frame?.caption?.[activeLocale] ?? Object.values(layer.frame?.caption ?? {})[0] ?? '';
@@ -946,7 +1006,7 @@ function ImageLayerNode({
       y: 0,
       width: cw,
       height: ch,
-      crop: { x: layer.crop.x, y: layer.crop.y, width: layer.crop.w, height: layer.crop.h },
+      crop: source({ x: layer.crop.x, y: layer.crop.y, width: layer.crop.w, height: layer.crop.h }),
     };
   } else if (layer.fit === 'cover') {
     imageProps = {
@@ -955,12 +1015,12 @@ function ImageLayerNode({
       y: 0,
       width: cw,
       height: ch,
-      crop: coverCropRect(image.width, image.height, cw, ch, layer.focalPoint),
+      crop: source(coverCropRect(preview.width, preview.height, cw, ch, layer.focalPoint)),
     };
   } else if (layer.fit === 'contain') {
-    const scale = Math.min(cw / image.width, ch / image.height);
-    const width = image.width * scale;
-    const height = image.height * scale;
+    const scale = Math.min(cw / preview.width, ch / preview.height);
+    const width = preview.width * scale;
+    const height = preview.height * scale;
     imageProps = {
       image,
       x: (cw - width) / 2,

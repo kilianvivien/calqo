@@ -49,7 +49,7 @@ vi.mock('@/lib/adapters', async (importOriginal) => {
 
 import { buildTemplatePrompt } from '@/editor/ai/prompts';
 import { buildTemplateInput, generateTemplate } from '@/editor/ai/promptTemplateService';
-import { mockProvider } from '@/editor/ai/mockProvider';
+import { mockProvider } from '../fixtures/mockProvider';
 import { applyBrandProfile, insertBrandLogo, undoProject } from '@/editor/commands/projectCommands';
 import {
   createBrandProfile,

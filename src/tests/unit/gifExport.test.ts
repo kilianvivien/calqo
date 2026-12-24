@@ -1,3 +1,8 @@
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
+import {
+  encodeGifFrame,
+  joinGifFrames,
+} from '@/editor/export/gif/gifEncode';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createInlineGifEncoder,
@@ -101,4 +106,29 @@ describe('animated GIF export', () => {
     expect(new TextDecoder().decode(bytes.slice(0, 6))).toBe('GIF89a');
     expect(bytes.at(-1)).toBe(0x3b);
   });
+});
+
+it('encodes each frame on its own into the same file', () => {
+  const [width, height] = [37, 23];
+  const frames = [0, 1, 2, 3].map((n) =>
+    Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) =>
+      i % 4 === 3 ? 255 : (i * (n + 3) * 7 + (i >> 5) * 31) % 256,
+    ),
+  );
+  // One encoder for all frames, as gifenc documents it.
+  const gif = GIFEncoder();
+  frames.forEach((rgba, i) => {
+    const palette = quantize(rgba, 256);
+    gif.writeFrame(applyPalette(rgba, palette), width, height, {
+      palette,
+      delay: 70,
+      repeat: i ? undefined : 0,
+      first: i === 0,
+    });
+  });
+  gif.finish();
+  const options = { width, height, frameDelayMs: 70 };
+  expect(
+    joinGifFrames(frames.map((rgba, i) => encodeGifFrame(rgba, options, !i))),
+  ).toEqual(gif.bytes());
 });

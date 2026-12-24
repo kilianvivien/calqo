@@ -79,6 +79,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "CLASS SCHEDULE"
             },
@@ -106,6 +107,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "THIS WEEK\nAT THE GYM"
             },
@@ -149,6 +151,7 @@
             "visible": true,
             "locked": false,
             "type": "list",
+            "role": "supporting",
             "items": [
               {
                 "id": "item-fit-1",
@@ -223,6 +226,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Book your spot — ourgym.fit"
             },

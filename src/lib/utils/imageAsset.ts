@@ -1,9 +1,10 @@
-import { assetStorage } from '@/lib/adapters';
+import { assetStorage, desktop } from '@/lib/adapters';
 import {
   DEFAULT_ASSET_HEALTH_THRESHOLDS,
   useUiStore,
   type AssetHealthThresholds,
 } from '@/lib/state/uiStore';
+import { withProgress } from '@/lib/state/progressStore';
 import type { CalqoAssetRef } from '@/lib/schema';
 
 /** Decoded RGBA size of a raster in memory. */
@@ -61,21 +62,37 @@ export function measureImageFile(
   });
 }
 
+/** Where a new photo's faces or main subject are (Mac only, on this device).
+ * Other builds keep the centre. Detection must never fail an import. */
+async function withFocalPoint(
+  asset: CalqoAssetRef,
+  blob: Blob,
+): Promise<CalqoAssetRef> {
+  if (!desktop.isMac || asset.kind === 'svg') return asset;
+  const focalPoint = await desktop.focalPoint(blob).catch(() => null);
+  return focalPoint ? { ...asset, focalPoint } : asset;
+}
+
 /** Measure and persist an image file as a project asset. */
 export async function saveImageAsset(
   projectId: string,
   file: File,
 ): Promise<CalqoAssetRef> {
   const kind = file.type === 'image/svg+xml' ? 'svg' : 'raster';
-  const measured = await measureImageFile(file);
+  const measured = await withProgress('image', () => measureImageFile(file));
   noticeIfOversized(file.name, kind, measured.width, measured.height);
-  return assetStorage.saveAsset(projectId, file, {
-    kind,
-    name: file.name,
-    mimeType: file.type,
-    width: measured.width,
-    height: measured.height,
-  });
+  return withProgress('image', async () =>
+    withFocalPoint(
+      await assetStorage.saveAsset(projectId, file, {
+        kind,
+        name: file.name,
+        mimeType: file.type,
+        width: measured.width,
+        height: measured.height,
+      }),
+      file,
+    ),
+  );
 }
 
 /** Measure and persist an image blob from native pickers, clipboard, or file
@@ -86,13 +103,18 @@ export async function saveImageBlobAsset(
   meta: { name: string; mimeType: string },
 ): Promise<CalqoAssetRef> {
   const kind = meta.mimeType === 'image/svg+xml' ? 'svg' : 'raster';
-  const measured = await measureImageFile(blob);
+  const measured = await withProgress('image', () => measureImageFile(blob));
   noticeIfOversized(meta.name, kind, measured.width, measured.height);
-  return assetStorage.saveAsset(projectId, blob, {
-    kind,
-    name: meta.name,
-    mimeType: meta.mimeType,
-    width: measured.width,
-    height: measured.height,
-  });
+  return withProgress('image', async () =>
+    withFocalPoint(
+      await assetStorage.saveAsset(projectId, blob, {
+        kind,
+        name: meta.name,
+        mimeType: meta.mimeType,
+        width: measured.width,
+        height: measured.height,
+      }),
+      blob,
+    ),
+  );
 }

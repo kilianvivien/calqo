@@ -5,7 +5,7 @@ import {
   createFreehandLayer,
 } from '@/editor/commands/projectCommands';
 import { fillProps, strokeProps } from '@/editor/canvas/shapeStyle';
-import { mockProvider } from '@/editor/ai/mockProvider';
+import { mockProvider } from '../fixtures/mockProvider';
 import { generateSvgMark } from '@/editor/ai/svgService';
 import { SVG_LIBRARY } from '@/editor/assets/svgLibrary';
 import { extractSvgSize, looksLikeSvg, sanitizeSvg } from '@/lib/utils/svg';

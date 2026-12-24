@@ -1,0 +1,487 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-holiday-greeting",
+    "name": "Holiday greeting — LinkedIn",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0F1B30",
+      "#F4F7FC",
+      "#8FB2F5",
+      "#E5797C",
+      "#1B2B47"
+    ],
+    "artboards": [
+      {
+        "id": "ab-holigree-1",
+        "name": "LinkedIn post",
+        "preset": "linkedin-post",
+        "width": 1200,
+        "height": 627,
+        "background": {
+          "type": "solid",
+          "color": "#0F1B30"
+        },
+        "layers": [
+          {
+            "id": "holigree-1-1",
+            "name": "Snowflake arm",
+            "x": 787,
+            "y": 215,
+            "w": 298,
+            "h": 21,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E5797C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-2",
+            "name": "Snowflake arm",
+            "x": 871,
+            "y": 92,
+            "w": 298,
+            "h": 21,
+            "rotation": 60,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E5797C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-3",
+            "name": "Snowflake arm",
+            "x": 1019,
+            "y": 102,
+            "w": 298,
+            "h": 21,
+            "rotation": 120,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E5797C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-4",
+            "name": "Snowflake arm",
+            "x": 1033,
+            "y": 472,
+            "w": 141,
+            "h": 10,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-5",
+            "name": "Snowflake arm",
+            "x": 1073,
+            "y": 413,
+            "w": 141,
+            "h": 10,
+            "rotation": 60,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-6",
+            "name": "Snowflake arm",
+            "x": 1144,
+            "y": 418,
+            "w": 141,
+            "h": 10,
+            "rotation": 120,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-7",
+            "name": "Snowflake arm",
+            "x": 713,
+            "y": 510,
+            "w": 110,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-8",
+            "name": "Snowflake arm",
+            "x": 744,
+            "y": 465,
+            "w": 110,
+            "h": 8,
+            "rotation": 60,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-9",
+            "name": "Snowflake arm",
+            "x": 799,
+            "y": 469,
+            "w": 110,
+            "h": 8,
+            "rotation": 120,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8FB2F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-10",
+            "name": "Snowflake arm",
+            "x": 1107,
+            "y": 79,
+            "w": 78,
+            "h": 5,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#F4F7FC"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-11",
+            "name": "Snowflake arm",
+            "x": 1129,
+            "y": 46,
+            "w": 78,
+            "h": 5,
+            "rotation": 60,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#F4F7FC"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "holigree-1-12",
+            "name": "Snowflake arm",
+            "x": 1168,
+            "y": 49,
+            "w": 78,
+            "h": 5,
+            "rotation": 120,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#F4F7FC"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "holigree-1-13",
+            "name": "Kicker",
+            "x": 55,
+            "y": 136,
+            "w": 624,
+            "h": 42,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Season’s greetings",
+              "fr": "Meilleurs vœux"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 27,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#A9B8D1",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 200
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "holigree-1-15",
+            "name": "Headline",
+            "x": 55,
+            "y": 202,
+            "w": 624,
+            "h": 219,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Warm wishes for winter",
+              "fr": "Un hiver tout en douceur"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 94,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F4F7FC",
+              "align": "left",
+              "lineHeight": 1.15,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 23,
+                "delay": 100
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "holigree-1-14",
+            "name": "Supporting text",
+            "x": 55,
+            "y": 445,
+            "w": 624,
+            "h": 46,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Thank you for a good year together.",
+              "fr": "Merci pour cette belle année ensemble."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 30,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#A9B8D1",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 300
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5900
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Holiday greeting — LinkedIn. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

@@ -64,6 +64,40 @@ embedded — each `.calqo` file ships with an empty `assets` array.
 | Cultural season — Bluesky (EN/FR)                  | `cultural-season.calqo`         | Original bilingual copy + vector artwork      |
 | Retro lettering — Instagram square                 | `good-vibes.calqo`              | Original bilingual copy + vector artwork      |
 | This or that poll — story                          | `this-or-that.calqo`            | Original bilingual copy + vector artwork      |
+| Product drop — portrait                            | `product-drop.calqo`            | Original copy + shapes, animated              |
+| Waitlist — story                                   | `waitlist-story.calqo`          | Original copy + shapes, animated              |
+| Launch week carousel (4 pages)                     | `launch-week.calqo`             | Original copy + shapes, animated              |
+| Early bird offer — Facebook                        | `early-bird.calqo`              | Original copy + shapes, animated              |
+| Feature update — X                                 | `feature-update.calqo`          | Original copy + shapes, animated              |
+| Serif quote — square                               | `quote-serif.calqo`             | Original copy + shapes, animated              |
+| Quiet quote — story                                | `quote-story.calqo`             | Original copy + shapes, animated              |
+| Bold statement — Threads                           | `quote-bold.calqo`              | Original copy + shapes, animated              |
+| Customer quote — LinkedIn                          | `customer-quote.calqo`          | Original copy + shapes, animated              |
+| One big number — portrait                          | `big-number.calqo`              | Original copy + shapes, animated              |
+| Meetup night — square                              | `meetup-night.calqo`            | Original copy + shapes, animated              |
+| Speaker line-up (3 pages)                          | `conference-speaker.calqo`      | Original copy + shapes, animated              |
+| Concert poster — pin                               | `concert-poster.calqo`          | Original copy + shapes, animated              |
+| Match day — story                                  | `match-day.calqo`               | Original copy + shapes, animated              |
+| Market day — portrait                              | `market-day.calqo`              | Original copy + shapes, animated              |
+| Job opening — LinkedIn                             | `job-opening.calqo`             | Original copy + shapes, animated              |
+| Job carousel (4 pages)                             | `job-carousel.calqo`            | Original copy + shapes, animated              |
+| Open roles — portrait                              | `open-roles.calqo`              | Original copy + shapes, animated              |
+| Internship — story                                 | `internship-story.calqo`        | Original copy + shapes, animated              |
+| Volunteer call — Facebook                          | `volunteer-call.calqo`          | Original copy + shapes, animated              |
+| New Year wishes — square                           | `new-year.calqo`                | Original copy + shapes, animated              |
+| Valentine — story                                  | `valentine-card.calqo`          | Original copy + shapes, animated              |
+| Spring sale — portrait                             | `spring-sale.calqo`             | Original copy + shapes, animated              |
+| Mother’s Day — square                              | `mothers-day.calqo`             | Original copy + shapes, animated              |
+| Summer hours — Threads                             | `summer-hours.calqo`            | Original copy + shapes, animated              |
+| Back to school — pin                               | `back-to-school.calqo`          | Original copy + shapes, animated              |
+| Halloween party — story                            | `halloween-party.calqo`         | Original copy + shapes, animated              |
+| Holiday greeting — LinkedIn                        | `holiday-greeting.calqo`        | Original copy + shapes, animated              |
+| Photo tips carousel (4 pages)                      | `photo-tips.calqo`              | Original copy + shapes, animated              |
+| New episode — story                                | `new-episode.calqo`             | Original copy + shapes, animated              |
+| Video premiere — YouTube                           | `video-premiere.calqo`          | Original copy + shapes, animated              |
+| Recipe steps (4 pages)                             | `recipe-steps.calqo`            | Original copy + shapes, animated              |
+| Three habits — TikTok                              | `habit-story.calqo`             | Original copy + shapes, animated              |
+| Public lecture — square                            | `public-lecture.calqo`          | Original copy + shapes, animated              |
 
 License: same as the repository (see `LICENSE`). All starter content is
 self-made and may be redistributed with the app. A schema-validation unit test

@@ -16,6 +16,8 @@ export interface ImagingEngineCapabilities {
   local: boolean;
   /** Model pack a local engine needs. */
   packId?: string;
+  /** System framework a local engine is part of; it needs no model pack. */
+  system?: 'apple-vision';
   /** Provider an API engine calls. */
   provider?: AiProviderId;
   /** Largest input the engine accepts, in pixels (w × h). */
@@ -50,7 +52,11 @@ export function registerImagingEngine(engine: ImagingEngine): () => void {
   if (engine.capabilities.local && isApiOnly(engine.capability)) {
     throw Error('This capability is API-only.');
   }
-  if (engine.capabilities.local && !engine.capabilities.packId) {
+  if (
+    engine.capabilities.local &&
+    !engine.capabilities.packId &&
+    !engine.capabilities.system
+  ) {
     throw new Error(
       `Local imaging engine "${engine.id}" must name its model pack.`,
     );
@@ -72,10 +78,6 @@ export function listImagingEngines(
   return [...engines.values()].filter(
     (engine) => engine.capability === capability,
   );
-}
-
-export function getImagingEngine(id: string): ImagingEngine | undefined {
-  return engines.get(id);
 }
 
 export interface EngineChoice {

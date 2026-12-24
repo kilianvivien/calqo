@@ -1,4 +1,7 @@
+import { isDesignFile } from '@/editor/interchange/accept';
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
+import { GuideLines } from './GuideLines';
+import { StrokeDraft } from './strokeDraft';
 import { useMcpStore } from '@/lib/state/mcpStore';
 import { CarouselGuides } from '@/editor/canvas/CarouselGuides';
 import { LayoutGridOverlay } from '@/editor/canvas/LayoutGridOverlay';
@@ -12,6 +15,7 @@ import { MaskOverlay } from './MaskOverlay';
 import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -95,10 +99,21 @@ import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
 import { isSvgFile } from '@/lib/utils/svg';
 import { TextEditOverlay } from './TextEditOverlay';
-import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
+import {
+  LayerRenderer,
+  type NodeRegistry,
+} from './LayerRenderer';
+import { useStableLayerHandlers } from './useStableLayerHandlers';
+import {
+  ignoreStageWheel,
+  installContentSurface,
+  LAYER_WRAPPER,
+  type ContentSurface,
+} from './contentSurface';
 import { ArtboardBackground } from './ArtboardBackground';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { registerStageSampler } from './stageSampler';
+import { registerStagePoint } from './stagePoint';
 import { useAssetImage } from './useAssetImage';
 import { useCanvasFontsReady } from './canvasFonts';
 import { computeSnap, SNAP_DISTANCE } from './snapping';
@@ -123,7 +138,6 @@ import {
 import {
   appendPressure,
   stabilizeStroke,
-  type PressureTrace,
 } from './freehandGeometry';
 import {
   clampCropView,
@@ -312,6 +326,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // Marquee selection: a rubber-band box that selects intersecting layers.
   const [marquee, setMarquee] = useState<Marquee | null>(null);
   const contentLayerRef = useRef<Konva.Layer>(null);
+  const contentSurface = useRef<ContentSurface | null>(null);
+  const attachContentLayer = useCallback((node: Konva.Layer | null) => {
+    contentSurface.current?.uninstall();
+    contentLayerRef.current = node;
+    contentSurface.current = node && installContentSurface(node);
+  }, []);
   /** Positions of the nodes in an in-flight move, so Escape can put them back. */
   const moveOrigins = useRef<
     Map<string, { node: Konva.Node; x: number; y: number }>
@@ -324,9 +344,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   // Pen tool: a growing list of committed vertices plus a live cursor point.
   // Brush tool: the in-progress freehand path (null when not drawing).
-  const [drawPoints, setDrawPoints] = useState<number[] | null>(null);
-  // Pressure samples for the stroke above (Apple Pencil / stylus force).
-  const drawPressures = useRef<PressureTrace | null>(null);
+  const [stroke] = useState(() => new StrokeDraft());
   // Brush session: the strokes drawn since the brush tool was picked up. The
   // tool stays active across pen lifts (so a stylus can write word by word) and
   // the session's strokes merge into one "Drawing" group when it ends.
@@ -381,19 +399,16 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   );
   const zoom = useUiStore((s) => s.zoom);
   const pan = useUiStore((s) => s.pan);
+  // Thin lines get a hit area sized for the zoom. Following every zoom frame
+  // would re-render each shape, so wait until the zoom settles.
+  const [hitZoom, setHitZoom] = useState(zoom);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHitZoom(zoom), 120);
+    return () => window.clearTimeout(timer);
+  }, [zoom]);
   const snapEnabled = useUiStore((s) => s.snapEnabled);
-  const guides = useUiStore((s) => s.guides);
   const shapeDefaults = useUiStore((s) => s.shapeDefaults);
   const booleanPreview = useUiStore((s) => s.booleanPreview);
-  // The live preview shows the stabilized line, so what you see while the pen
-  // is down is exactly what pen-up commits.
-  const stabilizedDraw = useMemo(
-    () =>
-      drawPoints
-        ? stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer)
-        : null,
-    [drawPoints, shapeDefaults.brushStabilizer],
-  );
   const fitRequest = useUiStore((s) => s.fitRequest);
   const setGuides = useUiStore((s) => s.setGuides);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
@@ -412,6 +427,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const animateMode = useWorkspaceStore(
     (s) => (s.modeByProject[project.id] ?? 'design') === 'animate',
   );
+  useEffect(() => {
+    if (stageRef.current) ignoreStageWheel(stageRef.current);
+  }, [fontsReady]);
+  // Playback moves the wrappers without React, so nothing can be reused.
+  useEffect(() => {
+    contentSurface.current?.setEnabled(!animateMode);
+  }, [animateMode, fontsReady]);
   const stopPlayback = useAnimationPlaybackStore((s) => s.stopAndReset);
   const playbackStatus = useAnimationPlaybackStore((s) => s.status);
 
@@ -649,10 +671,19 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   );
   useEffect(() => () => camera.stop(), [camera]);
 
+  // The workspace restores the incoming tab before it renders. Only
+  // switching or resizing a board inside the same tab should reset its zoom.
+  const lastBoard = useRef<{ project: string; key: string } | null>(null);
   useEffect(() => {
     setActiveArtboard(artboard.id);
-    camera.fit(false);
-  }, [artboard.id, artboard.height, artboard.width, setActiveArtboard, camera]);
+    const { viewFitted, zoom, pan } = useUiStore.getState();
+    const previous = lastBoard.current;
+    const key = JSON.stringify([artboard.id, artboard.width, artboard.height]);
+    if (viewFitted || (previous?.project === project.id && previous.key !== key))
+      camera.fit(false);
+    else camera.set({ zoom, pan });
+    lastBoard.current = { project: project.id, key };
+  }, [project.id, artboard.id, artboard.height, artboard.width, setActiveArtboard, camera]);
 
   // Resizing the window or a panel reframes a fitted artboard, but never takes
   // away a view the user has zoomed or moved.
@@ -772,7 +803,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       setPanning(false);
       setDraftShape(null);
       setMarquee(null);
-      setDrawPoints(null);
+      stroke.clear();
       setGuides([]);
       setPinching(true);
     };
@@ -831,7 +862,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
     };
-  }, [camera, setGuides]);
+  }, [camera, setGuides, stroke]);
 
   // Trackpad smart zoom (desktop app). The native event carries no page
   // position, so use the last hover point and ignore taps outside the canvas.
@@ -1022,21 +1053,6 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     transformer.nodes(nodes);
     transformer.forceUpdate();
     transformer.getLayer()?.batchDraw();
-    console.debug(
-      '[Calqo transformer state]',
-      JSON.stringify({
-        mode: animateMode ? 'animate' : 'design',
-        nodes: transformer.nodes().map((node) => node.id()),
-        box: transformer.getClientRect(),
-        children: transformer.getChildren().map((node) => ({
-          name: node.name(),
-          visible: node.visible(),
-          opacity: node.opacity(),
-          x: node.x(),
-          y: node.y(),
-        })),
-      }),
-    );
   }, [
     selectedLayers,
     croppingLayerId,
@@ -1122,7 +1138,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   // drawing.
   useEffect(() => {
     if (activeTool !== 'brush') {
-      setDrawPoints(null);
+      stroke.clear();
       finalizeBrushSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1231,6 +1247,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     files: FileList | File[],
     point = pendingAssetPoint,
   ) => {
+    const design = Array.from(files).find((candidate) =>
+      isDesignFile(candidate.name, candidate.type),
+    );
+    if (design) {
+      useUiStore.getState().setToolDialog({ kind: 'place', file: design });
+      return;
+    }
     const file = Array.from(files).find(
       (candidate) =>
         isSvgFile(candidate) ||
@@ -1250,6 +1273,33 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     }
     setActiveTool('select');
   };
+
+  /** Artboard point under a window position; files dropped beside the board
+   * land on its nearest edge, and drops outside the canvas do nothing. */
+  const clientPoint = (clientX: number, clientY: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (
+      !rect ||
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    )
+      return null;
+    return clampPoint(
+      {
+        x: (clientX - rect.left - artboardX) / zoom,
+        y: (clientY - rect.top - artboardY) / zoom,
+      },
+      artboard,
+    );
+  };
+  const clientPointRef = useRef(clientPoint);
+  clientPointRef.current = clientPoint;
+  useEffect(
+    () => registerStagePoint((x, y) => clientPointRef.current(x, y)),
+    [],
+  );
 
   const openAssetPicker = (point: { x: number; y: number }) => {
     setPendingAssetPoint(point);
@@ -1320,9 +1370,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     if (activeTool === 'brush') {
-      drawPressures.current = { values: [], real: false };
-      appendPressure(drawPressures.current, evt);
-      setDrawPoints([point.x, point.y]);
+      stroke.start(point.x, point.y);
+      appendPressure(stroke.trace, evt);
       return;
     }
     if (activeTool === 'text' || activeTool === 'list') {
@@ -1618,6 +1667,51 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     });
   };
 
+  const layerHandlers = useStableLayerHandlers({
+    onSelect: selectLayer,
+    onDragStart: (layer, node) => {
+      setHoveredLayer(null);
+      if (!beginMotionTransformEdit(layer, node)) {
+        haltPlaybackForEdit();
+        recordMoveOrigins(node);
+      }
+    },
+    onDragMove: (layer, node) => {
+      if (motionTransformEdit.current?.layerId !== layer.id) {
+        haltPlaybackForEdit();
+      }
+      snapNode(layer, node);
+    },
+    onDragEnd: (layer, node) => {
+      setGuides([]);
+      // Escape put the nodes back: nothing to commit.
+      if (moveCancelled.current) return;
+      moveOrigins.current.clear();
+      if (!commitMotionTransformEdit(layer, node)) normalizeNode(layer, node);
+    },
+    onTransformStart: (layer, node) => {
+      if (!beginMotionTransformEdit(layer, node)) haltPlaybackForEdit();
+    },
+    onTransformEnd: (layer, node) => {
+      if (!commitMotionTransformEdit(layer, node)) {
+        haltPlaybackForEdit();
+        normalizeNode(layer, node);
+      }
+    },
+    onTextEdit: (layer) => {
+      if ((layer.type === 'text' || layer.type === 'list') && !layer.locked) {
+        startTextEdit(layer);
+      }
+    },
+    onImageCrop: (layer) => {
+      if (layer.type === 'image' && !layer.locked) {
+        haltPlaybackForEdit();
+        setSelection([layer.id]);
+        setCroppingLayerId(layer.id);
+      }
+    },
+  });
+
   // Pressing or releasing Shift/Alt/⌘ mid-drag re-resolves the draft without
   // waiting for the pointer to move; Escape cancels it.
   useEffect(() => {
@@ -1845,15 +1939,14 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   };
 
   const commitFreehand = () => {
-    if (!drawPoints) return;
-    const trace = drawPressures.current;
-    drawPressures.current = null;
+    const { points, trace } = stroke;
+    if (!points) return;
     const layer = createFreehandLayer(
-      stabilizeStroke(drawPoints, shapeDefaults.brushStabilizer),
+      stabilizeStroke(points, shapeDefaults.brushStabilizer),
       shapeDefaults,
-      trace?.real ? trace.values : undefined,
+      trace.real ? trace.values : undefined,
     );
-    setDrawPoints(null);
+    stroke.clear();
     if (!layer) return;
     // The brush stays active across pen lifts: strokes accumulate into the
     // running session (one drawing) instead of each lift minting a separate
@@ -1918,10 +2011,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     ) {
       updateHover(evt);
     }
-    if (drawPoints) {
+    if (stroke.points) {
       const point = toArtboardPoint();
-      if (drawPressures.current) appendPressure(drawPressures.current, evt);
-      setDrawPoints([...drawPoints, point.x, point.y]);
+      appendPressure(stroke.trace, evt);
+      stroke.add(point.x, point.y);
       return;
     }
     if (!draftShape) return;
@@ -1935,7 +2028,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       commitMarquee();
       return;
     }
-    if (drawPoints) {
+    if (stroke.points) {
       commitFreehand();
       return;
     }
@@ -2009,17 +2102,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        const rect = containerRef.current?.getBoundingClientRect();
-        const point = rect
-          ? clampPoint(
-              {
-                x: (event.clientX - rect.left - artboardX) / zoom,
-                y: (event.clientY - rect.top - artboardY) / zoom,
-              },
-              artboard,
-            )
-          : pendingAssetPoint;
-        void importFiles(event.dataTransfer.files, point);
+        void importFiles(
+          event.dataTransfer.files,
+          clientPoint(event.clientX, event.clientY) ?? pendingAssetPoint,
+        );
       }}
     >
       <input
@@ -2079,7 +2165,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             listening so the gesture never doubles as a layer drag or transform,
             and strokes and drafts can start on top of existing layers. */}
           <Layer
-            ref={contentLayerRef}
+            ref={attachContentLayer}
             x={artboardX}
             y={artboardY}
             scaleX={zoom}
@@ -2105,6 +2191,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 // unaffected by this extra group.
                 <Group
                   key={layer.id}
+                  name={LAYER_WRAPPER}
                   ref={(node) => {
                     if (node) wrapperRefs.current.set(layer.id, node);
                     else wrapperRefs.current.delete(layer.id);
@@ -2112,65 +2199,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 >
                   <LayerRenderer
                     layer={layer}
-                    zoom={zoom}
+                    zoom={hitZoom}
                     selectedIds={selectedLayerIds}
                     interactive={layer.id !== 'carousel-bg-' + artboard.id}
                     activeLocale={project.activeContentLocale}
-                    selected={selectedLayerIds.includes(layer.id)}
                     nodeRefs={nodeRefs}
-                    onSelect={selectLayer}
-                    onDragStart={(layerToUpdate, node) => {
-                      setHoveredLayer(null);
-                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                        recordMoveOrigins(node);
-                      }
-                    }}
-                    onDragMove={(layerToUpdate, node) => {
-                      if (
-                        motionTransformEdit.current?.layerId !==
-                        layerToUpdate.id
-                      ) {
-                        haltPlaybackForEdit();
-                      }
-                      snapNode(layerToUpdate, node);
-                    }}
-                    onDragEnd={(layerToUpdate, node) => {
-                      setGuides([]);
-                      // Escape put the nodes back: nothing to commit.
-                      if (moveCancelled.current) return;
-                      moveOrigins.current.clear();
-                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                        normalizeNode(layerToUpdate, node);
-                      }
-                    }}
-                    onTransformStart={(layerToUpdate, node) => {
-                      if (!beginMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                      }
-                    }}
-                    onTransformEnd={(layerToUpdate, node) => {
-                      if (!commitMotionTransformEdit(layerToUpdate, node)) {
-                        haltPlaybackForEdit();
-                        normalizeNode(layerToUpdate, node);
-                      }
-                    }}
-                    onTextEdit={(layerToEdit) => {
-                      if (
-                        (layerToEdit.type === 'text' ||
-                          layerToEdit.type === 'list') &&
-                        !layerToEdit.locked
-                      ) {
-                        startTextEdit(layerToEdit);
-                      }
-                    }}
-                    onImageCrop={(layerToCrop) => {
-                      if (layerToCrop.type === 'image' && !layerToCrop.locked) {
-                        haltPlaybackForEdit();
-                        setSelection([layerToCrop.id]);
-                        setCroppingLayerId(layerToCrop.id);
-                      }
-                    }}
+                    {...layerHandlers}
                   />
                 </Group>
               ))}
@@ -2275,19 +2309,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                   lineJoin="round"
                 />
               ))}
-            {guides.map((guide) => (
-              <Line
-                key={`${guide.axis}-${guide.position}`}
-                points={
-                  guide.axis === 'x'
-                    ? [guide.position, 0, guide.position, artboard.height]
-                    : [0, guide.position, artboard.width, guide.position]
-                }
-                stroke="#007AFF"
-                strokeWidth={1 / zoom}
-                dash={[8 / zoom, 5 / zoom]}
-              />
-            ))}
+            <GuideLines width={artboard.width} height={artboard.height} scale={zoom} />
             {marquee && (
               <Rect
                 x={Math.min(marquee.start.x, marquee.current.x)}
@@ -2307,9 +2329,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                 listening={false}
               />
             )}
-            {stabilizedDraw && stabilizedDraw.length >= 4 && (
-              <BrushDraft points={stabilizedDraw} defaults={shapeDefaults} trace={drawPressures.current} />
-            )}
+            <BrushDraft stroke={stroke} defaults={shapeDefaults} />
             {croppingLayerId && cropImage && cropView && cropFrame && (
               <>
                 <KonvaImage

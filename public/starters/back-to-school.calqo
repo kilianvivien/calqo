@@ -1,0 +1,715 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-back-to-school",
+    "name": "Back to school — pin",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F7E8CF",
+      "#3A2618",
+      "#B5402A",
+      "#2F7F79",
+      "#FFF6E5"
+    ],
+    "artboards": [
+      {
+        "id": "ab-backtoscho-1",
+        "name": "Pinterest pin",
+        "preset": "pinterest-pin",
+        "width": 1000,
+        "height": 1500,
+        "background": {
+          "type": "solid",
+          "color": "#F7E8CF"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-1",
+            "name": "Kicker",
+            "x": 78,
+            "y": 78,
+            "w": 844,
+            "h": 46,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Checklist",
+              "fr": "À ne pas oublier"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 31,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6B4E38",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 158
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "backtoscho-1-2",
+            "name": "Headline",
+            "x": 78,
+            "y": 152,
+            "w": 844,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Back to school",
+              "fr": "La rentrée"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 157,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A2618",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 1.6
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 148,
+                "delay": 79
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-4",
+            "name": "Row",
+            "x": 78,
+            "y": 338,
+            "w": 844,
+            "h": 176,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF6E5"
+            },
+            "cornerRadius": 9,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-5",
+            "name": "Marker",
+            "x": 109,
+            "y": 382,
+            "w": 88,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#B5402A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-6",
+            "name": "Number",
+            "x": 109,
+            "y": 401,
+            "w": 88,
+            "h": 51,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "1",
+              "fr": "1"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 44,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.8
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 316
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-7",
+            "name": "Item",
+            "x": 229,
+            "y": 395,
+            "w": 655,
+            "h": 63,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Label every pencil case",
+              "fr": "Étiqueter les trousses"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 43,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A2618",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 237
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-8",
+            "name": "Row",
+            "x": 78,
+            "y": 535,
+            "w": 844,
+            "h": 176,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF6E5"
+            },
+            "cornerRadius": 9,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-9",
+            "name": "Marker",
+            "x": 109,
+            "y": 579,
+            "w": 88,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#B5402A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-10",
+            "name": "Number",
+            "x": 109,
+            "y": 597,
+            "w": 88,
+            "h": 51,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "2",
+              "fr": "2"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 44,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.8
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 474
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-11",
+            "name": "Item",
+            "x": 229,
+            "y": 591,
+            "w": 655,
+            "h": 63,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Test the alarm clock",
+              "fr": "Tester le réveil"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 43,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A2618",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 395
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-12",
+            "name": "Row",
+            "x": 78,
+            "y": 731,
+            "w": 844,
+            "h": 176,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF6E5"
+            },
+            "cornerRadius": 9,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-13",
+            "name": "Marker",
+            "x": 109,
+            "y": 775,
+            "w": 88,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#B5402A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-14",
+            "name": "Number",
+            "x": 109,
+            "y": 793,
+            "w": 88,
+            "h": 51,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "3",
+              "fr": "3"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 44,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.8
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 632
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-15",
+            "name": "Item",
+            "x": 229,
+            "y": 787,
+            "w": 655,
+            "h": 63,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Plan the first lunches",
+              "fr": "Prévoir les premiers repas"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 43,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A2618",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 553
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-16",
+            "name": "Row",
+            "x": 78,
+            "y": 927,
+            "w": 844,
+            "h": 176,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFF6E5"
+            },
+            "cornerRadius": 9,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "backtoscho-1-17",
+            "name": "Marker",
+            "x": 109,
+            "y": 971,
+            "w": 88,
+            "h": 88,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#B5402A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-18",
+            "name": "Number",
+            "x": 109,
+            "y": 990,
+            "w": 88,
+            "h": 51,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "4",
+              "fr": "4"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 44,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 1.8
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 789
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-19",
+            "name": "Item",
+            "x": 229,
+            "y": 984,
+            "w": 655,
+            "h": 63,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Go to bed early",
+              "fr": "Se coucher tôt"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 43,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A2618",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 711
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "backtoscho-1-3",
+            "name": "Supporting text",
+            "x": 78,
+            "y": 1373,
+            "w": 844,
+            "h": 49,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "One small job a day.",
+              "fr": "Une petite tâche par jour."
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 33,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6B4E38",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 83,
+                "delay": 868
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 16100
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Back to school — pin. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

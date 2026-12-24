@@ -1,5 +1,4 @@
-import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
-import { safeImportProject, type CalqoProject } from '@/lib/schema';
+import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import type {
   FileImportExportAdapter,
   NativeBinaryFile,
@@ -27,22 +26,6 @@ function mimeFromPath(path: string): string {
   return 'image/png';
 }
 
-function parseProject(text: string): CalqoProject {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error('File is not valid JSON.');
-  }
-  const raw =
-    parsed && typeof parsed === 'object' && 'kind' in parsed
-      ? (parsed as { project?: unknown }).project
-      : parsed;
-  const result = safeImportProject(raw);
-  if (!result.ok) throw new Error(result.issues?.join('; ') ?? result.error);
-  return result.project;
-}
-
 async function dialog(): Promise<DialogModule> {
   return import('@tauri-apps/plugin-dialog');
 }
@@ -65,24 +48,84 @@ async function openPath(): Promise<string | null> {
 export const tauriFileAdapter: FileImportExportAdapter = {
   importProjectFromFile: browserFileAdapter.importProjectFromFile,
 
-  async downloadBlob(blob, name): Promise<void> {
+  async downloadBlob(blob, name) {
     const { save } = await dialog();
     const path = await save({
       title: 'Save File',
       defaultPath: name,
       filters: [{ name: 'File', extensions: [name.split('.').pop() ?? 'txt'] }],
     });
-    if (!path) return;
+    if (!path) return { path: null, cancelled: true };
     const { writeFile } = await fs();
-    await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+    // Streamed in chunks, so a large export is not copied whole.
+    await writeFile(path, blob.stream());
+    return { path, cancelled: false };
   },
 
-  async openProjectFileFromDisk() {
-    const path = await openPath();
-    if (!path) return null;
-    const text = await this.readTextFileFromDisk?.(path);
-    if (!text) return null;
-    return { project: parseProject(text), path };
+  async openSink(name) {
+    const { save } = await dialog();
+    const path = await save({
+      title: 'Save File',
+      defaultPath: name,
+      filters: [{ name: 'File', extensions: [name.split('.').pop() ?? 'zip'] }],
+    });
+    if (!path) throw new DOMException('Cancelled', 'AbortError');
+    const { writeFile, remove } = await fs();
+    // One chunk waits at a time, so rendering never runs ahead of the disk.
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = writable.getWriter();
+    let failure: unknown;
+    const written = writeFile(path, readable).catch((error: unknown) => {
+      failure = error ?? new Error('The file could not be written.');
+      // Unblocks a write that waits for the reader.
+      void writer.abort(failure).catch(() => undefined);
+    });
+    return {
+      async write(data) {
+        if (failure) throw failure;
+        if (!(data instanceof Blob)) return writer.write(data);
+        const reader = data.stream().getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return;
+          await writer.write(value);
+        }
+      },
+      async close() {
+        await writer.close();
+        await written;
+        if (failure) throw failure;
+        return { path, cancelled: false };
+      },
+      async abort() {
+        // Ends the copy, then removes the incomplete file.
+        await writer.abort().catch(() => undefined);
+        await written;
+        await remove(path).catch(() => undefined);
+      },
+    };
+  },
+
+  chooseProjectPath: openPath,
+
+  async rememberDocuments(paths, updated) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke('remember_documents', { paths, updated });
+  },
+
+  async restoreDocument(path) {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<boolean>('restore_document', { path });
+  },
+
+  async onOpenFiles(listener) {
+    const { listen } = await import('@tauri-apps/api/event');
+    return listen('calqo-open-files', listener);
+  },
+
+  async takeOpenFiles() {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<string[]>('take_open_files');
   },
 
   async saveTextFileToDisk(text: string, options: NativeSaveOptions) {
@@ -101,7 +144,7 @@ export const tauriFileAdapter: FileImportExportAdapter = {
   async readTextFileFromDisk(path) {
     const { readTextFile, stat } = await fs();
     if ((await stat(path)).size > DOCUMENT_LIMITS.fileBytes)
-      throw new Error('Project file exceeds the 128 MB limit.');
+      throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
     return readTextFile(path);
   },
 

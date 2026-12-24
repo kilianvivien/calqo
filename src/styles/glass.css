@@ -59,17 +59,6 @@ html[data-transparency='solid'] .glass-strong {
 
 /* Entrance animations — opt in only when motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes calqo-window-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.992);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
   @keyframes calqo-panel-in {
     from {
       opacity: 0;
@@ -95,10 +84,6 @@ html[data-transparency='solid'] .glass-strong {
     }
   }
 
-  .window-anim {
-    animation: calqo-window-in var(--calqo-t-slow) var(--calqo-ease-out);
-  }
-
   .panel-anim {
     animation: calqo-panel-in var(--calqo-t-base) var(--calqo-ease-out) both;
   }
@@ -121,4 +106,43 @@ html[data-transparency='solid'] {
     transition: none;
     transform: none;
   }
+}
+
+/* The Mac's Reduce Transparency setting, which WebKit does not report. */
+html[data-reduce-transparency]:not([data-transparency='glass']) {
+  --calqo-glass: var(--calqo-solid-surface);
+  --calqo-glass-thin: var(--calqo-solid-surface);
+  --calqo-glass-strong: var(--calqo-solid-surface-strong);
+}
+
+html[data-reduce-transparency]:not([data-transparency='glass'])
+  :is(.glass, .glass-strong) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* macOS draws its own material behind the window. The title bar and side panels
+ * let it through; the canvas and floating panels keep their own surfaces. */
+html[data-system-material],
+html[data-system-material] body {
+  background: transparent;
+}
+
+html[data-system-material] .app-window {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-increase-contrast] .glass,
+html[data-increase-contrast] .glass-thin {
+  border-color: var(--calqo-text-2);
+}
+
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

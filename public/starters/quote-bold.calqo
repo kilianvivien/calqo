@@ -1,0 +1,223 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-quote-bold",
+    "name": "Bold statement — Threads",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFFFFF",
+      "#000000",
+      "#1B34FF",
+      "#FF5A1F",
+      "#E6E6E6"
+    ],
+    "artboards": [
+      {
+        "id": "ab-quotbold-1",
+        "name": "Threads",
+        "preset": "threads",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#FF5A1F"
+        },
+        "layers": [
+          {
+            "id": "quotbold-1-1",
+            "name": "Panel",
+            "x": 48,
+            "y": 48,
+            "w": 984,
+            "h": 1254,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "quotbold-1-2",
+            "name": "Bar",
+            "x": 48,
+            "y": 1080,
+            "w": 984,
+            "h": 222,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#1B34FF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "quotbold-1-3",
+            "name": "Kicker",
+            "x": 98,
+            "y": 108,
+            "w": 884,
+            "h": 48,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Reminder",
+              "fr": "Rappel"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3A3A3A",
+              "align": "left",
+              "lineHeight": 1.35,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "quotbold-1-4",
+            "name": "Headline",
+            "x": 98,
+            "y": 186,
+            "w": 884,
+            "h": 851,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Finish the small thing first",
+              "fr": "Finis d’abord la petite chose"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 208,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#000000",
+              "align": "left",
+              "lineHeight": 1.02,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 160,
+                "delay": 80
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "quotbold-1-5",
+            "name": "Supporting text",
+            "x": 98,
+            "y": 1162,
+            "w": 884,
+            "h": 59,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "The big one gets smaller too.",
+              "fr": "La grande rétrécira aussi."
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 42,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.35,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 240
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5500
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Bold statement — Threads. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

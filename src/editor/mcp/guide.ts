@@ -1,4 +1,5 @@
-import { BLEND_MODES } from '@/lib/schema';
+import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
+import { BLEND_MODES, MOTION_PACE } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -95,6 +96,8 @@ editable.
     { "type": "addArtboard", "preset": "story", "name": "Story variant" },
     { "type": "resizeArtboard", "presets": ["story", "x-post"] },
     { "type": "setCarousel", "artboardIds": ["…", "…"], "carousel": { "continuous": true, "safe": true } },
+    { "type": "applyTheme", "theme": "editorial", "variant": "light" },
+    { "type": "applyMotionTheme", "theme": "calm" },
     { "type": "setActiveArtboard", "artboardId": "…" },
     { "type": "setArtboardBackground", "background": { "type": "solid", "color": "#0A2540" } },
     { "type": "addContentLocale", "locale": "fr", "copyFrom": "en" },
@@ -114,6 +117,14 @@ them first: {horizontal,vertical: "start"|"center"|"end"|"scale",keepAspect}.
 \`setCarousel\` groups artboards of one size into a carousel (\`null\` ungroups).
 Write {{page}} and {{pages}} in text layers for page numbers.
 Both return new artboard ids in \`createdArtboardIds\` where they create any.
+
+\`applyTheme\` restyles every artboard, or \`artboardIds\`, and leaves photos, logos,
+locked layers and brand-linked layers alone. Themes: ${DESIGN_THEME_IDS.join(', ')}.
+Raise \`shuffle\` for another arrangement of the theme's colors. \`applyMotionTheme\`
+animates by role (${MOTION_THEME_IDS.join(', ')}) and lengthens scenes for reading;
+\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations.
+Both go by each layer's role; correct one with the \`role\` patch field:
+"headline"|"supporting"|"photo"|"logo"|"button"|"background".
 
 Use \`setArtboardBackground\` for the artboard itself. It accepts solid, linear
 gradient, radial gradient, and image backgrounds and defaults to the batch's

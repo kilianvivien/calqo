@@ -108,7 +108,7 @@ export function GlassSegmentedControl<T extends string>({
               buttons?.[next]?.focus();
             }}
             className={cn(
-              'flex items-center justify-center rounded-[6px] h-6 text-[11.5px] font-medium',
+              'flex items-center justify-center whitespace-nowrap rounded-[6px] h-6 text-[11.5px] font-medium',
               iconOnly
                 ? showLabels
                   ? 'w-7 min-[1180px]:w-auto min-[1180px]:gap-1.5 min-[1180px]:px-2.5'

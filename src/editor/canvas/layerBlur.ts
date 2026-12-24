@@ -15,6 +15,11 @@ import type { CalqoLayer } from '@/lib/schema';
  * layer blur — image adjustment filters cache unpadded, inside their frame. */
 const BLUR_PAD_ATTR = 'calqoBlurPad';
 
+/** How far a blurred or decorated node paints outside its own bounds. */
+export function blurPadding(node: Node): number {
+  return (node.getAttr(BLUR_PAD_ATTR) as number | undefined) ?? 0;
+}
+
 /**
  * Padding (px) added around a blurred node's cache.
  *
