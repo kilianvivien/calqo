@@ -1,5 +1,11 @@
 import { SKETCH_READY } from '@/editor/sketch/version';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, X } from 'lucide-react';
 import {
@@ -53,8 +59,9 @@ function ExportEditableDialogInner() {
   useEffect(() => () => saving.current?.abort(), []);
 
   // Build the files whenever a choice changes, so the report is always about
-  // what will be saved.
-  useEffect(() => {
+  // what will be saved. In a layout effect, so Save never shows a new choice
+  // while it still holds the file of the previous one.
+  useLayoutEffect(() => {
     if (!project || !artboard) return;
     const controller = new AbortController();
     setResult(null);

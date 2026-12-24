@@ -117,7 +117,7 @@ changes this page.
 
 | Check                                | Result                                                                                                                 |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Automated tests                      | 1,286 unit and 128 browser tests pass. 5 more were skipped: they need a model download or run only on request          |
+| Automated tests                      | 1,286 unit and 129 browser tests pass. 5 more were skipped: they need a model download or run only on request          |
 | Library from 1.2.1                   | 60 projects open with the same content. In 101 pictures the average difference is at most 0.1 of 255, on letter edges  |
 | Backup from 1.2.1                    | 60 of 60 projects restored                                                                                             |
 | GIF and MP4 of a 1.2.1 project       | Same size, frame rate and frame count. GIF frames are identical                                                        |

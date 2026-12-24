@@ -359,6 +359,27 @@ const difference = (page: Page) =>
     return sum / a.length;
   });
 
+test('never offers the previous file after another format is chosen', async ({
+  page,
+}) => {
+  await openCard(page);
+  await run(page, 'file.exportEditable');
+  const save = dialog(page).getByRole('button', { name: 'Save file' });
+  await expect(save).toBeEnabled({ timeout: 20_000 });
+  // Read in the same task as the click, before the next paint.
+  const enabled = await dialog(page)
+    .getByRole('radio', { name: 'Figma' })
+    .evaluate(async (radio: HTMLElement) => {
+      const button = [...document.querySelectorAll('button')].find(
+        ({ textContent }) => textContent?.trim() === 'Save file',
+      )!;
+      radio.click();
+      await Promise.resolve();
+      return !button.disabled;
+    });
+  expect(enabled).toBe(false);
+});
+
 test('joins changes from both apps once', async ({ page }) => {
   test.slow();
   await openCard(page);

@@ -316,7 +316,8 @@ test('sends three artboards to SVG and PDF and back', async ({ page }) => {
         artboard,
         locale: 'en',
         format: 'png',
-        pixelRatio: 1,
+        // Font hinting moves live text, not outlines, by part of a pixel at 1x.
+        pixelRatio: 4,
         transparent: false,
       });
       const image = await createImageBitmap(blob);
