@@ -1,8 +1,9 @@
 # Calqo roadmap
 
 > **2026-12-21 · [1.2.1](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1) is the current release.**
-> Next is [1.3.0](plan-1.3.0.md), in eleven phases. Phases 1–3 are in progress. Some
-> manual checks from 1.2.0 are [still open](#checks-still-open).
+> Next is [1.3.0](plan-1.3.0.md). All its phases are written, and the
+> [release checklist](release-1.3.0.md) lists what is left to check. Some manual checks
+> from 1.2.0 are [still open](#checks-still-open).
 
 ## Roadmap to 1.5.0
 

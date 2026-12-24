@@ -1,7 +1,7 @@
 # Batch 0 spikes
 
 Decision notes for the open technology choices in
-[`roadmap-1.0.md`](../roadmap-1.0.md) Batch 0. Each note states the question,
+[`roadmap-1.0.md`](../Old/roadmap-1.0.md) Batch 0. Each note states the question,
 the candidates, how to measure them, and the decision once taken.
 
 **Status legend:** _Open_ (not measured yet) · _Measured_ (numbers recorded,

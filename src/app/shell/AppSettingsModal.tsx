@@ -162,8 +162,17 @@ export function AppSettingsModal({
     setBackupBusy(true);
     setBackupStatus(null);
     try {
-      const count = await downloadAppBackup();
-      setBackupStatus(t('settings.data.exported', { count }));
+      const { projects, files, tooLarge } = await downloadAppBackup();
+      setBackupStatus(
+        [
+          t('settings.data.exported', { count: projects }),
+          files > 1 && t('settings.data.parts', { count: files }),
+          tooLarge.length > 0 &&
+            t('settings.data.tooLarge', { names: tooLarge.join(', ') }),
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
     } catch (error) {
       console.error('[Calqo] backup export failed', error);
       setBackupStatus(t('settings.data.failed'));

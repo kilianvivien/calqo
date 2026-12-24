@@ -15,6 +15,25 @@ How Calqo opens, places and writes files for other design apps. The code is in
 
 The format comes from the file's content, not its name. The original is only read.
 
+**Animation stays in Calqo.** Files for other apps show the design as it stands in Design
+mode, with every layer in its final place, not a frame of the animation.
+
+## When something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| An `.ai` file has no PDF content | In Illustrator, save it again with **Create PDF Compatible File** |
+| A `.fig` file is refused | Use the [Calqo plugin](../plugins/figma/README.md) in Figma |
+| A Sketch file is refused | In Sketch, export the artboards as SVG or PDF |
+| The PDF is protected | Remove the password in the app that made it |
+| Photoshop colors are not supported | In Photoshop, convert the file to RGB with 8 bits per channel |
+| Fonts are missing | Install them, or choose a replacement before you continue |
+| Linked images are missing | Choose the files, or keep the placeholders and relink later under **File → Media and fonts** |
+| The file is too large or complex | Open fewer pages, or choose **Same appearance** |
+| The result looks wrong | Choose **Same appearance**, and save the report to see what changed |
+
+Cancelling or an error leaves your project as it was.
+
 ## What survives an import
 
 | In the file | In Calqo |
@@ -179,7 +198,27 @@ Sizes are before compression. The reader loads on first use. The web app also
 stores it for offline use. Notices are in
 `public/THIRD-PARTY-NOTICES.txt`. PDF export uses pdf-lib, which Calqo already had.
 
+## Sample files
+
+[`src/tests/fixtures/interchange/`](../src/tests/fixtures/interchange/) holds one design in
+every format, as written by Calqo 1.3.0, and `kit.png`, which shows how it should look.
+It has a compound logo, a clipped photo, live text, gradients and two components.
+
+`e2e/samples.spec.ts` opens each file and compares the objects exactly. The picture may
+differ from `kit.png` by a small mean amount, set for each format in that test. The same
+test damages every file in 45 ways and checks that Calqo stops cleanly.
+
 ## Checked with
+
+| App or reader | Version | Reads Calqo's files | Calqo reads its files |
+| --- | --- | --- | --- |
+| Chromium | 159 | SVG | PDF |
+| Poppler | 24.02.0 | PDF | — |
+| psd-tools | 1.28 | PSD | — |
+| Photoshop | Not recorded in the files | Not checked | 59 small PSD files |
+| Sketch | File versions 91–112 | Not checked | 262 files |
+| Figma, Illustrator, Inkscape, Affinity | — | Not checked | Not checked |
+
 
 Chromium on Linux: SVG written by hand, PDFs from Chromium, ReportLab,
 Matplotlib and pdf-lib, and Calqo's own exports read back by Calqo and Poppler.

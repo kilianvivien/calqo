@@ -24,7 +24,7 @@
   <a href="https://github.com/kilianvivien/calqo/releases/latest"><strong>Download for Mac ↓</strong></a>
   &nbsp; · &nbsp; <a href="#run-from-source">Run in your browser</a>
   &nbsp; · &nbsp; <a href="#starter-gallery">Explore templates</a>
-  &nbsp; · &nbsp; <a href="docs/roadmap-1.0.md">Roadmap</a>
+  &nbsp; · &nbsp; <a href="docs/plan.md">Roadmap</a>
 </p>
 
 <p align="center">
@@ -58,6 +58,17 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 Pick a preview to inspect its project file, or [browse all 90 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
+
+## What's new in 1.3.0
+
+- **Speed** — Dragging, undo and zoom redraw only what changed. Large photos and exports no longer block the editor.
+- **Design files** — Open SVG, PDF, Photoshop and PDF-compatible Illustrator files as editable layers, and send SVG, PDF or PSD back. A plugin connects Figma. [More →](#work-with-other-design-apps)
+- **Themes and templates** — Restyle or animate a design in one click, or start from 90 templates. [More →](#themes-and-templates)
+- **Campaigns** — Turn one design and a spreadsheet into every post, language and format. [More →](#campaigns)
+- **On the Mac** — Double-click `.calqo` files, reopen recent ones, drag artwork to other apps and cut out photos with Apple Vision.
+- **Everyday tools** — Find any command with <kbd>⌘K</kbd>, add QR codes, save brushes and relink files. [More →](#everyday-shortcuts)
+
+**Back up before you update** under **Settings → Backup**. After 1.3.0 saves a project, 1.2.1 can no longer open the copy in its library.
 
 ## What's new in 1.2.1
 
@@ -137,7 +148,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.2.1 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.3.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
@@ -153,7 +164,7 @@ Check for signed updates under **Settings → Updates**.
 Every release lists its changes on the [Releases page](https://github.com/kilianvivien/calqo/releases).
 To try unreleased changes, [run from source](#run-from-source).
 
-In the **development build for Mac**, double-click a `.calqo` file in Finder.
+On Mac, double-click a `.calqo` file in Finder to open it.
 Use **File → Open Recent** to return to one of the last ten files. Reopening
 a linked file switches to its tab. If a file moved, changed outside Calqo or
 is offline, the local copy stays open. Use **Open** to locate the file or
@@ -269,7 +280,7 @@ background removal needs neither.
 > Calqo is tested mainly in desktop Chrome and on Apple Silicon. Installing the
 > web app to your home screen is experimental. Phones show every design, but
 > some tools, such as the pen and Animate mode, need a larger screen. The
-> [roadmap](docs/roadmap-1.0.md) lists open checks.
+> [roadmap](docs/plan.md) lists open checks.
 
 ## Drawing and selection
 
@@ -384,7 +395,7 @@ API provider. Image generation, generative fill, expansion and upscaling use
 your own API key and send the indicated content when you submit.
 
 The Mac app stores keys in Keychain. Browser storage requires your consent.
-Keys stay out of project files and backups. [Read the provider and privacy guide →](docs/ai-providers.md)
+Keys stay out of project files and backups. [Read the provider and privacy guide →](docs/Old/ai-providers.md)
 
 ## Agent drawing
 
@@ -466,7 +477,7 @@ at 60 seconds, with no audio or imported footage.
 ## Contributing
 
 [Issues](https://github.com/kilianvivien/calqo/issues) and pull requests are welcome.
-Check the [roadmap](docs/roadmap-1.0.md) for current priorities and run
+Check the [roadmap](docs/plan.md) for current priorities and run
 `pnpm typecheck` and `pnpm test` before committing.
 
 ## License

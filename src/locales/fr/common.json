@@ -114,6 +114,8 @@
       "export": "Tout sauvegarder",
       "restore": "Restaurer depuis une sauvegarde…",
       "exported": "{{count}} projet(s) sauvegardé(s).",
+      "parts": "Votre bibliothèque est volumineuse : la sauvegarde contient {{count}} fichiers. Gardez-les tous et restaurez-les un par un.",
+      "tooLarge": "Trop volumineux pour être restauré depuis cette sauvegarde : {{names}}. Retirez-en les photos inutilisées, puis recommencez.",
       "restoreTitle": "Restaurer depuis une sauvegarde",
       "restoreConfirm": "Ajouter {{count}} projet(s) de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
       "secretsNote": "Les clés API ne sont pas incluses dans les sauvegardes — vous les saisirez à nouveau après la restauration.",

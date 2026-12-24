@@ -4,7 +4,35 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
-const plugins: PluginOption[] = [react(), tailwindcss()];
+/** `main.tsx` shows the window first and then loads the app. Announce the app's
+ * chunks in the page, so that they download while the web fonts' stylesheet
+ * still holds back the first script. */
+const preloadApp = (): PluginOption => ({
+  name: 'calqo-preload-app',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, { bundle = {} }) {
+      const files = new Set<string>();
+      const add = (file: string) => {
+        const chunk = bundle[file];
+        if (files.has(file) || chunk?.type !== 'chunk') return;
+        files.add(file);
+        chunk.imports.forEach(add);
+      };
+      for (const [file, chunk] of Object.entries(bundle))
+        if (chunk.type === 'chunk' && chunk.name === 'startApp') add(file);
+      if (!files.size) throw new Error('The startApp chunk is missing.');
+      return [...files].map((file) => ({
+        tag: 'link',
+        attrs: { rel: 'modulepreload', crossorigin: true, href: `/${file}` },
+        injectTo: 'head' as const,
+      }));
+    },
+  },
+});
+
+const plugins: PluginOption[] = [react(), tailwindcss(), preloadApp()];
 
 // Register a service worker so installed PWAs pick up new builds instead of
 // staying pinned to a cached bundle. We use `autoUpdate` with `skipWaiting` +

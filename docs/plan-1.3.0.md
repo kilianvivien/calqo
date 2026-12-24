@@ -1,8 +1,8 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-24 · Phases 1–10 are written**, with checks still open in each. Phase 11
-> has not started. Update the status line of a
-> phase when its work lands. See the [roadmap](plan.md) for what comes next
+> **2026-12-24 · All eleven phases are written.** Nothing is released. The checks that
+> need a Mac, a phone or another app are in one [checklist](release-1.3.0.md). Update the
+> status line of a phase when a check passes. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
 ## What success looks like
@@ -643,24 +643,35 @@ option to turn on. Those two files are made by hand.
 
 ## Phase 11 · Release
 
-> **Not started.** Size M. Starts when every required phase passes.
+> **In progress (2026-12-24).** Size M. Everything that can be checked in Chromium on
+> Linux is done, and the version is 1.3.0. **Still open:** the
+> [release checklist](release-1.3.0.md), above all the packaged Mac app and the update
+> from 1.2.1.
 
 - [ ] **Formats** — Keep fixtures for every advertised direction, including malformed,
       oversized and older files. Record app versions, expected editable objects,
       intentional fallbacks and reference PNGs. Assert structure exactly and document
       the tolerance for visual differences. Review every changed reference by hand.
+      [Sample files](interchange.md#sample-files) in every format are checked for exact
+      objects, picture and 45 kinds of damage each. **Check** them in the real apps.
 - [ ] **Performance** — Repeat the phase 1 matrix and publish before and after results,
       without project content. Keep deterministic tests for render counts, cache eviction
       and queue limits in the local test suite.
+      [Measured](performance/README.md#all-of-130-phase-11) on Linux without a GPU. **Check**
+      on the reference Mac.
 - [ ] **Experience** — Verify keyboard navigation, screen-reader labels, English and
       French copy, light and dark themes, solid transparency, offline use and
       cancellation. Exercise Chrome, Safari, the packaged Apple Silicon app and mobile
-      quick edit.
-- [ ] **Compatibility** — Open 1.2.1 projects, restore backups, check relinked assets and
+      quick edit. An [audit](release-1.3.0.md#checked-on-linux) in Chromium found three
+      mistakes, now fixed. **Check** Safari, the packaged app, a phone and the French copy.
+- [x] **Compatibility** — Open 1.2.1 projects, restore backups, check relinked assets and
       verify still and animated exports. Exchange formats carry a still frame unless
       stated. Explain the chosen frame and keep motion in the source project.
-- [ ] **Documentation** — Publish the format support table with exact app versions, sample
+      Tested with a library, a backup and a clip that the 1.2.1 code wrote. The packaged
+      app is on the checklist.
+- [x] **Documentation** — Publish the format support table with exact app versions, sample
       files, performance results, known limits, plugin installation and recovery steps.
+      In [Design files](interchange.md). App versions follow as each app is checked.
 - [ ] **Ship** — Run the release checks, build signed updater artifacts and verify an
       update from 1.2.1. Follow [releasing.md](releasing.md).
 
