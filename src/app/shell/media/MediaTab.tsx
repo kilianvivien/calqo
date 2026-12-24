@@ -237,7 +237,7 @@ export function MediaTab({ project }: { project: CalqoProject }) {
           </p>
         )}
       </div>
-      <ul className="calqo-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 text-[12.5px]">
+      <ul className="calqo-scroll min-h-0 flex-1 space-y-1.5 -m-1 overflow-y-auto p-1 text-[12.5px]">
         {rows.map((row) => {
           const next = pending[row.id];
           const name =

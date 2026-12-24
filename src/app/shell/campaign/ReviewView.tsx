@@ -83,7 +83,7 @@ export function ReviewView({
             ? t('campaign.toApply', { count: chosen.length })
             : t('campaign.comparing')}
       </p>
-      <ul className="calqo-scroll min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 text-[12.5px]">
+      <ul className="calqo-scroll min-h-0 flex-1 space-y-2 -m-1 overflow-y-auto p-1 text-[12.5px]">
         {result && !rows.length && (
           <li className="py-16 text-center text-[var(--calqo-text-3)]">
             {t('campaign.upToDate')}

@@ -103,6 +103,7 @@ import {
   LayerRenderer,
   type NodeRegistry,
 } from './LayerRenderer';
+import { endTextResize, reflowTextBox, textResizePatch } from './liveTextBox';
 import { useStableLayerHandlers } from './useStableLayerHandlers';
 import {
   ignoreStageWheel,
@@ -1306,6 +1307,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     fileInputRef.current?.click();
   };
 
+  useEffect(() => {
+    const choose = () => fileInputRef.current?.click();
+    window.addEventListener('calqo:choose-image', choose);
+    return () => window.removeEventListener('calqo:choose-image', choose);
+  }, []);
+
   const cancelLongPress = () => {
     if (longPress.current) {
       window.clearTimeout(longPress.current.timer);
@@ -1607,6 +1614,13 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   };
 
   const normalizeNode = (layer: CalqoLayer, node: Konva.Node) => {
+    const textPatch = textResizePatch(layer, node);
+    if (textPatch) {
+      node.scale({ x: 1, y: 1 });
+      updateLayerInActiveArtboard(project.id, layer.id, textPatch);
+      endTextResize(layer.id);
+      return;
+    }
     const scaleX = node.scaleX();
     const scaleY = node.scaleY();
     const width = Math.max(1, layer.w * scaleX);
@@ -1691,6 +1705,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     },
     onTransformStart: (layer, node) => {
       if (!beginMotionTransformEdit(layer, node)) haltPlaybackForEdit();
+    },
+    onTransform: (layer, node) => {
+      // An animated text is posed, not resized.
+      if (motionTransformEdit.current?.layerId !== layer.id)
+        reflowTextBox(layer, node);
     },
     onTransformEnd: (layer, node) => {
       if (!commitMotionTransformEdit(layer, node)) {

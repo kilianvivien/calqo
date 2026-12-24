@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GlassPanel } from '@/components/glass';
-import { useAiSettingsStore } from '@/editor/ai/aiSettings';
+import { aiSettingsStore, useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { useAppleFmStore } from '@/editor/ai/appleFmStore';
 import { useSavedSvgStore } from '@/editor/assets/savedSvgStore';
 import { useMissingAssetsWatcher } from '@/editor/assets/useMissingAssetsWatcher';
@@ -122,6 +122,7 @@ export function AppShell() {
       useWorkspaceStore.subscribe(scheduleNativeMenuRefresh),
       useSelectionStore.subscribe(scheduleNativeMenuRefresh),
       useHistoryStore.subscribe(scheduleNativeMenuRefresh),
+      aiSettingsStore.subscribe(scheduleNativeMenuRefresh),
       useProjectStore.subscribe((state, previous) => {
         if (state.saveState !== previous.saveState) scheduleNativeMenuRefresh();
       }),

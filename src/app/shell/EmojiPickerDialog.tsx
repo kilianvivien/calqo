@@ -104,7 +104,7 @@ function EmojiPickerDialogInner() {
         className="mb-3 h-11 w-full shrink-0 rounded-[var(--calqo-radius-md)] field px-3.5 text-[13.5px] text-[var(--calqo-text)]"
       />
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto calqo-scroll">
+      <div className="min-h-0 flex-1 space-y-3 -m-1 overflow-y-auto p-1 calqo-scroll">
         {sections.length === 0 ? (
           <p className="py-8 text-center text-[12.5px] text-[var(--calqo-text-3)]">
             {t('emojiPicker.noResults')}

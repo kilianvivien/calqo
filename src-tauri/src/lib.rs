@@ -74,6 +74,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.text",
     "insert.list",
     "insert.image",
+    "insert.generateImage",
     "insert.imageFromClipboard",
     "insert.svg",
     "insert.qr",
@@ -107,7 +108,6 @@ const APP_COMMAND_IDS: &[&str] = &[
     "view.toggleSnap",
     "view.theme",
     "ai.design",
-    "ai.generateImage",
     "ai.translate",
     "ai.toggleAgentDrawing",
     "window.shortcuts",
@@ -453,6 +453,12 @@ fn build_menu<R: Runtime>(
         )?)
         .item(&item(
             app,
+            "insert.generateImage",
+            tr(lang, "Generate an Image…", "Générer une image…"),
+            None,
+        )?)
+        .item(&item(
+            app,
             "insert.imageFromClipboard",
             tr(
                 lang,
@@ -683,12 +689,6 @@ fn build_menu<R: Runtime>(
         )?)
         .item(&item(
             app,
-            "ai.generateImage",
-            tr(lang, "Generate an Image…", "Générer une image…"),
-            None,
-        )?)
-        .item(&item(
-            app,
             "ai.translate",
             tr(lang, "Translate…", "Traduire…"),
             None,
@@ -910,7 +910,6 @@ pub fn run() {
             appearance::system_appearance,
             appearance::set_window_material,
             sharing::stage_shared_file,
-            sharing::drag_shared_file,
             sharing::share_file,
             relocate::needs_relocation,
             relocate::move_to_applications,

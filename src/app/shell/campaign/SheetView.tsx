@@ -200,7 +200,7 @@ export function SheetView({
       {shown.length ? (
         <ul
           aria-label={t('campaign.sheet')}
-          className="calqo-scroll grid min-h-0 flex-1 auto-rows-max grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 overflow-y-auto pr-1"
+          className="calqo-scroll grid min-h-0 flex-1 auto-rows-max grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 -m-1 overflow-y-auto p-1"
         >
           {shown.map(({ board, name, format: label }) => {
             const count = warnings.get(board.id)?.length ?? 0;

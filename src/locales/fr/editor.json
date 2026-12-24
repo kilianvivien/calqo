@@ -328,7 +328,8 @@
     "busy": "Génération de l’image…",
     "layerName": "Image générée",
     "error": "Aucune image ajoutée. Vérifiez la clé, l’accès au modèle et votre description, puis réessayez.",
-    "menu": "Générer une image…"
+    "menu": "Générer une image…",
+    "setup": "À configurer dans les réglages IA"
   },
   "cutout": {
     "title": "Détourage intelligent",
@@ -514,7 +515,8 @@
     "image": "Image",
     "svg": "Icône / SVG",
     "emoji": "Emoji",
-    "elements": "Icônes, emoji et QR codes"
+    "elements": "Icônes, emoji et QR codes",
+    "imageFile": "Choisir un fichier…"
   },
   "workspace": {
     "empty": "Aucun projet ouvert",
@@ -895,7 +897,8 @@
       "selectThree": "Sélectionnez d’abord au moins trois calques.",
       "selectGroup": "Sélectionnez d’abord un groupe.",
       "empty": "Ajoutez d’abord un calque au plan de travail.",
-      "done": "Les calques sélectionnés sont déjà dans cet état."
+      "done": "Les calques sélectionnés sont déjà dans cet état.",
+      "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA."
     },
     "name": "Palette"
   },
@@ -2301,11 +2304,6 @@
       "feed": "l’aperçu du fil",
       "grid": "la grille des tableaux"
     }
-  },
-  "dragOut": {
-    "board": "Faire glisser le plan de travail en PNG",
-    "selection": "Faire glisser la sélection en PNG",
-    "hint": "Faites glisser ce bouton vers le bureau ou une autre app."
   },
   "paste": {
     "failed": "Ce contenu n’a pas pu être collé."

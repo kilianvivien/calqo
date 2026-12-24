@@ -50,6 +50,7 @@ import {
 } from './model';
 import { drawToBlob } from './raster';
 import { middleShift, textWidth } from './textMetrics';
+import { webFontsReady } from '@/lib/utils/webFonts';
 import {
   fitBox,
   inlineStyles,
@@ -1126,6 +1127,28 @@ function fontOf(style: Style, size: number) {
   };
 }
 
+/** Runs are joined into lines by measuring them, so wait for their fonts. */
+async function textFontsReady(root: Element): Promise<void> {
+  const faces = new Map<string, string>();
+  const visit = (element: Element, parent: Style) => {
+    const own = styleOf(element, parent);
+    if (['text', 'tspan', 'a'].includes(element.localName)) {
+      const { family, weight, italic } = fontOf(own, 48);
+      const face = `${italic ? 'italic ' : ''}${weight} 48px "${family.replace(/["\\]/g, '')}"`;
+      faces.set(face, (faces.get(face) ?? '') + (element.textContent ?? ''));
+    }
+    for (const child of element.children) visit(child, own);
+  };
+  visit(root, {});
+  if (!faces.size) return;
+  await webFontsReady();
+  await Promise.all(
+    [...faces].map(([face, text]) =>
+      document.fonts?.load(face, text).catch(() => []),
+    ),
+  );
+}
+
 /** Where the picture paints, with room for blurs, kept to the page. */
 function measure(svg: Element, group: Element, width: number, height: number) {
   const page = { x: 0, y: 0, w: width, h: height };
@@ -1213,8 +1236,11 @@ export async function openSvg(
     async read(_page, { appearance, signal }): Promise<DesignPage> {
       signal.throwIfAborted();
       const page = { name, width: doc.width, height: doc.height };
-      if (!appearance)
+      if (!appearance) {
+        await textFontsReady(doc.root);
+        signal.throwIfAborted();
         return { ...page, nodes: new Reader(doc).page(), notes: doc.notes };
+      }
       return {
         ...page,
         notes: [...doc.notes, ...missing()],

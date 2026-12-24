@@ -215,8 +215,8 @@ function DesignTab({
 
   return (
     <>
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 overflow-y-auto p-0.5 md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden">
-        <div className="space-y-2 md:overflow-y-auto">
+      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 -m-1 overflow-y-auto p-1 md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden">
+        <div className="space-y-2 md:-m-1 md:overflow-y-auto md:p-1">
           <div
             data-testid="theme-preview"
             className="grid min-h-[180px] place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2 md:min-h-[300px]"
@@ -273,7 +273,7 @@ function DesignTab({
             </div>
           )}
         </div>
-        <div className="calqo-scroll min-h-0 md:overflow-y-auto md:pr-1">
+        <div className="calqo-scroll min-h-0 md:-m-1 md:overflow-y-auto md:p-1">
           {editing ? (
             <ThemeEditor
               theme={editing}
@@ -422,7 +422,7 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
 
   return (
     <>
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 overflow-y-auto p-0.5 md:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 -m-1 overflow-y-auto p-1 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className="grid min-h-[180px] place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2 md:min-h-[300px]">
           <MotionThumbnail
             project={next}

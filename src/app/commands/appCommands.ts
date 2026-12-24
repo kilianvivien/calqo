@@ -36,7 +36,11 @@ import {
   openNativeProjectFile,
   saveNativeProjectFile,
 } from '@/editor/export/calqoFile';
-import { aiSettingsStore, isAiEnabled } from '@/editor/ai/aiSettings';
+import {
+  aiSettingsStore,
+  canGenerateImages,
+  isAiEnabled,
+} from '@/editor/ai/aiSettings';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
 import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
@@ -88,6 +92,7 @@ export type AppCommandId =
   | 'insert.text'
   | 'insert.list'
   | 'insert.image'
+  | 'insert.generateImage'
   | 'insert.imageFromClipboard'
   | 'insert.svg'
   | 'insert.qr'
@@ -121,7 +126,6 @@ export type AppCommandId =
   | 'view.toggleSnap'
   | 'view.theme'
   | 'ai.design'
-  | 'ai.generateImage'
   | 'ai.translate'
   | 'ai.toggleAgentDrawing'
   | 'window.shortcuts'
@@ -216,7 +220,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
   {
     id: 'file.media',
     labelKey: 'editor:media.open',
-    keywords: 'missing relink replace assets manquant remplacer polices fichiers',
+    keywords:
+      'missing relink replace assets manquant remplacer polices fichiers',
   },
   {
     id: 'edit.undo',
@@ -279,6 +284,11 @@ export const appCommandDefinitions: CommandDefinition[] = [
   { id: 'insert.text', labelKey: 'editor:tools.text', accelerator: 'T' },
   { id: 'insert.list', labelKey: 'editor:tools.list', accelerator: 'Shift+L' },
   { id: 'insert.image', labelKey: 'editor:tools.image', accelerator: 'I' },
+  {
+    id: 'insert.generateImage',
+    labelKey: 'editor:generate.menu',
+    keywords: 'ai ia',
+  },
   {
     id: 'insert.imageFromClipboard',
     labelKey: 'common:menu.insert.imageFromClipboard',
@@ -359,7 +369,6 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'editor:aiDesign.menu',
     keywords: 'prompt template generate edit change modèle générer modifier',
   },
-  { id: 'ai.generateImage', labelKey: 'editor:generate.menu' },
   { id: 'ai.translate', labelKey: 'editor:ai.translate' },
   {
     id: 'ai.toggleAgentDrawing',
@@ -569,6 +578,11 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     // A new AI design makes its own project, so it needs none open.
     if (!project && id !== 'ai.design') return { enabled: false };
   }
+  if (
+    id === 'insert.generateImage' &&
+    !canGenerateImages(aiSettingsStore.getState().settings)
+  )
+    return { enabled: false };
   if (id.startsWith('insert.'))
     return {
       enabled: Boolean(
@@ -626,8 +640,6 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   }
   if (
     id.startsWith('ai.') &&
-    // Image engines have their own keys, separate from the text provider.
-    id !== 'ai.generateImage' &&
     !isAiEnabled(aiSettingsStore.getState().settings)
   ) {
     return { enabled: false };
@@ -642,6 +654,7 @@ export type CommandReason =
   | 'project'
   | 'design'
   | 'ai'
+  | 'imageAi'
   | 'undo'
   | 'redo'
   | 'copyStyle'
@@ -658,6 +671,11 @@ export function getCommandReason(id: AppCommandId): CommandReason | null {
   if (id.startsWith('ai.') && !isAiEnabled(aiSettingsStore.getState().settings))
     return 'ai';
   if (!activeProject()) return 'project';
+  if (
+    id === 'insert.generateImage' &&
+    !canGenerateImages(aiSettingsStore.getState().settings)
+  )
+    return 'imageAi';
   if (id.startsWith('insert.')) return 'design';
   if (id === 'edit.undo') return 'undo';
   if (id === 'edit.redo') return 'redo';
@@ -1054,7 +1072,7 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'ai.design':
       ui.setAiDialog('design');
       return;
-    case 'ai.generateImage':
+    case 'insert.generateImage':
       ui.setAiDialog('generate');
       return;
     case 'ai.translate':

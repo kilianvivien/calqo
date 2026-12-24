@@ -403,7 +403,7 @@ function InterchangeDialogInner({
         }}
       />
 
-      <div className="calqo-scroll min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-4 -m-1 overflow-y-auto p-1">
         {error && (
           <p
             role="alert"

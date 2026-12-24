@@ -18,6 +18,8 @@ import {
   Triangle,
   Badge,
   Image as ImageIcon,
+  ImageUp,
+  Sparkles,
   Shapes,
   Smile,
   type LucideIcon,
@@ -25,6 +27,12 @@ import {
 import { GlassIconButton } from '@/components/glass';
 import { useUiStore, type EditorTool } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
+import { isTauri } from '@/lib/platform/runtime';
+import {
+  invokeAppCommandSync,
+  openAppSettings,
+} from '@/app/commands/appCommands';
+import { canGenerateImages, useAiSettingsStore } from '@/editor/ai/aiSettings';
 
 interface ToolDef {
   id: EditorTool;
@@ -41,7 +49,6 @@ const TOOLS: ToolDef[] = [
   { id: 'list', icon: List, group: 'type', shortcut: 'Shift+L' },
   { id: 'pen', icon: PenTool, group: 'draw', shortcut: 'P' },
   { id: 'brush', icon: Brush, group: 'draw', shortcut: 'B' },
-  { id: 'image', icon: ImageIcon, group: 'draw', shortcut: 'I' },
 ];
 
 /** One slot for every shape: they are all placed the same way. */
@@ -124,6 +131,7 @@ export function ToolRail() {
           <ShapesButton active={active} setActive={setActive} />
           {divider}
           {draw.map(renderTool)}
+          <ImageButton active={active} setActive={setActive} />
           <ElementsButton />
         </>
       )}
@@ -137,6 +145,8 @@ interface FlyoutItem {
   label: string;
   shortcut?: string;
   active?: boolean;
+  /** Not available yet: what choosing it leads to instead. */
+  hint?: string;
   choose: () => void;
 }
 
@@ -231,17 +241,30 @@ function RailFlyout({
               aria-checked={item.active}
               data-tool={item.id}
               onClick={() => {
+                // A window gives focus back to what had it, and this item goes.
+                wrapperRef.current?.querySelector('button')?.focus();
                 setOpen(false);
                 item.choose();
               }}
-              className={`flex h-8 items-center gap-2.5 rounded-[var(--calqo-radius-sm)] px-2.5 text-left text-[12.5px] ${
+              className={`flex min-h-8 items-center py-1 gap-2.5 rounded-[var(--calqo-radius-sm)] px-2.5 text-left text-[12.5px] ${
                 item.active
                   ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
                   : 'text-[var(--calqo-text)] hover:bg-[var(--calqo-hover)]'
               }`}
             >
-              <item.icon size={15} aria-hidden="true" className="shrink-0" />
-              <span className="flex-1 whitespace-nowrap">{item.label}</span>
+              <item.icon
+                size={15}
+                aria-hidden="true"
+                className={`shrink-0 ${item.hint ? 'opacity-40' : ''}`}
+              />
+              <span className="flex-1 whitespace-nowrap">
+                <span className={item.hint && 'opacity-40'}>{item.label}</span>
+                {item.hint && (
+                  <span className="block text-[11px] text-[var(--calqo-accent)]">
+                    {item.hint}
+                  </span>
+                )}
+              </span>
               {item.shortcut && (
                 <kbd
                   aria-hidden="true"
@@ -289,6 +312,52 @@ function ShapesButton({
         active: active === tool.id,
         choose: () => setActive(tool.id),
       }))}
+    />
+  );
+}
+
+/** Arms the image tool, and offers a file or a generated image. */
+function ImageButton({
+  active,
+  setActive,
+}: {
+  active: EditorTool;
+  setActive: (tool: EditorTool) => void;
+}) {
+  const { t } = useTranslation('editor');
+  const canGenerate = useAiSettingsStore((s) => canGenerateImages(s.settings));
+  return (
+    <RailFlyout
+      label={t('tools.image')}
+      tool="image"
+      icon={ImageIcon}
+      active={active === 'image'}
+      onOpen={() => setActive('image')}
+      items={[
+        {
+          id: 'image-file',
+          icon: ImageUp,
+          label: t('tools.imageFile'),
+          shortcut: 'I',
+          choose: () => {
+            if (isTauri) {
+              setActive('select');
+              invokeAppCommandSync('insert.image');
+            } else window.dispatchEvent(new CustomEvent('calqo:choose-image'));
+          },
+        },
+        {
+          id: 'image-generate',
+          icon: Sparkles,
+          label: t('generate.menu'),
+          hint: canGenerate ? undefined : t('generate.setup'),
+          choose: () => {
+            setActive('select');
+            if (canGenerate) invokeAppCommandSync('insert.generateImage');
+            else openAppSettings('ai');
+          },
+        },
+      ]}
     />
   );
 }

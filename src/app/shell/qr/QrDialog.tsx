@@ -98,7 +98,7 @@ function Inner({ layerId }: { layerId?: string }) {
       />
       <form
         id="qr-form"
-        className="calqo-scroll grid min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-[12.5px] sm:grid-cols-[1fr_200px]"
+        className="calqo-scroll grid min-h-0 flex-1 gap-5 -m-1 overflow-y-auto p-1 text-[12.5px] sm:grid-cols-[1fr_200px]"
         onSubmit={(event) => {
           event.preventDefault();
           if (svg && !busy) void save();

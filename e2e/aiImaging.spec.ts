@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { openAi } from './helpers/ai';
+import { openGenerateImage } from './helpers/ai';
 
 const KEY = 'fixture-only';
 const PROMPT = 'private lighthouse prompt';
@@ -120,14 +120,40 @@ test('without a key every AI imaging tool explains itself and sends nothing', as
     return route.abort();
   });
   await open(page, false);
-  await openAi(page, 'Generate an image…');
+  // The entry says what is missing and leads there.
+  await page.locator('[data-tool="image"]').click();
+  await page
+    .getByRole('menuitem', {
+      name: /Generate an image….*Set up in AI settings/,
+    })
+    .click();
+  const settings = page.getByRole('dialog');
+  await expect(
+    settings.getByRole('tab', { name: /AI/, selected: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+
+  // A server of one's own still needs the name of its image model.
+  await page.evaluate(async () => {
+    const path = '/src/editor/ai/aiSettings.ts';
+    const { aiSettingsStore } = await import(path);
+    aiSettingsStore
+      .getState()
+      .updateProviderConfig('custom', { baseUrl: 'http://127.0.0.1:9/v1' });
+  });
+  await openGenerateImage(page);
   const generate = page.getByRole('dialog', { name: 'Generate an image' });
-  await generate.getByRole('textbox').fill(PROMPT);
-  await expect(generate.getByText(/Add your .*key in the AI settings/)).toBeVisible();
+  await generate.getByRole('textbox').first().fill(PROMPT);
+  await expect(
+    generate.getByText(/Your AI server needs an image model/),
+  ).toBeVisible();
   const run = generate.getByRole('button', { name: 'Generate', exact: true });
   await expect(run).toBeDisabled();
-  await generate.getByLabel('Engine').selectOption('custom-generate');
-  await expect(generate.getByText(/Your AI server needs an image model/)).toBeVisible();
+  await generate.getByLabel('Engine').selectOption({ index: 0 });
+  await expect(
+    generate.getByText(/Add your .*key in the AI settings/),
+  ).toBeVisible();
   await expect(run).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(generate).toBeHidden();
@@ -161,7 +187,7 @@ test('generation adds one private, undoable image layer', async ({ page }) => {
     if (fail) return route.fulfill({ status: 400, body: KEY + PROMPT });
     return route.fulfill({ json: { data: [{ b64_json: data }] } });
   });
-  await openAi(page, 'Generate an image…');
+  await openGenerateImage(page);
   const dialog = page.getByRole('dialog', { name: 'Generate an image' });
   await dialog.getByRole('textbox').fill(PROMPT);
   await dialog.getByLabel('Shape').selectOption('9:16');

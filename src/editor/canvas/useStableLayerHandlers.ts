@@ -8,6 +8,7 @@ type LayerHandlers = Pick<
   | 'onDragMove'
   | 'onDragEnd'
   | 'onTransformStart'
+  | 'onTransform'
   | 'onTransformEnd'
   | 'onTextEdit'
   | 'onImageCrop'
@@ -28,6 +29,7 @@ export function useStableLayerHandlers(
     onDragMove: (...args) => latest.current.onDragMove(...args),
     onDragEnd: (...args) => latest.current.onDragEnd(...args),
     onTransformStart: (...args) => latest.current.onTransformStart(...args),
+    onTransform: (...args) => latest.current.onTransform(...args),
     onTransformEnd: (...args) => latest.current.onTransformEnd(...args),
     onTextEdit: (...args) => latest.current.onTextEdit(...args),
     onImageCrop: (...args) => latest.current.onImageCrop(...args),

@@ -93,8 +93,14 @@ export async function enableTestAi(page: Page) {
 /** Pick an entry of the title bar's AI menu. */
 export async function openAi(
   page: Page,
-  entry: 'Create or edit with AI…' | 'Generate an image…' | 'Translate…',
+  entry: 'Create or edit with AI…' | 'Translate…',
 ) {
   await page.getByRole('button', { name: 'AI', exact: true }).click();
   await page.getByRole('menuitem', { name: entry }).click();
+}
+
+/** Open the image window from the rail's Image tool. */
+export async function openGenerateImage(page: Page) {
+  await page.locator('[data-tool="image"]').click();
+  await page.getByRole('menuitem', { name: 'Generate an image…' }).click();
 }

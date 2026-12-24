@@ -27,6 +27,7 @@ import { buildImageFilterPipeline, coverCropRect } from './imageFilters';
 import { drawMaskPath } from './maskClip';
 import { useAssetImage, useAssetPreview } from './useAssetImage';
 import type { PreviewImage } from './imagePreviews';
+import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
 import { notifyContentChanged } from './contentSurface';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
@@ -70,6 +71,7 @@ export interface LayerRendererProps {
   onDragMove: (layer: CalqoLayer, node: Konva.Node) => void;
   onDragEnd: (layer: CalqoLayer, node: Konva.Node) => void;
   onTransformStart: (layer: CalqoLayer, node: Konva.Node) => void;
+  onTransform?: (layer: CalqoLayer, node: Konva.Node) => void;
   onTransformEnd: (layer: CalqoLayer, node: Konva.Node) => void;
   onTextEdit: (layer: CalqoLayer) => void;
   onImageCrop?: (layer: CalqoLayer) => void;
@@ -85,6 +87,7 @@ function commonProps(
   onTransformStart: (layer: CalqoLayer, node: Konva.Node) => void,
   onTransformEnd: (layer: CalqoLayer, node: Konva.Node) => void,
   interactive = true,
+  onTransform?: LayerRendererProps['onTransform'],
 ) {
   const handlers = interactive
     ? {
@@ -112,6 +115,9 @@ function commonProps(
         onTransformEnd: (event: Konva.KonvaEventObject<Event>) => {
           onTransformEnd(layer, event.target);
         },
+        onTransform: (event: Konva.KonvaEventObject<Event>) => {
+          onTransform?.(layer, event.target);
+        },
         onTransformStart: (event: Konva.KonvaEventObject<Event>) => {
           onTransformStart(layer, event.target);
         },
@@ -120,8 +126,11 @@ function commonProps(
 
   return {
     ref: (node: Konva.Node | null) => {
-      if (node) nodeRefs.current.set(layer.id, node);
-      else nodeRefs.current.delete(layer.id);
+      if (node) {
+        nodeRefs.current.set(layer.id, node);
+        if (layer.type === 'text' || layer.type === 'list')
+          measureTextAsBox(layer, node);
+      } else nodeRefs.current.delete(layer.id);
     },
     id: layer.id,
     name: layer.id,
@@ -456,8 +465,8 @@ function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
 export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
 
 function LayerRendererView(props: LayerRendererProps) {
+  const layer = useLiveTextLayer(props.layer);
   const {
-    layer,
     activeLocale,
     interactive = true,
     nodeRefs,
@@ -466,6 +475,7 @@ function LayerRendererView(props: LayerRendererProps) {
     onDragMove,
     onDragEnd,
     onTransformStart,
+    onTransform,
     onTransformEnd,
     onTextEdit,
     onImageCrop,
@@ -531,6 +541,7 @@ function LayerRendererView(props: LayerRendererProps) {
     onTransformStart,
     onTransformEnd,
     interactive,
+    onTransform,
   );
 
   if (layer.type === 'text') {

@@ -66,7 +66,7 @@ export function FontsTab({ project }: { project: CalqoProject }) {
 
   return (
     <>
-      <div className="calqo-scroll mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 text-[12.5px]">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-3 -mx-1 -mb-1 mt-2 overflow-y-auto p-1 text-[12.5px]">
         <ul className="space-y-1.5">
           {uses.map((use) => (
             <li

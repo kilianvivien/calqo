@@ -140,7 +140,7 @@ function ExportEditableDialogInner() {
         onClose={close}
       />
 
-      <div className="calqo-scroll min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-4 -m-1 overflow-y-auto p-1">
         <div className="flex flex-wrap items-center gap-3">
           <GlassSegmentedControl
             ariaLabel={t('interchange.format')}

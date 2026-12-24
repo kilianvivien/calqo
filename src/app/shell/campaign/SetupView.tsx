@@ -278,7 +278,7 @@ export function SetupView({
           void addImages(files);
         }}
       />
-      <div className="calqo-scroll min-h-0 flex-1 overflow-y-auto pr-1 text-[12.5px]">
+      <div className="calqo-scroll min-h-0 flex-1 -m-1 overflow-y-auto p-1 text-[12.5px]">
         {step === 'data' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-end gap-3">

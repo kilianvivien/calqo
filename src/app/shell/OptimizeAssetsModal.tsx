@@ -166,7 +166,7 @@ export function OptimizeAssetsModal() {
         onClose={close}
       />
 
-      <div className="calqo-scroll min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="calqo-scroll min-h-0 flex-1 -m-1 overflow-y-auto p-1">
         {entries === null ? (
           <p className="px-1 py-8 text-center text-[13px] text-[var(--calqo-text-3)]">
             {t('optimizeAssets.loading')}

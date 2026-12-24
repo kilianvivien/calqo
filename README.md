@@ -184,7 +184,6 @@ open tab’s artboard, zoom, pan and selected layers across restarts.
 | --- | --- |
 | One-click cutouts with Apple Vision (macOS 14 or later), with nothing to install | The downloadable U²-Netp model |
 | New photos are framed around faces or the main subject | New photos are framed around their center |
-| Drag a board or selection to any app | Drag to the desktop in Chrome or Edge, otherwise use Export |
 | System share sheet, export progress in the Dock, Show in Finder | The browser's share sheet or a download |
 | System accent color and window material | Calqo's own accent and glass |
 

@@ -220,6 +220,16 @@ export function isAiEnabled(settings: AiSettings): boolean {
   );
 }
 
+/** Images need a provider that makes them, whatever writes the texts. The model
+ * of a custom server is named in the image window itself. */
+export function canGenerateImages({ providers }: AiSettings): boolean {
+  return Boolean(
+    providers.openai.apiKey.trim() ||
+      providers.gemini.apiKey.trim() ||
+      providers.custom.baseUrl.trim(),
+  );
+}
+
 /** Strip API keys unless the user/app has explicitly opted into remembering
  * them. Desktop enables this automatically so provider setup survives restart;
  * browser keeps the explicit opt-in checkbox. */

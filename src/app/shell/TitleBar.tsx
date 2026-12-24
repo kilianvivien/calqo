@@ -61,7 +61,7 @@ function AiMenu() {
         <div className="absolute right-0 top-full z-[100] mt-2 w-[250px]">
           <CommandMenu
             trigger={trigger}
-            sections={[['ai.design', 'ai.generateImage', 'ai.translate']]}
+            sections={[['ai.design', 'ai.translate']]}
             onClose={close}
             navigation={
               !enabled && (
@@ -70,6 +70,7 @@ function AiMenu() {
                   role="menuitem"
                   className="mb-1 w-full rounded-md border-b border-[var(--calqo-divider)] px-2 py-1.5 text-left text-[12.5px] font-medium text-[var(--calqo-accent)] hover:bg-[var(--calqo-hover)]"
                   onClick={() => {
+                    trigger.current?.focus();
                     close();
                     openAppSettings('ai');
                   }}

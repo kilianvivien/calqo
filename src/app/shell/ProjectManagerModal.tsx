@@ -288,7 +288,7 @@ export function ProjectManagerModal({
         </label>
       </div>
 
-      <div className="calqo-scroll min-h-0 max-h-[min(500px,55dvh)] flex-1 overflow-y-auto overscroll-contain pr-1">
+      <div className="calqo-scroll min-h-0 max-h-[min(500px,55dvh)] flex-1 -m-1 overflow-y-auto p-1 overscroll-contain">
         {summaries === null ? (
           <p className="px-1 py-10 text-center text-[13px] text-[var(--calqo-text-3)]">
             {t('projects.loading')}

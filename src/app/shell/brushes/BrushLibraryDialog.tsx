@@ -94,7 +94,7 @@ function Inner() {
         subtitle={t('brushes.subtitle')}
         onClose={close}
       />
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-[12.5px] md:grid-cols-2">
+      <div className="calqo-scroll grid min-h-0 flex-1 gap-5 -m-1 overflow-y-auto p-1 text-[12.5px] md:grid-cols-2">
         <section className="min-w-0 space-y-3">
           <form
             className="flex items-end gap-2"

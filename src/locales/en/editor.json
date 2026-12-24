@@ -328,7 +328,8 @@
     "busy": "Generating the image…",
     "layerName": "Generated image",
     "error": "No image was added. Check the key, the model access and your description, then try again.",
-    "menu": "Generate an image…"
+    "menu": "Generate an image…",
+    "setup": "Set up in AI settings"
   },
   "cutout": {
     "title": "Smart cutout",
@@ -514,7 +515,8 @@
     "image": "Image",
     "svg": "Icon / SVG",
     "emoji": "Emoji",
-    "elements": "Icons, emoji and QR codes"
+    "elements": "Icons, emoji and QR codes",
+    "imageFile": "Choose a file…"
   },
   "workspace": {
     "empty": "No project open",
@@ -895,7 +897,8 @@
       "selectThree": "Select at least three layers first.",
       "selectGroup": "Select a group first.",
       "empty": "Add a layer to the artboard first.",
-      "done": "The selected layers are already like this."
+      "done": "The selected layers are already like this.",
+      "imageAi": "Add an OpenAI or Google Gemini key, or your own server, in the AI settings first."
     },
     "name": "Palette"
   },
@@ -2301,11 +2304,6 @@
       "feed": "feed preview",
       "grid": "board grid"
     }
-  },
-  "dragOut": {
-    "board": "Drag the artboard as a PNG",
-    "selection": "Drag the selection as a PNG",
-    "hint": "Drag this button to your desktop or another app."
   },
   "paste": {
     "failed": "This content could not be pasted."

@@ -297,7 +297,7 @@ function SvgLibraryDialogInner() {
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto calqo-scroll">
+      <div className="min-h-0 flex-1 -m-1 overflow-y-auto p-1 calqo-scroll">
         {tab === 'library' && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">

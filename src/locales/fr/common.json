@@ -181,7 +181,7 @@
       "modelListUnavailable": "Remplissez les champs ci-dessus pour charger la liste, ou saisissez le nom d’un modèle."
     },
     "agentDrawing": {
-      "title": "Agents dessinateurs",
+      "title": "Agents",
       "browserOnly": "Des agents comme Claude Code peuvent dessiner en direct dans l’app de bureau Calqo. Dans le navigateur, donnez à votre agent le guide ci-dessous : il créera des fichiers .calqo que vous pourrez ouvrir.",
       "enable": "Laisser des agents dessiner dans Calqo",
       "enableHint": "Des agents comme Claude Code ajoutent et modifient des calques sous vos yeux. Seuls les programmes de cet ordinateur peuvent se connecter.",

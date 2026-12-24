@@ -77,6 +77,8 @@ export type LayerPatch = Partial<
   frame?: ImageLayer['frame'] | null;
   /** Group-only: bake a Konva transform scale into the group's children. */
   groupScale?: { sx: number; sy: number };
+  /** Text and list only: scale the type with its box. */
+  textScale?: number;
   /** List-only: replace the full items array. */
   items?: ListItem[];
   /** List-only: replace/patch the marker config. */
@@ -294,6 +296,7 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.markerGap !== undefined) layer.markerGap = patch.markerGap;
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
   }
+  if (patch.textScale !== undefined) scaleTextLayer(layer, patch.textScale);
   if (isGroupLayer(layer) && patch.groupScale) {
     const { sx, sy } = patch.groupScale;
     layer.children.forEach((child) => scaleLayerTree(child, sx, sy));
@@ -359,6 +362,20 @@ export function boundingBox(layers: CalqoLayer[]): {
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
+/** Scale the type of a text or list, with every size that goes with it. */
+function scaleTextLayer(layer: CalqoLayer, k: number): void {
+  if (layer.type !== 'text' && layer.type !== 'list') return;
+  layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
+  layer.style.letterSpacing *= k;
+  if (layer.type === 'text') {
+    if (layer.textEffects) scaleTextEffects(layer.textEffects, k);
+    scaleTypography(layer, k);
+  } else {
+    layer.markerGap *= k;
+    if (layer.marker.size) layer.marker.size *= k;
+  }
+}
+
 /** Scale a layer subtree about its parent origin (used when a group node is
  * resized: Konva scales children visually, so we bake that into the schema). */
 export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void {
@@ -366,14 +383,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   layer.y *= sy;
   layer.w = Math.max(1, layer.w * sx);
   layer.h = Math.max(1, layer.h * sy);
-  if (layer.type === 'text') {
-    layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
-    if (layer.textEffects) scaleTextEffects(layer.textEffects, Math.sqrt(sx * sy));
-    scaleTypography(layer, Math.sqrt(sx * sy));
-  }
-  if (layer.type === 'list') {
-    layer.style.fontSize = Math.max(1, layer.style.fontSize * Math.sqrt(sx * sy));
-  }
+  scaleTextLayer(layer, Math.sqrt(sx * sy));
   if (layer.type === 'shape' && layer.points) {
     layer.points = layer.points.map((value, i) => value * (i % 2 === 0 ? sx : sy));
   }

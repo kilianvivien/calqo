@@ -205,3 +205,12 @@ html[data-reduce-motion] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Menus open over the artwork, whatever its colours: keep them readable. */
+.pop-in.glass-strong {
+  background: color-mix(
+    in srgb,
+    var(--calqo-glass-strong) 25%,
+    var(--calqo-solid-surface-strong)
+  );
+}

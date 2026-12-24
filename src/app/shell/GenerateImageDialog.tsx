@@ -21,8 +21,7 @@ const ASPECTS = {
 } as const;
 type Aspect = 'artboard' | keyof typeof ASPECTS;
 
-const field =
-  'w-full field px-3 py-2 text-[12.5px] text-[var(--calqo-text)]';
+const field = 'w-full field px-3 py-2 text-[12.5px] text-[var(--calqo-text)]';
 
 /** Text to image, placed as one ordinary image layer (roadmap-1.0 B10). The
  * prompt lives only in this dialog: it never reaches the project. */
@@ -68,6 +67,12 @@ function GenerateImageDialogInner() {
       (e) => e.id === (choice ?? store.apiEngines.imageGeneration),
     ) ??
     GENERATION_ENGINES.find((e) => isReady(e.id)) ??
+    // A custom server without a model: ask for it here.
+    GENERATION_ENGINES.find(
+      (e) =>
+        e.capabilities.provider === 'custom' &&
+        !!providers.custom.baseUrl.trim(),
+    ) ??
     GENERATION_ENGINES[0];
   const custom = engine.capabilities.provider === 'custom';
   const provider = PROVIDER_PRESETS[engine.capabilities.provider!].label;

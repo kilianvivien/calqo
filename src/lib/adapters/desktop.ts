@@ -83,10 +83,6 @@ export const desktop = {
       { 'x-file-name': encodeURIComponent(name) },
     );
   },
-  /** Must run while the mouse button is still down. */
-  async dragFile(path: string, x: number, y: number): Promise<void> {
-    await invoke('drag_shared_file', { path, x, y });
-  },
   async shareFile(path: string, x: number, y: number): Promise<void> {
     await invoke('share_file', { path, x, y });
   },

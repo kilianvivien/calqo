@@ -151,6 +151,39 @@ for (const [format, name] of Object.entries(SAMPLES))
     expect(await apart(page, [reference, picture])).toBeLessThan(limit);
   });
 
+test('keeps lines whole while the fonts are still loading', async ({
+  page,
+}) => {
+  await page.route(/\.woff2?(\?|$)/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  // Stand in for a system whose own font is much wider than Inter.
+  await page.addInitScript(() => {
+    const { measureText } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.measureText = function (text) {
+      const real = measureText.call(this, text);
+      const bold = / 700 |^700 /.test(this.font) || /bold/.test(this.font);
+      const loaded = [...document.fonts].some(
+        (face) =>
+          /Inter/.test(face.family) &&
+          face.weight === (bold ? '700' : '400') &&
+          face.status === 'loaded',
+      );
+      if (loaded || !/Inter/.test(this.font)) return real;
+      return new Proxy(real, {
+        get: (target, key) => {
+          const value = Reflect.get(target, key, target);
+          return key === 'width' ? (value as number) * 1.6 : value;
+        },
+      });
+    };
+  });
+  await page.goto('/');
+  const { found } = await open(page, SAMPLES.svg);
+  expect(found).toEqual(EXPECTED.svg[0]);
+});
+
 for (const [format, name] of Object.entries(SAMPLES))
   test(`a damaged ${format} file leaves nothing behind`, async ({ page }) => {
     test.slow();
