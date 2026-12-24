@@ -1,10 +1,12 @@
 # Calqo 1.3.0 release checklist
 
-> **Not released.** Everything that can be checked in Chromium on Linux is done. The
-> checks below need a Mac, a phone or another design app. Results so far are at the
+> **[Released](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0) on 2026-12-24,
+> before the checks in part 1.** Everything that can be checked in Chromium on Linux is done.
+> The checks below are still open. They need a Mac, a phone or another design app. Results so far are at the
 > [end of this page](#checked-on-linux).
 
-Work from top to bottom. Part 1 blocks the release. Record app versions and results here.
+Work from top to bottom, starting with the update from 1.2.1. Fix what part 1 finds in a
+1.3.x release. Record app versions and results here.
 
 ## 1 · Before publishing
 
@@ -109,6 +111,24 @@ The version is already 1.3.0 in all three files.
 > **Install or update** — Download **Calqo_1.3.0_aarch64.dmg** or use **Settings →
 > Updates** in Calqo 0.6.4 or later. This build is ad-hoc signed and unnotarized. On first
 > launch, macOS may ask for approval in **System Settings → Privacy & Security**.
+
+## Checked on the Mac
+
+macOS 27.3 on Apple Silicon, Chrome 159, 2026-12-24, commit `c28acc4`.
+
+| Check              | Result                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Release files      | DMG intact, same app in the DMG and the update, AVFoundation linked, update signature valid. The app was not opened |
+| Automated tests    | 1,298 unit and 127 browser tests pass, 5 skipped, 6 fail                                                            |
+| Project from 1.2.1 | Same content. Four pictures drawn by 1.2.1 and 1.3.0 on this Mac differ by at most 0.006 of 255 on average          |
+
+**The six failures** — Two compare 1.2.1 pictures made on Linux with a Mac (0.57 of 255, limit
+0.5). Two act before the app is ready: Enter on turned text, and the review panel offline. One
+finds small differences during a drag, and the picture is exact afterwards. One is not
+explained: `pdf-paths` differs by 0.23%, with a limit of 0.2%.
+
+On GitHub, the `pan` redraw count in `instantEditing.spec.ts` failed on `main` and passed for the
+same code on the 1.3 branch.
 
 ## Checked on Linux
 

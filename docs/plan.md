@@ -1,13 +1,13 @@
 # Calqo roadmap
 
-> **2026-12-21 · [1.2.1](https://github.com/kilianvivien/calqo/releases/tag/v1.2.1) is the current release.**
-> Next is [1.3.0](plan-1.3.0.md). All its phases are written, and the
-> [release checklist](release-1.3.0.md) lists what is left to check. Some manual checks
+> **2026-12-24 · [1.3.0](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0) is the current release.**
+> All phases of its [plan](plan-1.3.0.md) are written. It shipped before the manual checks
+> in its [release checklist](release-1.3.0.md), which are still open. Some manual checks
 > from 1.2.0 are [still open](#checks-still-open).
 
 ## Roadmap to 1.5.0
 
-> Proposed 2026-12-21. Nothing in 1.3.0, 1.4.0 or 1.5.0 has shipped.
+> Proposed 2026-12-21. 1.3.0 has shipped. Nothing in 1.4.0 or 1.5.0 has.
 
 **Where we are going** — Calqo becomes the fastest way to make a social
 graphic on a Mac, still or animated. You start from a sentence, a photo, a

@@ -1,7 +1,8 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-24 · All eleven phases are written.** Nothing is released. The checks that
-> need a Mac, a phone or another app are in one [checklist](release-1.3.0.md). Update the
+> **2026-12-24 · [1.3.0](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0) is released.**
+> All eleven phases are written. The checks that need a Mac, a phone or another app were not
+> done before release and are still open in one [checklist](release-1.3.0.md). Update the
 > status line of a phase when a check passes. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -657,8 +658,9 @@ option to turn on. Those two files are made by hand.
 
 ## Phase 11 · Release
 
-> **In progress (2026-12-24).** Size M. Everything that can be checked in Chromium on
-> Linux is done, and the version is 1.3.0. **Still open:** the
+> **Released (2026-12-24), checks still open.** Size M. Everything that can be checked in
+> Chromium on Linux is done, and [1.3.0](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)
+> is public with a signed update. **Still open:** the
 > [release checklist](release-1.3.0.md), above all the packaged Mac app and the update
 > from 1.2.1.
 
