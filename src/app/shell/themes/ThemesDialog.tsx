@@ -252,24 +252,30 @@ function DesignTab({
             </GlassButton>
           </div>
           {result && (
-            <ul className={note} role="status">
-              {result.summary.protected > 0 && (
-                <li>
-                  {t('themes.protected', { count: result.summary.protected })}
-                </li>
-              )}
-              {result.summary.linked > 0 && (
-                <li>{t('themes.linked', { count: result.summary.linked })}</li>
-              )}
-              {result.summary.shared > 0 && (
-                <li>{t('themes.shared', { count: result.summary.shared })}</li>
-              )}
-              {hard > 0 && (
-                <li className="text-[var(--calqo-text)]">
-                  {t('themes.hard', { count: hard })}
-                </li>
-              )}
-            </ul>
+            <div className={note} role="status">
+              <ul>
+                {result.summary.protected > 0 && (
+                  <li>
+                    {t('themes.protected', { count: result.summary.protected })}
+                  </li>
+                )}
+                {result.summary.linked > 0 && (
+                  <li>
+                    {t('themes.linked', { count: result.summary.linked })}
+                  </li>
+                )}
+                {result.summary.shared > 0 && (
+                  <li>
+                    {t('themes.shared', { count: result.summary.shared })}
+                  </li>
+                )}
+                {hard > 0 && (
+                  <li className="text-[var(--calqo-text)]">
+                    {t('themes.hard', { count: hard })}
+                  </li>
+                )}
+              </ul>
+            </div>
           )}
         </div>
         <div className="calqo-scroll min-h-0 md:overflow-y-auto md:pr-1">
