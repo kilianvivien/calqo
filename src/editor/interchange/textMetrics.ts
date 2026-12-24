@@ -19,6 +19,12 @@ export function textWidth(text: string, style: TextStyle): number {
   );
 }
 
+/** How far tall letters reach above the baseline. */
+export function ascent(style: Face): number {
+  const height = prepare(style)?.measureText('d').actualBoundingBoxAscent ?? 0;
+  return height > 0 ? height : style.size * 0.73;
+}
+
 /** How far the baseline sits below the middle line the canvas draws on. */
 export function middleShift(style: Face): number {
   const canvas = prepare(style);

@@ -47,8 +47,8 @@ the app:
   items, saved themes included. Agents apply the built-in design and animation
   themes with `applyTheme` and `applyMotionTheme`, not saved or brand themes.
 - Exporting files, including PDF, carousel ZIPs and exports for editing.
-- Opening or placing a design file (SVG, PDF or Illustrator) as separate layers.
-  `calqo_insert_svg` still adds SVG markup as one layer.
+- Opening or placing a design file (SVG, PDF, Photoshop or Illustrator) as
+  separate layers. `calqo_insert_svg` still adds SVG markup as one layer.
 - Copying a style from one layer to another, and picking a subject found by
   Apple Vision. Agents set the same layer properties directly.
 - Linked magic-resize variants. `resizeArtboard` creates independent copies.

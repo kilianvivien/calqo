@@ -27,7 +27,7 @@ async function gunzip(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
 
 export type Detected =
   | { format: 'svg'; text: string }
-  | { format: 'pdf' | 'ai'; bytes: Uint8Array<ArrayBuffer> };
+  | { format: 'pdf' | 'ai' | 'psd'; bytes: Uint8Array<ArrayBuffer> };
 
 /** What a file is, from its content. The name only tells Illustrator files
  * from other PDFs. */
@@ -59,8 +59,9 @@ export async function detectDesign(
         ? 'aiWithoutPdf'
         : 'eps',
     );
+  if (latin.startsWith('8BPS'))
+    return { format: 'psd', bytes: new Uint8Array(await file.arrayBuffer()) };
   if (
-    latin.startsWith('8BPS') ||
     starts(0x50, 0x4b, 3, 4) ||
     latin.startsWith('fig-kiwi')
   )

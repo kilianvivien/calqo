@@ -8,7 +8,8 @@ How Calqo opens, places and writes files for other design apps. The code is in
 | SVG, SVGZ | Yes | Yes, one file per artboard |
 | PDF | Yes, up to 50 pages at a time | Yes, one page per artboard |
 | Illustrator (`.ai`) | Only with PDF content | Use SVG or PDF |
-| EPS, PSD, Sketch, Figma | No | No |
+| Photoshop (`.psd`, `.psb`) | Yes, artboards become pages | Yes, one PSD per artboard and language |
+| EPS, Sketch, Figma | No | No |
 
 The format comes from the file's content, not its name. The original is only read.
 
@@ -31,7 +32,7 @@ The format comes from the file's content, not its name. The original is only rea
 
 ## What survives an export
 
-Both formats keep shapes, holes, gradients, opaque clips, groups and embedded
+SVG and PDF keep shapes, holes, gradients, opaque clips, groups and embedded
 images. SVG keeps all text live, and the other app needs the same fonts. PDF
 keeps text live only in Inter, which Calqo can embed. Other plain text becomes
 outlines. Text with several styles becomes a picture when outlines are chosen,
@@ -39,6 +40,51 @@ and so do layer effects and soft masks. Colors are RGB.
 
 Outlines are traced from the drawn letters at up to eight times their size.
 They are close to the font's own curves, not identical.
+
+## Photoshop files
+
+| In the file | In Calqo |
+| --- | --- |
+| Pixel layers, names, order, visibility, opacity, groups | The same |
+| Pixel and vector masks, clipping masks | Clip masks. A clipping run becomes a group. |
+| Shape layers with solid or gradient fills and one outline | Editable paths. Outlines run along the middle of the edge. |
+| Text, with weights, sizes and colors | Editable text |
+| Shadows, glows, color and gradient overlays, outside strokes | Editable effects |
+| Smart objects | A picture |
+| Adjustment layers | Merged with the layers below them in the smallest group |
+| Other styles, such as bevels and patterns | Left out and reported |
+| Blend modes that Calqo lacks | The closest one, reported |
+| Pass-through groups with less than full opacity and blended layers | Close, not exact |
+
+RGB files with 8 bits per channel open directly. Wide-gamut profiles and 16 bits
+are converted to sRGB after you agree. CMYK, grayscale and profiles built on
+lookup tables open only as one picture with approximate colors. Lab, 32-bit and
+other modes are refused with instructions.
+
+Export writes layers, groups, masks, blend modes, a merged preview, 72 ppi and
+an sRGB profile. Solid and simple gradient shapes are also Photoshop shape
+layers, and shadows, glows and overlays are layer styles. Everything else keeps
+its look as pixels, text included. **Development builds offer editable text for
+testing.** Photoshop lays text out again, so the option stays hidden in released
+builds until the result has been checked there. A see-through group whose layers
+overlap gives its opacity to each layer, because Photoshop would fade the group
+as a whole.
+
+### The Photoshop codec
+
+[ag-psd](https://github.com/Agamnentzar/ag-psd) 34.2.8 (MIT) runs in a worker
+and unpacks a layer only when it is needed. It uses pako and base64-js.
+
+| Candidate | 46 files saved by Photoshop | Writes | Verdict |
+| --- | --- | --- | --- |
+| ag-psd 34.2.8 | Opens 45 | Yes | Chosen |
+| @webtoon/psd | Opens 40 | No | Read-only |
+| `psd` for JavaScript | Not measured | No | Read-only |
+| `psd` for the Rust core | Not measured | No | No text or writing |
+| psd-tools 1.28 (Python) | Opens 45 | Yes | Used as the second reader |
+
+The remaining file is cut short, and no reader opens it. ag-psd and psd-tools
+returned the same pixels for 43 of the 45. The others use 16 bits or CMYK.
 
 ## Limits
 
@@ -77,5 +123,13 @@ Chromium on Linux: SVG written by hand, PDFs from Chromium, ReportLab,
 Matplotlib and pdf-lib, and Calqo's own exports read back by Calqo and Poppler.
 `e2e/interchange.spec.ts` covers the main scenarios.
 
-**Not checked yet:** Illustrator, Inkscape, Affinity, Safari, phones and the
+Photoshop: 59 small files from the test suites of the `psd` packages for Rust
+and Ruby, most of them saved by Photoshop. Calqo's result closely matches
+the picture that Photoshop stored, except where a font is replaced, and for the *subtract*
+and *linear burn* blend modes, which Calqo lacks. Conversion from RGB profiles
+is within one level of LittleCMS. psd-tools rebuilds the same picture from the
+layers that Calqo writes, apart from inner shadows and glows, which it draws
+differently or not at all. `e2e/photoshop.spec.ts` covers both round trips.
+
+**Not checked yet:** Photoshop, Illustrator, Inkscape, Affinity, Safari, phones and the
 packaged Mac app.

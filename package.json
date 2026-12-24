@@ -58,6 +58,7 @@
     "@tauri-apps/plugin-stronghold": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "@vercel/analytics": "^2.0.1",
+    "ag-psd": "34.2.8",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
     "dompurify": "^3.5.1",

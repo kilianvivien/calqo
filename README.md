@@ -192,13 +192,14 @@ Then try these on your own design:
 
 ## Work with other design apps
 
-- **File → Open design file** turns an SVG, a PDF or a PDF-compatible Illustrator
-  file into a new project. **Place as artwork** adds it to the current artboard as
-  one group. You can also drop a PDF or Illustrator file on the canvas.
+- **File → Open design file** turns an SVG, a PDF, a Photoshop file or a
+  PDF-compatible Illustrator file into a new project. **Place as artwork** adds
+  it to the current artboard as one group. You can also drop a PDF, Photoshop or
+  Illustrator file on the canvas.
 - Before anything is added, Calqo compares the result with the original and
   lists what stayed editable, changed, became a picture or was left out.
-- **File → Export for editing** writes SVG or vector PDF, with live text or
-  outlines.
+- **File → Export for editing** writes SVG or vector PDF with live text or
+  outlines, or a layered PSD. Text in a PSD is saved as pixels.
 
 This works on the web, on Mac and offline. [What survives, and the limits
 →](docs/interchange.md)

@@ -823,11 +823,15 @@ export function buildBackgroundNodes(
   return nodes;
 }
 
-/** Render an artboard to a raster blob via a detached offscreen Konva stage. */
-export async function exportArtboardRaster(
-  options: RasterExportOptions,
-): Promise<Blob> {
-  const { locale, format, pixelRatio, transparent, quality } = options;
+/** Draw an artboard on a detached offscreen Konva stage. */
+async function renderArtboard<T>(
+  options: Pick<
+    RasterExportOptions,
+    'artboard' | 'locale' | 'pixelRatio' | 'transparent'
+  >,
+  read: (stage: Stage) => Promise<T>,
+): Promise<T> {
+  const { locale, pixelRatio, transparent } = options;
   // Auto-layout groups reflow for the exported locale (1.2).
   const artboard = artboardForLocale(options.artboard, locale);
   assertRasterBudget(artboard.width, artboard.height, pixelRatio);
@@ -850,9 +854,7 @@ export async function exportArtboardRaster(
   const layer = new Layer();
   stage.add(layer);
 
-  // JPEG cannot be transparent, so it always gets a background fill.
-  const paintBackground = !transparent || format === 'jpeg';
-  buildBackgroundNodes(artboard, images, paintBackground).forEach((node) => layer.add(node));
+  buildBackgroundNodes(artboard, images, !transparent).forEach((node) => layer.add(node));
 
   // Clip content to the artboard bounds so nothing spills past the frame.
   const content = new Group({
@@ -872,17 +874,39 @@ export async function exportArtboardRaster(
     return await timeStage('render', async () => {
       cacheFilteredNodes(content);
       layer.draw();
-      return (await stage.toBlob({
-        mimeType: MIME[format],
-        pixelRatio,
-        quality: quality ?? 0.92,
-      })) as Blob;
+      return await read(stage);
     });
   } finally {
     stage.destroy();
     container.remove();
     revoke();
   }
+}
+
+/** Render an artboard to a raster blob. */
+export function exportArtboardRaster(
+  options: RasterExportOptions,
+): Promise<Blob> {
+  const { format, pixelRatio, quality, transparent } = options;
+  return renderArtboard(
+    // JPEG cannot be transparent, so it always gets a background fill.
+    { ...options, transparent: transparent && format !== 'jpeg' },
+    async (stage) =>
+      (await stage.toBlob({
+        mimeType: MIME[format],
+        pixelRatio,
+        quality: quality ?? 0.92,
+      })) as Blob,
+  );
+}
+
+/** The artboard at its own size, for exports that need the pixels. */
+export function exportArtboardCanvas(
+  options: Pick<RasterExportOptions, 'artboard' | 'locale' | 'transparent'>,
+): Promise<HTMLCanvasElement> {
+  return renderArtboard({ ...options, pixelRatio: 1 }, async (stage) =>
+    stage.toCanvas({ pixelRatio: 1 }),
+  );
 }
 
 /** Build a download filename for an artboard export. */

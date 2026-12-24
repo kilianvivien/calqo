@@ -2274,7 +2274,7 @@
     "export": "Export for editing…",
     "openTitle": "Open design file",
     "placeTitle": "Place as artwork",
-    "formats": "SVG, PDF and PDF-compatible Illustrator files",
+    "formats": "SVG, PDF, Photoshop and PDF-compatible Illustrator files",
     "pick": "Choose or drop a file",
     "pickHint": "Your original file is never changed.",
     "reading": "Reading the file…",
@@ -2359,7 +2359,21 @@
       "colorProfile": "Colors were converted to sRGB from {{detail}}.",
       "exportRaster": "Written as a picture, because the format cannot describe it.",
       "exportText": "Text in {{detail}} was written as outlines and can no longer be typed in.",
-      "exportFont": "Stays text. The other app needs the font {{detail}}."
+      "exportFont": "Stays text. The other app needs the font {{detail}}.",
+      "smartObject": "The smart object was kept as a picture. Its contents stay in the original file.",
+      "adjustment": "{{detail}} was applied to the layers below it, which are now one picture.",
+      "adjustmentLost": "The adjustment {{detail}} was left out. Colors below it may look different.",
+      "merged": "Now part of the picture {{detail}}.",
+      "clipping": "The clipping mask became a group. Moving the bottom layer does not move the mask.",
+      "outsideArtboards": "{{detail}} is outside the artboards and was left out.",
+      "colorApproximate": "Colors are approximate. The file uses {{detail}}.",
+      "blendMode": "Calqo has no {{detail}} blend mode, so it uses the closest one.",
+      "layerStyle": "This layer style is not supported and was left out: {{detail}}.",
+      "strokePosition": "The outline now runs along the middle of the edge.",
+      "textStyle": "Some text settings, such as small caps or strikethrough, were left out.",
+      "fillOpacity": "Fill opacity also changed the layer’s effects.",
+      "exportPixels": "Written as pixels, with this look drawn in.",
+      "exportTextPixels": "Text was written as pixels and can no longer be typed in."
     },
     "error": {
       "unknown": "Calqo does not know this file type.",
@@ -2376,10 +2390,11 @@
       "later": "Calqo cannot open this format yet. Save the design as PDF or SVG.",
       "empty": "There is nothing to import in this file.",
       "quota": "There is not enough storage left. Nothing was imported.",
-      "failed": "The design could not be imported. Nothing was changed."
+      "failed": "The design could not be imported. Nothing was changed.",
+      "colorMode": "Calqo cannot read this color mode. In Photoshop, choose Image > Mode > RGB Color and 8 Bits/Channel, then save a copy."
     },
     "exportTitle": "Export for editing",
-    "exportSubtitle": "Continue in Illustrator, Inkscape, Affinity or another vector editor.",
+    "exportSubtitle": "Continue in Photoshop, Illustrator, Inkscape, Affinity or another editor.",
     "format": "Format",
     "text": "Text",
     "liveText": "Editable text",
@@ -2394,7 +2409,15 @@
     "exportColors": "Colors are RGB, without spot colors or overprint. Animation is not included.",
     "exportTooLarge": "This design is too large for an editable export. Try one artboard at a time.",
     "preparing": "Preparing the file…",
-    "save": "Save file"
+    "save": "Save file",
+    "consent": {
+      "convert": "Convert colors to 8-bit sRGB from {{detail}}. Very bright or saturated colors may look duller.",
+      "approximate": "Calqo cannot convert {{detail}} exactly. It can only open one picture with approximate colors. For editable layers, choose Image > Mode > RGB Color and 8 Bits/Channel in Photoshop, then save a copy."
+    },
+    "textPixels": "Text as pixels",
+    "allLanguages": "All languages",
+    "psdHint": "Keeps layers, groups, masks and layer styles. Text becomes pixels, so finish the wording in Calqo first.",
+    "psdTextHint": "Test build only: plain text stays text. Photoshop may ask to update it, which can move it."
   },
   "style": {
     "copy": "Copy style",

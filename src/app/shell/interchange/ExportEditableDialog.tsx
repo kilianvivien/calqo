@@ -22,6 +22,8 @@ import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 import { ReportCounts, ReportList } from './ReportList';
 
+const ALL = '*';
+
 /** Send artboards to another editor, and say first what will change. */
 export function ExportEditableDialog() {
   const open = useUiStore((s) => s.toolDialog?.kind === 'exportEditable');
@@ -35,7 +37,11 @@ function ExportEditableDialogInner() {
   const setToolDialog = useUiStore((s) => s.setToolDialog);
   const close = useCallback(() => setToolDialog(null), [setToolDialog]);
   const [format, setFormat] = useState<EditableOptions['format']>('svg');
-  const [text, setText] = useState<EditableOptions['text']>('live');
+  const [vectorText, setVectorText] = useState<EditableOptions['text']>('live');
+  // Pixels until someone has checked in Photoshop that text stays editable.
+  const [layerText, setLayerText] = useState<EditableOptions['text']>('paths');
+  const [text, setText] =
+    format === 'psd' ? [layerText, setLayerText] : [vectorText, setVectorText];
   const [scope, setScope] = useState<'current' | 'all'>('current');
   const [locale, setLocale] = useState(project?.activeContentLocale ?? 'en');
   const [result, setResult] = useState<EditableExport | null>(null);
@@ -58,7 +64,12 @@ function ExportEditableDialogInner() {
         exportEditable(
           project,
           boards.map((board) => carouselView(project, board)),
-          { format, text, locale, signal: controller.signal },
+          {
+            format,
+            text,
+            locales: locale === ALL ? project.contentLocales : [locale],
+            signal: controller.signal,
+          },
         ),
       )
       .then(
@@ -99,6 +110,8 @@ function ExportEditableDialogInner() {
       setError('mobile.export.failed');
     }
   };
+  // Text in Photoshop files is still to be checked there.
+  const textChoice = format !== 'psd' || import.meta.env.DEV;
   const skipped = result?.entries.some((entry) => entry.outcome === 'skipped');
 
   return (
@@ -134,17 +147,27 @@ function ExportEditableDialogInner() {
             options={[
               { value: 'svg', label: 'SVG' },
               { value: 'pdf', label: 'PDF' },
+              { value: 'psd', label: 'Photoshop' },
             ]}
           />
-          <GlassSegmentedControl
-            ariaLabel={t('interchange.text')}
-            value={text}
-            onChange={setText}
-            options={[
-              { value: 'live', label: t('interchange.liveText') },
-              { value: 'paths', label: t('interchange.textPaths') },
-            ]}
-          />
+          {textChoice && (
+            <GlassSegmentedControl
+              ariaLabel={t('interchange.text')}
+              value={text}
+              onChange={setText}
+              options={[
+                { value: 'live', label: t('interchange.liveText') },
+                {
+                  value: 'paths',
+                  label: t(
+                    format === 'psd'
+                      ? 'interchange.textPixels'
+                      : 'interchange.textPaths',
+                  ),
+                },
+              ]}
+            />
+          )}
           {project.artboards.length > 1 && (
             <GlassSegmentedControl
               ariaLabel={t('interchange.scope')}
@@ -171,16 +194,21 @@ function ExportEditableDialogInner() {
               {project.contentLocales.map((code) => (
                 <option key={code}>{code}</option>
               ))}
+              <option value={ALL}>{t('interchange.allLanguages')}</option>
             </select>
           )}
         </div>
         <p className="text-[11.5px] text-[var(--calqo-text-3)]">
           {t(
-            text === 'paths'
-              ? 'interchange.pathsHint'
-              : format === 'pdf'
-                ? 'interchange.pdfTextHint'
-                : 'interchange.svgTextHint',
+            format === 'psd'
+              ? textChoice && text === 'live'
+                ? 'interchange.psdTextHint'
+                : 'interchange.psdHint'
+              : text === 'paths'
+                ? 'interchange.pathsHint'
+                : format === 'pdf'
+                  ? 'interchange.pdfTextHint'
+                  : 'interchange.svgTextHint',
           )}{' '}
           {t('interchange.exportColors')}
         </p>

@@ -1,10 +1,12 @@
 import type {
   CalqoAssetRef,
   CalqoLayer,
+  GroupLayer,
   PathSegment,
   TextLayer,
   TextRun,
 } from '@/lib/schema';
+import { UNLINED_HALO } from '@/editor/canvas/stickerOutline';
 import {
   COLLECTION_LIMITS,
   DOCUMENT_LIMITS,
@@ -22,6 +24,7 @@ import {
   pathBox,
   apply,
   walkNodes,
+  type Box,
   type Clip,
   type DesignNode,
   type DesignNote,
@@ -29,8 +32,8 @@ import {
   type Outcome,
   type TextStyle,
 } from './model';
-import { bakeMatrix } from './raster';
-import { middleShift, textWidth } from './textMetrics';
+import { bakeMatrix, canvasBlob, canvasOf } from './raster';
+import { ascent, middleShift, textWidth } from './textMetrics';
 
 export interface ReportEntry {
   /** Absent for something that has no layer. */
@@ -128,7 +131,11 @@ export class AssetStage {
   }
 }
 
-type Box = { x: number; y: number; w: number; h: number };
+const emptyPicture = async () => ({
+  blob: await canvasBlob(canvasOf(1, 1)),
+  width: 1,
+  height: 1,
+});
 interface Context {
   stage: AssetStage;
   locale: string;
@@ -177,6 +184,18 @@ function common(node: DesignNode, name: string) {
     visible: !node.hidden,
     locked: false,
     ...(node.blend ? { blendMode: node.blend } : {}),
+    ...(node.effects?.length ? { effects: { stack: node.effects } } : {}),
+    ...(node.halo
+      ? {
+          sticker:
+            node.kind === 'path' && !node.stroke
+              ? {
+                  ...node.halo,
+                  width: Math.max(0, node.halo.width - UNLINED_HALO),
+                }
+              : node.halo,
+        }
+      : {}),
   };
 }
 
@@ -279,11 +298,16 @@ function textLayer(
     };
   });
   const { anchor } = node.lines[0];
+  const { frame } = node;
   const spacing =
     lines.length > 1
       ? (lines.at(-1)!.y - lines[0].y) / (lines.length - 1)
       : base.size * 1.2;
-  const lineHeight = spacing > base.size * 0.5 ? spacing : base.size * 1.2;
+  const lineHeight = frame
+    ? frame.leading * placed.sy
+    : spacing > base.size * 0.5
+      ? spacing
+      : base.size * 1.2;
   // A little room, so rounding never wraps a line.
   const slack = Math.ceil(base.size * 0.1) + 1;
   const widest = Math.max(...lines.map((line) => line.width)) + slack;
@@ -294,16 +318,24 @@ function textLayer(
       : anchor === 'middle'
         ? reference.left + reference.width / 2 - widest / 2
         : Math.min(...lines.map((line) => line.left));
-  const top = reference.y - middleShift(base) - lineHeight / 2;
-  const origin = apply(node.matrix, left / placed.sx, top / placed.sy);
+  // Tall letters of the first line touch the top of a frame.
+  const baseline = frame ? frame.y * placed.sy + ascent(base) : reference.y;
+  const top = baseline - middleShift(base) - lineHeight / 2;
+  const origin = apply(
+    node.matrix,
+    frame ? frame.x : left / placed.sx,
+    top / placed.sy,
+  );
   return {
     notes,
     layer: {
       ...common(node, text.replace(/\s+/g, ' ').trim().slice(0, 40)),
       type: 'text',
       ...origin,
-      w: widest,
-      h: lineHeight * lines.length,
+      w: frame ? frame.w * placed.sx : widest,
+      h: frame
+        ? Math.max(frame.h * placed.sy, lineHeight)
+        : lineHeight * lines.length,
       rotation: placed.rotation,
       text: { [context.locale]: text },
       style: {
@@ -313,8 +345,13 @@ function textLayer(
         fontStyle: base.italic ? 'italic' : 'normal',
         textDecoration: base.underline ? 'underline' : 'none',
         color: base.color,
-        align:
-          anchor === 'end' ? 'right' : anchor === 'middle' ? 'center' : 'left',
+        align: node.justify
+          ? 'justify'
+          : anchor === 'end'
+            ? 'right'
+            : anchor === 'middle'
+              ? 'center'
+              : 'left',
         lineHeight: lineHeight / base.size,
         letterSpacing: base.letterSpacing,
         ...(node.stroke ? { stroke: node.stroke } : {}),
@@ -406,7 +443,85 @@ async function imageLayer(
   };
 }
 
+/** The layer with a mask next to it. Both go in a hidden group when the layer is
+ * hidden, or its mask would show. */
+function masked(layer: CalqoLayer, source: CalqoLayer): CalqoLayer[] {
+  const bound = {
+    ...layer,
+    layerMask: { kind: 'clip' as const, sourceId: source.id },
+  };
+  if (layer.visible) return [bound, source];
+  return [group(layer.name, [{ ...bound, visible: true }, source], false)];
+}
+function group(
+  name: string,
+  children: CalqoLayer[],
+  visible = true,
+): GroupLayer {
+  const box = join(children.map(cover));
+  return {
+    id: createId('layer'),
+    name,
+    type: 'group',
+    ...box,
+    rotation: 0,
+    opacity: 1,
+    visible,
+    locked: false,
+    children: children.map((child) => ({
+      ...child,
+      x: child.x - box.x,
+      y: child.y - box.y,
+    })),
+  };
+}
+
 async function convert(
+  node: DesignNode,
+  context: Context,
+): Promise<CalqoLayer[]> {
+  const layers = await convertShape(node, context);
+  const [target] = layers;
+  if (!node.matte || !target) return layers;
+  const picture = await node.matte(context.signal);
+  context.signal.throwIfAborted();
+  const name = `${target.name} · mask`;
+  const { box, ...pixels } = picture ?? {
+    box: { x: target.x, y: target.y, w: 1, h: 1 },
+    ...(await emptyPicture()),
+  };
+  const asset = await context.stage.add(
+    pixels.blob,
+    name,
+    pixels.width,
+    pixels.height,
+  );
+  const source: CalqoLayer = {
+    id: createId('layer'),
+    name,
+    type: 'image',
+    fit: 'stretch',
+    ...box,
+    rotation: 0,
+    opacity: 1,
+    visible: true,
+    locked: false,
+    assetId: asset.id,
+  };
+  // A layer takes one mask, so a second one goes around both.
+  if (layers.length === 1) return masked(target, source);
+  const { opacity, blendMode, visible } = target;
+  const wrapped = group(target.name, [
+    { ...target, opacity: 1, blendMode: undefined, visible: true },
+    ...layers.slice(1),
+  ]);
+  return masked(
+    { ...wrapped, opacity, visible, ...(blendMode ? { blendMode } : {}) },
+    source,
+  );
+}
+
+async function convertShape(
   node: DesignNode,
   context: Context,
 ): Promise<CalqoLayer[]> {
@@ -429,7 +544,13 @@ async function convert(
         children.push(...(await convert(child, context)));
       if (!children.length) return [];
       const plain =
-        !node.hidden && !node.blend && (node.opacity ?? 1) === 1 && !clip;
+        !node.keep &&
+        !node.hidden &&
+        !node.blend &&
+        !node.effects &&
+        !node.matte &&
+        (node.opacity ?? 1) === 1 &&
+        !clip;
       // A wrapper that adds nothing would only bury the layer.
       if (plain && (children.length === 1 || !node.name) && !notes.length) {
         if (children.length === 1 && node.name) children[0].name = node.name;
@@ -440,7 +561,13 @@ async function convert(
         child.x -= box.x;
         child.y -= box.y;
       }
-      layer = { ...common(node, 'Group'), type: 'group', ...box, children };
+      layer = {
+        ...common(node, 'Group'),
+        type: 'group',
+        ...box,
+        children,
+        ...(node.isolated ? { isolated: true } : {}),
+      };
       if (notes.length) report(layer, notes);
       break;
     }
@@ -477,7 +604,10 @@ async function convert(
     case 'picture': {
       const picture = await node.load(context.signal);
       context.signal.throwIfAborted();
-      if (!picture) return [];
+      if (!picture) {
+        if (worst(notes) === 'skipped') report(null, notes);
+        return [];
+      }
       const base = common(node, 'Artwork');
       const asset = await context.stage.add(
         picture.blob,
@@ -496,6 +626,16 @@ async function convert(
               assetId: asset.id,
             };
       report(layer, notes);
+      for (const name of node.merged ?? [])
+        if (name !== node.name)
+          context.entries.push({
+            layerId: layer.id,
+            name,
+            outcome: 'rasterized',
+            notes: [
+              { code: 'merged', outcome: 'rasterized', detail: layer.name },
+            ],
+          });
       break;
     }
   }
@@ -547,10 +687,7 @@ async function convert(
     ...pathLayer(clip.nodes, clip.rule),
     fill: { type: 'solid', color: '#000000' },
   };
-  return [
-    { ...layer, layerMask: { kind: 'clip', sourceId: source.id } },
-    source,
-  ];
+  return masked(layer, source);
 }
 
 export interface Converted {

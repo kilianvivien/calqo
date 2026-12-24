@@ -18,6 +18,7 @@ import { matchFonts } from './fonts';
 import { detectDesign } from './detect';
 import {
   DesignReadError,
+  rectPath,
   scalePage,
   walkNodes,
   type DesignPage,
@@ -42,6 +43,10 @@ export async function openDesign(
   if (found.format === 'svg') {
     const { openSvg } = await import('./svgRead');
     return openSvg(found.text, file.name);
+  }
+  if (found.format === 'psd') {
+    const { openPsd } = await import('./psdRead');
+    return openPsd(found.bytes, file.name, signal);
   }
   const { openPdf } = await import('./pdfRead');
   return openPdf(found.bytes, file.name, found.format, signal);
@@ -135,6 +140,19 @@ export interface PreparedDesign {
   discard(): Promise<void>;
 }
 
+/** Boards have a color of their own, which placed artwork cannot use. */
+function withBackground(page: DesignPage): DesignPage {
+  if (!page.backgroundName || !page.background) return page;
+  const node: DesignPage['nodes'][number] = {
+    kind: 'path',
+    name: page.backgroundName,
+    nodes: rectPath(0, 0, page.width, page.height),
+    rule: 'nonzero',
+    fill: { type: 'solid', color: page.background },
+  };
+  return { ...page, nodes: [node, ...page.nodes] };
+}
+
 /** Convert pages and save their pictures, without touching any project. */
 export async function prepareDesign(
   facts: PageFacts,
@@ -175,7 +193,7 @@ export async function prepareDesign(
     const pages = facts.pages.map((page) =>
       place
         ? scalePage(
-            page,
+            withBackground(page),
             Math.min(
               1,
               place.board.width / page.width,
@@ -200,7 +218,10 @@ export async function prepareDesign(
       )
     )
       throw new DesignReadError('tooLarge');
-    if (!converted.some((page) => page.layers.length))
+    if (
+      !converted.some((page) => page.layers.length) &&
+      !facts.pages.some((page) => page.backgroundName)
+    )
       throw new DesignReadError('empty');
 
     const validate = (project: CalqoProject): CalqoProject => {

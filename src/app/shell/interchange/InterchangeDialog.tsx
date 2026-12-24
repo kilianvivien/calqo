@@ -100,6 +100,7 @@ function InterchangeDialogInner({
     after: string;
   } | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   /** What has to be stopped or removed when the dialog closes. */
   const held = useRef<{
@@ -146,6 +147,8 @@ function InterchangeDialogInner({
       held.current.source = found;
       setSource(found);
       setSelected([0]);
+      setAgreed(false);
+      setAppearance(!!found.flat || phone);
       setStage('choose');
     } catch (cause) {
       if (signal.aborted || isAbort(cause)) return;
@@ -470,15 +473,17 @@ function InterchangeDialogInner({
             </section>
 
             <section className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <GlassSegmentedControl
-                ariaLabel={t('interchange.mode')}
-                value={appearance ? 'appearance' : 'editable'}
-                onChange={(value) => setAppearance(value === 'appearance')}
-                options={[
-                  { value: 'editable', label: t('interchange.editable') },
-                  { value: 'appearance', label: t('interchange.appearance') },
-                ]}
-              />
+              {!source.flat && (
+                <GlassSegmentedControl
+                  ariaLabel={t('interchange.mode')}
+                  value={appearance ? 'appearance' : 'editable'}
+                  onChange={(value) => setAppearance(value === 'appearance')}
+                  options={[
+                    { value: 'editable', label: t('interchange.editable') },
+                    { value: 'appearance', label: t('interchange.appearance') },
+                  ]}
+                />
+              )}
               {source.points && (
                 <label className="flex items-center gap-2 text-[12px] text-[var(--calqo-text-2)]">
                   {t('interchange.scale')}
@@ -505,6 +510,20 @@ function InterchangeDialogInner({
                 )}
               </p>
             </section>
+
+            {source.consent && (
+              <label className="flex items-start gap-2 text-[12px] text-[var(--calqo-text)]">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                  className="mt-0.5 accent-[var(--calqo-accent)]"
+                />
+                {t(`interchange.consent.${source.consent.code}`, {
+                  detail: source.consent.detail,
+                })}
+              </label>
+            )}
 
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px] text-[var(--calqo-text-2)]">
               <dt className="text-[var(--calqo-text-3)]">
@@ -669,7 +688,7 @@ function InterchangeDialogInner({
               </GlassButton>
               <GlassButton
                 variant="primary"
-                disabled={!facts}
+                disabled={!facts || (!!source?.consent && !agreed)}
                 onClick={() => void convert()}
               >
                 {t('interchange.continue')}

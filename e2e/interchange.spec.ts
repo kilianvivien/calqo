@@ -343,7 +343,7 @@ test('sends three artboards to SVG and PDF and back', async ({ page }) => {
           {
             format,
             text: mode,
-            locale: 'en',
+            locales: ['en'],
             signal,
           },
         );

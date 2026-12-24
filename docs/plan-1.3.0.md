@@ -468,7 +468,10 @@ one undo for each. Save, reopen and export PNG and MP4 in both builds.
 
 ## Phase 7 · Photoshop
 
-> **Not started.** Size XL. Depends on phases 4 and 5.
+> **In progress (2026-12-24).** Size XL. Depends on phases 4 and 5. Written and tested
+> in Chromium on Linux with files saved by Photoshop and a second reader, psd-tools.
+> **Still open:** open Calqo's files in Photoshop, then decide on editable text. Repeat
+> the scenario in Safari, on a phone and in the packaged Mac app.
 
 **Goal** — Open a layered PSD, change it and return a layered PSD that Photoshop
 users can keep editing.
@@ -476,19 +479,23 @@ users can keep editing.
 **First usable milestone** — Open an 8-bit RGB poster with groups and masks, edit the
 headline and see an accurate report.
 
-- [ ] **Choose the codec** — Compare candidates against the
+- [x] **Choose the codec** — Compare candidates against the
       [Adobe specification](https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/)
       on a small corpus. Include the Rust core from phase 4.
-- [ ] **Read** — Start with 8-bit RGB and RGBA, transparency, ordered pixel layers,
+      [ag-psd](interchange.md#the-photoshop-codec) was chosen.
+- [x] **Read** — Start with 8-bit RGB and RGBA, transparency, ordered pixel layers,
       names, visibility, opacity, groups, masks and common blend modes. Show the
       composite early and decode selected layers on demand.
-- [ ] **Keep editable** — Map supported text and vector shapes to editable objects.
+- [x] **Keep editable** — Map supported text and vector shapes to editable objects.
       Rasterize smart objects, adjustment layers and unsupported effects within the
       smallest correct group and list every affected layer.
 - [ ] **Write** — Save layers, a merged preview, resolution and color metadata.
       Default to one file per board and locale with predictable ZIP names. Enable
-      text export only after confirming that it stays editable in Photoshop.
-- [ ] **Color** — Convert wide-gamut, CMYK or high-bit-depth content only through a
+      text export only after confirming that it stays editable in Photoshop. Written.
+      Text is saved as pixels. Development builds (`pnpm dev`) offer **Editable
+      text** so that it can be tried. **Check** both in Photoshop, then set
+      `PSD_TEXT_CHECKED` in `exportEditable.ts`.
+- [x] **Color** — Convert wide-gamut, CMYK or high-bit-depth content only through a
       verified path and with consent. Otherwise offer a preview or explain how to
       convert the file.
 

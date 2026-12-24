@@ -2274,7 +2274,7 @@
     "export": "Exporter pour modification…",
     "openTitle": "Ouvrir un fichier de design",
     "placeTitle": "Placer comme illustration",
-    "formats": "Fichiers SVG, PDF et Illustrator compatibles PDF",
+    "formats": "Fichiers SVG, PDF, Photoshop et Illustrator compatibles PDF",
     "pick": "Choisissez ou déposez un fichier",
     "pickHint": "Votre fichier d’origine n’est jamais modifié.",
     "reading": "Lecture du fichier…",
@@ -2359,7 +2359,21 @@
       "colorProfile": "Les couleurs ont été converties en sRGB depuis {{detail}}.",
       "exportRaster": "Écrit comme image, car le format ne peut pas le décrire.",
       "exportText": "Le texte en {{detail}} a été vectorisé et ne peut plus être saisi.",
-      "exportFont": "Reste du texte. L’autre app a besoin de la police {{detail}}."
+      "exportFont": "Reste du texte. L’autre app a besoin de la police {{detail}}.",
+      "smartObject": "L’objet dynamique est devenu une image. Son contenu reste dans le fichier d’origine.",
+      "adjustment": "{{detail}} a été appliqué aux calques situés dessous, qui forment désormais une seule image.",
+      "adjustmentLost": "Le réglage {{detail}} a été ignoré. Les couleurs situées dessous peuvent changer.",
+      "merged": "Fait maintenant partie de l’image {{detail}}.",
+      "clipping": "Le masque d’écrêtage est devenu un groupe. Déplacer le calque du bas ne déplace pas le masque.",
+      "outsideArtboards": "{{detail}} se trouve hors des plans de travail et a été ignoré.",
+      "colorApproximate": "Les couleurs sont approximatives. Le fichier utilise {{detail}}.",
+      "blendMode": "Calqo n’a pas le mode de fusion {{detail}} et utilise le plus proche.",
+      "layerStyle": "Ce style de calque n’est pas pris en charge et a été ignoré : {{detail}}.",
+      "strokePosition": "Le contour suit maintenant le milieu du bord.",
+      "textStyle": "Certains réglages du texte, comme les petites capitales ou le texte barré, ont été ignorés.",
+      "fillOpacity": "L’opacité du fond a aussi modifié les effets du calque.",
+      "exportPixels": "Écrit en pixels, avec cet aspect intégré.",
+      "exportTextPixels": "Le texte a été écrit en pixels et ne peut plus être saisi."
     },
     "error": {
       "unknown": "Calqo ne connaît pas ce type de fichier.",
@@ -2376,10 +2390,11 @@
       "later": "Calqo ne peut pas encore ouvrir ce format. Enregistrez le design en PDF ou SVG.",
       "empty": "Il n’y a rien à importer dans ce fichier.",
       "quota": "L’espace de stockage est insuffisant. Rien n’a été importé.",
-      "failed": "Le design n’a pas pu être importé. Rien n’a été modifié."
+      "failed": "Le design n’a pas pu être importé. Rien n’a été modifié.",
+      "colorMode": "Calqo ne peut pas lire ce mode de couleur. Dans Photoshop, choisissez Image > Mode > Couleurs RVB et 8 bits/couche, puis enregistrez une copie."
     },
     "exportTitle": "Exporter pour modification",
-    "exportSubtitle": "Continuez dans Illustrator, Inkscape, Affinity ou un autre éditeur vectoriel.",
+    "exportSubtitle": "Continuez dans Photoshop, Illustrator, Inkscape, Affinity ou un autre éditeur.",
     "format": "Format",
     "text": "Texte",
     "liveText": "Texte modifiable",
@@ -2394,7 +2409,15 @@
     "exportColors": "Les couleurs sont en RVB, sans tons directs ni surimpression. L’animation n’est pas incluse.",
     "exportTooLarge": "Ce design est trop volumineux pour un export modifiable. Essayez un plan de travail à la fois.",
     "preparing": "Préparation du fichier…",
-    "save": "Enregistrer le fichier"
+    "save": "Enregistrer le fichier",
+    "consent": {
+      "convert": "Convertir les couleurs en sRGB 8 bits depuis {{detail}}. Les couleurs très vives peuvent paraître plus ternes.",
+      "approximate": "Calqo ne peut pas convertir {{detail}} avec exactitude. Il peut seulement ouvrir une image aux couleurs approximatives. Pour garder les calques, choisissez Image > Mode > Couleurs RVB et 8 bits/couche dans Photoshop, puis enregistrez une copie."
+    },
+    "textPixels": "Texte en pixels",
+    "allLanguages": "Toutes les langues",
+    "psdHint": "Conserve les calques, groupes, masques et styles. Le texte devient des pixels : terminez-le d’abord dans Calqo.",
+    "psdTextHint": "Version de test uniquement : le texte simple reste du texte. Photoshop peut demander de le mettre à jour, ce qui peut le déplacer."
   },
   "style": {
     "copy": "Copier le style",

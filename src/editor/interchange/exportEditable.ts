@@ -5,6 +5,10 @@ import type {
   TextLayer,
 } from '@/lib/schema';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import {
+  collectCanvasFontFaces,
+  loadCanvasFontFaces,
+} from '@/editor/canvas/canvasFonts';
 import { exportArtboardSvg } from '@/editor/export/svgExport';
 import { escapeMarkup, round } from '@/editor/export/styleConversions';
 import { slugifyFileName } from '@/editor/export/calqoFile';
@@ -25,16 +29,24 @@ import { middleShift } from './textMetrics';
 import type { ReportEntry } from './toLayers';
 
 export interface EditableOptions {
-  format: 'svg' | 'pdf';
-  /** Keep text editable where the format and font allow, or draw outlines. */
+  format: 'svg' | 'pdf' | 'psd';
+  /** Keep text editable where the format and font allow, or draw outlines, or
+   * pixels in a Photoshop file. */
   text: 'live' | 'paths';
-  locale: string;
+  /** More than one writes a folder for each. */
+  locales: string[];
   signal: AbortSignal;
 }
 export interface EditableExport {
   files: { name: string; blob: Blob }[];
   entries: ReportEntry[];
 }
+
+type BoardOptions = Omit<EditableOptions, 'locales'> & { locale: string };
+
+/** Whether Photoshop files may carry text to type in. Photoshop lays it out
+ * again, so this stays off until a person has compared the two there. */
+export const PSD_TEXT_CHECKED = false;
 
 const INKSCAPE = 'http://www.inkscape.org/namespaces/inkscape';
 
@@ -49,7 +61,7 @@ const isPlainText = (layer: TextLayer) =>
 async function boardSvg(
   source: CalqoArtboard,
   index: number,
-  { format, text, locale, signal }: EditableOptions,
+  { format, text, locale, signal }: BoardOptions,
   liveInPdf: (layer: TextLayer) => boolean,
 ): Promise<{ svg: string; entries: ReportEntry[] }> {
   const board = artboardForLocale(source, locale);
@@ -159,24 +171,31 @@ async function boardSvg(
   signal.throwIfAborted();
   return {
     svg: finish(svg, `b${index + 1}-`),
-    entries: order.map((layer) => {
-      const own = notes.get(layer.id) ?? [];
-      return {
-        layerId: layer.id,
-        artboardId: source.id,
-        name: layer.name,
-        outcome: own.some((n) => n.outcome === 'skipped')
-          ? 'skipped'
-          : own.some((n) => n.outcome === 'rasterized')
-            ? 'rasterized'
-            : own.length
-              ? 'converted'
-              : 'editable',
-        notes: own,
-      };
-    }),
+    entries: reportOn(source, order, notes),
   };
 }
+
+const reportOn = (
+  board: CalqoArtboard,
+  layers: CalqoLayer[],
+  notes: Map<string, DesignNote[]>,
+): ReportEntry[] =>
+  layers.map((layer) => {
+    const own = notes.get(layer.id) ?? [];
+    return {
+      layerId: layer.id,
+      artboardId: board.id,
+      name: layer.name,
+      outcome: own.some((n) => n.outcome === 'skipped')
+        ? 'skipped'
+        : own.some((n) => n.outcome === 'rasterized')
+          ? 'rasterized'
+          : own.length
+            ? 'converted'
+            : 'editable',
+      notes: own,
+    };
+  });
 
 /** Vector artwork embedded as a picture would be locked in the other app, so
  * put its shapes in the file. */
@@ -277,29 +296,76 @@ function markPictures(
   }
 }
 
-/** Artboards for another design app: one SVG each, or one PDF with a page for
- * each. The project is only read. */
+/** Artboards for another design app: one SVG or Photoshop file each, or one PDF
+ * with a page for each. The project is only read. */
 export async function exportEditable(
   project: { name: string; assets: CalqoAssetRef[] },
   boards: CalqoArtboard[],
-  options: EditableOptions,
+  { locales, ...options }: EditableOptions,
 ): Promise<EditableExport> {
-  const { format, signal } = options;
+  // A board that was never shown may use fonts that are not loaded yet.
+  await loadCanvasFontFaces(boards.flatMap(collectCanvasFontFaces));
+  if (locales.length === 1)
+    return exportLocale(project, boards, { ...options, locale: locales[0] });
+  const all: EditableExport = { files: [], entries: [] };
+  for (const locale of locales) {
+    const { files, entries } = await exportLocale(project, boards, {
+      ...options,
+      locale,
+    });
+    all.files.push(
+      ...files.map((file) => ({ ...file, name: `${locale}/${file.name}` })),
+    );
+    all.entries.push(
+      ...entries.map((entry) => ({
+        ...entry,
+        name: `${entry.name} (${locale})`,
+      })),
+    );
+  }
+  return all;
+}
+
+async function exportLocale(
+  project: { name: string; assets: CalqoAssetRef[] },
+  boards: CalqoArtboard[],
+  options: BoardOptions,
+): Promise<EditableExport> {
+  const { format, signal, locale } = options;
   const entries: ReportEntry[] = [];
   const base = slugifyFileName(project.name);
-  if (format === 'svg') {
+  if (format !== 'pdf') {
     const files: EditableExport['files'] = [];
     const used = new Set<string>();
     for (const [i, board] of boards.entries()) {
-      const result = await boardSvg(board, i, options, () => true);
-      entries.push(...result.entries);
+      let blob: Blob;
+      if (format === 'psd') {
+        const { boardPsd } = await import('./psdWrite');
+        const notes = new Map<string, DesignNote[]>();
+        const order: CalqoLayer[] = [];
+        blob = await boardPsd(board, {
+          locale,
+          signal,
+          liveText:
+            options.text === 'live' &&
+            (PSD_TEXT_CHECKED || import.meta.env.DEV),
+          visit: (layer) => order.push(layer),
+          note: (layer, added) =>
+            notes.set(layer.id, [...(notes.get(layer.id) ?? []), added]),
+        });
+        entries.push(...reportOn(board, order, notes));
+      } else {
+        const result = await boardSvg(board, i, options, () => true);
+        entries.push(...result.entries);
+        blob = new Blob([result.svg], { type: 'image/svg+xml' });
+      }
       const stem =
         boards.length > 1 ? `${base}-${slugifyFileName(board.name)}` : base;
       const name = used.has(stem) ? `${stem}-${i + 1}` : stem;
       used.add(name);
       files.push({
-        name: `${name}.svg`,
-        blob: new Blob([result.svg], { type: 'image/svg+xml' }),
+        name: `${name}.${format}`,
+        blob,
       });
     }
     return { files, entries };
@@ -309,7 +375,7 @@ export async function exportEditable(
   const writer = await PdfWriter.create(options.text === 'live');
   for (const [i, board] of boards.entries()) {
     const { svg, entries: own } = await boardSvg(board, i, options, (layer) =>
-      writer.canWrite(layer, options.locale),
+      writer.canWrite(layer, locale),
     );
     const source = await openSvg(svg, board.name);
     const page = await source.read(0, { appearance: false, scale: 1, signal });

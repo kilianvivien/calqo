@@ -1,4 +1,10 @@
-import type { BlendMode, Fill, PathSegment, StrokeStyle } from '@/lib/schema';
+import type {
+  BlendMode,
+  Fill,
+  PathSegment,
+  StackEffect,
+  StrokeStyle,
+} from '@/lib/schema';
 import { contours, flatten, pathBox, pathData } from '@/editor/paths/geometry';
 import { combinePaths } from '@/editor/paths/combine';
 
@@ -74,7 +80,21 @@ export type NoteCode =
   | 'spotColor'
   | 'overprint'
   | 'colorProfile'
+  | 'smartObject'
+  | 'adjustment'
+  | 'adjustmentLost'
+  | 'clipping'
+  | 'outsideArtboards'
+  | 'colorApproximate'
+  | 'merged'
+  | 'blendMode'
+  | 'layerStyle'
+  | 'strokePosition'
+  | 'textStyle'
+  | 'fillOpacity'
   | 'exportRaster'
+  | 'exportPixels'
+  | 'exportTextPixels'
   | 'exportText'
   | 'exportFont';
 export interface DesignNote {
@@ -88,6 +108,13 @@ export interface Clip {
   nodes: PathSegment[];
   rule: 'nonzero' | 'evenodd';
 }
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export type Picture = Fetched & { box: Box };
 interface Base {
   name: string;
   hidden?: boolean;
@@ -95,6 +122,11 @@ interface Base {
   blend?: BlendMode;
   /** Every clip applies. */
   clips?: Clip[];
+  /** A picture whose opacity masks the node. */
+  matte?: (signal: AbortSignal) => Promise<Picture | null>;
+  effects?: StackEffect[];
+  /** An outline around the text or shape, behind it. */
+  halo?: { color: string; width: number };
   notes?: DesignNote[];
 }
 export interface TextStyle {
@@ -116,7 +148,14 @@ export interface TextLine {
 }
 export type Fetched = { blob: Blob; width: number; height: number };
 export type DesignNode =
-  | (Base & { kind: 'group'; children: DesignNode[] })
+  | (Base & {
+      kind: 'group';
+      children: DesignNode[];
+      /** Children blend with each other only. */
+      isolated?: boolean;
+      /** Keep the group even when it changes nothing. */
+      keep?: boolean;
+    })
   | (Base & {
       kind: 'path';
       nodes: PathSegment[];
@@ -128,6 +167,9 @@ export type DesignNode =
       kind: 'text';
       matrix: Matrix;
       lines: TextLine[];
+      /** Text that wraps in a frame, before the matrix. */
+      frame?: Box & { leading: number };
+      justify?: boolean;
       stroke?: StrokeStyle;
     })
   | (Base & {
@@ -143,12 +185,9 @@ export type DesignNode =
   /** Something Calqo cannot edit, drawn as it looked. */
   | (Base & {
       kind: 'picture';
-      load: (
-        signal: AbortSignal,
-      ) => Promise<
-        | (Fetched & { box: { x: number; y: number; w: number; h: number } })
-        | null
-      >;
+      load: (signal: AbortSignal) => Promise<Picture | null>;
+      /** Other objects that are now part of the picture. */
+      merged?: string[];
     });
 
 export interface DesignPage {
@@ -156,12 +195,14 @@ export interface DesignPage {
   width: number;
   height: number;
   background?: string;
+  /** Set when the background was a layer, which stays one when placed. */
+  backgroundName?: string;
   nodes: DesignNode[];
   /** About the page rather than one object. */
   notes: DesignNote[];
 }
 
-export type DesignFormat = 'svg' | 'pdf' | 'ai';
+export type DesignFormat = 'svg' | 'pdf' | 'ai' | 'psd';
 export interface DesignSource {
   format: DesignFormat;
   name: string;
@@ -170,6 +211,10 @@ export interface DesignSource {
   /** Set for formats measured in points. */
   points: boolean;
   colors: string[];
+  /** Only the look can be kept, not the layers. */
+  flat?: boolean;
+  /** Colors have to change, which the user must agree to. */
+  consent?: { code: 'convert' | 'approximate'; detail: string };
   read(
     page: number,
     options: { appearance: boolean; scale: number; signal: AbortSignal },
@@ -191,6 +236,7 @@ export type ReadErrorCode =
   | 'calqo'
   | 'image'
   | 'later'
+  | 'colorMode'
   | 'empty';
 export class DesignReadError extends Error {
   readonly code: ReadErrorCode;
@@ -207,16 +253,49 @@ export function* walkNodes(nodes: DesignNode[]): Generator<DesignNode> {
   }
 }
 
+function scaleEffect(fx: StackEffect, scale: number): StackEffect {
+  const at = (v: number, most: number) =>
+    Math.min(most, Math.max(-most, v * scale));
+  return {
+    ...fx,
+    ...('blur' in fx ? { blur: at(fx.blur, 100) } : {}),
+    ...('offsetX' in fx
+      ? { offsetX: at(fx.offsetX, 200), offsetY: at(fx.offsetY, 200) }
+      : {}),
+  } as StackEffect;
+}
+
 /** The page at another size, strokes and text included. */
 export function scalePage(page: DesignPage, scale: number): DesignPage {
   if (scale === 1) return page;
   const m: Matrix = [scale, 0, 0, scale, 0, 0];
+  const resize = (picture: Picture | null) => {
+    if (!picture) return null;
+    const { x, y, w, h } = picture.box;
+    const box = { x: x * scale, y: y * scale, w: w * scale, h: h * scale };
+    return { ...picture, box };
+  };
   const visit = (node: DesignNode): DesignNode => {
-    const clips = node.clips?.map((clip) => ({
-      ...clip,
-      nodes: transformPath(clip.nodes, m),
-    }));
-    const base = clips ? { clips } : {};
+    const { matte } = node;
+    const base = {
+      ...(node.clips
+        ? {
+            clips: node.clips.map((clip) => ({
+              ...clip,
+              nodes: transformPath(clip.nodes, m),
+            })),
+          }
+        : {}),
+      ...(matte
+        ? { matte: async (signal: AbortSignal) => resize(await matte(signal)) }
+        : {}),
+      ...(node.effects
+        ? { effects: node.effects.map((fx) => scaleEffect(fx, scale)) }
+        : {}),
+      ...(node.halo
+        ? { halo: { ...node.halo, width: node.halo.width * scale } }
+        : {}),
+    };
     const stroke =
       'stroke' in node && node.stroke
         ? {
@@ -252,18 +331,7 @@ export function scalePage(page: DesignPage, scale: number): DesignPage {
         return {
           ...node,
           ...base,
-          async load(signal) {
-            const picture = await node.load(signal);
-            if (!picture) return null;
-            const { x, y, w, h } = picture.box;
-            const box = {
-              x: x * scale,
-              y: y * scale,
-              w: w * scale,
-              h: h * scale,
-            };
-            return { ...picture, box };
-          },
+          load: async (signal) => resize(await node.load(signal)),
         };
     }
   };
