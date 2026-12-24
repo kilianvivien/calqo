@@ -85,6 +85,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Focus rests on the dialog when it opens; only its controls show a ring. */
+[role='dialog']:focus-visible {
+  outline: none;
+}
+
 /* Touch ergonomics (iPad / touch screens): taps fire immediately instead of
  * waiting out the double-tap-zoom delay, and no grey tap flash on controls. */
 html {
@@ -155,4 +160,21 @@ canvas {
 /* Selected words keep their own color, so a new one shows at once. */
 .calqo-styled-text ::selection {
   background: color-mix(in srgb, var(--calqo-accent) 35%, transparent);
+}
+
+/* Menus, scrollbars and checkboxes drawn by the browser follow the theme. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* One look for every menu, in place of each browser's own arrow. */
+select:not([multiple], [size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2386868b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+html select:not([multiple], [size]) {
+  padding-right: 26px;
 }

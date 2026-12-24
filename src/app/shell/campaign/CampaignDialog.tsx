@@ -84,7 +84,7 @@ function Inner({ wanted }: { wanted?: string }) {
       open
       onClose={close}
       labelledBy="campaign-title"
-      className="glass glass-strong flex h-[min(860px,92vh)] w-[min(1080px,calc(100vw-2rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex h-[min(860px,92vh)] w-[min(1080px,calc(100vw-2rem))] flex-col p-5"
     >
       <header className="mb-3 flex items-start justify-between gap-4">
         <div className="min-w-0">

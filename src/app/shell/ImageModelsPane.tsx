@@ -203,7 +203,7 @@ export function LicenseDialog({
       onClose={onClose}
       aboveSheet
       labelledBy="model-license-title"
-      className="tool-dialog tool-controls calqo-scroll glass glass-strong max-h-[85dvh] overflow-y-auto w-[min(440px,100%)] space-y-4 rounded-[24px] border border-[var(--calqo-divider)] p-5"
+      className="tool-dialog tool-controls calqo-scroll max-h-[85dvh] overflow-y-auto w-[min(440px,100%)] space-y-4 p-5"
     >
       {manifest && (
         <>

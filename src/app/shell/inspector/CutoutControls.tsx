@@ -412,7 +412,7 @@ function Refine({
       open
       onClose={onClose}
       labelledBy="cutout-refine"
-      className="tool-dialog tool-controls glass glass-strong calqo-scroll max-h-[90dvh] overflow-y-auto w-[min(620px,100%)] space-y-3 rounded-[22px] p-5 text-xs"
+      className="tool-dialog tool-controls calqo-scroll max-h-[90dvh] overflow-y-auto w-[min(620px,100%)] space-y-3 p-5 text-xs"
     >
       <h2 className="text-base font-semibold" id="cutout-refine">
         {t('cutout.refine')}

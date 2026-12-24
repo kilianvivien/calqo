@@ -190,7 +190,7 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
       open
       onClose={close}
       ariaLabel={t('palette.title')}
-      className="glass glass-strong flex max-h-[70vh] w-[min(600px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--calqo-divider)] shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[70vh] w-[min(600px,calc(100vw-2rem))] flex-col overflow-hidden"
     >
       <div className="flex items-center gap-2.5 border-b border-[var(--calqo-divider)] px-4 py-3">
         <Search size={16} aria-hidden="true" className="shrink-0 opacity-60" />

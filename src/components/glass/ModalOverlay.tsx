@@ -11,15 +11,15 @@ interface ModalOverlayProps {
   labelledBy?: string;
   ariaLabel?: string;
   aboveSheet?: boolean;
-  /** Classes for the inner dialog card (glass recipe, sizing, padding). */
+  /** Size, padding and layout of the dialog card. */
   className?: string;
   children: ReactNode;
 }
 
 /** Shared modal scaffold: a light scrim plus a fade/scale/slide entrance and
  * exit, mirroring GeoCarto's dialog feel. Portals to the body, traps focus, and
- * closes on backdrop click or Escape. Each modal supplies its own glass styling
- * via `className`; the entrance/exit and scrim live here so every dialog matches. */
+ * closes on backdrop click or Escape. The surface, entrance and scrim live here so
+ * every dialog matches; each modal only adds its size and layout. */
 export function ModalOverlay({
   open,
   onClose,
@@ -60,15 +60,22 @@ export function ModalOverlay({
       className={[
         'fixed inset-0 grid place-items-center p-6',
         aboveSheet ? 'z-[70]' : 'z-50',
-        'bg-[var(--calqo-scrim)] backdrop-blur-[2px]',
-        'transition-opacity duration-200 ease-out motion-reduce:transition-none',
-        visible ? 'opacity-100' : 'opacity-0',
       ].join(' ')}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      {/* A sibling, not the parent: an element with a filter or opacity would
+          keep the dialog's own blur from reaching the canvas. */}
+      <div
+        aria-hidden="true"
+        className={[
+          'pointer-events-none absolute inset-0 bg-[var(--calqo-scrim)]',
+          'transition-opacity duration-200 ease-out motion-reduce:transition-none',
+          visible ? 'opacity-100' : 'opacity-0',
+        ].join(' ')}
+      />
       <section
         ref={dialogRef}
         role="dialog"
@@ -78,6 +85,7 @@ export function ModalOverlay({
         aria-label={ariaLabel}
         tabIndex={-1}
         className={[
+          'modal-card relative outline-none',
           'transition-[opacity,transform] duration-[220ms] ease-out',
           'motion-reduce:transition-none motion-reduce:transform-none',
           visible

@@ -43,8 +43,9 @@ export function useFocusTrap(
     if (!root.contains(document.activeElement)) {
       (
         root.querySelector<HTMLElement>('[autofocus], [data-autofocus]') ??
-        focusables()[0] ??
-        root
+        // A dialog takes focus itself, so its title is read first and no button
+        // looks chosen. Tab then reaches the first control.
+        (root.hasAttribute('tabindex') ? root : (focusables()[0] ?? root))
       ).focus();
     }
 

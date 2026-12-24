@@ -20,7 +20,7 @@ export function ConfirmHost() {
       onClose={() => respond(false)}
       labelledBy={request.title ? 'confirm-title' : undefined}
       ariaLabel={request.title ? undefined : request.message}
-      className="glass glass-strong flex w-[min(400px,100%)] flex-col gap-3 rounded-[20px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex w-[min(400px,100%)] flex-col gap-3 p-5"
     >
       {request.title && (
         <h2

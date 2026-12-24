@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Star, Trash2, Upload, X } from 'lucide-react';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { Download, Star, Trash2, Upload } from 'lucide-react';
+import {
+  GlassButton,
+  GlassIconButton,
+  ModalHeader,
+  ModalOverlay,
+} from '@/components/glass';
 import {
   brushPack,
   importBrushPack,
@@ -81,21 +86,14 @@ function Inner() {
       open
       onClose={close}
       labelledBy="brushes-title"
-      className="glass glass-strong flex max-h-[90dvh] w-[min(760px,calc(100vw-2rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[90dvh] w-[min(760px,calc(100vw-2rem))] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="brushes-title" className="text-[16px] font-semibold">
-            {t('brushes.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('brushes.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="brushes-title"
+        title={t('brushes.title')}
+        subtitle={t('brushes.subtitle')}
+        onClose={close}
+      />
       <div className="calqo-scroll grid min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-[12.5px] md:grid-cols-2">
         <section className="min-w-0 space-y-3">
           <form

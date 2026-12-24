@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import {
   GlassButton,
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import { saveQr } from '@/editor/commands/qrCommands';
@@ -88,21 +88,14 @@ function Inner({ layerId }: { layerId?: string }) {
       aboveSheet
       onClose={close}
       labelledBy="qr-title"
-      className="glass glass-strong flex max-h-[90dvh] w-[min(620px,calc(100vw-2rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[90dvh] w-[min(620px,calc(100vw-2rem))] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="qr-title" className="text-[16px] font-semibold">
-            {t('qr.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('qr.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="qr-title"
+        title={t('qr.title')}
+        subtitle={t('qr.subtitle')}
+        onClose={close}
+      />
       <form
         id="qr-form"
         className="calqo-scroll grid min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-[12.5px] sm:grid-cols-[1fr_200px]"

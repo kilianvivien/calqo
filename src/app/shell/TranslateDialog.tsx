@@ -2,11 +2,11 @@ import { AiReadinessNote } from '@/app/shell/AiReadinessNote';
 import { aiReadiness } from '@/editor/ai/readiness';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check, Languages, Plus, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, Plus, Trash2 } from 'lucide-react';
 import {
   GlassButton,
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import {
@@ -145,7 +145,9 @@ function TranslateDialogInner() {
       if (failedLocales.length > 0) {
         setStatus(
           t('translate.failedLocales', {
-            locales: failedLocales.map((code) => localeLabel(code, uiLanguage)).join(', '),
+            locales: failedLocales
+              .map((code) => localeLabel(code, uiLanguage))
+              .join(', '),
           }),
         );
       } else if (next.every((p) => p.rows.length === 0)) {
@@ -203,175 +205,173 @@ function TranslateDialogInner() {
       open
       onClose={close}
       labelledBy="translate-title"
-      className="glass glass-strong flex max-h-[88vh] w-[min(680px,100%)] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[88vh] w-[min(680px,100%)] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="translate-title"
-              className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-            >
-              <Languages size={17} className="text-[var(--calqo-accent)]" />
-              {t('translate.title')}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-              {t('translate.subtitle')}
-            </p>
-          </div>
-          <GlassIconButton label={t('export.close')} onClick={close}>
-            <X size={15} />
-          </GlassIconButton>
-        </header>
+      <ModalHeader
+        id="translate-title"
+        title={t('translate.title')}
+        subtitle={t('translate.subtitle')}
+        onClose={close}
+      />
 
-        <div className="flex-1 space-y-4 overflow-y-auto calqo-scroll pr-1">
+      <div className="flex-1 space-y-4 overflow-y-auto calqo-scroll pr-1">
         <AiReadinessNote />
-          <div className="flex items-center gap-2">
-            <LocaleSelect
-              label={t('translate.from')}
-              value={source}
-              options={locales}
-              onChange={(v) => setSource(v)}
-            />
-            <ArrowRight size={15} className="mt-5 shrink-0 text-[var(--calqo-text-3)]" />
-            <div className="min-w-0 flex-1 self-end pb-2 text-[12.5px] text-[var(--calqo-text-2)]">
-              {activeTargets.length === 0
-                ? t('translate.pickTarget')
-                : activeTargets.map((code) => localeLabel(code, uiLanguage)).join(', ')}
-            </div>
+        <div className="flex items-center gap-2">
+          <LocaleSelect
+            label={t('translate.from')}
+            value={source}
+            options={locales}
+            onChange={(v) => setSource(v)}
+          />
+          <ArrowRight
+            size={15}
+            className="mt-5 shrink-0 text-[var(--calqo-text-3)]"
+          />
+          <div className="min-w-0 flex-1 self-end pb-2 text-[12.5px] text-[var(--calqo-text-2)]">
+            {activeTargets.length === 0
+              ? t('translate.pickTarget')
+              : activeTargets
+                  .map((code) => localeLabel(code, uiLanguage))
+                  .join(', ')}
           </div>
-
-          <fieldset>
-            <legend className="mb-1.5 text-[12px] font-medium text-[var(--calqo-text-2)]">
-              {t('translate.to')}
-            </legend>
-            <div className="flex flex-wrap gap-1.5">
-              {targetOptions
-                .filter((code) => code !== source)
-                .map((code) => {
-                  const checked = targets.includes(code);
-                  return (
-                    <label
-                      key={code}
-                      className={[
-                        'flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors',
-                        checked
-                          ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-text)]'
-                          : 'border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]',
-                      ].join(' ')}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={checked}
-                        onChange={() => toggleTarget(code)}
-                      />
-                      {localeLabel(code, uiLanguage)} ({code})
-                    </label>
-                  );
-                })}
-            </div>
-          </fieldset>
-
-          <Field label={t('translate.scope')}>
-            <GlassSegmentedControl<TranslationScope>
-              ariaLabel={t('translate.scope')}
-              value={scope}
-              onChange={setScope}
-              options={[
-                { value: 'active', label: t('export.activeArtboard') },
-                {
-                  value: 'all',
-                  label: t('export.allArtboards', { count: project.artboards.length }),
-                },
-              ]}
-            />
-          </Field>
-
-          <GlossaryEditor glossary={glossary} onChange={setGlossaryState} />
-
-          {preview && preview.rows.length > 0 && (
-            <section>
-              {previews.length > 1 && (
-                <div className="mb-2 flex flex-wrap gap-1">
-                  {previews.map((p) => (
-                    <button
-                      key={p.locale}
-                      type="button"
-                      aria-pressed={p.locale === preview.locale}
-                      onClick={() => setShownLocale(p.locale)}
-                      className={[
-                        'rounded-full px-2.5 py-0.5 text-[11.5px] font-medium transition-colors',
-                        p.locale === preview.locale
-                          ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
-                          : 'text-[var(--calqo-text-3)] hover:bg-[var(--calqo-hover)]',
-                      ].join(' ')}
-                    >
-                      {localeLabel(p.locale, uiLanguage)}
-                      {p.overflow.size > 0 ? ' •' : ''}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
-                <span className="eyebrow">{t('translate.preview')}</span>
-                {preview.shortened > 0 && (
-                  <span className="text-[11px] text-[var(--calqo-text-3)]">
-                    {t('translate.shortened', { count: preview.shortened })}
-                  </span>
-                )}
-                {preview.overflow.size > 0 && (
-                  <span className="text-[11px] text-[#B7791F]">
-                    {t('translate.overflowing', { count: preview.overflow.size })}
-                  </span>
-                )}
-                {preview.unchanged > 0 && (
-                  <span className="text-[11px] text-[#B7791F]">
-                    {t('translate.unchanged', { count: preview.unchanged })}
-                  </span>
-                )}
-                {preview.missing > 0 && (
-                  <span className="text-[11px] text-[#B7791F]">
-                    {t('translate.missing', { count: preview.missing })}
-                  </span>
-                )}
-              </div>
-              <div className="overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)]">
-                {preview.rows.map((row, i) => (
-                  <div
-                    key={row.layerId}
-                    className={[
-                      'grid grid-cols-2 gap-2 p-2',
-                      i > 0 ? 'border-t border-[var(--calqo-divider)]' : '',
-                    ].join(' ')}
-                  >
-                    <p className="px-1 py-1 text-[12px] text-[var(--calqo-text-3)]">
-                      {row.source}
-                    </p>
-                    <textarea
-                      value={row.target}
-                      onChange={(event) => updateRow(row.layerId, event.target.value)}
-                      className={[
-                        'min-h-9 w-full resize-y rounded-[var(--calqo-radius-sm)] border bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]',
-                        preview.overflow.has(row.layerId)
-                          ? 'border-[#B7791F]'
-                          : 'border-[var(--calqo-divider)]',
-                      ].join(' ')}
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
 
-        <footer className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--calqo-divider)] pt-4">
-          <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
-            {status && !busy && (
-              <Check size={13} className="text-[var(--calqo-accent)]" />
+        <fieldset>
+          <legend className="mb-1.5 text-[12px] font-medium text-[var(--calqo-text-2)]">
+            {t('translate.to')}
+          </legend>
+          <div className="flex flex-wrap gap-1.5">
+            {targetOptions
+              .filter((code) => code !== source)
+              .map((code) => {
+                const checked = targets.includes(code);
+                return (
+                  <label
+                    key={code}
+                    className={[
+                      'flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] transition-colors',
+                      checked
+                        ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-text)]'
+                        : 'border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]',
+                    ].join(' ')}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={checked}
+                      onChange={() => toggleTarget(code)}
+                    />
+                    {localeLabel(code, uiLanguage)} ({code})
+                  </label>
+                );
+              })}
+          </div>
+        </fieldset>
+
+        <Field label={t('translate.scope')}>
+          <GlassSegmentedControl<TranslationScope>
+            ariaLabel={t('translate.scope')}
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: 'active', label: t('export.activeArtboard') },
+              {
+                value: 'all',
+                label: t('export.allArtboards', {
+                  count: project.artboards.length,
+                }),
+              },
+            ]}
+          />
+        </Field>
+
+        <GlossaryEditor glossary={glossary} onChange={setGlossaryState} />
+
+        {preview && preview.rows.length > 0 && (
+          <section>
+            {previews.length > 1 && (
+              <div className="mb-2 flex flex-wrap gap-1">
+                {previews.map((p) => (
+                  <button
+                    key={p.locale}
+                    type="button"
+                    aria-pressed={p.locale === preview.locale}
+                    onClick={() => setShownLocale(p.locale)}
+                    className={[
+                      'rounded-full px-2.5 py-0.5 text-[11.5px] font-medium transition-colors',
+                      p.locale === preview.locale
+                        ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
+                        : 'text-[var(--calqo-text-3)] hover:bg-[var(--calqo-hover)]',
+                    ].join(' ')}
+                  >
+                    {localeLabel(p.locale, uiLanguage)}
+                    {p.overflow.size > 0 ? ' •' : ''}
+                  </button>
+                ))}
+              </div>
             )}
-            {status}
-          </span>
-          <div className="flex items-center gap-2">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+              <span className="eyebrow">{t('translate.preview')}</span>
+              {preview.shortened > 0 && (
+                <span className="text-[11px] text-[var(--calqo-text-3)]">
+                  {t('translate.shortened', { count: preview.shortened })}
+                </span>
+              )}
+              {preview.overflow.size > 0 && (
+                <span className="text-[11px] text-[#B7791F]">
+                  {t('translate.overflowing', { count: preview.overflow.size })}
+                </span>
+              )}
+              {preview.unchanged > 0 && (
+                <span className="text-[11px] text-[#B7791F]">
+                  {t('translate.unchanged', { count: preview.unchanged })}
+                </span>
+              )}
+              {preview.missing > 0 && (
+                <span className="text-[11px] text-[#B7791F]">
+                  {t('translate.missing', { count: preview.missing })}
+                </span>
+              )}
+            </div>
+            <div className="overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)]">
+              {preview.rows.map((row, i) => (
+                <div
+                  key={row.layerId}
+                  className={[
+                    'grid grid-cols-2 gap-2 p-2',
+                    i > 0 ? 'border-t border-[var(--calqo-divider)]' : '',
+                  ].join(' ')}
+                >
+                  <p className="px-1 py-1 text-[12px] text-[var(--calqo-text-3)]">
+                    {row.source}
+                  </p>
+                  <textarea
+                    value={row.target}
+                    onChange={(event) =>
+                      updateRow(row.layerId, event.target.value)
+                    }
+                    className={[
+                      'min-h-9 w-full resize-y rounded-[var(--calqo-radius-sm)] border bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]',
+                      preview.overflow.has(row.layerId)
+                        ? 'border-[#B7791F]'
+                        : 'border-[var(--calqo-divider)]',
+                    ].join(' ')}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      <footer className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--calqo-divider)] pt-4">
+        <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
+          {status && !busy && (
+            <Check size={13} className="text-[var(--calqo-accent)]" />
+          )}
+          {status}
+        </span>
+        <div className="flex items-center gap-2">
           <GlassButton
             onClick={runJob}
             disabled={
@@ -379,17 +379,17 @@ function TranslateDialogInner() {
             }
             loading={busy}
           >
-              {busy ? t('translate.running') : t('translate.run')}
-            </GlassButton>
-            <GlassButton
-              variant="primary"
-              onClick={apply}
-              disabled={busy || !previews.some((p) => p.rows.length > 0)}
-            >
-              {t('translate.apply')}
-            </GlassButton>
-          </div>
-        </footer>
+            {busy ? t('translate.running') : t('translate.run')}
+          </GlassButton>
+          <GlassButton
+            variant="primary"
+            onClick={apply}
+            disabled={busy || !previews.some((p) => p.rows.length > 0)}
+          >
+            {t('translate.apply')}
+          </GlassButton>
+        </div>
+      </footer>
     </ModalOverlay>
   );
 }
@@ -465,7 +465,9 @@ function GlossaryEditor({
               <input
                 value={entry.source}
                 placeholder={t('translate.glossarySource')}
-                onChange={(event) => update(index, { source: event.target.value })}
+                onChange={(event) =>
+                  update(index, { source: event.target.value })
+                }
                 className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
               />
               <select
@@ -477,7 +479,9 @@ function GlossaryEditor({
                 }
                 className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 text-[11px] text-[var(--calqo-text-2)] outline-none focus:border-[var(--calqo-accent)]"
               >
-                <option value="do-not-translate">{t('translate.glossaryKeep')}</option>
+                <option value="do-not-translate">
+                  {t('translate.glossaryKeep')}
+                </option>
                 <option value="preferred-translation">
                   {t('translate.glossaryPreferred')}
                 </option>
@@ -486,7 +490,9 @@ function GlossaryEditor({
                 <input
                   value={entry.target ?? ''}
                   placeholder={t('translate.glossaryTarget')}
-                  onChange={(event) => update(index, { target: event.target.value })}
+                  onChange={(event) =>
+                    update(index, { target: event.target.value })
+                  }
                   className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
                 />
               )}
@@ -515,7 +521,9 @@ function Field({
 }) {
   return (
     <div className="grid grid-cols-[110px_1fr] items-center gap-3">
-      <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">{label}</span>
+      <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">
+        {label}
+      </span>
       <div className="min-w-0">{children}</div>
     </div>
   );

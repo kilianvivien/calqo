@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Smile, X } from 'lucide-react';
-import { GlassIconButton, ModalOverlay } from '@/components/glass';
-import { addLayerToActiveArtboard, createTextLayer } from '@/editor/commands/projectCommands';
+import { ModalHeader, ModalOverlay } from '@/components/glass';
+import {
+  addLayerToActiveArtboard,
+  createTextLayer,
+} from '@/editor/commands/projectCommands';
 import {
   EMOJI_CATEGORY_ORDER,
   EMOJI_LIBRARY,
@@ -42,7 +44,11 @@ function EmojiPickerDialogInner() {
       width: EMOJI_LAYER_SIZE,
       height: EMOJI_LAYER_SIZE,
       text: { [project.activeContentLocale]: char },
-      style: { ...base.style, fontSize: EMOJI_FONT_SIZE, align: 'center' as const },
+      style: {
+        ...base.style,
+        fontSize: EMOJI_FONT_SIZE,
+        align: 'center' as const,
+      },
     };
     addLayerToActiveArtboard(project.id, layer);
     close();
@@ -53,7 +59,8 @@ function EmojiPickerDialogInner() {
     const query = search.trim().toLowerCase();
     const filtered = query
       ? EMOJI_LIBRARY.filter(
-          (item) => item.char === search.trim() || item.keywords.includes(query),
+          (item) =>
+            item.char === search.trim() || item.keywords.includes(query),
         )
       : EMOJI_LIBRARY;
     return EMOJI_CATEGORY_ORDER.map((category) => ({
@@ -79,25 +86,14 @@ function EmojiPickerDialogInner() {
       open
       onClose={close}
       labelledBy="emoji-picker-title"
-      className="glass glass-strong flex max-h-[80vh] w-[min(560px,100%)] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[80vh] w-[min(560px,100%)] flex-col p-5"
     >
-      <header className="mb-4 flex shrink-0 items-start justify-between gap-4">
-        <div>
-          <h2
-            id="emoji-picker-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <Smile size={17} className="text-[var(--calqo-accent)]" />
-            {t('emojiPicker.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('emojiPicker.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="emoji-picker-title"
+        title={t('emojiPicker.title')}
+        subtitle={t('emojiPicker.subtitle')}
+        onClose={close}
+      />
 
       <input
         autoFocus

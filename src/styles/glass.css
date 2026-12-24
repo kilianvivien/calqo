@@ -1,33 +1,49 @@
 /* The liquid-glass recipe — four layered effects on the same element. Dropping
  * any one breaks the illusion (GeoCarto design §3). */
 
-.glass {
-  /* 1. translucent fill (theme-aware) */
-  background: var(--calqo-glass);
+/* In a layer, so a surface can still pick its own radius, border or shadow. */
+@layer components {
+  .glass {
+    /* 1. translucent fill (theme-aware) */
+    background: var(--calqo-glass);
 
-  /* 2. real backdrop blur — the saturate boost makes it glass, not frosted plastic */
-  backdrop-filter: blur(var(--calqo-blur-md)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--calqo-blur-md)) saturate(180%);
+    /* 2. real backdrop blur — the saturate boost makes it glass, not frosted plastic */
+    backdrop-filter: blur(var(--calqo-blur-md)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--calqo-blur-md)) saturate(180%);
 
-  /* 3. hairline top-edge highlight (inner) + crisp outer hairline */
-  border: 0.5px solid var(--calqo-glass-border);
-  box-shadow:
-    0 1px 0 var(--calqo-glass-sheen) inset,
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 12px 40px rgba(20, 40, 80, 0.14),
-    0 2px 6px rgba(20, 40, 80, 0.06);
+    /* 3. hairline top-edge highlight (inner) + crisp outer hairline */
+    border: 0.5px solid var(--calqo-glass-border);
+    box-shadow:
+      0 1px 0 var(--calqo-glass-sheen) inset,
+      0 0 0 0.5px rgba(0, 0, 0, 0.06),
+      0 12px 40px rgba(20, 40, 80, 0.14),
+      0 2px 6px rgba(20, 40, 80, 0.06);
 
-  border-radius: var(--calqo-radius-md);
-}
+    border-radius: var(--calqo-radius-md);
+  }
 
-.glass-strong {
-  background: var(--calqo-glass-strong);
-  backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
-}
+  .glass-strong {
+    background: var(--calqo-glass-strong);
+    backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
+  }
 
-.glass-thin {
-  background: var(--calqo-glass-thin);
+  .glass-thin {
+    background: var(--calqo-glass-thin);
+  }
+
+  /* Every dialog. More opaque than a panel, because text sits on it. */
+  .modal-card {
+    border: 1px solid var(--calqo-divider);
+    border-radius: var(--calqo-radius-lg);
+    background: var(--calqo-surface-modal);
+    backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--calqo-blur-window)) saturate(180%);
+    box-shadow:
+      0 1px 0 var(--calqo-glass-sheen) inset,
+      0 24px 80px rgba(0, 0, 0, 0.28);
+    color: var(--calqo-text);
+  }
 }
 
 .mono {
@@ -38,16 +54,14 @@
 /* Reduced-transparency: swap glass for solid surfaces. Honors both the OS media
  * query and an explicit app setting via html[data-transparency="solid"]. */
 @media (prefers-reduced-transparency: reduce) {
-  html[data-transparency='auto'] .glass,
-  html[data-transparency='auto'] .glass-strong {
+  html[data-transparency='auto'] :is(.glass, .glass-strong, .modal-card) {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--calqo-solid-surface);
   }
 }
 
-html[data-transparency='solid'] .glass,
-html[data-transparency='solid'] .glass-strong {
+html[data-transparency='solid'] :is(.glass, .glass-strong, .modal-card) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: var(--calqo-solid-surface);
@@ -94,10 +108,11 @@ html[data-transparency='solid'] {
   --calqo-glass: var(--calqo-solid-surface);
   --calqo-glass-thin: var(--calqo-solid-surface);
   --calqo-glass-strong: var(--calqo-solid-surface-strong);
+  --calqo-surface-modal: var(--calqo-solid-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [role='dialog'], [role='presentation']:has(> [role='dialog']) {
+  [role='dialog'] {
     transition: none;
   }
 
@@ -113,10 +128,11 @@ html[data-reduce-transparency]:not([data-transparency='glass']) {
   --calqo-glass: var(--calqo-solid-surface);
   --calqo-glass-thin: var(--calqo-solid-surface);
   --calqo-glass-strong: var(--calqo-solid-surface-strong);
+  --calqo-surface-modal: var(--calqo-solid-surface);
 }
 
 html[data-reduce-transparency]:not([data-transparency='glass'])
-  :is(.glass, .glass-strong) {
+  :is(.glass, .glass-strong, .modal-card) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -137,6 +153,10 @@ html[data-system-material] .app-window {
 html[data-increase-contrast] .glass,
 html[data-increase-contrast] .glass-thin {
   border-color: var(--calqo-text-2);
+}
+
+html[data-increase-contrast] [role='radio'][aria-checked='true'] {
+  outline: 1.5px solid var(--calqo-text);
 }
 
 html[data-reduce-motion] *,

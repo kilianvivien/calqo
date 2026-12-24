@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Shrink, X } from 'lucide-react';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { Shrink } from 'lucide-react';
+import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
 import { assetStorage } from '@/lib/adapters';
 import {
   buildAssetHealthReport,
@@ -37,7 +37,10 @@ export function OptimizeAssetsModal() {
   const [entries, setEntries] = useState<AssetHealthEntry[] | null>(null);
   const [approved, setApproved] = useState<Record<string, boolean>>({});
   /** The smaller copies, or null while they are being made. */
-  const [previews, setPreviews] = useState<Record<string, { blob: Blob; width: number; height: number }> | null>(null);
+  const [previews, setPreviews] = useState<Record<
+    string,
+    { blob: Blob; width: number; height: number }
+  > | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -60,19 +63,30 @@ export function OptimizeAssetsModal() {
       const bytes = new Map<string, number>();
       await Promise.all(
         project.assets.map(async (ref) => {
-          const blob = await assetStorage.getAssetBlob(ref.id).catch(() => null);
+          const blob = await assetStorage
+            .getAssetBlob(ref.id)
+            .catch(() => null);
           if (blob) bytes.set(ref.id, blob.size);
         }),
       );
       if (!alive) return;
-      const report = actionable(buildAssetHealthReport(project, bytes, thresholds));
+      const report = actionable(
+        buildAssetHealthReport(project, bytes, thresholds),
+      );
       setEntries(report);
       setApproved(
-        Object.fromEntries(report.map((entry) => [entry.ref.id, entry.oversized])),
+        Object.fromEntries(
+          report.map((entry) => [entry.ref.id, entry.oversized]),
+        ),
       );
-      const prepared: Record<string, { blob: Blob; width: number; height: number }> = {};
+      const prepared: Record<
+        string,
+        { blob: Blob; width: number; height: number }
+      > = {};
       for (const entry of report) {
-        const source = await assetStorage.getAssetBlob(entry.ref.id).catch(() => null);
+        const source = await assetStorage
+          .getAssetBlob(entry.ref.id)
+          .catch(() => null);
         if (!source) continue;
         try {
           prepared[entry.ref.id] = await downscaleImageBlob(
@@ -107,12 +121,17 @@ export function OptimizeAssetsModal() {
     try {
       for (const entry of selected) {
         const result = previews[entry.ref.id];
-        if (!result) { failed += 1; continue; }
+        if (!result) {
+          failed += 1;
+          continue;
+        }
         try {
           const ref = await relinkAsset(projectId, entry.ref.id, result.blob, {
-            kind: 'raster', name: entry.ref.name,
+            kind: 'raster',
+            name: entry.ref.name,
             mimeType: result.blob.type || entry.ref.mimeType,
-            width: result.width, height: result.height,
+            width: result.width,
+            height: result.height,
           });
           if (ref) succeeded += 1;
           else failed += 1;
@@ -138,25 +157,14 @@ export function OptimizeAssetsModal() {
       open={open}
       onClose={close}
       labelledBy="optimize-assets-title"
-      className="glass glass-strong flex max-h-[80vh] w-[min(620px,100%)] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[80vh] w-[min(620px,100%)] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="optimize-assets-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <Shrink size={17} className="text-[var(--calqo-accent)]" />
-            {t('optimizeAssets.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('optimizeAssets.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="optimize-assets-title"
+        title={t('optimizeAssets.title')}
+        subtitle={t('optimizeAssets.subtitle')}
+        onClose={close}
+      />
 
       <div className="calqo-scroll min-h-0 flex-1 overflow-y-auto pr-1">
         {entries === null ? (
@@ -184,7 +192,9 @@ export function OptimizeAssetsModal() {
                 >
                   <input
                     type="checkbox"
-                    aria-label={t('optimizeAssets.approve', { name: entry.ref.name })}
+                    aria-label={t('optimizeAssets.approve', {
+                      name: entry.ref.name,
+                    })}
                     checked={approved[entry.ref.id] ?? false}
                     disabled={!preview}
                     onChange={(event) =>
@@ -200,9 +210,13 @@ export function OptimizeAssetsModal() {
                       {entry.ref.name}
                     </p>
                     <p className="mono truncate text-[11px] text-[var(--calqo-text-3)]">
-                      {entry.ref.width}×{entry.ref.height}px · {formatBytes(entry.bytes)}
+                      {entry.ref.width}×{entry.ref.height}px ·{' '}
+                      {formatBytes(entry.bytes)}
                       {' → '}
-                      {target.width}×{target.height}px · {preview ? formatBytes(preview.blob.size) : t('optimizeAssets.previewFailed')}
+                      {target.width}×{target.height}px ·{' '}
+                      {preview
+                        ? formatBytes(preview.blob.size)
+                        : t('optimizeAssets.previewFailed')}
                     </p>
                   </div>
                   {entry.oversized && (

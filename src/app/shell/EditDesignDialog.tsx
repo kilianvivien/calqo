@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot, Check, Copy, Wand2, X } from 'lucide-react';
+import { AlertTriangle, Bot, Check, Copy, Wand2 } from 'lucide-react';
 import { AiReadinessNote } from '@/app/shell/AiReadinessNote';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
 import { clipboard } from '@/lib/adapters';
 import { useAiSettingsStore } from '@/editor/ai/aiSettings';
 import {
@@ -172,25 +172,14 @@ function EditDesignDialogInner({
       open
       onClose={close}
       labelledBy="edit-design-title"
-      className="glass glass-strong max-h-[88vh] overflow-y-auto calqo-scroll w-[min(520px,100%)] rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="max-h-[88vh] overflow-y-auto calqo-scroll w-[min(520px,100%)] p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="edit-design-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <Wand2 size={17} className="text-[var(--calqo-accent)]" />
-            {t('editDesign.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('editDesign.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="edit-design-title"
+        title={t('editDesign.title')}
+        subtitle={t('editDesign.subtitle')}
+        onClose={close}
+      />
 
       <div className="space-y-3">
         <AiReadinessNote />

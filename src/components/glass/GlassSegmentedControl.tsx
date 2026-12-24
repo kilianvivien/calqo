@@ -24,8 +24,8 @@ interface GlassSegmentedControlProps<T extends string> {
   showLabels?: boolean;
 }
 
-/** One-of-N segmented control. The active segment uses the solid accent fill —
- * the same treatment macOS menus use for selection. */
+/** One-of-N segmented control with a raised thumb on the active segment. The
+ * solid accent stays reserved for the one primary action on a surface. */
 export function GlassSegmentedControl<T extends string>({
   options,
   value,
@@ -39,7 +39,7 @@ export function GlassSegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        'glass-thin inline-flex gap-0.5 rounded-[var(--calqo-radius-sm)] p-0.5',
+        'inline-flex gap-0.5 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-track)] p-0.5',
         className,
       )}
     >
@@ -108,7 +108,7 @@ export function GlassSegmentedControl<T extends string>({
               buttons?.[next]?.focus();
             }}
             className={cn(
-              'flex items-center justify-center whitespace-nowrap rounded-[6px] h-6 text-[11.5px] font-medium',
+              'flex items-center justify-center whitespace-nowrap rounded-[8px] h-6 text-[11.5px] font-medium',
               iconOnly
                 ? showLabels
                   ? 'w-7 min-[1180px]:w-auto min-[1180px]:gap-1.5 min-[1180px]:px-2.5'
@@ -117,7 +117,7 @@ export function GlassSegmentedControl<T extends string>({
               'transition-colors duration-[var(--calqo-t-fast)]',
               opt.disabled && 'cursor-not-allowed opacity-45',
               active
-                ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]'
+                ? 'bg-[var(--calqo-control)] font-semibold text-[var(--calqo-text)] shadow-[var(--calqo-control-shadow)]'
                 : 'text-[var(--calqo-text-2)] enabled:hover:text-[var(--calqo-text)]',
             )}
           >

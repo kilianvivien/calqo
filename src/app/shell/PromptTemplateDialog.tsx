@@ -3,7 +3,7 @@ import { aiReadiness } from '@/editor/ai/readiness';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bot, Copy, ImagePlus, Sparkles, X } from 'lucide-react';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
 import { clipboard } from '@/lib/adapters';
 import { extractPalette } from '@/lib/utils/palette';
 import { prepareReferenceImage } from '@/editor/ai/referenceImage';
@@ -161,20 +161,20 @@ function PromptTemplateDialogInner({
       const validation = await generateTemplate(
         provider,
         {
-        prompt: prompt.trim(),
-        preset,
-        locale,
-        palette: effectivePalette,
-        brandFonts: brandProfile
-          ? { heading: brandProfile.headingFont, body: brandProfile.bodyFont }
-          : undefined,
-        styleReference: hasReference
-          ? {
-              note: referenceNote.trim() || undefined,
-              palette: referencePalette.length ? referencePalette : undefined,
-              image: referenceImage ?? undefined,
-            }
-          : undefined,
+          prompt: prompt.trim(),
+          preset,
+          locale,
+          palette: effectivePalette,
+          brandFonts: brandProfile
+            ? { heading: brandProfile.headingFont, body: brandProfile.bodyFont }
+            : undefined,
+          styleReference: hasReference
+            ? {
+                note: referenceNote.trim() || undefined,
+                palette: referencePalette.length ? referencePalette : undefined,
+                image: referenceImage ?? undefined,
+              }
+            : undefined,
         },
         controller.signal,
         (next) => {
@@ -212,25 +212,14 @@ function PromptTemplateDialogInner({
       open
       onClose={close}
       labelledBy="prompt-template-title"
-      className="glass glass-strong max-h-[88vh] overflow-y-auto calqo-scroll w-[min(560px,100%)] rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="max-h-[88vh] overflow-y-auto calqo-scroll w-[min(560px,100%)] p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="prompt-template-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <Sparkles size={17} className="text-[var(--calqo-accent)]" />
-            {t('promptTemplate.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('promptTemplate.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="prompt-template-title"
+        title={t('promptTemplate.title')}
+        subtitle={t('promptTemplate.subtitle')}
+        onClose={close}
+      />
 
       <div className="space-y-4">
         <AiReadinessNote />
@@ -464,7 +453,9 @@ function PromptTemplateDialogInner({
             </span>
           )}
           {busy ? (
-            <GlassButton onClick={cancel}>{t('promptTemplate.cancel')}</GlassButton>
+            <GlassButton onClick={cancel}>
+              {t('promptTemplate.cancel')}
+            </GlassButton>
           ) : (
             <GlassButton onClick={close}>{t('export.close')}</GlassButton>
           )}
