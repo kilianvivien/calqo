@@ -115,4 +115,19 @@ The version is already 1.3.0 in all three files.
 Chromium 159 in a container, 2026-12-24. The version under test is the last commit that
 changes this page.
 
-RESULTS
+| Check                                | Result                                                                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Automated tests                      | 1,286 unit and 128 browser tests pass. 5 more were skipped: they need a model download or run only on request          |
+| Library from 1.2.1                   | 60 projects open with the same content. In 101 pictures the average difference is at most 0.1 of 255, on letter edges  |
+| Backup from 1.2.1                    | 60 of 60 projects restored                                                                                             |
+| GIF and MP4 of a 1.2.1 project       | Same size, frame rate and frame count. GIF frames are identical                                                        |
+| Web app update from 1.2.1            | Active after the second reload, opens offline, library upgraded                                                        |
+| Still exports after the speed work   | 323 of 323 files identical to the previous exporter                                                                    |
+| Sample files                         | Exact objects and picture in five formats. 225 damaged copies opened or were refused cleanly                           |
+| Accessibility (axe, WCAG 2 A and AA) | 28 screens, light, dark and solid, both languages. Three mistakes fixed                                                |
+| Interface sweep                      | Desktop and phone sizes, light and dark, both languages. The layout and wording mistakes that got in the way are fixed |
+| Speed against 1.2.1                  | [Results](performance/README.md#all-of-130-phase-11). Exporting very large photos is about 6% slower                   |
+
+**Left as designed** — White 11.5 px text on the system blue has a contrast of 4.01:1, or
+3.64:1 in dark mode, below the 4.5:1 of WCAG AA. It matches macOS. Page zoom is off,
+because pinching zooms the canvas.

@@ -136,15 +136,15 @@ Same container, quick runs on 2026-12-22, before phase 2 / after it. There is no
 GPU here, so drawing takes most of each frame. The reference Mac decides whether
 the gates are met. All five reference renders still match exactly.
 
-| p95, ms     | `poster`  | `vectors` |
-| ----------- | --------- | --------- |
-| Drag        | 35 / 35   | 68 / 45   |
-| Pan frame   | 50 / 33   | 117 / 50  |
-| Zoom frame  | 83 / 67   | 83 / 50   |
-| Typing      | 17 / 17   | 18 / 17   |
-| Edit        | 69 / 60   | 122 / 56  |
-| Undo        | 68 / 46   | 124 / 43  |
-| Redo        | 80 / 45   | 132 / 45  |
+| p95, ms    | `poster` | `vectors` |
+| ---------- | -------- | --------- |
+| Drag       | 35 / 35  | 68 / 45   |
+| Pan frame  | 50 / 33  | 117 / 50  |
+| Zoom frame | 83 / 67  | 83 / 50   |
+| Typing     | 17 / 17  | 18 / 17   |
+| Edit       | 69 / 60  | 122 / 56  |
+| Undo       | 68 / 46  | 124 / 43  |
+| Redo       | 80 / 45  | 132 / 45  |
 
 Launch, median of eight loads of the production build, before / after the launch
 picture and on-demand loading: first paint 152 / 72 ms, first control 261 / 301
@@ -167,3 +167,41 @@ after it. Both reference renders still match exactly.
 These are single runs. The export rate and peak memory vary between runs by more
 than 10%, so the lower `campaign` rate and higher `photos` peak are not explained.
 Check both on the reference Mac.
+
+### All of 1.3.0 (phase 11)
+
+Same container on 2026-12-24, 1.2.1 / 1.3.0, each with the full run of 120 samples.
+Every reference render still matches exactly. There is no GPU here and other work shares
+the machine, so this is not the official baseline.
+
+|                                  | `poster`      | `vectors`     | `photos`      | `animation`   | `campaign`    |
+| -------------------------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
+| Launch, ms                       | 479 / 418     | 491 / 317     | 506 / 352     | 503 / 442     | 479 / 346     |
+| Preview, ms                      | 426 / 337     | 496 / 350     | 3,024 / 894   | 166 / 259     | 477 / 319     |
+| Editable, ms                     | 526 / 461     | 504 / 464     | 4,426 / 1,615 | 183 / 276     | 521 / 345     |
+| Drag p95, ms                     | 33 / 31       | 58 / 26       | 21 / 25       | 17 / 21       | 19 / 20       |
+| Pan p95, ms                      | 50 / 33       | 100 / 33      | 33 / 33       | 33 / 33       | 33 / 33       |
+| Zoom p95, ms                     | 67 / 50       | 83 / 50       | 50 / 33       | 33 / 33       | 33 / 33       |
+| Typing p95, ms                   | 18 / 18       | 17 / 17       | 17 / 18       | 17 / 18       | 18 / 17       |
+| Edit p95, ms                     | 72 / 51       | 124 / 54      | 60 / 52       | 52 / 45       | 55 / 46       |
+| Undo p95, ms                     | 70 / 46       | 104 / 44      | 56 / 50       | 49 / 45       | 56 / 53       |
+| Redo p95, ms                     | 74 / 44       | 122 / 45      | 54 / 47       | 49 / 45       | 50 / 48       |
+| Save, ms                         | 47 / 8        | 80 / 12       | 14 / 5        | 20 / 6        | 17 / 7        |
+| PNG exports per minute           | 396 / 496     | 341 / 505     | 36 / 32       | 1,156 / 2,110 | 714 / 1,051   |
+| Peak memory of the browser, MB   | 1,463 / 1,457 | 1,553 / 1,322 | 2,202 / 2,304 | 1,304 / 1,232 | 2,085 / 1,927 |
+| Photo bytes kept after close, MB | 7 / 7         | 0 / 0         | 92 / 6        | 0 / 0         | 7 / 7         |
+
+Launch, preview and editable are single loads, so the two builds were also run in turn
+where 1.3.0 looked slower:
+
+- **Opening `animation`** is level: preview 205 / 195 ms, editable 213 / 210 ms, median of
+  nine.
+- **Exporting `photos`** is about 6% slower: 36.5 / 34.2 per minute, median of five. This is
+  not explained. Check it on the reference Mac.
+- **Dragging** in the three designs with few layers is 1 to 4 ms slower at p95. The first
+  moves of a drag cost the most, because 1.3.0 then prepares the bitmaps it reuses.
+
+What made the difference after phase 4: startup code loads in parallel, web fonts no longer
+hold back the first screen, embedded files are decoded natively and stored side by side, and
+PNG export draws an artboard once instead of twice. A 720 × 720 GIF of 83 frames went from
+3.8 to 1.6 s on four cores with identical bytes. MP4 export did not change.

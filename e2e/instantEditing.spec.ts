@@ -63,7 +63,7 @@ async function openPoster(page: Page, blend = false) {
     window.stage = () =>
       (window as never as { Konva: { stages?: Stage[] } }).Konva.stages?.find(
         (s) => s.findOne('#shadowed') && s.container().isConnected && s.container().clientWidth > 400,
-      )!;
+      ) as Stage;
     await adoptProject(project as never);
     useUiStore.getState().setViewport({ zoom: 0.5, pan: { x: 0, y: 0 } }, false);
   }, blend);
