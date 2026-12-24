@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CalqoArtboard, TextStyle } from '@/lib/schema';
 import { flattenLayers } from '@/editor/utils/layers';
 import { runFaces } from '@/editor/typography/richText';
+import { webFontsReady } from '@/lib/utils/webFonts';
 
 export interface CanvasFontFace {
   family: string;
@@ -58,14 +59,18 @@ export function loadCanvasFontFaces(
   const cached = fontLoadCache.get(signature);
   if (cached) return cached;
 
-  const pending = Promise.allSettled(
-    faces.map((face) =>
-      loader.load(
-        `${face.style} ${face.weight} 16px ${quoteFontFamily(face.family)}`,
-        'BESbswy',
+  const pending = webFontsReady()
+    .then(() =>
+      Promise.allSettled(
+        faces.map((face) =>
+          loader.load(
+            `${face.style} ${face.weight} 16px ${quoteFontFamily(face.family)}`,
+            'BESbswy',
+          ),
+        ),
       ),
-    ),
-  ).then(() => undefined);
+    )
+    .then(() => undefined);
   fontLoadCache.set(signature, pending);
   return pending;
 }

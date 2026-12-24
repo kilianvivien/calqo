@@ -9,7 +9,6 @@ import {
   trackLaunch,
   type RunOptions,
 } from './runner';
-import { benchmarkCore } from './core';
 import { files } from '@/lib/adapters';
 
 /** Developer-only controls, compiled in by `vite build --mode bench`. English
@@ -29,7 +28,7 @@ const api = {
   reference: async (id: FixtureId, width: number) =>
     renderReference(await fixtureFile(id), width),
   pixelDifference,
-  core: benchmarkCore,
+  core: async () => (await import('./core')).benchmarkCore(),
   QUICK,
   FULL,
 };

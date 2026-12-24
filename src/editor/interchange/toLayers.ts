@@ -35,6 +35,7 @@ import {
 } from './model';
 import { bakeMatrix, canvasBlob, canvasOf } from './raster';
 import { ascent, middleShift, textWidth } from './textMetrics';
+import { webFontsReady } from '@/lib/utils/webFonts';
 
 export interface ReportEntry {
   /** Absent for something that has no layer. */
@@ -725,6 +726,7 @@ export async function convertPages(
               `${style.italic ? 'italic ' : ''}${style.weight} 48px "${context.fonts.get(style.family) ?? 'Inter'}"`,
             );
   // Boxes are measured with the real fonts, so wait for them.
+  await webFontsReady();
   await Promise.all(
     [...faces].map((face) => document.fonts?.load(face).catch(() => [])),
   );

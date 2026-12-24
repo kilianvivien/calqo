@@ -12,7 +12,11 @@ import {
   type AnimExportWarning,
   type GifOutputPlan,
 } from '../animationExportReadiness';
-import { createGifStream } from './gifEncode';
+import {
+  createGifStream,
+  joinGifFrames,
+  type GifStreamOptions,
+} from './gifEncode';
 import type { GifWorkerRequest, GifWorkerResponse } from './gifWorkerProtocol';
 
 /**
@@ -96,62 +100,77 @@ export function createInlineGifEncoder(): GifEncoderClient {
   };
 }
 
-/** Worker-backed encoder. Awaits a `progress` reply per frame for backpressure
- * and transfers each frame buffer to the worker. */
-export function createWorkerGifEncoder(): GifEncoderClient {
-  const worker = new Worker(new URL('./gifWorker.ts', import.meta.url), {
-    type: 'module',
-  });
-  let pendingFrame: (() => void) | null = null;
-  let pendingFinish: ((bytes: Uint8Array) => void) | null = null;
-  let failed: ((err: Error) => void) | null = null;
+/** At most this many threads, leaving one for drawing the frames. */
+const gifWorkerCount = () =>
+  Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
-  worker.onmessage = (event: MessageEvent<GifWorkerResponse>) => {
-    const msg = event.data;
-    if (msg.type === 'progress') {
-      pendingFrame?.();
-      pendingFrame = null;
-    } else if (msg.type === 'done') {
-      pendingFinish?.(new Uint8Array(msg.bytes));
-      pendingFinish = null;
-    } else if (msg.type === 'error') {
-      const err = new Error(msg.message);
-      failed?.(err);
-      pendingFrame = null;
-      pendingFinish = null;
-    }
+/** Encodes frames on several workers at once. `addFrame` waits while every
+ * worker has a frame and another one queued, so few frames are in memory. */
+export function createWorkerGifEncoder(
+  count = gifWorkerCount(),
+): GifEncoderClient {
+  const workers = Array.from(
+    { length: count },
+    () =>
+      new Worker(new URL('./gifWorker.ts', import.meta.url), {
+        type: 'module',
+      }),
+  );
+  const parts: Uint8Array[] = [];
+  let options: GifStreamOptions | null = null;
+  let sent = 0;
+  let received = 0;
+  let failure: Error | null = null;
+  let wake: (() => void) | null = null;
+
+  const stop = () => workers.forEach((worker) => worker.terminate());
+  const fail = (message: string) => {
+    failure ??= new Error(message);
+    wake?.();
   };
-
-  const send = (message: GifWorkerRequest, transfer?: Transferable[]) =>
-    worker.postMessage(message, transfer ?? []);
+  for (const worker of workers) {
+    worker.onmessage = ({ data }: MessageEvent<GifWorkerResponse>) => {
+      if ('error' in data) return fail(data.error);
+      parts[data.index] = new Uint8Array(data.bytes);
+      received += 1;
+      wake?.();
+    };
+    worker.onerror = (event) => fail(event.message || 'GIF worker failed');
+  }
+  const waitUntilPending = async (most: number) => {
+    while (!failure && sent - received > most)
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    if (failure) throw failure;
+  };
 
   return {
     init(width, height, frameDelayMs, repeat) {
-      send({ type: 'init', width, height, frameDelayMs, repeat });
+      options = { width, height, frameDelayMs, repeat };
     },
-    addFrame(rgba) {
-      return new Promise<void>((resolve, reject) => {
-        pendingFrame = resolve;
-        failed = reject;
-        const copy = rgba.slice();
-        send({ type: 'frame', data: copy.buffer }, [copy.buffer]);
-      });
+    async addFrame(rgba) {
+      if (!options) throw new Error('gif encoder not initialized');
+      if (failure) throw failure;
+      const { buffer } = rgba.slice();
+      const request: GifWorkerRequest = { index: sent, options, data: buffer };
+      workers[sent % count].postMessage(request, [buffer]);
+      sent += 1;
+      await waitUntilPending(count * 2 - 1);
     },
-    finish() {
-      return new Promise<Uint8Array>((resolve, reject) => {
-        pendingFinish = resolve;
-        failed = reject;
-        send({ type: 'finish' });
-      }).finally(() => worker.terminate());
+    async finish() {
+      try {
+        await waitUntilPending(0);
+        return joinGifFrames(parts);
+      } finally {
+        stop();
+      }
     },
-    cancel() {
-      send({ type: 'cancel' });
-      worker.terminate();
-    },
+    cancel: stop,
   };
 }
 
-function defaultEncoderFactory(): GifEncoderClient {
+export function defaultGifEncoder(): GifEncoderClient {
   return typeof Worker !== 'undefined'
     ? createWorkerGifEncoder()
     : createInlineGifEncoder();
@@ -193,7 +212,7 @@ export async function exportAnimatedGif(
     signal,
     onProgress,
     createScene = createOffscreenScene,
-    createEncoder = defaultEncoderFactory,
+    createEncoder = defaultGifEncoder,
     sampleFrame = downscaleSampler(),
   } = options;
 

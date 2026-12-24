@@ -24,7 +24,7 @@ import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { adoptProject } from '@/editor/commands/projectCommands';
 
 /** Reading a file this large blocks the window for a noticeable moment. */
-const HEAVY_BYTES = 4 * 1024 * 1024;
+const HEAVY_BYTES = 16 * 1024 * 1024;
 
 /** Filename-safe slug for downloaded `.calqo` files. */
 export function slugifyFileName(value: string): string {
@@ -46,6 +46,23 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** Decode base64 in one step where the browser can (Chrome 140, Safari 18.2).
+ * Fetching a data URL takes several trips between processes. */
+function decodeBase64(dataUrl: string): Blob | null {
+  const { fromBase64 } = Uint8Array as unknown as {
+    fromBase64?: (text: string) => Uint8Array<ArrayBuffer>;
+  };
+  const head = /^data:(image\/[a-z+]+);base64,/i.exec(dataUrl.slice(0, 64));
+  if (!fromBase64 || !head) return null;
+  try {
+    const bytes = fromBase64.call(Uint8Array, dataUrl.slice(head[0].length));
+    return new Blob([bytes], { type: head[1].toLowerCase() });
+  } catch {
+    // `fetch` accepts a few more spellings, and reports what is wrong.
+    return null;
+  }
+}
+
 export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   if (
     typeof dataUrl !== 'string' ||
@@ -58,8 +75,8 @@ export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
       'Asset must be a bounded, embedded PNG, JPEG, WebP, or SVG.',
     );
   }
-  const response = await fetch(dataUrl);
-  const blob = await response.blob();
+  const blob =
+    decodeBase64(dataUrl) ?? (await (await fetch(dataUrl)).blob());
   if (blob.size > DOCUMENT_LIMITS.assetBytes)
     throw new Error('Asset exceeds the 32 MB limit.');
   return blob;
@@ -172,7 +189,11 @@ async function importText(
   options: ImportOptions,
   signal: AbortSignal,
 ): Promise<string> {
-  if (new Blob([text]).size > DOCUMENT_LIMITS.fileBytes)
+  // A character takes at most three bytes, so most files need no exact count.
+  if (
+    text.length * 3 > DOCUMENT_LIMITS.fileBytes &&
+    new Blob([text]).size > DOCUMENT_LIMITS.fileBytes
+  )
     throw new Error(`Project file exceeds the ${FILE_LIMIT_LABEL} limit.`);
   let parsed: unknown;
   try {
@@ -307,16 +328,25 @@ export async function restoreEnvelope(
   project = timeStageSync('convert', () => remapProjectAssetIds(imported, idMap));
   const restored: string[] = [];
   try {
-    for (const { oldId, blob } of prepared) {
-      signal?.throwIfAborted();
+    signal?.throwIfAborted();
+    const writes = prepared.flatMap(({ oldId, blob }) => {
       const ref = project.assets.find(
         (candidate) => candidate.id === idMap.get(oldId),
       );
-      if (!ref) continue;
+      if (!ref) return [];
       noticeIfOversized(ref.name, ref.kind, ref.width, ref.height);
-      await timeStage('persist', () => assetStorage.restoreAsset(project.id, ref, blob));
       restored.push(ref.id);
-    }
+      return [
+        timeStage('persist', () =>
+          assetStorage.restoreAsset(project.id, ref, blob),
+        ),
+      ];
+    });
+    // Let every write end first, so that a failure can remove them all.
+    const failed = (await Promise.allSettled(writes)).find(
+      (result) => result.status === 'rejected',
+    );
+    if (failed) throw failed.reason;
     if (recipes.size)
       await timeStage('convert', () => recoverDerivatives(project, restored, totalBytes));
     signal?.throwIfAborted();

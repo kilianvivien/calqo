@@ -34,6 +34,7 @@ import {
   updateFromFigma,
   type Choice,
 } from './reconcile';
+import { webFontsReady } from '@/lib/utils/webFonts';
 
 const frameOf = ({ manifest }: FigPackage, index: number) => {
   const { node, link } = manifest.pages[index];
@@ -236,6 +237,7 @@ async function loadFonts(
         faces.add(
           `${italic ? 'italic ' : ''}${weight} 48px "${fonts.get(family) ?? 'Inter'}"`,
         );
+  await webFontsReady();
   await Promise.all(
     [...faces].map((face) => document.fonts?.load(face).catch(() => [])),
   );

@@ -1,3 +1,5 @@
+import { whenSettled } from '@/lib/utils/interaction';
+
 export const loaders = {
   review: () => import('./ReviewPanel'),
   agent: () => import('./agent/AgentPane'),
@@ -26,19 +28,32 @@ export const loaders = {
   projects: () => import('./ProjectManagerModal'),
 };
 
-/** Fetch every dialog and pane once the window is up, so the first click on one opens
- * it straight away. Returns a cancel function. */
+/** The first seconds belong to the project being opened. */
+const PRELOAD_AFTER_MS = 2_000;
+
+/** Resolves when nobody is dragging or typing and the browser has time left. */
+const idle = () =>
+  new Promise<void>((resolve) => {
+    whenSettled(() => {
+      // Safari has no idle callback.
+      if ('requestIdleCallback' in window)
+        window.requestIdleCallback(() => resolve(), { timeout: 1_000 });
+      else setTimeout(resolve, 50);
+    });
+  });
+
+/** Fetch every dialog and pane while the app is idle, so the first click on one
+ * opens it straight away. Returns a cancel function. */
 export function preloadDialogs(): () => void {
   let cancelled = false;
   const timer = window.setTimeout(async () => {
     for (const load of Object.values(loaders)) {
+      await idle();
       if (cancelled) return;
-      // One at a time, leaving room for input. A failed load is retried when
-      // the dialog opens.
+      // A failed load is retried when the dialog opens.
       await load().catch(() => undefined);
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
     }
-  }, 300);
+  }, PRELOAD_AFTER_MS);
   return () => {
     cancelled = true;
     window.clearTimeout(timer);

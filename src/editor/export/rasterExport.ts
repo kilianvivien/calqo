@@ -6,9 +6,7 @@ import { resolveMasks, maskBinding, maskCanvas } from '@/editor/canvas/layerMask
 // Import from Konva's browser-safe modules rather than the package root, which
 // pulls the Node `canvas` build (breaks jsdom/tests).
 import { timeStage } from '@/lib/diagnostics/stageTimings';
-import { Stage } from 'konva/lib/Stage';
 import { assertRasterBudget, documentBudgetError } from '@/lib/schema/budgets';
-import { Layer } from 'konva/lib/Layer';
 import { Group } from 'konva/lib/Group';
 import { Rect } from 'konva/lib/shapes/Rect';
 import { Text } from 'konva/lib/shapes/Text';
@@ -823,13 +821,14 @@ export function buildBackgroundNodes(
   return nodes;
 }
 
-/** Draw an artboard on a detached offscreen Konva stage. */
+/** Draw an artboard once, on a canvas of its own. A plain group is enough: a
+ * stage would add canvases for the screen and for clicks, and draw on them. */
 async function renderArtboard<T>(
   options: Pick<
     RasterExportOptions,
     'artboard' | 'locale' | 'pixelRatio' | 'transparent'
   >,
-  read: (stage: Stage) => Promise<T>,
+  read: (canvas: HTMLCanvasElement) => Promise<T>,
 ): Promise<T> {
   const { locale, pixelRatio, transparent } = options;
   // Auto-layout groups reflow for the exported locale (1.2).
@@ -840,21 +839,8 @@ async function renderArtboard<T>(
   if (budgetError) throw new Error(budgetError);
   const { images, revoke } = await loadImages(artboard);
 
-  const container = document.createElement('div');
-  container.style.position = 'fixed';
-  container.style.left = '-100000px';
-  container.style.top = '0';
-  document.body.appendChild(container);
-
-  const stage = new Stage({
-    container,
-    width: artboard.width,
-    height: artboard.height,
-  });
-  const layer = new Layer();
-  stage.add(layer);
-
-  buildBackgroundNodes(artboard, images, !transparent).forEach((node) => layer.add(node));
+  const root = new Group();
+  buildBackgroundNodes(artboard, images, !transparent).forEach((node) => root.add(node));
 
   // Clip content to the artboard bounds so nothing spills past the frame.
   const content = new Group({
@@ -867,18 +853,23 @@ async function renderArtboard<T>(
     const node = buildNode(l, images, locale);
     if (node) content.add(node);
   });
-  layer.add(content);
+  root.add(content);
   // Filters only render through a cache, and a cache only measures correctly
   // once the node is attached with its children in place.
   try {
     return await timeStage('render', async () => {
       cacheFilteredNodes(content);
-      layer.draw();
-      return await read(stage);
+      const canvas = root.toCanvas({
+        x: 0,
+        y: 0,
+        width: artboard.width,
+        height: artboard.height,
+        pixelRatio,
+      });
+      return await read(canvas);
     });
   } finally {
-    stage.destroy();
-    container.remove();
+    root.destroy();
     revoke();
   }
 }
@@ -887,16 +878,19 @@ async function renderArtboard<T>(
 export function exportArtboardRaster(
   options: RasterExportOptions,
 ): Promise<Blob> {
-  const { format, pixelRatio, quality, transparent } = options;
+  const { format, quality, transparent } = options;
   return renderArtboard(
     // JPEG cannot be transparent, so it always gets a background fill.
     { ...options, transparent: transparent && format !== 'jpeg' },
-    async (stage) =>
-      (await stage.toBlob({
-        mimeType: MIME[format],
-        pixelRatio,
-        quality: quality ?? 0.92,
-      })) as Blob,
+    async (canvas) => {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, MIME[format], quality ?? 0.92),
+      );
+      // Safari holds on to the memory of a canvas until it is emptied.
+      canvas.width = canvas.height = 0;
+      if (!blob) throw new Error('The picture could not be encoded.');
+      return blob;
+    },
   );
 }
 
@@ -907,9 +901,7 @@ export function exportArtboardCanvas({
 }: Pick<RasterExportOptions, 'artboard' | 'locale' | 'transparent'> & {
   pixelRatio?: number;
 }): Promise<HTMLCanvasElement> {
-  return renderArtboard({ ...options, pixelRatio }, async (stage) =>
-    stage.toCanvas({ pixelRatio }),
-  );
+  return renderArtboard({ ...options, pixelRatio }, async (canvas) => canvas);
 }
 
 /** Build a download filename for an artboard export. */

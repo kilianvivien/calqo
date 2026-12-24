@@ -3,6 +3,18 @@
 // desktop app does not allow inline scripts. Keep in step with
 // src/lib/state/uiStore.ts, workspaceStore.ts and src/app/launchPreview.ts.
 (function () {
+  var fonts = document.getElementById('web-fonts');
+  if (fonts) {
+    var sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = fonts.href;
+    sheet.onload = sheet.onerror = function () {
+      fonts.setAttribute('data-settled', '');
+      fonts.dispatchEvent(new Event('settled'));
+    };
+    document.head.appendChild(sheet);
+  }
+
   try {
     var theme = localStorage.getItem('calqo-theme');
     if (theme !== 'light' && theme !== 'dark')

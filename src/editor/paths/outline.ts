@@ -4,6 +4,7 @@ import type { TextLayer, PathSegment } from '@/lib/schema';
 import { WarpText } from '@/editor/canvas/warpText';
 import { anchors } from './combine';
 import { shapedLayout } from '@/editor/typography/textEffectsRender';
+import { webFontsReady } from '@/lib/utils/webFonts';
 
 type Point = { x: number; y: number };
 
@@ -72,6 +73,7 @@ export function fitContour(points: Point[]): PathSegment[] {
 // Walk oriented pixel boundaries so counters remain separate contours.
 export async function outlineText(layer: TextLayer, locale: string) {
   const { style } = layer;
+  await webFontsReady();
   await document.fonts.ready;
   // Shaped text traces the glyphs where they are drawn, which may leave the box.
   const warp = shapedLayout(layer, locale);
