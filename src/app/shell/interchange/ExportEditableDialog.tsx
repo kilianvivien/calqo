@@ -1,3 +1,4 @@
+import { SKETCH_READY } from '@/editor/sketch/version';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, X } from 'lucide-react';
@@ -112,7 +113,9 @@ function ExportEditableDialogInner() {
   };
   // Text in Photoshop files is still to be checked there.
   const textChoice =
-    format !== 'figma' && (format !== 'psd' || import.meta.env.DEV);
+    format !== 'figma' &&
+    format !== 'sketch' &&
+    (format !== 'psd' || import.meta.env.DEV);
   const skipped = result?.entries.some((entry) => entry.outcome === 'skipped');
 
   return (
@@ -150,6 +153,9 @@ function ExportEditableDialogInner() {
               { value: 'pdf', label: 'PDF' },
               { value: 'psd', label: 'Photoshop' },
               { value: 'figma', label: 'Figma' },
+              ...(SKETCH_READY
+                ? [{ value: 'sketch' as const, label: 'Sketch' }]
+                : []),
             ]}
           />
           {textChoice && (
@@ -204,15 +210,17 @@ function ExportEditableDialogInner() {
           {t(
             format === 'figma'
               ? 'interchange.figma.sendHint'
-              : format === 'psd'
-                ? textChoice && text === 'live'
-                  ? 'interchange.psdTextHint'
-                  : 'interchange.psdHint'
-                : text === 'paths'
-                  ? 'interchange.pathsHint'
-                  : format === 'pdf'
-                    ? 'interchange.pdfTextHint'
-                    : 'interchange.svgTextHint',
+              : format === 'sketch'
+                ? 'interchange.sketchHint'
+                : format === 'psd'
+                  ? textChoice && text === 'live'
+                    ? 'interchange.psdTextHint'
+                    : 'interchange.psdHint'
+                  : text === 'paths'
+                    ? 'interchange.pathsHint'
+                    : format === 'pdf'
+                      ? 'interchange.pdfTextHint'
+                      : 'interchange.svgTextHint',
           )}{' '}
           {t('interchange.exportColors')}
         </p>

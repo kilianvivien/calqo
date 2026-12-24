@@ -234,7 +234,8 @@ test('a brush is saved, tried with a mouse and with a pen, and kept', async ({
   expect((await marks())[1]).toBe(mouse);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();
+  // The command needs an open project, which takes a moment to load.
+  await expect(page.locator('.konvajs-content').first()).toBeVisible();
   await command(page, 'brushes');
   await expect(dialog.getByText('Poster ink').first()).toBeVisible();
 });

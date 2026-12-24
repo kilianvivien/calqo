@@ -2401,15 +2401,18 @@
       "luminance": "Un masque de luminosité a été conservé en image.",
       "layout": "Cette mise en page n’a pas d’équivalent dans Calqo : les calques gardent leur place.",
       "backgroundBlur": "Le flou d’arrière-plan n’a pas été repris.",
-      "prototype": "Les liens et interactions de prototype restent dans Figma.",
+      "prototype": "Les liens et interactions de prototype restent dans le fichier d’origine.",
       "detached": "Cet élément a été détaché de son composant dans Figma : c’est un simple groupe.",
       "variant": "Seule la variante affichée a été reprise, depuis {{detail}}.",
-      "remoteComponent": "Le composant vient d’une bibliothèque Figma. Calqo en a sa propre copie.",
+      "remoteComponent": "Le composant vient d’une bibliothèque partagée. Calqo en a sa propre copie.",
       "layoutGrid": "Les grilles de mise en page n’ont pas été reprises.",
       "unsupported": "Calqo n’a pas ce type d’objet ({{detail}}) : il a été conservé en image.",
       "fillLost": "Un fond ou un contour que Calqo ne peut pas dessiner n’a pas été repris.",
       "componentPlain": "Cet élément diffère de son composant d’une manière que Calqo ne peut pas suivre : c’est un simple groupe.",
-      "componentNested": "Un composant placé dans un composant en fait désormais partie."
+      "componentNested": "Un composant placé dans un composant en fait désormais partie.",
+      "combined": "Les formes réunies ou découpées forment maintenant un seul tracé.",
+      "symbolOverride": "Une modification de ce symbole n’a pas pu être reprise.",
+      "symbolMissing": "{{detail}} est absent du fichier ou non pris en charge et a été ignoré."
     },
     "error": {
       "unknown": "Calqo ne connaît pas ce type de fichier.",
@@ -2423,13 +2426,14 @@
       "eps": "Les fichiers EPS ne sont pas pris en charge. Enregistrez le design en PDF ou SVG.",
       "calqo": "C’est un projet Calqo. Utilisez plutôt Ouvrir un projet.",
       "image": "C’est une image. Déposez-la sur le canevas ou utilisez l’outil image.",
-      "later": "Calqo ne peut pas encore ouvrir ce format. Enregistrez le design en PDF ou SVG.",
       "empty": "Il n’y a rien à importer dans ce fichier.",
       "quota": "L’espace de stockage est insuffisant. Rien n’a été importé.",
       "failed": "Le design n’a pas pu être importé. Rien n’a été modifié.",
       "colorMode": "Calqo ne peut pas lire ce mode de couleur. Dans Photoshop, choisissez Image > Mode > Couleurs RVB et 8 bits/couche, puis enregistrez une copie.",
       "newer": "Ce fichier vient d’une version plus récente de Calqo. Mettez Calqo à jour et réessayez.",
-      "figmaFile": "Calqo ne peut pas ouvrir les fichiers .fig. Dans Figma, enregistrez les cadres avec l’extension Calqo, puis ouvrez ce fichier ici."
+      "figmaFile": "Calqo ne peut pas ouvrir les fichiers .fig. Dans Figma, enregistrez les cadres avec l’extension Calqo, puis ouvrez ce fichier ici.",
+      "sketchFile": "Calqo n’ouvre pas encore les fichiers Sketch. Dans Sketch, exportez les plans de travail en SVG ou PDF, puis ouvrez-les ici.",
+      "sketchVersion": "Calqo ne connaît pas cette version du format Sketch. Dans Sketch, exportez les plans de travail en SVG ou PDF, puis ouvrez-les ici."
     },
     "exportTitle": "Exporter pour modification",
     "exportSubtitle": "Continuez dans Photoshop, Figma, Illustrator, Inkscape, Affinity ou un autre éditeur.",
@@ -2490,7 +2494,9 @@
         "order": "ordre des calques"
       },
       "sendHint": "Envoyer vers Figma : ouvrez-y ce fichier avec l’extension Calqo. Elle recrée la création sur une nouvelle page, avec composants, couleurs et styles de texte."
-    }
+    },
+    "noOriginal": "Le fichier ne contient pas d’image de cette page, il n’y a donc rien à comparer.",
+    "sketchHint": "Version de test uniquement : s’ouvre dans Sketch avec formes, textes et symboles. Pas encore vérifié dans Sketch."
   },
   "style": {
     "copy": "Copier le style",

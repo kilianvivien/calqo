@@ -1,33 +1,35 @@
 import { INTERCHANGE_LIMITS as LIMITS } from '@/lib/schema/budgets';
+import { SKETCH_READY } from '@/editor/sketch/version';
+import { readAll, zipEntries } from '@/lib/utils/unzip';
 import { DesignReadError } from './model';
 
 /** Unpack a compressed SVG, stopping when it grows too large. */
 async function gunzip(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
-  const reader = file
-    .stream()
-    .pipeThrough(new DecompressionStream('gzip'))
-    .getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > LIMITS.expandedBytes) throw new DesignReadError('tooLarge');
-      chunks.push(value);
-    }
-  } catch (error) {
-    await reader.cancel().catch(() => undefined);
-    if (error instanceof DesignReadError) throw error;
+  const stream = file.stream().pipeThrough(new DecompressionStream('gzip'));
+  const bytes = await readAll(stream, LIMITS.expandedBytes).catch(() => {
     throw new DesignReadError('damaged');
+  });
+  if (!bytes) throw new DesignReadError('tooLarge');
+  return bytes;
+}
+
+/** Whether a ZIP file holds a Sketch document. */
+function isSketch(bytes: Uint8Array<ArrayBuffer>): boolean {
+  const names = new Set<string>();
+  try {
+    for (const { name } of zipEntries(bytes)) names.add(name);
+  } catch {
+    return false;
   }
-  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  return names.has('document.json') && names.has('meta.json');
 }
 
 export type Detected =
   | { format: 'svg'; text: string }
-  | { format: 'pdf' | 'ai' | 'psd' | 'figma'; bytes: Uint8Array<ArrayBuffer> };
+  | {
+      format: 'pdf' | 'ai' | 'psd' | 'figma' | 'sketch';
+      bytes: Uint8Array<ArrayBuffer>;
+    };
 
 /** What a file is, from its content. The name only tells Illustrator files
  * from other PDFs. */
@@ -61,12 +63,19 @@ export async function detectDesign(
     );
   if (latin.startsWith('8BPS'))
     return { format: 'psd', bytes: new Uint8Array(await file.arrayBuffer()) };
+  // Sketch 42 and older saved a database.
+  if (latin.startsWith('SQLite format 3') && /\.sketch$/i.test(file.name))
+    throw new DesignReadError('sketchVersion');
   if (latin.startsWith('fig-kiwi')) throw new DesignReadError('figmaFile');
   if (starts(0x50, 0x4b, 3, 4)) {
     // Figma saves its own files as ZIP archives too.
     if (/\.fig$/i.test(file.name)) throw new DesignReadError('figmaFile');
-    if (/\.sketch$/i.test(file.name)) throw new DesignReadError('later');
-    return { format: 'figma', bytes: new Uint8Array(await file.arrayBuffer()) };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (/\.sketch$/i.test(file.name) || isSketch(bytes)) {
+      if (!SKETCH_READY) throw new DesignReadError('sketchFile');
+      return { format: 'sketch', bytes };
+    }
+    return { format: 'figma', bytes };
   }
   if (
     starts(0x89, 0x50, 0x4e, 0x47) ||

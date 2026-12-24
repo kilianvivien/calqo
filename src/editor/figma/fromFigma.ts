@@ -150,6 +150,14 @@ const RESIZE = {
   stretch: 'scale',
   scale: 'scale',
 } as const;
+/** Notes about something that was left out. */
+const LOST = new Set<string>([
+  'prototype',
+  'layoutGrid',
+  'symbolMissing',
+  'layerStyle',
+  'missingImage',
+]);
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
@@ -265,7 +273,7 @@ class Converter {
       outcome:
         code === 'unsupported'
           ? 'rasterized'
-          : code === 'prototype' || code === 'layoutGrid'
+          : LOST.has(code)
             ? 'skipped'
             : 'converted',
     }));

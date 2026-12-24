@@ -1,4 +1,5 @@
 import { crc32, zipBytes } from '@/editor/export/zip';
+import { zipEntries } from '@/lib/utils/unzip';
 import { DIGEST, manifestSchema, type FigManifest } from './format';
 import { sha256 } from './hash';
 import { PACKAGE_FORMAT, PACKAGE_VERSION } from './version';
@@ -12,6 +13,9 @@ export interface FigPackage {
   images: Map<string, Bytes>;
   /** Reference picture of each page, where there is one. */
   renders: (Bytes | undefined)[];
+  /** From an app that cannot follow a design over time, so frames are only ever
+   * copied. */
+  copies?: true;
 }
 
 /** `other` is a ZIP file of something else, `newer` one from a later version. */
@@ -29,53 +33,23 @@ const NAME =
 /** The files in the archive. Only names that a package has, stored without
  * compression, each once and with a matching checksum. */
 function unzip(bytes: Bytes): Map<string, Bytes> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const damaged = () => new PackageError('damaged');
-  let end = bytes.length - 22;
-  const first = Math.max(0, end - 0xffff);
-  while (end >= first && view.getUint32(end, true) !== 0x06054b50) end--;
-  if (end < first) throw damaged();
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
   const files = new Map<string, Bytes>();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
   try {
-    for (let i = 0; i < count; i++) {
-      if (view.getUint32(at, true) !== 0x02014b50) throw damaged();
-      const flags = view.getUint16(at + 8, true);
-      const method = view.getUint16(at + 10, true);
-      const crc = view.getUint32(at + 16, true);
-      const packed = view.getUint32(at + 20, true);
-      const size = view.getUint32(at + 24, true);
-      const length = view.getUint16(at + 28, true);
-      const extra = view.getUint16(at + 30, true);
-      const comment = view.getUint16(at + 32, true);
-      const start = view.getUint32(at + 42, true);
-      const name = decoder.decode(bytes.subarray(at + 46, at + 46 + length));
-      at += 46 + length + extra + comment;
-      if (i === 0 && !NAME.test(name)) throw new PackageError('other');
+    for (const { name, locked, method, crc, size, data } of zipEntries(bytes)) {
+      if (!files.size && !NAME.test(name)) throw new PackageError('other');
       if (
         !NAME.test(name) ||
         files.has(name) ||
-        flags & 1 ||
+        locked ||
         method !== 0 ||
-        packed !== size ||
-        view.getUint32(start, true) !== 0x04034b50
+        data.length !== size ||
+        crc32(data) !== crc
       )
-        throw damaged();
-      const from =
-        start +
-        30 +
-        view.getUint16(start + 26, true) +
-        view.getUint16(start + 28, true);
-      if (from + size > end) throw damaged();
-      const data = bytes.subarray(from, from + size);
-      if (crc32(data) !== crc) throw damaged();
+        throw new PackageError('damaged');
       files.set(name, data);
     }
   } catch (error) {
-    // Reading past the end or a name that is not UTF-8.
-    throw error instanceof PackageError ? error : damaged();
+    throw error instanceof PackageError ? error : new PackageError('damaged');
   }
   return files;
 }

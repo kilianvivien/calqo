@@ -107,6 +107,9 @@ export type NoteCode =
   | 'fillLost'
   | 'componentPlain'
   | 'componentNested'
+  | 'combined'
+  | 'symbolOverride'
+  | 'symbolMissing'
   | 'exportRaster'
   | 'exportPixels'
   | 'exportTextPixels'
@@ -217,9 +220,9 @@ export interface DesignPage {
   notes: DesignNote[];
 }
 
-export type DesignFormat = 'svg' | 'pdf' | 'ai' | 'psd' | 'figma';
+export type DesignFormat = 'svg' | 'pdf' | 'ai' | 'psd' | 'figma' | 'sketch';
 export interface DesignSource {
-  /** Set for a package from Figma. */
+  /** Set for frames from Figma or Sketch. */
   figma?: FigPackage;
   /** The artboard that a page of this file was made from, or became. */
   linked?(project: CalqoProject, index: number): CalqoArtboard | undefined;
@@ -230,6 +233,9 @@ export interface DesignSource {
   /** Set for formats measured in points. */
   points: boolean;
   colors: string[];
+  /** The file has no picture of its pages, so previews show Calqo's own
+   * result, and there is no appearance to keep. */
+  unseen?: boolean;
   /** Only the look can be kept, not the layers. */
   flat?: boolean;
   /** Colors have to change, which the user must agree to. */
@@ -254,9 +260,10 @@ export type ReadErrorCode =
   | 'eps'
   | 'calqo'
   | 'image'
-  | 'later'
   | 'newer'
   | 'figmaFile'
+  | 'sketchFile'
+  | 'sketchVersion'
   | 'colorMode'
   | 'empty';
 export class DesignReadError extends Error {

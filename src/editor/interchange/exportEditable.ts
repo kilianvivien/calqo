@@ -25,11 +25,12 @@ import {
 } from '@/lib/utils/svg';
 import type { DesignNode, DesignNote } from './model';
 import { openSvg } from './svgRead';
+import { SKETCH_READY } from '@/editor/sketch/version';
 import { middleShift } from './textMetrics';
 import type { ReportEntry } from './toLayers';
 
 export interface EditableOptions {
-  format: 'svg' | 'pdf' | 'psd' | 'figma';
+  format: 'svg' | 'pdf' | 'psd' | 'figma' | 'sketch';
   /** Keep text editable where the format and font allow, or draw outlines, or
    * pixels in a Photoshop file. */
   text: 'live' | 'paths';
@@ -342,6 +343,14 @@ async function exportLocale(
     const made = await writeFigma(project, boards, locale, signal);
     return {
       files: [{ name: `${base}${PACKAGE_EXTENSION}`, blob: made.blob }],
+      entries: made.entries,
+    };
+  }
+  if (SKETCH_READY && format === 'sketch') {
+    const { writeSketchFile } = await import('@/editor/sketch/toSketch');
+    const made = await writeSketchFile(project, boards, locale, signal);
+    return {
+      files: [{ name: `${base}.sketch`, blob: made.blob }],
       entries: made.entries,
     };
   }

@@ -27,3 +27,4 @@ Rules for filling these in:
 | [Boolean path ops library](boolean-path-ops.md) | B6 | Decided, profiling open |
 | [Inference runtime](inference-runtime.md) | B4, B5, B10 | B4 decided, profiling open |
 | [Text warp rendering](text-warp.md) | B7 | Decided, Safari checks open |
+| [More design formats](design-formats.md) | 1.3.0 phase 10 | Decided, checks in the real apps open |

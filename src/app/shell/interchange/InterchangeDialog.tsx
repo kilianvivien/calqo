@@ -32,6 +32,13 @@ import { ChangeList } from './ChangeList';
 import { ReportCounts, ReportList } from './ReportList';
 import { saveReport } from '@/editor/interchange/report';
 
+/** Formats that go by the name of their app. */
+const APPS: Record<string, string> = {
+  figma: 'Figma',
+  sketch: 'Sketch',
+  illustrator: 'Illustrator',
+};
+
 type Stage = 'pick' | 'reading' | 'choose' | 'converting' | 'review';
 
 function errorCode(error: unknown): string {
@@ -102,7 +109,7 @@ function InterchangeDialogInner({
   const [prepared, setPrepared] = useState<PreparedDesign | null>(null);
   const [view, setView] = useState(0);
   const [images, setImages] = useState<{
-    before: string;
+    before?: string;
     after: string;
   } | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -283,7 +290,9 @@ function InterchangeDialogInner({
     void (async () => {
       const edge = 1000;
       const [before, after] = await Promise.all([
-        source.thumbnail(selected[view], edge, controller.signal),
+        source.unseen
+          ? null
+          : source.thumbnail(selected[view], edge, controller.signal),
         exportArtboardRaster({
           artboard: board,
           locale: prepared.locale,
@@ -293,7 +302,10 @@ function InterchangeDialogInner({
         }),
       ]);
       if (!controller.signal.aborted)
-        setImages({ before: keepUrl(before), after: keepUrl(after) });
+        setImages({
+          before: before ? keepUrl(before) : undefined,
+          after: keepUrl(after),
+        });
     })().catch((cause) => {
       if (!controller.signal.aborted)
         console.warn('[Calqo] no comparison for this page', cause);
@@ -377,7 +389,7 @@ function InterchangeDialogInner({
           </h2>
           <p className="mt-0.5 truncate text-[12px] text-[var(--calqo-text-3)]">
             {source
-              ? `${source.name} · ${source.figma ? 'Figma' : source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
+              ? `${source.name} · ${APPS[source.figma?.manifest.app ?? source.format] ?? source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
               : t('interchange.formats')}
           </p>
         </div>
@@ -511,7 +523,7 @@ function InterchangeDialogInner({
             </section>
 
             <section className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {!source.flat && (
+              {!source.flat && !source.unseen && (
                 <GlassSegmentedControl
                   ariaLabel={t('interchange.mode')}
                   value={appearance ? 'appearance' : 'editable'}
@@ -710,7 +722,8 @@ function InterchangeDialogInner({
               </label>
             )}
             <BeforeAfter
-              before={images?.before}
+              before={source?.unseen ? undefined : images?.before}
+              alone={source?.unseen}
               after={images?.after}
               ratio={prepared.boards[view].width / prepared.boards[view].height}
             />

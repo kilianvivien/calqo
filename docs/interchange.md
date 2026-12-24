@@ -7,10 +7,11 @@ How Calqo opens, places and writes files for other design apps. The code is in
 | --- | --- | --- |
 | SVG, SVGZ | Yes | Yes, one file per artboard |
 | PDF | Yes, up to 50 pages at a time | Yes, one page per artboard |
-| Illustrator (`.ai`) | Only with PDF content | Use SVG or PDF |
+| Illustrator (`.ai`) | Only with PDF content | Use SVG or PDF, or try the [script](../plugins/illustrator/README.md) (prototype) |
 | Photoshop (`.psd`, `.psb`) | Yes, artboards become pages | Yes, one PSD per artboard and language |
 | Figma | Frames saved with the [Calqo plugin](../plugins/figma/README.md) | Yes, a file that the plugin opens |
-| EPS, Sketch, `.fig` | No | No |
+| Sketch | [Development builds only](#sketch) | Development builds only |
+| EPS, `.fig` | No | No |
 
 The format comes from the file's content, not its name. The original is only read.
 
@@ -119,6 +120,34 @@ order. A change on one side is taken over. A change to the same thing on both si
 yours to decide: keep, replace or have both. An update is one undo step, and
 cancelling changes nothing. Sending to Figma always makes a new page.
 
+## Sketch
+
+> **Hidden in released builds** until the result has been checked in Sketch. A Sketch
+> file then gets instructions to export SVG or PDF. The switch is `SKETCH_CHECKED` in
+> `src/editor/sketch/version.ts`.
+
+Calqo reads file versions 91 to 196 and refuses others. It writes version 146, the newest
+one with a public schema. Both directions share the path of the Figma package.
+
+| In Sketch | In Calqo |
+| --- | --- |
+| Artboards, frames, or a page without either | Artboards |
+| Shapes, bitmaps, text, groups, masks | Editable. Joined or cut shapes become one path. |
+| Symbols with changed text, pictures, nested symbols or text styles | Components, when Calqo can rebuild the instance exactly |
+| Color variables, text styles | Color variables, typography styles |
+| Several outlines, tints, arrowheads, color adjustments, Plus Darker | Approximated or left out, and reported |
+| Prototype links, layout grids | Left out and reported |
+| Display P3 | sRGB |
+
+Going back, artboards sit side by side on one page and components on another. Changed text
+and pictures stay changes to a symbol. An instance with other changes becomes a group.
+Layouts keep their places but not their rules. A file always opens as a copy.
+
+## Illustrator script
+
+The [script](../plugins/illustrator/README.md) reads and builds the Figma package inside
+Illustrator. It is a prototype that has not run in the real app.
+
 ## Limits
 
 `INTERCHANGE_LIMITS` in `src/lib/schema/budgets.ts` caps file size, unpacked
@@ -168,5 +197,16 @@ Figma: a stand-in for its plugin API (`src/tests/fixtures/fakeFigma.ts`), which
 enforces some of Figma's rules but lays nothing out. `e2e/figma.spec.ts` sends a design
 there and back with the plugin's own code. **The plugin has not run in Figma yet.**
 
-**Not checked yet:** Photoshop, Figma, Illustrator, Inkscape, Affinity, Safari, phones and the
+Sketch: 262 files saved by Sketch, compared with the preview in each. The largest
+difference is 0.3% of the drawn area. They are icons with little text and few symbols.
+Exports are checked against Sketch's public schema and read back by Calqo in
+`e2e/sketch.spec.ts`. **No export has been opened in Sketch yet.**
+
+Illustrator: `e2e/illustrator.spec.ts` opens files with and without PDF content, and sends
+a design through the script in a stand-in for the app. The PDF content was made by
+pdf-lib, not by Illustrator.
+
+[Results for more formats](spikes/design-formats.md)
+
+**Not checked yet:** Photoshop, Sketch, Figma, Illustrator, Inkscape, Affinity, Safari, phones and the
 packaged Mac app.

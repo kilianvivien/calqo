@@ -58,7 +58,8 @@ export function openFigma(
           : error.code,
     );
   }
-  const { pages } = figma.manifest;
+  const { pages, app } = figma.manifest;
+  if (app) figma.copies = true;
   const render = (index: number) => {
     const data = figma.renders[index];
     if (!data) throw new DesignReadError('empty');
@@ -66,7 +67,12 @@ export function openFigma(
   };
   return {
     figma,
-    linked: (project, index) => boardFor(project, frameOf(figma, index)),
+    ...(app
+      ? {}
+      : {
+          linked: (project: CalqoProject, index: number) =>
+            boardFor(project, frameOf(figma, index)),
+        }),
     format: 'figma',
     name: name.replace(/(\.calqo-figma)?\.zip$/i, '') || name,
     pages: pages.map(({ node, width, height }) => ({
@@ -168,6 +174,30 @@ const checked = (project: CalqoProject): CalqoProject => {
   console.error('[Calqo] Figma design is not valid', result);
   throw new DesignReadError('tooComplex');
 };
+
+/** Forget where artboards came from, so nothing offers to update them. */
+function unlink(project: CalqoProject, file: string): CalqoProject {
+  const own = <T extends { transfer?: { source: string } }>(item: T): T => {
+    if (!item.transfer?.source.startsWith(`${file}/`)) return item;
+    const { transfer: _, ...rest } = item;
+    return rest as T;
+  };
+  const { variables, components } = project;
+  return {
+    ...project,
+    artboards: project.artboards.map(own),
+    ...(components ? { components: components.map(own) } : {}),
+    ...(variables
+      ? {
+          variables: {
+            ...variables,
+            colors: variables.colors.map(own),
+            spacing: variables.spacing.map(own),
+          },
+        }
+      : {}),
+  };
+}
 
 const layersSchema = z.array(layerSchema);
 /** Fill in defaults now, so that hashes match the saved project. */
@@ -308,7 +338,16 @@ export async function prepareFigma(
           boards: result.artboards.filter((board) => ids.has(board.id)),
         };
       }
-      const added = addFromFigma(project, design, locale, () => createId('ab'));
+      const made = addFromFigma(project, design, locale, () => createId('ab'));
+      const added = source.copies
+        ? {
+            project: unlink(made.project, manifest.file.id),
+            boards: unlink(
+              { ...made.project, artboards: made.boards },
+              manifest.file.id,
+            ).artboards,
+          }
+        : made;
       const boards = added.boards.map((board) => settle(board, locale));
       if (target.kind === 'open') {
         const result = checked(

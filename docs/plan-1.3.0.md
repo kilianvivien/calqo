@@ -1,7 +1,7 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-24 · Phases 1–9 are written**, with checks still open in each. Phases 10
-> and 11 have not started. Update the status line of a
+> **2026-12-24 · Phases 1–10 are written**, with checks still open in each. Phase 11
+> has not started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -604,8 +604,10 @@ template on the next refresh. Images are chosen from files, never fetched from a
 
 ## Phase 10 · Illustrator, Sketch and research
 
-> **Not started.** Size L. Depends on phase 5. Each direction can ship later without
-> blocking 1.3.0.
+> **In progress (2026-12-24).** Size L. Depends on phase 5. Each direction can ship later
+> without blocking 1.3.0. Both directions are written and the research is published.
+> **Neither ships yet:** Sketch is hidden in released builds, and the Illustrator script is
+> a prototype. **Still open:** a round trip in Sketch and in Illustrator.
 
 **Goal** — Add formats only when a real round trip works. Keep unverified formats out
 of the file picker.
@@ -614,18 +616,30 @@ of the file picker.
       artboards into a local package and recreates editable objects for Illustrator's
       own Save As. Validate installation, host versions, offline use and updates without
       duplicates. Never rename a PDF to AI.
+      The [script](../plugins/illustrator/README.md) is written and passes in a stand-in,
+      updates included. **Check** in Illustrator.
 - [ ] **Sketch · Next** — Follow the
       [archive schema](https://developer.sketch.com/file-format/) for pages, artboards,
       shapes, text, bitmaps and symbols. Pin supported versions. Write a new archive with
       a preview and assets, validate its JSON and reopen it in Sketch.
-- [ ] **Research** — Publish a feasibility result for standalone AI and FIG files, PSB,
+      Reads versions 91–196 and writes 146, valid against the public schema. **Check** in
+      Sketch, then set `SKETCH_CHECKED`.
+- [x] **Research** — Publish a feasibility result for standalone AI and FIG files, PSB,
       OpenRaster with Krita and GIMP, and print production. FIG needs a supported format
       contract and a successful reopen in Figma. Rank other formats by user requests,
       editable coverage, cost and maintenance risk.
+      [Published](spikes/design-formats.md). There are no user requests on record to rank
+      by, and OpenRaster was not tried in a GIMP that supports it.
 
 **Acceptance** — Exchange an identity kit with a compound logo, clipping path, live text
 and gradient in each shipped direction. Test both AI save options and check that the
 unsupported one gives a useful recovery path.
+
+**Tested so far** — Browser tests send the identity kit through a Sketch file and through
+the Illustrator script in a stand-in. Both come back editable and look the same, except for
+a shadow that Illustrator scripts cannot add. Calqo also draws 262 files saved by Sketch
+within 0.3% of their previews. An AI file with PDF content opens, and one without names the
+option to turn on. Those two files are made by hand.
 
 ## Phase 11 · Release
 

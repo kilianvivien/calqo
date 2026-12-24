@@ -1,4 +1,4 @@
-import type { Layer } from 'ag-psd';
+import { writePsdUint8Array, type Layer } from 'ag-psd';
 import { describe, expect, it } from 'vitest';
 import { readProfile, srgbProfile, toSrgb } from '@/editor/interchange/icc';
 import { packPsd, PsdError, PsdFile } from '@/editor/interchange/psdDecode';
@@ -24,14 +24,18 @@ const flat = (width: number, height: number, rgba: number[]) => ({
   ),
 });
 const RED = [255, 0, 0, 255];
-const pack = (children: Layer[], more = {}) =>
-  packPsd({
+const pack = (children: Layer[], more = {}, psb = false) => {
+  const psd = {
     width: 8,
     height: 6,
     imageData: flat(8, 6, RED),
     children,
     ...more,
-  });
+  };
+  return psb
+    ? (writePsdUint8Array(psd, { psb }) as Uint8Array<ArrayBuffer>)
+    : packPsd(psd);
+};
 const code = (bytes: Uint8Array<ArrayBuffer>) => {
   try {
     new PsdFile(bytes);
@@ -45,32 +49,37 @@ const reread = (layer: Layer, more = {}) =>
   new PsdFile(pack([{ name: 'a', ...layer }], more)).document.layers[0];
 
 describe('Photoshop files', () => {
-  it('reads the structure first and pixels on request', () => {
+  // PSB is the same format for documents over 30,000 pixels.
+  it.each([false, true])('reads structure, then pixels (PSB: %s)', (psb) => {
     const file = new PsdFile(
-      pack([
-        { name: 'Paper', imageData: flat(8, 6, RED) },
-        {
-          name: 'Groupe é',
-          opacity: 0.5,
-          hidden: true,
-          children: [
-            {
-              name: 'Photo',
-              left: -2,
-              top: 3,
-              imageData: flat(4, 2, [0, 128, 255, 100]),
-              mask: {
-                left: 0,
+      pack(
+        [
+          { name: 'Paper', imageData: flat(8, 6, RED) },
+          {
+            name: 'Groupe é',
+            opacity: 0.5,
+            hidden: true,
+            children: [
+              {
+                name: 'Photo',
+                left: -2,
                 top: 3,
-                right: 2,
-                bottom: 5,
-                defaultColor: 0,
-                imageData: flat(2, 2, [77, 77, 77, 255]),
+                imageData: flat(4, 2, [0, 128, 255, 100]),
+                mask: {
+                  left: 0,
+                  top: 3,
+                  right: 2,
+                  bottom: 5,
+                  defaultColor: 0,
+                  imageData: flat(2, 2, [77, 77, 77, 255]),
+                },
               },
-            },
-          ],
-        },
-      ]),
+            ],
+          },
+        ],
+        {},
+        psb,
+      ),
     );
     const { layers, ...document } = file.document;
     expect(document).toMatchObject({ width: 8, height: 6, mode: 3, bits: 8 });

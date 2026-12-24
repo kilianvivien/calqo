@@ -55,7 +55,7 @@ describe('design file detection', () => {
     ['%!PS-Adobe-3.0\n%%Creator: Adobe Illustrator', 'a.ai', 'aiWithoutPdf'],
     ['fig-kiwi', 'a.fig', 'figmaFile'],
     ['PK\x03\x04', 'a.fig', 'figmaFile'],
-    ['PK\x03\x04', 'a.sketch', 'later'],
+    ['SQLite format 3\0', 'old.sketch', 'sketchVersion'],
     ['{"schemaVersion": 3}', 'a.svg', 'calqo'],
     ['hello', 'a.svg', 'unknown'],
     ['', 'a.svg', 'empty'],

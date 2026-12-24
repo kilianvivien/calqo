@@ -6,10 +6,13 @@ export function BeforeAfter({
   before,
   after,
   ratio,
+  alone,
 }: {
   before?: string;
   after?: string;
   ratio: number;
+  /** There is no picture of the original to compare with. */
+  alone?: boolean;
 }) {
   const { t } = useTranslation('editor');
   const [split, setSplit] = useState(50);
@@ -45,19 +48,25 @@ export function BeforeAfter({
           />
         )}
       </div>
-      <figcaption className="flex items-center gap-3 text-[11.5px] text-[var(--calqo-text-3)]">
-        {t('interchange.before')}
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={split}
-          aria-label={t('interchange.split')}
-          onChange={(event) => setSplit(Number(event.target.value))}
-          className="min-w-0 flex-1 accent-[var(--calqo-accent)]"
-        />
-        {t('interchange.after')}
-      </figcaption>
+      {alone ? (
+        <figcaption className="text-[11.5px] text-[var(--calqo-text-3)]">
+          {t('interchange.noOriginal')}
+        </figcaption>
+      ) : (
+        <figcaption className="flex items-center gap-3 text-[11.5px] text-[var(--calqo-text-3)]">
+          {t('interchange.before')}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={split}
+            aria-label={t('interchange.split')}
+            onChange={(event) => setSplit(Number(event.target.value))}
+            className="min-w-0 flex-1 accent-[var(--calqo-accent)]"
+          />
+          {t('interchange.after')}
+        </figcaption>
+      )}
     </figure>
   );
 }

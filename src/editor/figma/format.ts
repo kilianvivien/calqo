@@ -97,6 +97,13 @@ export const FIG_NOTES = [
   'unsupported',
   'blendMode',
   'fillLost',
+  // Only from Sketch.
+  'combined',
+  'symbolOverride',
+  'symbolMissing',
+  'layerStyle',
+  'missingImage',
+  'colorProfile',
 ] as const;
 
 /** What Calqo wrote on a node it sent, so that the node can find its layer
@@ -262,6 +269,8 @@ export const manifestSchema = z.object({
   format: z.literal(PACKAGE_FORMAT),
   version: z.literal(PACKAGE_VERSION),
   from: z.enum(['figma', 'calqo']),
+  /** Set by a companion for another app, which writes the same package. */
+  app: z.literal('illustrator').optional(),
   created: z.string().max(64),
   /** Where the design lives: a random ID kept in the Figma file, or the Calqo
    * project's ID. */

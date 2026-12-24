@@ -1,3 +1,4 @@
+import { SKETCH_READY } from '@/editor/sketch/version';
 import {
   createDefaultProject,
   safeImportProject,
@@ -54,6 +55,11 @@ export async function openDesign(
     const { openFigma } = await import('@/editor/figma/session');
     return openFigma(found.bytes, file.name);
   }
+  if (found.format === 'sketch') {
+    if (!SKETCH_READY) throw new DesignReadError('sketchFile');
+    const { openSketch } = await import('@/editor/sketch/session');
+    return openSketch(found.bytes, file.name);
+  }
   const { openPdf } = await import('./pdfRead');
   return openPdf(found.bytes, file.name, found.format, signal);
 }
@@ -87,7 +93,7 @@ export interface PageFacts {
   objects: number;
   /** Decoded size of the pictures, in bytes. */
   memory: number;
-  /** Frames from Figma, which have their own way to layers. */
+  /** Frames from Figma or Sketch, which have their own way to layers. */
   figma?: { source: FigPackage; indexes: number[] };
 }
 

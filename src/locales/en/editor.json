@@ -2401,15 +2401,18 @@
       "luminance": "A mask that follows brightness was kept as a picture.",
       "layout": "This layout has no equal in Calqo, so the layers keep their places.",
       "backgroundBlur": "Background blur was left out.",
-      "prototype": "Prototype links and interactions stay in Figma.",
+      "prototype": "Prototype links and interactions stay in the original file.",
       "detached": "This was detached from its component in Figma, so it is a plain group.",
       "variant": "Only the variant that is shown came along, from {{detail}}.",
-      "remoteComponent": "The component comes from a Figma library. Calqo has its own copy.",
+      "remoteComponent": "The component comes from a shared library. Calqo has its own copy.",
       "layoutGrid": "Layout grids were left out.",
       "unsupported": "Calqo has no such object ({{detail}}), so it was kept as a picture.",
       "fillLost": "A fill or outline that Calqo cannot draw was left out.",
       "componentPlain": "This differs from its component in ways Calqo cannot follow, so it is a plain group.",
-      "componentNested": "A component inside a component became part of it."
+      "componentNested": "A component inside a component became part of it.",
+      "combined": "Shapes that were joined or cut are now one path.",
+      "symbolOverride": "A change to this symbol could not be followed.",
+      "symbolMissing": "{{detail}} is not in the file or not supported, so it was left out."
     },
     "error": {
       "unknown": "Calqo does not know this file type.",
@@ -2423,13 +2426,14 @@
       "eps": "EPS files are not supported. Save the design as PDF or SVG.",
       "calqo": "This is a Calqo project. Use Open project instead.",
       "image": "This is an image. Drop it on the canvas or use the image tool.",
-      "later": "Calqo cannot open this format yet. Save the design as PDF or SVG.",
       "empty": "There is nothing to import in this file.",
       "quota": "There is not enough storage left. Nothing was imported.",
       "failed": "The design could not be imported. Nothing was changed.",
       "colorMode": "Calqo cannot read this color mode. In Photoshop, choose Image > Mode > RGB Color and 8 Bits/Channel, then save a copy.",
       "newer": "This file is from a newer version of Calqo. Update Calqo and try again.",
-      "figmaFile": "Calqo cannot open .fig files. In Figma, save the frames with the Calqo plugin and open that file here."
+      "figmaFile": "Calqo cannot open .fig files. In Figma, save the frames with the Calqo plugin and open that file here.",
+      "sketchFile": "Calqo cannot open Sketch files yet. In Sketch, export the artboards as SVG or PDF and open those here.",
+      "sketchVersion": "Calqo does not know this version of the Sketch format. In Sketch, export the artboards as SVG or PDF and open those here."
     },
     "exportTitle": "Export for editing",
     "exportSubtitle": "Continue in Photoshop, Figma, Illustrator, Inkscape, Affinity or another editor.",
@@ -2490,7 +2494,9 @@
         "order": "layer order"
       },
       "sendHint": "Send to Figma: open this file there with the Calqo plugin. It rebuilds the design on a new page, with components, colors and text styles."
-    }
+    },
+    "noOriginal": "The file has no picture of this page, so there is nothing to compare with.",
+    "sketchHint": "Test build only: opens in Sketch with shapes, text and symbols. Not yet checked there."
   },
   "style": {
     "copy": "Copy style",

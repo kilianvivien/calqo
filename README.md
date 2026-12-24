@@ -203,6 +203,8 @@ Then try these on your own design:
 - **Figma** works through a [small plugin](plugins/figma/README.md) that you install
   yourself. Frames, components and variables travel both ways as files, and Calqo can
   bring over only what changed since the last time.
+- **Illustrator** has a [script](plugins/illustrator/README.md) that rebuilds a design as
+  editable objects. It is a prototype and has not been tried in Illustrator yet.
 
 This works on the web, on Mac and offline. [What survives, and the limits
 →](docs/interchange.md)

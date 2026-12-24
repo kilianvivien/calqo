@@ -42,7 +42,7 @@ import { runsFor } from '@/editor/typography/richText';
 import { layerCornerRadii } from '@/editor/utils/shapeParams';
 import { assetStorage } from '@/lib/adapters';
 import { SVG_MIME } from '@/lib/utils/svg';
-import { writePackage } from './archive';
+import { writePackage, type FigPackage } from './archive';
 import {
   type FigEffect,
   type FigFrame,
@@ -1042,31 +1042,32 @@ class Writer {
     });
   }
 
-  finish(): Blob {
-    return new Blob(
-      [
-        writePackage({
-          manifest: this.manifest,
-          images: this.images,
-          renders: this.renders,
-        }),
-      ],
-      { type: 'application/zip' },
-    );
+  finish(): FigPackage {
+    const { manifest, images, renders } = this;
+    return { manifest, images, renders };
   }
 }
 
 /** Parts of a component are compared as a whole, so they need no hash. */
 const NONE = Array(4).fill('0'.repeat(12)).join('.');
 
-export async function writeFigma(
+/** The artboards as a package in memory, which the Sketch writer shares. */
+export async function buildPackage(
   project: CalqoProject,
   boards: CalqoArtboard[],
   locale: string,
   signal: AbortSignal,
-): Promise<{ blob: Blob; entries: ReportEntry[] }> {
+): Promise<{ pack: FigPackage; entries: ReportEntry[] }> {
   const writer = new Writer(project, locale, signal);
   for (const board of boards) await writer.add(board);
   signal.throwIfAborted();
-  return { blob: writer.finish(), entries: writer.entries };
+  return { pack: writer.finish(), entries: writer.entries };
+}
+
+export async function writeFigma(
+  ...input: Parameters<typeof buildPackage>
+): Promise<{ blob: Blob; entries: ReportEntry[] }> {
+  const { pack, entries } = await buildPackage(...input);
+  const blob = new Blob([writePackage(pack)], { type: 'application/zip' });
+  return { blob, entries };
 }
