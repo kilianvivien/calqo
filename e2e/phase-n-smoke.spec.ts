@@ -70,10 +70,10 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
   await inspectorPanel.getByRole('button', { name: 'Add', exact: true }).click();
 
   await openAi(page, 'Translate…');
-  const translateDialog = page.getByRole('dialog', { name: 'Translate content' });
+  const translateDialog = page.getByRole('dialog', { name: 'Translate' });
   await translateDialog.getByRole('button', { name: /^Translate$/ }).click();
-  await expect(translateDialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
-  await translateDialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(translateDialog.getByRole('button', { name: 'Add to design' })).toBeEnabled();
+  await translateDialog.getByRole('button', { name: 'Add to design' }).click();
 
   await openAi(page, 'Create or edit with AI…');
   await page.getByRole('radio', { name: 'New design' }).click();
@@ -108,7 +108,7 @@ test('visual smoke checkpoints', async ({ page }) => {
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();
-  await page.getByRole('button', { name: 'Use this starter' }).click();
+  await page.getByRole('button', { name: 'Use this template' }).click();
   await page.getByRole('tab', { name: 'Layers' }).click();
   await page.getByRole('button', { name: 'Headline', exact: true }).click();
   await page.screenshot({

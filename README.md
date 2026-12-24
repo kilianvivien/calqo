@@ -56,8 +56,8 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
   <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.webp" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-Pick a preview to inspect its project file, or [browse all 90 starters](public/starters/).
-In Calqo, open a starter and replace the sample copy, colors and images with your own.
+Pick a preview to inspect its project file, or [browse all 90 templates](public/starters/).
+In Calqo, open a template and replace the sample copy, colors and images with your own.
 
 ## What's new in 1.3.0
 
@@ -204,8 +204,8 @@ Then try these on your own design:
 ## Work with other design apps
 
 - **File → Open design file** turns an SVG, a PDF, a Photoshop file or a
-  PDF-compatible Illustrator file into a new project. **Place as artwork** adds
-  it to the current artboard as one group. You can also drop a PDF, Photoshop or
+  PDF-compatible Illustrator file into a new project. **Add design file to
+  artboard** adds it to the current artboard as one group. You can also drop a PDF, Photoshop or
   Illustrator file on the canvas.
 - Before anything is added, Calqo compares the result with the original and
   lists what stayed editable, changed, became a picture or was left out.

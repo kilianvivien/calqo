@@ -135,7 +135,7 @@ test('keyboard access and focus return in solid, reduced-motion mode', async ({
   ).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Generate image' });
+  const dialog = page.getByRole('dialog', { name: 'Generate an image' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS('backdrop-filter', 'none');
   await expect(dialog).toHaveCSS('transition-duration', '0s');

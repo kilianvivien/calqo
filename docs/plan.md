@@ -7,6 +7,12 @@
 
 ## Roadmap to 1.5.0
 
+> **1.3.1 · Calmer.** Written, not released. It adds no feature and removes none: one AI
+> window for creating and editing, one set of inspector controls with rare options in closed
+> groups, PDF next to the other export formats, plain wording in English and French, short
+> transitions, and Mac menus with Align and Arrange submenus. Still to check on a Mac: the
+> menus, the dimmed bars of an inactive window, and the glass behind the new controls.
+>
 > Proposed 2026-12-21. 1.3.0 has shipped. Nothing in 1.4.0 or 1.5.0 has.
 
 **Where we are going** — Calqo becomes the fastest way to make a social

@@ -65,7 +65,7 @@ for (const phone of [false, true]) {
       if (!phone) {
         await page.getByRole('tab', { name: 'Layers' }).click();
         await page.locator('summary').filter({ hasText: 'Carousel' }).click();
-        await page.getByRole('checkbox', { name: /Extend the first/ }).check();
+        await page.getByRole('checkbox', { name: /One background/ }).check();
         await page
           .getByRole('button', { name: 'Group pages', exact: true })
           .click();
@@ -74,7 +74,9 @@ for (const phone of [false, true]) {
         ).toContainText('1 / 10');
       }
       await page.getByRole('button', { name: 'Export', exact: true }).click();
-      await page.getByText('PDF and carousel slices', { exact: true }).click();
+      if (phone)
+        await page.getByText('PDF and carousel slices', { exact: true }).click();
+      else await page.getByRole('radio', { name: 'PDF', exact: true }).click();
       const download = async (label: RegExp, filename: string) => {
         const pending = page.waitForEvent('download', { timeout: 15000 });
         await page.getByRole('button', { name: label }).click();

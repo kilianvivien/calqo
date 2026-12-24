@@ -150,7 +150,7 @@ test('a library footer updates only where accepted and keeps localized copy', as
     );
   }, origin);
   await page.getByRole('tab', { name: 'Library' }).click();
-  await page.getByRole('button', { name: 'Publish update to library' }).click();
+  await page.getByRole('button', { name: 'Update the library version' }).click();
   await expect(page.getByRole('status')).toContainText('New version');
 
   // The first project accepts the update; the second does not.

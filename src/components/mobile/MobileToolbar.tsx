@@ -29,7 +29,7 @@ export function MobileToolButton({
       className={cn(
         'flex flex-col items-center justify-center gap-1',
         fill ? 'min-w-0' : 'min-w-[60px] shrink-0',
-        'min-h-[52px] rounded-[var(--calqo-radius-sm)] px-1.5 py-1.5',
+        'min-h-[52px] rounded-[var(--calqo-radius-sm)] px-0.5 py-1.5',
         'text-[10.5px] font-medium',
         'transition-[transform,background-color,color] duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)]',
         'disabled:opacity-35',

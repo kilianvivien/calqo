@@ -14,7 +14,7 @@ for (const phone of [false, true]) {
       await page.getByRole('button', { name: /Instagram square/i }).click();
       if (phone)
         await page
-          .getByRole('button', { name: 'Workspace', exact: true })
+          .getByRole('button', { name: 'Formats', exact: true })
           .click();
       else await page.getByRole('tab', { name: 'Layers' }).click();
       await page.getByText('Resize to…', { exact: true }).click();

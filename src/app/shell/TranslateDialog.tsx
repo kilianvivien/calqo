@@ -2,12 +2,13 @@ import { AiReadinessNote } from '@/app/shell/AiReadinessNote';
 import { aiReadiness } from '@/editor/ai/readiness';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check, Plus, Trash2 } from 'lucide-react';
+import { BookA, Check, Plus, Trash2 } from 'lucide-react';
 import {
   GlassButton,
   GlassSegmentedControl,
   ModalHeader,
   ModalOverlay,
+  GlassDisclosure,
 } from '@/components/glass';
 import {
   COMMON_CONTENT_LOCALES,
@@ -200,6 +201,8 @@ function TranslateDialogInner() {
     );
   };
 
+  const hasPreview = previews.some((p) => p.rows.length > 0);
+
   return (
     <ModalOverlay
       open
@@ -215,26 +218,12 @@ function TranslateDialogInner() {
       />
 
       <div className="flex-1 space-y-4 overflow-y-auto calqo-scroll pr-1">
-        <AiReadinessNote />
-        <div className="flex items-center gap-2">
-          <LocaleSelect
-            label={t('translate.from')}
-            value={source}
-            options={locales}
-            onChange={(v) => setSource(v)}
-          />
-          <ArrowRight
-            size={15}
-            className="mt-5 shrink-0 text-[var(--calqo-text-3)]"
-          />
-          <div className="min-w-0 flex-1 self-end pb-2 text-[12.5px] text-[var(--calqo-text-2)]">
-            {activeTargets.length === 0
-              ? t('translate.pickTarget')
-              : activeTargets
-                  .map((code) => localeLabel(code, uiLanguage))
-                  .join(', ')}
-          </div>
-        </div>
+        <LocaleSelect
+          label={t('translate.from')}
+          value={source}
+          options={locales}
+          onChange={(v) => setSource(v)}
+        />
 
         <fieldset>
           <legend className="mb-1.5 text-[12px] font-medium text-[var(--calqo-text-2)]">
@@ -261,7 +250,7 @@ function TranslateDialogInner() {
                       checked={checked}
                       onChange={() => toggleTarget(code)}
                     />
-                    {localeLabel(code, uiLanguage)} ({code})
+                    {capitalized(localeLabel(code, uiLanguage))}
                   </label>
                 );
               })}
@@ -286,6 +275,8 @@ function TranslateDialogInner() {
         </Field>
 
         <GlossaryEditor glossary={glossary} onChange={setGlossaryState} />
+
+        <AiReadinessNote />
 
         {preview && preview.rows.length > 0 && (
           <section>
@@ -351,10 +342,10 @@ function TranslateDialogInner() {
                       updateRow(row.layerId, event.target.value)
                     }
                     className={[
-                      'min-h-9 w-full resize-y rounded-[var(--calqo-radius-sm)] border bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]',
+                      'min-h-9 w-full resize-y field px-2 py-1 text-[12px] text-[var(--calqo-text)]',
                       preview.overflow.has(row.layerId)
                         ? 'border-[#B7791F]'
-                        : 'border-[var(--calqo-divider)]',
+                        : '',
                     ].join(' ')}
                   />
                 </div>
@@ -373,6 +364,7 @@ function TranslateDialogInner() {
         </span>
         <div className="flex items-center gap-2">
           <GlassButton
+            variant={hasPreview ? undefined : 'primary'}
             onClick={runJob}
             disabled={
               busy || activeTargets.length === 0 || !aiReadiness(settings).ready
@@ -381,18 +373,20 @@ function TranslateDialogInner() {
           >
             {busy ? t('translate.running') : t('translate.run')}
           </GlassButton>
-          <GlassButton
-            variant="primary"
-            onClick={apply}
-            disabled={busy || !previews.some((p) => p.rows.length > 0)}
-          >
-            {t('translate.apply')}
-          </GlassButton>
+          {hasPreview && (
+            <GlassButton variant="primary" onClick={apply} disabled={busy}>
+              {t('translate.apply')}
+            </GlassButton>
+          )}
         </div>
       </footer>
     </ModalOverlay>
   );
 }
+
+/** French writes language names in lower case, but not at the start of a label. */
+const capitalized = (text: string) =>
+  text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 function LocaleSelect({
   label,
@@ -407,7 +401,7 @@ function LocaleSelect({
 }) {
   const { i18n } = useTranslation('editor');
   return (
-    <label className="min-w-0 flex-1">
+    <label className="block min-w-0">
       <span className="mb-1 block text-[12px] font-medium text-[var(--calqo-text-2)]">
         {label}
       </span>
@@ -418,7 +412,7 @@ function LocaleSelect({
       >
         {options.map((code) => (
           <option key={code} value={code}>
-            {localeLabel(code, i18n.language)} ({code})
+            {capitalized(localeLabel(code, i18n.language))}
           </option>
         ))}
       </select>
@@ -442,18 +436,14 @@ function GlossaryEditor({
     onChange(glossary.filter((_, i) => i !== index));
 
   return (
-    <section>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="eyebrow">{t('translate.glossary')}</span>
-        <button
-          type="button"
-          onClick={add}
-          className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-[var(--calqo-accent)] transition-colors hover:bg-[var(--calqo-accent-soft)]"
-        >
-          <Plus size={12} />
-          {t('translate.glossaryAdd')}
-        </button>
-      </div>
+    <GlassDisclosure
+      icon={BookA}
+      title={
+        glossary.length
+          ? `${t('translate.glossary')} (${glossary.length})`
+          : t('translate.glossary')
+      }
+    >
       {glossary.length === 0 ? (
         <p className="px-1 text-[11px] text-[var(--calqo-text-3)]">
           {t('translate.glossaryHint')}
@@ -508,7 +498,15 @@ function GlossaryEditor({
           ))}
         </div>
       )}
-    </section>
+      <button
+        type="button"
+        onClick={add}
+        className="mt-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium text-[var(--calqo-accent)] transition-colors hover:bg-[var(--calqo-accent-soft)]"
+      >
+        <Plus size={12} />
+        {t('translate.glossaryAdd')}
+      </button>
+    </GlassDisclosure>
   );
 }
 

@@ -111,11 +111,13 @@
       "hint": "Save all your projects and preferences in one file, to keep it safe or move to another computer. Restoring adds the projects of the file to yours and replaces nothing.",
       "export": "Back up everything",
       "restore": "Restore from backup…",
-      "exported": "Backed up {{count}} project(s).",
+      "exported_one": "Backed up {{count}} project.",
+      "exported_other": "Backed up {{count}} projects.",
       "parts": "Your library is large, so the backup has {{count}} files. Keep them all, and restore them one by one.",
       "tooLarge": "Too large to restore from this backup: {{names}}. Remove unused photos from it, then back up again.",
       "restoreTitle": "Restore from backup",
-      "restoreConfirm": "Add {{count}} project(s) from this backup and apply its settings? The app will reload.",
+      "restoreConfirm_one": "Add {{count}} project from this backup and apply its settings? The app will reload.",
+      "restoreConfirm_other": "Add {{count}} projects from this backup and apply its settings? The app will reload.",
       "secretsNote": "API keys are never part of a backup. You enter them again after restoring.",
       "failed": "The backup did not work. Check the file and try again."
     },
@@ -404,7 +406,7 @@
       "story": "Story",
       "landscape": "Landscape",
       "where": "In the editor, open Layers and choose Resize to… One undo reverses the whole batch.",
-      "wherePhone": "In the editor, open Workspace and choose Resize to… One undo reverses the whole batch."
+      "wherePhone": "In the editor, open Formats and choose Resize to… One undo reverses the whole batch."
     },
     "share": {
       "name": "Export",

@@ -329,8 +329,9 @@ export function AppSettingsModal({
         </header>
 
         <div
+          key={activeTab}
           role="tabpanel"
-          className="min-h-0 flex-1 overflow-y-auto calqo-scroll px-5 py-5"
+          className="reveal min-h-0 flex-1 overflow-y-auto calqo-scroll px-5 py-5"
         >
           {activeTab === 'general' && (
             <section className="space-y-5">

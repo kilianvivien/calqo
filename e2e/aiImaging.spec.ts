@@ -121,13 +121,13 @@ test('without a key every AI imaging tool explains itself and sends nothing', as
   });
   await open(page, false);
   await openAi(page, 'Generate an image…');
-  const generate = page.getByRole('dialog', { name: 'Generate image' });
+  const generate = page.getByRole('dialog', { name: 'Generate an image' });
   await generate.getByRole('textbox').fill(PROMPT);
-  await expect(generate.getByText(/Add a .*key in AI settings/)).toBeVisible();
+  await expect(generate.getByText(/Add your .*key in the AI settings/)).toBeVisible();
   const run = generate.getByRole('button', { name: 'Generate', exact: true });
   await expect(run).toBeDisabled();
   await generate.getByLabel('Engine').selectOption('custom-generate');
-  await expect(generate.getByText(/OpenAI-compatible endpoint/)).toBeVisible();
+  await expect(generate.getByText(/Your AI server needs an image model/)).toBeVisible();
   await expect(run).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(generate).toBeHidden();
@@ -140,7 +140,7 @@ test('without a key every AI imaging tool explains itself and sends nothing', as
   ).toBeDisabled();
   await dialog.getByText('Upscale', { exact: true }).click();
   await expect(
-    dialog.getByText(/No on-device model is available/),
+    dialog.getByText(/This cannot run on your device/),
   ).toBeVisible();
   await expect(
     dialog.getByRole('button', { name: 'Upscale photo' }),
@@ -162,7 +162,7 @@ test('generation adds one private, undoable image layer', async ({ page }) => {
     return route.fulfill({ json: { data: [{ b64_json: data }] } });
   });
   await openAi(page, 'Generate an image…');
-  const dialog = page.getByRole('dialog', { name: 'Generate image' });
+  const dialog = page.getByRole('dialog', { name: 'Generate an image' });
   await dialog.getByRole('textbox').fill(PROMPT);
   await dialog.getByLabel('Shape').selectOption('9:16');
   await expect(dialog.getByText(/Nothing from your project/)).toBeVisible();
@@ -485,6 +485,6 @@ test('phone renders an expanded photo and offers no AI imaging tools', async ({
     )
     .toEqual({ red: true, lime: true });
   await expect(
-    page.getByRole('button', { name: /Generate image|Retouch image/ }),
+    page.getByRole('button', { name: /Generate an image|Retouch image/ }),
   ).toHaveCount(0);
 });

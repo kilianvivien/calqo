@@ -151,7 +151,7 @@ test('API cutout, refine, reset and portable editable subject without model', as
   ).toBeVisible();
   await page.getByText('Smart', { exact: true }).click();
   await page.getByRole('button', { name: 'Use Google Gemini API' }).click();
-  await expect(page.getByText(/resized copy/)).toBeVisible();
+  await expect(page.getByText(/smaller copy/)).toBeVisible();
   expect(calls).toBe(0);
   await page
     .getByRole('button', { name: 'Remove background', exact: true })
@@ -307,7 +307,7 @@ test('multi-image cutout commits atomically and one undo restores both', async (
   await page.getByRole('button', { name: 'Use Google Gemini API' }).click();
   const remove = page.getByRole('button', { name: 'Remove backgrounds (2)' });
   await remove.click();
-  await expect(page.getByText(/Cutout failed/)).toBeVisible();
+  await expect(page.getByText(/could not be removed/)).toBeVisible();
   expect(await state()).toEqual(before);
   await remove.click();
   await expect.poll(state).toEqual([before[0] + 4, 2]);

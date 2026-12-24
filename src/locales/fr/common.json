@@ -111,11 +111,13 @@
       "hint": "Enregistrez tous vos projets et vos préférences dans un seul fichier, à conserver ou à transférer sur un autre ordinateur. La restauration ajoute les projets du fichier aux vôtres et ne remplace rien.",
       "export": "Tout sauvegarder",
       "restore": "Restaurer depuis une sauvegarde…",
-      "exported": "{{count}} projet(s) sauvegardé(s).",
+      "exported_one": "{{count}} projet sauvegardé.",
+      "exported_other": "{{count}} projets sauvegardés.",
       "parts": "Votre bibliothèque est volumineuse : la sauvegarde contient {{count}} fichiers. Gardez-les tous et restaurez-les un par un.",
       "tooLarge": "Trop volumineux pour être restauré depuis cette sauvegarde : {{names}}. Retirez-en les photos inutilisées, puis recommencez.",
       "restoreTitle": "Restaurer depuis une sauvegarde",
-      "restoreConfirm": "Ajouter {{count}} projet(s) de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
+      "restoreConfirm_one": "Ajouter {{count}} projet de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
+      "restoreConfirm_other": "Ajouter {{count}} projets de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
       "secretsNote": "Les clés API ne sont jamais dans une sauvegarde. Vous les saisirez de nouveau après une restauration.",
       "failed": "La sauvegarde n’a pas fonctionné. Vérifiez le fichier et réessayez."
     },
@@ -206,7 +208,7 @@
       "tokenHint": "Seuls les agents qui ont ce jeton peuvent se connecter. Un nouveau jeton les déconnecte jusqu’à ce que vous les configuriez de nouveau.",
       "permissions": "Quand un agent veut dessiner",
       "modeSession": "Approuver une fois",
-      "modeAsk": "Demander à chaque fois",
+      "modeAsk": "Toujours demander",
       "modeRead": "Jamais",
       "modeSessionHint": "Vous approuvez la première modification. L’agent peut ensuite dessiner jusqu’à ce que vous quittiez Calqo ou coupiez son accès.",
       "modeAskHint": "Vous approuvez chaque groupe de modifications.",
@@ -276,7 +278,7 @@
       "noPack": "Pas encore de modèle à télécharger pour cet outil.",
       "noApiEngine": "aucun pour l’instant",
       "apiEngine": "En ligne :",
-      "askEachTime": "Demander à chaque fois",
+      "askEachTime": "Toujours demander",
       "status": {
         "not_installed": "non installé",
         "downloading": "téléchargement",
@@ -404,7 +406,7 @@
       "story": "Story",
       "landscape": "Paysage",
       "where": "Dans l’éditeur, ouvrez Calques, puis Redimensionner vers… Une seule annulation suffit pour tout défaire.",
-      "wherePhone": "Dans l’éditeur, ouvrez Espace, puis Redimensionner vers… Une seule annulation suffit pour tout défaire."
+      "wherePhone": "Dans l’éditeur, ouvrez Formats, puis Redimensionner vers… Une seule annulation suffit pour tout défaire."
     },
     "share": {
       "name": "Export",

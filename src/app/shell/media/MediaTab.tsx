@@ -316,14 +316,16 @@ export function MediaTab({ project }: { project: CalqoProject }) {
           <p role="status">{note}</p>
           <AffectedBoards boards={boards} />
         </div>
-        <GlassButton
-          variant="primary"
-          disabled={busy || !ready.length}
-          loading={busy}
-          onClick={() => void apply()}
-        >
-          {t('media.apply', { count: ready.length })}
-        </GlassButton>
+        {ready.length > 0 && (
+          <GlassButton
+            variant="primary"
+            disabled={busy}
+            loading={busy}
+            onClick={() => void apply()}
+          >
+            {t('media.apply', { count: ready.length })}
+          </GlassButton>
+        )}
       </footer>
     </>
   );

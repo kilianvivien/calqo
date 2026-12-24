@@ -54,7 +54,7 @@ describe('ExportDialog mode-specific formats', () => {
     expect(screen.getByRole('radio', { name: 'GIF' })).toBeDisabled();
     expect(screen.queryByRole('radio', { name: 'PNG' })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Please add an animation to a layer before exporting.'),
+      screen.getByText('Animate a layer first, then export.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
   });

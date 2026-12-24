@@ -27,7 +27,12 @@ type Scale = (typeof SCALES)[number];
 /** Phone export & share: render the active artboard to PNG and hand it to the
  * native share sheet (camera roll, messaging) with a download fallback when the
  * Web Share API is unavailable (PRD §5.9 "export & share"). */
-export function ExportSheet({ open, onClose, project, artboard }: ExportSheetProps) {
+export function ExportSheet({
+  open,
+  onClose,
+  project,
+  artboard,
+}: ExportSheetProps) {
   const { t } = useTranslation('editor');
   const [scale, setScale] = useState<Scale>(2);
   const [transparent, setTransparent] = useState(false);
@@ -47,9 +52,14 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
     setBusy(true);
     setStatus(null);
     try {
-      const outcome = await shareArtboardPng(project, carouselView(project, artboard));
+      const outcome = await shareArtboardPng(
+        project,
+        carouselView(project, artboard),
+      );
       setStatus(
-        outcome === 'shared' ? t('mobile.export.shared') : t('mobile.export.downloaded'),
+        outcome === 'shared'
+          ? t('mobile.export.shared')
+          : t('mobile.export.downloaded'),
       );
     } catch (error) {
       console.error('[Calqo] mobile share failed', error);
@@ -85,7 +95,6 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
       subtitle={artboard.name}
       bodyClassName="pb-4"
     >
-      <PageExport key={artboard.id} mobile project={project} artboard={artboard} />
       <section className="py-2">
         <p className="mb-2 text-[12px] font-medium text-[var(--calqo-text-2)]">
           {t('mobile.export.scale')}
@@ -123,7 +132,12 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
 
       <div className="mt-2 flex flex-col gap-2">
         {canShareFiles() && (
-          <GlassButton variant="primary" className="w-full" onClick={share} disabled={busy}>
+          <GlassButton
+            variant="primary"
+            className="w-full"
+            onClick={share}
+            disabled={busy}
+          >
             <Share2 size={15} />
             {t('mobile.export.share')}
           </GlassButton>
@@ -140,6 +154,15 @@ export function ExportSheet({ open, onClose, project, artboard }: ExportSheetPro
           {status}
         </p>
       )}
+
+      <div className="mt-4">
+        <PageExport
+          key={artboard.id}
+          mobile
+          project={project}
+          artboard={artboard}
+        />
+      </div>
     </BottomSheet>
   );
 }

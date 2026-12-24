@@ -257,7 +257,7 @@ export function MobileProjectBrowser({
             </div>
             <GlassButton variant="primary" onClick={() => setNewOpen(true)}>
               <Plus size={14} />
-              {t('workspace.createProject')}
+              {t('mobile.browser.newProject')}
             </GlassButton>
           </div>
         ) : (
@@ -276,17 +276,19 @@ export function MobileProjectBrowser({
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(env(safe-area-inset-bottom),16px)]">
-        <button
-          type="button"
-          aria-label={t('mobile.browser.newProject')}
-          title={t('mobile.browser.newProject')}
-          className="pointer-events-auto grid h-16 w-16 place-items-center rounded-[22px] border border-[rgba(255,255,255,0.18)] bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_12px_30px_rgba(0,122,255,0.28),0_6px_18px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.24)] transition duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] active:scale-[0.96] active:opacity-90"
-          onClick={() => setNewOpen(true)}
-        >
-          <Plus size={30} strokeWidth={2.15} />
-        </button>
-      </div>
+      {!empty && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-[max(env(safe-area-inset-bottom),16px)]">
+          <button
+            type="button"
+            aria-label={t('mobile.browser.newProject')}
+            title={t('mobile.browser.newProject')}
+            className="pointer-events-auto grid h-16 w-16 place-items-center rounded-[22px] border border-[rgba(255,255,255,0.18)] bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)] shadow-[0_12px_30px_rgba(0,122,255,0.28),0_6px_18px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.24)] transition duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] active:scale-[0.96] active:opacity-90"
+            onClick={() => setNewOpen(true)}
+          >
+            <Plus size={30} strokeWidth={2.15} />
+          </button>
+        </div>
+      )}
 
       <BottomSheet
         open={newOpen}

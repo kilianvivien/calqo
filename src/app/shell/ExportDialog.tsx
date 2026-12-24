@@ -17,7 +17,8 @@ import {
   Download,
 } from 'lucide-react';
 import { useReviewCount } from '@/editor/preflight/useReviewCount';
-import { GlassSlider,
+import {
+  GlassSlider,
   GlassButton,
   GlassSegmentedControl,
   ModalHeader,
@@ -124,6 +125,9 @@ export function ExportDialog({
   );
   const animationMode = workspaceMode === 'animate';
   const [format, setFormat] = useState<Format>('png');
+  /** PDF and carousel pages choose their own artboards and save themselves. */
+  const [pagesChosen, setPagesChosen] = useState(false);
+  const pages = pagesChosen && !animationMode;
   const [scale, setScale] = useState<Scale>('2');
   const pixelRatio = Number(scale) as 1 | 2 | 3;
   const [transparent, setTransparent] = useState(false);
@@ -847,15 +851,15 @@ export function ExportDialog({
       />
 
       <div className="space-y-4">
-        {!animationMode && (
-          <PageExport key={artboard.id} project={project} artboard={artboard} />
-        )}
         <Field label={t('export.format')}>
-          <GlassSegmentedControl<Format>
+          <GlassSegmentedControl<Format | 'pdf'>
             ariaLabel={t('export.format')}
             className="flex w-full flex-wrap [&>button]:flex-1"
-            value={format}
-            onChange={setFormat}
+            value={pages ? 'pdf' : format}
+            onChange={(value) => {
+              setPagesChosen(value === 'pdf');
+              if (value !== 'pdf') setFormat(value);
+            }}
             options={
               animationMode
                 ? [
@@ -877,477 +881,498 @@ export function ExportDialog({
                     { value: 'jpeg', label: 'JPG' },
                     { value: 'webp', label: 'WebP' },
                     { value: 'svg', label: 'SVG' },
+                    { value: 'pdf', label: 'PDF' },
                     { value: 'html', label: 'HTML' },
                   ]
             }
           />
         </Field>
 
-        {animationMode && !animatable && (
-          <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2 text-[11px] text-[#B7791F]">
-            {t('export.videoNotAnimated')}
-          </div>
-        )}
-
-        {isAnimation(format) && animatable && (
-          <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2 text-[11px] text-[var(--calqo-text-3)]">
-            {format === 'mp4' ? (
-              <>
-                <p className="text-[var(--calqo-text-2)]">
-                  {t('export.videoSummary', {
-                    width: videoDims.width,
-                    height: videoDims.height,
-                    fps: clipFps,
-                    seconds: (sceneDurationMs / 1000).toFixed(1),
-                    frames: videoFrameCount,
-                  })}
-                </p>
-                <p className="mt-0.5">{t('export.codecH264')}</p>
-                {videoCaps && !h264Usable && (
-                  <p className="mt-1 text-[#B7791F]">
-                    {t('export.videoUnavailable')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <>
-                <p className="text-[var(--calqo-text-2)]">
-                  {t('export.videoSummary', {
-                    width: gifPlan.width,
-                    height: gifPlan.height,
-                    fps: gifPlan.fps,
-                    seconds: (gifPlan.durationMs / 1000).toFixed(1),
-                    frames: gifPlan.frameCount,
-                  })}
-                </p>
-                <p className="mt-0.5">
-                  {t('export.gifCapsHint', {
-                    seconds: GIF_CAPS.maxDurationMs / 1000,
-                    size: GIF_CAPS.maxLongEdge,
-                    fps: GIF_CAPS.maxFps,
-                  })}
-                </p>
-              </>
-            )}
-          </div>
-        )}
-
-        {(isRaster(format) || format === 'html') && (
-          <Field label={t('export.scale')}>
-            <GlassSegmentedControl<Scale>
-              ariaLabel={t('export.scale')}
-              value={scale}
-              onChange={setScale}
-              options={[
-                { value: '1', label: '1x' },
-                { value: '2', label: '2x' },
-                { value: '3', label: '3x' },
-              ]}
-            />
-          </Field>
-        )}
-
-        {transparentSupported && (
-          <Field label={t('export.background')}>
-            <GlassSegmentedControl<'normal' | 'transparent'>
-              ariaLabel={t('export.background')}
-              value={transparent ? 'transparent' : 'normal'}
-              onChange={(value) => setTransparent(value === 'transparent')}
-              options={[
-                { value: 'normal', label: t('export.bgNormal') },
-                { value: 'transparent', label: t('export.bgTransparent') },
-              ]}
-            />
-          </Field>
-        )}
-
-        {qualitySupported && (
-          <Field label={t('export.quality')}>
-            <div className="flex items-center gap-3">
-              <GlassSlider
-                min={10}
-                max={100}
-                value={Math.round(quality * 100)}
-                onChange={(e) => setQuality(Number(e.target.value) / 100)}
-                className="flex-1 accent-[var(--calqo-accent)]"
-              />
-              <span className="mono w-9 text-right text-[11px] text-[var(--calqo-text-3)]">
-                {Math.round(quality * 100)}
-              </span>
-            </div>
-          </Field>
-        )}
-
-        {format === 'html' && (
-          <Field label={t('export.htmlKind')}>
-            <GlassSegmentedControl<HtmlKind>
-              ariaLabel={t('export.htmlKind')}
-              value={htmlKind}
-              onChange={setHtmlKind}
-              options={[
-                { value: 'wrapper', label: t('export.htmlWrapper') },
-                { value: 'editable', label: t('export.htmlEditable') },
-              ]}
-            />
-          </Field>
-        )}
-
-        {format === 'html' && htmlKind === 'editable' && (
-          <p className="px-1 text-[11px] text-[var(--calqo-text-3)]">
-            {t('export.htmlEditableHint')}
-          </p>
-        )}
-
-        {format === 'html' && htmlKind === 'editable' && animatable && (
-          <Field label={t('export.htmlAnimOutput')}>
-            <GlassSegmentedControl<'file' | 'package'>
-              ariaLabel={t('export.htmlAnimOutput')}
-              value={htmlAnimOutput}
-              onChange={setHtmlAnimOutput}
-              options={[
-                { value: 'file', label: t('export.htmlAnimFile') },
-                { value: 'package', label: t('export.htmlAnimPackage') },
-              ]}
-            />
-          </Field>
-        )}
-
-        {format === 'html' && htmlKind === 'wrapper' && (
-          <Field label={t('export.htmlMode')}>
-            <GlassSegmentedControl<HtmlMode>
-              ariaLabel={t('export.htmlMode')}
-              value={htmlMode}
-              onChange={setHtmlMode}
-              options={[
-                { value: 'standalone', label: t('export.standalone') },
-                { value: 'snippet', label: t('export.snippet') },
-              ]}
-            />
-          </Field>
-        )}
-
-        {!isAnimation(format) && (
-          <Field label={t('export.scope')}>
-            <GlassSegmentedControl<Scope>
-              ariaLabel={t('export.scope')}
-              value={scope}
-              onChange={setScope}
-              options={[
-                { value: 'active', label: t('export.activeArtboard') },
-                {
-                  value: 'all',
-                  label: t('export.allArtboards', {
-                    count: project.artboards.length,
-                  }),
-                },
-              ]}
-            />
-          </Field>
-        )}
-
-        {project.contentLocales.length > 1 && (
-          <Field label={t('export.localeScope')}>
-            <GlassSegmentedControl<Scope>
-              ariaLabel={t('export.localeScope')}
-              value={localeScope}
-              onChange={setLocaleScope}
-              options={[
-                {
-                  value: 'active',
-                  label: t('export.activeLocale', {
-                    locale: localeLabel(
-                      project.activeContentLocale,
-                      i18n.language,
-                    ),
-                  }),
-                },
-                {
-                  value: 'all',
-                  label: t('export.allLocales', {
-                    count: project.contentLocales.length,
-                  }),
-                },
-              ]}
-            />
-          </Field>
-        )}
-
-        <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
-          <span className="text-[11px] text-[var(--calqo-text-3)]">
-            {t('export.filename')}
-          </span>
-          <p className="mono mt-0.5 truncate text-[12px] text-[var(--calqo-text-2)]">
-            {filename}
-          </p>
-        </div>
-
-        {unsafeSize && (
-          <p role="alert" className="text-[12px] text-[var(--calqo-text)]">
-            {t('export.unsafeSize')}
-          </p>
-        )}
-        {isRaster(format) && (
-          <p className="mono text-[11px] text-[var(--calqo-text-2)]">
-            {targets
-              .map(
-                (target) =>
-                  `${target.name}: ${Math.ceil(target.width * pixelRatio)} × ${Math.ceil(target.height * pixelRatio)} px`,
-              )
-              .join(' · ')}
-          </p>
-        )}
-        {(warnings.length > 0 || envelopeTooBig || missingAssetCount > 0) && (
-          <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2">
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#B7791F]">
-              <AlertTriangle size={12} />
-              {t('export.warnings')}
-            </p>
-            <ul className="space-y-0.5">
-              {warnings.map((w) => (
-                <li
-                  key={w.key}
-                  className="text-[11px] text-[var(--calqo-text-2)]"
-                >
-                  {w.message}
-                  {w.issue && (
-                    <button
-                      type="button"
-                      onClick={() => showIssue(w.issue!)}
-                      className="ml-2 text-[var(--calqo-accent)] hover:underline"
-                    >
-                      {t('export.showLayer')}
-                    </button>
-                  )}
-                </li>
-              ))}
-              {envelopeTooBig && envelopeEstimate !== null && (
-                <li className="text-[11px] text-[var(--calqo-text-2)]">
-                  {t('export.warnEnvelopeSize', {
-                    size: (envelopeEstimate / (1024 * 1024)).toFixed(0),
-                  })}
-                </li>
-              )}
-              {envelopeTooBig && envelopeContributors.length > 0 && (
-                <li className="text-[11px] text-[var(--calqo-text-2)]">
-                  {t('export.warnEnvelopeContributors', {
-                    names: envelopeContributors.join(', '),
-                  })}
-                </li>
-              )}
-            </ul>
-            <div className="mt-1.5 flex flex-wrap gap-3">
-              {missingAssetCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setToolDialog({ kind: 'media' })}
-                  className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                >
-                  {t('repairAssets.open')}
-                </button>
-              )}
-              {envelopeTooBig && (
-                <button
-                  type="button"
-                  onClick={() => setOptimizeAssetsOpen(true)}
-                  className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                >
-                  {t('optimizeAssets.open')}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {reviewCount > 0 && (
-          <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--calqo-text-2)]">
-            <ClipboardCheck size={12} aria-hidden="true" />
-            {t('export.reviewIssues', { count: reviewCount })}
-            <button
-              type="button"
-              onClick={() => {
-                useUiStore.getState().setReviewOpen(true);
-                onClose();
-              }}
-              className="font-medium text-[var(--calqo-accent)] hover:underline"
-            >
-              {t('resize.openReview')}
-            </button>
-          </p>
-        )}
-
-        {fidelityNotes.length > 0 &&
-          format === 'html' &&
-          htmlKind === 'editable' && (
-            <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
-              <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
-                {t('export.fidelityNotes')}
-              </p>
-              <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
-                {fidelityNotes.map((note) => (
-                  <li
-                    key={warningIdentity(note)}
-                    className="text-[11px] text-[var(--calqo-text-3)]"
-                  >
-                    {formatHtmlWarning(note, asTranslate(t))}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-        {preflightIssues.length > 0 && (
-          <div
-            role="region"
-            aria-label={t('export.preflight.title')}
-            className={cn(
-              'rounded-[var(--calqo-radius-sm)] border px-3 py-2',
-              blockingPreflight.length > 0
-                ? 'border-[#E8B339]/40 bg-[#E8B339]/10'
-                : 'border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]',
-            )}
-          >
-            <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
-              {t('export.preflight.title')}
-            </p>
-            <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
-              {preflightIssues.map((issue) => (
-                <li
-                  key={`${issue.code}:${issue.layerName ?? ''}`}
-                  className={cn(
-                    'text-[11px]',
-                    issue.blocking
-                      ? 'text-[var(--calqo-text)]'
-                      : 'text-[var(--calqo-text-3)]',
-                  )}
-                >
-                  {asTranslate(t)(`export.preflight.codes.${issue.code}`, {
-                    name: issue.layerName ?? '',
-                    ...(issue.params ?? {}),
-                  })}
-                </li>
-              ))}
-            </ul>
-            {blockingPreflight.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                {suggestedFormat && suggestedFormat !== preflightFormat && (
-                  <button
-                    type="button"
-                    onClick={() => switchToFormat(suggestedFormat)}
-                    className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                  >
-                    {t('export.preflight.switchTo', {
-                      format: suggestedFormat.toUpperCase(),
-                    })}
-                  </button>
-                )}
-                <label className="flex items-center gap-1.5 text-[11px] text-[var(--calqo-text-2)]">
-                  <input
-                    type="checkbox"
-                    checked={acceptedFallback === preflightFormat}
-                    onChange={(event) =>
-                      setAcceptedFallback(
-                        event.target.checked ? preflightFormat : null,
-                      )
-                    }
-                    className="accent-[var(--calqo-accent)]"
-                  />
-                  {t(`export.preflight.accept.${preflightFormat}`)}
-                </label>
+        {pages ? (
+          <PageExport
+            key={artboard.id}
+            project={project}
+            artboard={artboard}
+            plain
+          />
+        ) : (
+          <>
+            {animationMode && !animatable && (
+              <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2 text-[11px] text-[#B7791F]">
+                {t('export.videoNotAnimated')}
               </div>
             )}
-          </div>
-        )}
 
-        {animExportWarnings.length > 0 && isAnimation(format) && (
-          <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
-            <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
-              {t('export.animWarningsTitle')}
-            </p>
-            <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
-              {animExportWarnings.map((w) => (
-                <li
-                  key={animWarningIdentity(w)}
-                  className="text-[11px] text-[var(--calqo-text-3)]"
+            {isAnimation(format) && animatable && (
+              <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2 text-[11px] text-[var(--calqo-text-3)]">
+                {format === 'mp4' ? (
+                  <>
+                    <p className="text-[var(--calqo-text-2)]">
+                      {t('export.videoSummary', {
+                        width: videoDims.width,
+                        height: videoDims.height,
+                        fps: clipFps,
+                        seconds: (sceneDurationMs / 1000).toFixed(1),
+                        frames: videoFrameCount,
+                      })}
+                    </p>
+                    <p className="mt-0.5">{t('export.codecH264')}</p>
+                    {videoCaps && !h264Usable && (
+                      <p className="mt-1 text-[#B7791F]">
+                        {t('export.videoUnavailable')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[var(--calqo-text-2)]">
+                      {t('export.videoSummary', {
+                        width: gifPlan.width,
+                        height: gifPlan.height,
+                        fps: gifPlan.fps,
+                        seconds: (gifPlan.durationMs / 1000).toFixed(1),
+                        frames: gifPlan.frameCount,
+                      })}
+                    </p>
+                    <p className="mt-0.5">
+                      {t('export.gifCapsHint', {
+                        seconds: GIF_CAPS.maxDurationMs / 1000,
+                        size: GIF_CAPS.maxLongEdge,
+                        fps: GIF_CAPS.maxFps,
+                      })}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {(isRaster(format) || format === 'html') && (
+              <Field label={t('export.scale')}>
+                <GlassSegmentedControl<Scale>
+                  ariaLabel={t('export.scale')}
+                  value={scale}
+                  onChange={setScale}
+                  options={[
+                    { value: '1', label: '1x' },
+                    { value: '2', label: '2x' },
+                    { value: '3', label: '3x' },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {transparentSupported && (
+              <Field label={t('export.background')}>
+                <GlassSegmentedControl<'normal' | 'transparent'>
+                  ariaLabel={t('export.background')}
+                  value={transparent ? 'transparent' : 'normal'}
+                  onChange={(value) => setTransparent(value === 'transparent')}
+                  options={[
+                    { value: 'normal', label: t('export.bgNormal') },
+                    { value: 'transparent', label: t('export.bgTransparent') },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {qualitySupported && (
+              <Field label={t('export.quality')}>
+                <div className="flex items-center gap-3">
+                  <GlassSlider
+                    min={10}
+                    max={100}
+                    value={Math.round(quality * 100)}
+                    onChange={(e) => setQuality(Number(e.target.value) / 100)}
+                    className="flex-1"
+                  />
+                  <span className="w-9 text-right text-[12px] tabular-nums text-[var(--calqo-text-2)]">
+                    {Math.round(quality * 100)}
+                  </span>
+                </div>
+              </Field>
+            )}
+
+            {format === 'html' && (
+              <Field label={t('export.htmlKind')}>
+                <GlassSegmentedControl<HtmlKind>
+                  ariaLabel={t('export.htmlKind')}
+                  value={htmlKind}
+                  onChange={setHtmlKind}
+                  options={[
+                    { value: 'wrapper', label: t('export.htmlWrapper') },
+                    { value: 'editable', label: t('export.htmlEditable') },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {format === 'html' && htmlKind === 'editable' && (
+              <p className="px-1 text-[11px] text-[var(--calqo-text-3)]">
+                {t('export.htmlEditableHint')}
+              </p>
+            )}
+
+            {format === 'html' && htmlKind === 'editable' && animatable && (
+              <Field label={t('export.htmlAnimOutput')}>
+                <GlassSegmentedControl<'file' | 'package'>
+                  ariaLabel={t('export.htmlAnimOutput')}
+                  value={htmlAnimOutput}
+                  onChange={setHtmlAnimOutput}
+                  options={[
+                    { value: 'file', label: t('export.htmlAnimFile') },
+                    { value: 'package', label: t('export.htmlAnimPackage') },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {format === 'html' && htmlKind === 'wrapper' && (
+              <Field label={t('export.htmlMode')}>
+                <GlassSegmentedControl<HtmlMode>
+                  ariaLabel={t('export.htmlMode')}
+                  value={htmlMode}
+                  onChange={setHtmlMode}
+                  options={[
+                    { value: 'standalone', label: t('export.standalone') },
+                    { value: 'snippet', label: t('export.snippet') },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {!isAnimation(format) && (
+              <Field label={t('export.scope')}>
+                <GlassSegmentedControl<Scope>
+                  ariaLabel={t('export.scope')}
+                  value={scope}
+                  onChange={setScope}
+                  options={[
+                    { value: 'active', label: t('export.activeArtboard') },
+                    {
+                      value: 'all',
+                      label: t('export.allArtboards', {
+                        count: project.artboards.length,
+                      }),
+                    },
+                  ]}
+                />
+              </Field>
+            )}
+
+            {project.contentLocales.length > 1 && (
+              <Field label={t('export.localeScope')}>
+                <GlassSegmentedControl<Scope>
+                  ariaLabel={t('export.localeScope')}
+                  value={localeScope}
+                  onChange={setLocaleScope}
+                  options={[
+                    {
+                      value: 'active',
+                      label: t('export.activeLocale', {
+                        locale: localeLabel(
+                          project.activeContentLocale,
+                          i18n.language,
+                        ),
+                      }),
+                    },
+                    {
+                      value: 'all',
+                      label: t('export.allLocales', {
+                        count: project.contentLocales.length,
+                      }),
+                    },
+                  ]}
+                />
+              </Field>
+            )}
+
+            <Field label={t('export.filename')}>
+              <p className="truncate text-[12px] text-[var(--calqo-text-2)]">
+                {filename}
+              </p>
+              {isRaster(format) && (
+                <p className="text-[11.5px] tabular-nums text-[var(--calqo-text-3)]">
+                  {targets
+                    .map(
+                      (target) =>
+                        `${target.name}: ${Math.ceil(target.width * pixelRatio)} × ${Math.ceil(target.height * pixelRatio)} px`,
+                    )
+                    .join(' · ')}
+                </p>
+              )}
+            </Field>
+
+            {unsafeSize && (
+              <p role="alert" className="text-[12px] text-[var(--calqo-text)]">
+                {t('export.unsafeSize')}
+              </p>
+            )}
+            {(warnings.length > 0 ||
+              envelopeTooBig ||
+              missingAssetCount > 0) && (
+              <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2">
+                <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#B7791F]">
+                  <AlertTriangle size={12} />
+                  {t('export.warnings')}
+                </p>
+                <ul className="space-y-0.5">
+                  {warnings.map((w) => (
+                    <li
+                      key={w.key}
+                      className="text-[11px] text-[var(--calqo-text-2)]"
+                    >
+                      {w.message}
+                      {w.issue && (
+                        <button
+                          type="button"
+                          onClick={() => showIssue(w.issue!)}
+                          className="ml-2 text-[var(--calqo-accent)] hover:underline"
+                        >
+                          {t('export.showLayer')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                  {envelopeTooBig && envelopeEstimate !== null && (
+                    <li className="text-[11px] text-[var(--calqo-text-2)]">
+                      {t('export.warnEnvelopeSize', {
+                        size: (envelopeEstimate / (1024 * 1024)).toFixed(0),
+                      })}
+                    </li>
+                  )}
+                  {envelopeTooBig && envelopeContributors.length > 0 && (
+                    <li className="text-[11px] text-[var(--calqo-text-2)]">
+                      {t('export.warnEnvelopeContributors', {
+                        names: envelopeContributors.join(', '),
+                      })}
+                    </li>
+                  )}
+                </ul>
+                <div className="mt-1.5 flex flex-wrap gap-3">
+                  {missingAssetCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setToolDialog({ kind: 'media' })}
+                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
+                    >
+                      {t('repairAssets.open')}
+                    </button>
+                  )}
+                  {envelopeTooBig && (
+                    <button
+                      type="button"
+                      onClick={() => setOptimizeAssetsOpen(true)}
+                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
+                    >
+                      {t('optimizeAssets.open')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {reviewCount > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--calqo-text-2)]">
+                <ClipboardCheck size={12} aria-hidden="true" />
+                {t('export.reviewIssues', { count: reviewCount })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    useUiStore.getState().setReviewOpen(true);
+                    onClose();
+                  }}
+                  className="font-medium text-[var(--calqo-accent)] hover:underline"
                 >
-                  {asTranslate(t)(`export.animWarnings.${w.code}`, w.params)}
-                </li>
-              ))}
-            </ul>
-          </div>
+                  {t('resize.openReview')}
+                </button>
+              </p>
+            )}
+
+            {fidelityNotes.length > 0 &&
+              format === 'html' &&
+              htmlKind === 'editable' && (
+                <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
+                  <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
+                    {t('export.fidelityNotes')}
+                  </p>
+                  <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
+                    {fidelityNotes.map((note) => (
+                      <li
+                        key={warningIdentity(note)}
+                        className="text-[11px] text-[var(--calqo-text-3)]"
+                      >
+                        {formatHtmlWarning(note, asTranslate(t))}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+            {preflightIssues.length > 0 && (
+              <div
+                role="region"
+                aria-label={t('export.preflight.title')}
+                className={cn(
+                  'rounded-[var(--calqo-radius-sm)] border px-3 py-2',
+                  blockingPreflight.length > 0
+                    ? 'border-[#E8B339]/40 bg-[#E8B339]/10'
+                    : 'border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)]',
+                )}
+              >
+                <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
+                  {t('export.preflight.title')}
+                </p>
+                <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
+                  {preflightIssues.map((issue) => (
+                    <li
+                      key={`${issue.code}:${issue.layerName ?? ''}`}
+                      className={cn(
+                        'text-[11px]',
+                        issue.blocking
+                          ? 'text-[var(--calqo-text)]'
+                          : 'text-[var(--calqo-text-3)]',
+                      )}
+                    >
+                      {asTranslate(t)(`export.preflight.codes.${issue.code}`, {
+                        name: issue.layerName ?? '',
+                        ...(issue.params ?? {}),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+                {blockingPreflight.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {suggestedFormat && suggestedFormat !== preflightFormat && (
+                      <button
+                        type="button"
+                        onClick={() => switchToFormat(suggestedFormat)}
+                        className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
+                      >
+                        {t('export.preflight.switchTo', {
+                          format: suggestedFormat.toUpperCase(),
+                        })}
+                      </button>
+                    )}
+                    <label className="flex items-center gap-1.5 text-[11px] text-[var(--calqo-text-2)]">
+                      <input
+                        type="checkbox"
+                        checked={acceptedFallback === preflightFormat}
+                        onChange={(event) =>
+                          setAcceptedFallback(
+                            event.target.checked ? preflightFormat : null,
+                          )
+                        }
+                        className="accent-[var(--calqo-accent)]"
+                      />
+                      {t(`export.preflight.accept.${preflightFormat}`)}
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {animExportWarnings.length > 0 && isAnimation(format) && (
+              <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
+                <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
+                  {t('export.animWarningsTitle')}
+                </p>
+                <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
+                  {animExportWarnings.map((w) => (
+                    <li
+                      key={animWarningIdentity(w)}
+                      className="text-[11px] text-[var(--calqo-text-3)]"
+                    >
+                      {asTranslate(t)(
+                        `export.animWarnings.${w.code}`,
+                        w.params,
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
       </div>
 
-      <footer className="mt-5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
-          {status && <Check size={13} className="text-[var(--calqo-accent)]" />}
-          {status}
-          {savedPath && (
-            <button
-              type="button"
-              className="text-[var(--calqo-accent)]"
-              onClick={() => void desktop.reveal(savedPath)}
-            >
-              {t('export.reveal')}
-            </button>
-          )}
-        </span>
-        <div className="flex items-center gap-2">
-          {isRaster(format) && (
-            <GlassButton
-              onClick={handleCopyImage}
-              disabled={busy || unsafeSize}
-            >
-              <Copy size={14} />
-              {t('export.copyImage')}
-            </GlassButton>
-          )}
-          {format === 'html' && htmlKind === 'wrapper' && (
-            <GlassButton onClick={handleCopyHtml} disabled={busy || unsafeSize}>
-              <Copy size={14} />
-              {t('export.copySnippet')}
-            </GlassButton>
-          )}
-          {busy && (abortRef.current || stillAbortRef.current) && (
-            <GlassButton
-              onClick={() => {
-                abortRef.current?.abort();
-                stillAbortRef.current?.abort();
-              }}
-            >
-              {t('export.videoCancel')}
-            </GlassButton>
-          )}
-          {waitingPart ? (
-            <GlassButton variant="primary" onClick={waitingPart.save}>
-              <Download size={14} />
-              {t('export.savePart', { part: waitingPart.part })}
-            </GlassButton>
-          ) : (
-            <GlassButton
-              variant="primary"
-              onClick={handleExport}
-              disabled={
-                busy ||
-                unsafeSize ||
-                needsFallbackConsent ||
-                (isAnimation(format) && !animatable) ||
-                (format === 'mp4' && videoCaps !== null && !h264Usable)
-              }
-              loading={busy}
-            >
-              {!busy && <Download size={14} />}
-              {busy
-                ? animationBusyLabel(
-                    format,
-                    animProgress,
-                    progress,
-                    asTranslate(t),
-                  )
-                : t('export.download')}
-            </GlassButton>
-          )}
-        </div>
-      </footer>
+      {!pages && (
+        <footer className="mt-5 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
+            {status && (
+              <Check size={13} className="text-[var(--calqo-accent)]" />
+            )}
+            {status}
+            {savedPath && (
+              <button
+                type="button"
+                className="text-[var(--calqo-accent)]"
+                onClick={() => void desktop.reveal(savedPath)}
+              >
+                {t('export.reveal')}
+              </button>
+            )}
+          </span>
+          <div className="flex items-center gap-2">
+            {isRaster(format) && (
+              <GlassButton
+                onClick={handleCopyImage}
+                disabled={busy || unsafeSize}
+              >
+                <Copy size={14} />
+                {t('export.copyImage')}
+              </GlassButton>
+            )}
+            {format === 'html' && htmlKind === 'wrapper' && (
+              <GlassButton
+                onClick={handleCopyHtml}
+                disabled={busy || unsafeSize}
+              >
+                <Copy size={14} />
+                {t('export.copySnippet')}
+              </GlassButton>
+            )}
+            {busy && (abortRef.current || stillAbortRef.current) && (
+              <GlassButton
+                onClick={() => {
+                  abortRef.current?.abort();
+                  stillAbortRef.current?.abort();
+                }}
+              >
+                {t('export.videoCancel')}
+              </GlassButton>
+            )}
+            {waitingPart ? (
+              <GlassButton variant="primary" onClick={waitingPart.save}>
+                <Download size={14} />
+                {t('export.savePart', { part: waitingPart.part })}
+              </GlassButton>
+            ) : (
+              <GlassButton
+                variant="primary"
+                onClick={handleExport}
+                disabled={
+                  busy ||
+                  unsafeSize ||
+                  needsFallbackConsent ||
+                  (isAnimation(format) && !animatable) ||
+                  (format === 'mp4' && videoCaps !== null && !h264Usable)
+                }
+                loading={busy}
+              >
+                {!busy && <Download size={14} />}
+                {busy
+                  ? animationBusyLabel(
+                      format,
+                      animProgress,
+                      progress,
+                      asTranslate(t),
+                    )
+                  : t('export.download')}
+              </GlassButton>
+            )}
+          </div>
+        </footer>
+      )}
     </ModalOverlay>
   );
 }
