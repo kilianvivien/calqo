@@ -39,6 +39,10 @@ const content = (project: Any) => {
   return JSON.parse(text);
 };
 
+/** The pictures were drawn on Linux. A Mac smooths letter edges its own way: 0.57
+ * for 1.2.1 and this version alike. */
+const LIMIT = process.platform === 'darwin' ? 0.7 : 0.5;
+
 /** The largest mean difference from the 1.2.1 pictures, out of 255. */
 const difference = (page: Page) =>
   page.evaluate(async (before) => {
@@ -151,7 +155,7 @@ test('a library saved by 1.2.1 opens in place and still looks the same', async (
   const [project] = await stored(page);
   expect(project).toEqual(saved.project);
   // Fonts and glyph edges can differ slightly between browser versions.
-  expect(await difference(page)).toBeLessThan(0.5);
+  expect(await difference(page)).toBeLessThan(LIMIT);
 
   // Editing moves the project to the new layout without losing anything.
   await page.evaluate(async () => {
@@ -211,7 +215,7 @@ test('a 1.2.1 backup restores twice without mixing its copies', async ({
     ...project.assets.map((asset: Any) => asset.id),
   ]);
   expect(new Set(ids).size).toBe(6);
-  expect(await difference(page)).toBeLessThan(0.5);
+  expect(await difference(page)).toBeLessThan(LIMIT);
 });
 
 test('a 1.2.1 clip keeps its size, length and frames', async ({ page }) => {

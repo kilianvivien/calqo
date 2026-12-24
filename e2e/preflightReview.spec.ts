@@ -75,6 +75,11 @@ test('the review screen finds and clears format and language issues offline', as
     return project.id;
   });
 
+  // The app fetches its panels soon after launch. Wait for that to finish.
+  await page.evaluate(async () => {
+    const { loaders } = await import('/src/app/shell/dialogLoaders.ts');
+    await Promise.all(Object.values(loaders).map((load) => load()));
+  });
   // Everything below runs on the device.
   await context.setOffline(true);
   // The status bar counts what needs attention.

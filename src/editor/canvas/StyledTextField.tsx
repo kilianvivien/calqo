@@ -85,6 +85,9 @@ function render(
   root.replaceChildren(...nodes, document.createElement('br'));
 }
 
+/** The clock starts with the page, so 0 would count as recent just after launch. */
+const NEVER = -Infinity;
+
 /** A text field that shows styled ranges while they are edited. The browser
  * handles the caret, selection and typing; the text, its styles and the undo
  * steps live here, because restyling rewrites the elements. */
@@ -122,7 +125,7 @@ export function StyledTextField({
   });
   const past = useRef<Snapshot[]>([]);
   const future = useRef<Snapshot[]>([]);
-  const typedAt = useRef(0);
+  const typedAt = useRef(NEVER);
   const draw = useRef(() => {});
   const report = useRef(onSelection);
 
@@ -142,7 +145,7 @@ export function StyledTextField({
     // One undo step per burst of typing.
     const time = performance.now();
     if (!typing || time - typedAt.current > 600) past.current.push(now.current);
-    typedAt.current = typing ? time : 0;
+    typedAt.current = typing ? time : NEVER;
     future.current = [];
     now.current = next;
     draw.current();
@@ -151,7 +154,7 @@ export function StyledTextField({
     const next = from.pop();
     if (!next) return;
     to.push(now.current);
-    typedAt.current = 0;
+    typedAt.current = NEVER;
     now.current = next;
     draw.current();
   };

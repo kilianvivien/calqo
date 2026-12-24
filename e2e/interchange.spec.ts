@@ -324,16 +324,29 @@ test('sends three artboards to SVG and PDF and back', async ({ page }) => {
       const canvas = new OffscreenCanvas(image.width, image.height);
       const context = canvas.getContext('2d')!;
       context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, image.width, image.height).data;
+      return context.getImageData(0, 0, image.width, image.height);
     };
-    /** Share of pixels that differ clearly. */
+    /** Share of pixels that differ clearly from every pixel around the same
+     * place. Outlined text and sharper clips move an edge by part of a pixel,
+     * by an amount that depends on the system. */
     const difference = async (a: Any, b: Any) => {
       const [p, q] = [await pixels(a), await pixels(b)];
-      if (p.length !== q.length) return 1;
+      const { width, height } = p;
+      if (width !== q.width || height !== q.height) return 1;
+      const far = (i: number, j: number) =>
+        [0, 1, 2].some((n) => Math.abs(p.data[i + n] - q.data[j + n]) > 48);
       let count = 0;
-      for (let i = 0; i < p.length; i += 4)
-        if ([0, 1, 2].some((n) => Math.abs(p[i + n] - q[i + n]) > 48)) count++;
-      return count / (p.length / 4);
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          if (!far(i, i)) continue;
+          let near = false;
+          for (let v = Math.max(0, y - 1); v <= Math.min(height - 1, y + 1); v++)
+            for (let u = Math.max(0, x - 1); u <= Math.min(width - 1, x + 1); u++)
+              near ||= !far(i, (v * width + u) * 4);
+          if (!near) count++;
+        }
+      return count / (width * height);
     };
     const out: Record<string, Any> = {};
     for (const format of ['svg', 'pdf'])

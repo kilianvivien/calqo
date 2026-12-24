@@ -15,7 +15,8 @@ interface TextEditOverlayProps {
   /** Inset (stage units) of the editable text column from the left of the
    * node's box — used by list layers to clear the marker column. */
   insetLeft?: number;
-  node: Konva.Node | null;
+  /** The edited layer on the canvas, or null while it is not drawn yet. */
+  findNode: () => Konva.Node | null;
   stageScale: number;
   /** Canvas position of the artboard; moves the editor along when panning. */
   stageX: number;
@@ -33,7 +34,7 @@ export function TextEditOverlay({
   textStyle,
   rotation,
   insetLeft = 0,
-  node,
+  findNode,
   stageScale,
   stageX,
   stageY,
@@ -47,6 +48,20 @@ export function TextEditOverlay({
   const valueRef = useRef(initialValue);
   const [style, setStyle] = useState<React.CSSProperties | null>(null);
   const [boxTop, setTop] = useState(0);
+  const [node, setNode] = useState<Konva.Node | null>(null);
+
+  // A layer added a moment ago may not be on the canvas yet. Keep looking, or
+  // the editor would stay closed until something else renders the stage.
+  useEffect(() => {
+    let frame = 0;
+    const look = () => {
+      const found = findNode();
+      if (found) setNode(found);
+      else frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  });
 
   const { t } = useTranslation('editor');
   const field = useRef<StyledTextHandle>(null);

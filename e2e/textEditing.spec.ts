@@ -6,7 +6,6 @@ async function edit(page: Page, words: string) {
     const load = (path: string) => import(/* @vite-ignore */ path);
     const { importProjectText } = await load('/src/editor/export/calqoFile.ts');
     const { projectStore } = await load('/src/lib/state/projectStore.ts');
-    const { selectionStore } = await load('/src/lib/state/selectionStore.ts');
     if (!Object.keys(projectStore.getState().projects).length) {
       const file = await fetch('/starters/feature-update.calqo');
       await importProjectText(await file.text());
@@ -23,14 +22,20 @@ async function edit(page: Page, words: string) {
     const [project] = Object.values(projectStore.getState().projects) as {
       artboards: { layers: Layer[] }[];
     }[];
-    const { id: found } = find(project.artboards[0].layers)!;
-    selectionStore.getState().selectOne(found);
-    return found;
+    return find(project.artboards[0].layers)!.id;
   }, words);
   await expect(page.locator('.konvajs-content').first()).toBeVisible();
   const field = page.getByRole('textbox', { name: 'Edit text' });
   await expect(async () => {
-    if (!(await field.count())) await page.keyboard.press('Enter');
+    if (!(await field.count())) {
+      // Opening a project resets the selection a moment later, so select again.
+      await page.evaluate(async (layerId) => {
+        const path = '/src/lib/state/selectionStore.ts';
+        const { selectionStore } = await import(/* @vite-ignore */ path);
+        selectionStore.getState().selectOne(layerId);
+      }, id);
+      await page.keyboard.press('Enter');
+    }
     await expect(field).toBeFocused({ timeout: 1000 });
   }).toPass();
   return { id, field };

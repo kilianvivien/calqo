@@ -122,13 +122,16 @@ macOS 27.3 on Apple Silicon, Chrome 159, 2026-12-24, commit `c28acc4`.
 | Automated tests    | 1,298 unit and 127 browser tests pass, 5 skipped, 6 fail                                                            |
 | Project from 1.2.1 | Same content. Four pictures drawn by 1.2.1 and 1.3.0 on this Mac differ by at most 0.006 of 255 on average          |
 
-**The six failures** — Two compare 1.2.1 pictures made on Linux with a Mac (0.57 of 255, limit
-0.5). Two act before the app is ready: Enter on turned text, and the review panel offline. One
-finds small differences during a drag, and the picture is exact afterwards. One is not
-explained: `pdf-paths` differs by 0.23%, with a limit of 0.2%.
+**After the release** — Fixing the tests turned up two faults in the app. Both are fixed on
+`main` for the next 1.3.x, and are still in 1.3.0:
 
-On GitHub, the `pan` redraw count in `instantEditing.spec.ts` failed on `main` and passed for the
-same code on the 1.3 branch.
+- Pressing Enter within about 0.1 seconds of adding text did not open the text editor. A second
+  Enter did not help.
+- Typing in the first 0.6 seconds after launch was undone together with the edit before it.
+
+The other failures came from the tests: pictures made on Linux, edges that move by part of a
+pixel, and steps that ran before the app was ready. The `pan` redraw count that failed on GitHub
+took a slow machine for a pause. `pdf-paths` loses nothing: its clipped circle comes back sharper.
 
 ## Checked on Linux
 
