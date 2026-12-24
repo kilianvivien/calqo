@@ -38,7 +38,7 @@ export function useMissingAssetsWatcher(): void {
       const store = useMissingAssetsStore.getState();
       if (missing.length > 0 && !store.prompted[project.id]) {
         store.markPrompted(project.id);
-        useUiStore.getState().setRepairAssetsOpen(true);
+        useUiStore.getState().setToolDialog({ kind: 'media' });
       }
     };
     const schedule = () => {

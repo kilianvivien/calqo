@@ -78,6 +78,14 @@ export interface ArchiveOptions {
     name: string,
     part: number,
   ) => Promise<SavedFile | void>;
+  /** Go on without a file that fails. Without it, one failure ends the export. */
+  onFailed?: (job: number, error: unknown) => void;
+  /** These jobs are in an archive that the user now has. */
+  onSaved?: (jobs: number[]) => void;
+  /** Extra file at the end of each archive, about the given jobs. */
+  trailer?: (jobs: number[]) => { name: string; blob: Blob };
+  /** When stopped, save the files that are finished instead of nothing. */
+  keepPartial?: boolean;
   /** Tests set these; the defaults follow the device. */
   partBytes?: number;
   openSink?: typeof files.openSink;
@@ -85,6 +93,8 @@ export interface ArchiveOptions {
 
 export interface ArchiveResult {
   parts: number;
+  /** Stopped before the end, with `keepPartial`. */
+  stopped?: boolean;
   path: string | null;
 }
 
@@ -96,6 +106,10 @@ export async function exportArchive({
   signal,
   onProgress,
   savePart,
+  onFailed,
+  onSaved,
+  trailer,
+  keepPartial,
   partBytes = archivePartBytes(),
   openSink = files.openSink?.bind(files),
 }: ArchiveOptions): Promise<ArchiveResult> {
@@ -105,24 +119,43 @@ export async function exportArchive({
   let archive = createArchive(sink);
   let parts = 0;
   let path: string | null = null;
-  const save = async (last: boolean) => {
-    const blob = await archive.finish();
-    signal.throwIfAborted();
-    parts++;
+  /** Jobs in the current archive, and that archive once it is complete. */
+  let inside: number[] = [];
+  let ready: Blob | null = null;
+  const save = async (last: boolean, stopping = false) => {
+    if (!ready) {
+      const extra = trailer?.(inside);
+      if (extra) await archive.add(extra.name, extra.blob);
+      ready = await archive.finish();
+      parts++;
+    }
+    if (!stopping) signal.throwIfAborted();
     const saved = sink
       ? await sink.close()
       : await savePart(
-          blob,
+          ready,
           last && parts === 1 ? name : name.replace(/\.zip$/, `-${parts}.zip`),
           parts,
         );
     path = saved?.path ?? path;
+    onSaved?.(inside);
+    ready = null;
+    inside = [];
     archive = createArchive(null);
   };
   try {
     signal.throwIfAborted();
     for (const [i, render] of jobs.entries()) {
-      const { name: file, blob } = await render();
+      let output: Awaited<ReturnType<typeof render>>;
+      try {
+        output = await render();
+      } catch (error) {
+        if (signal.aborted || !onFailed) throw error;
+        onFailed(i, error);
+        onProgress?.(i + 1);
+        continue;
+      }
+      const { name: file, blob } = output;
       signal.throwIfAborted();
       if (
         archive.count &&
@@ -132,12 +165,18 @@ export async function exportArchive({
         await save(false);
       }
       await archive.add(file, blob);
+      inside.push(i);
       signal.throwIfAborted();
       onProgress?.(i + 1);
     }
-    await save(true);
+    if (archive.count) await save(true);
+    else await sink?.abort();
     return { parts, path };
   } catch (error) {
+    if (keepPartial && signal.aborted && inside.length) {
+      await save(true, true);
+      return { parts, path, stopped: true };
+    }
     await sink?.abort();
     throw error;
   }

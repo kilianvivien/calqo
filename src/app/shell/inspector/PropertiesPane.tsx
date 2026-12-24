@@ -1,4 +1,6 @@
 import { BrushSample } from './BrushSample';
+import { CampaignLocks } from './CampaignLocks';
+import { qrLabel } from '@/editor/qr/qr';
 import { carouselBackground } from '@/editor/carousel';
 import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
@@ -1446,6 +1448,15 @@ function ToolDefaults({
           <button
             type="button"
             className="self-start px-2 py-1 text-xs text-[var(--calqo-accent)]"
+            onClick={() =>
+              useUiStore.getState().setToolDialog({ kind: 'brushes' })
+            }
+          >
+            {t('brushes.open')}
+          </button>
+          <button
+            type="button"
+            className="self-start px-2 py-1 text-xs text-[var(--calqo-accent)]"
             onClick={() => setShapeDefaults(defaultBrushSettings)}
           >
             {t('properties.resetBrush')}
@@ -2047,7 +2058,25 @@ function LayerControls({
         />
       )}
 
-      {layer.type === 'svg' && (
+      <CampaignLocks projectId={projectId} layerId={layer.id} />
+
+      {layer.type === 'svg' && layer.qr && (
+        <Section title={t('qr.title')}>
+          <p className="break-words px-2 text-[12px] text-[var(--calqo-text-3)]">
+            {qrLabel(layer.qr.content)}
+          </p>
+          <InlineButton
+            label={t('qr.edit')}
+            onClick={() =>
+              useUiStore
+                .getState()
+                .setToolDialog({ kind: 'qr', layerId: layer.id })
+            }
+          />
+        </Section>
+      )}
+
+      {layer.type === 'svg' && !layer.qr && (
         <Section title={t('properties.svg')}>
           <SvgTextEditor projectId={projectId} artboardId={artboardId} layer={layer} />
           <ColorField

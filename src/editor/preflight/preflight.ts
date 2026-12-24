@@ -16,6 +16,7 @@ import type { TextMetricsProvider } from '@/editor/typography/richText';
 import { typographyDiff } from '@/editor/typography/typographyStyles';
 import { compileClip } from '@/editor/animation/compiler';
 import { evaluateLayer } from '@/editor/animation/evaluator';
+import { QR_MODULE_PX, QUIET_ZONE, qrModules, qrProblem } from '@/editor/qr/qr';
 import { average, blend, contrastRatio, parseColor, toHex, type Rgba } from './color';
 import {
   contains,
@@ -42,6 +43,9 @@ export type PreflightKind =
   | 'platformZone'
   | 'platformCrop'
   | 'offCanvas'
+  | 'qrColors'
+  | 'qrCovered'
+  | 'qrSmall'
   | 'readingTime'
   | 'sceneReadingTime'
   | 'loopJump';
@@ -72,6 +76,9 @@ const SEVERITY: Record<PreflightKind, PreflightSeverity> = {
   platformZone: 'warning',
   platformCrop: 'info',
   offCanvas: 'info',
+  qrColors: 'warning',
+  qrCovered: 'warning',
+  qrSmall: 'warning',
   readingTime: 'warning',
   sceneReadingTime: 'warning',
   loopJump: 'info',
@@ -452,6 +459,31 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
               { layerId: layer.id },
             );
         }
+      }
+      if (layer.type === 'svg' && layer.qr) {
+        const ids = { layerId: layer.id };
+        const name = { layer: layer.name };
+        const problem = qrProblem(layer.qr);
+        if (problem === 'contrast' || problem === 'inverted')
+          add('qrColors', board, name, ids);
+        const modules = qrModules(layer.qr)?.length;
+        const side = Math.min(p.box.w, p.box.h);
+        if (modules && side / (modules + 2 * QUIET_ZONE) < QR_MODULE_PX)
+          add(
+            'qrSmall',
+            board,
+            { ...name, needed: Math.ceil(QR_MODULE_PX * (modules + 2 * QUIET_ZONE)) },
+            ids,
+          );
+        const cover = placed.find(
+          (q) =>
+            q.order > p.order &&
+            intersection(
+              q.layer.type === 'text' ? inkBox(q, locales[0], options.metrics) : q.box,
+              p.box,
+            ) > 4,
+        );
+        if (cover) add('qrCovered', board, { ...name, other: cover.layer.name }, ids);
       }
       if (layer.type === 'text' && layer.typographyStyleId) {
         const style = project.typographyStyles?.find((s) => s.id === layer.typographyStyleId);

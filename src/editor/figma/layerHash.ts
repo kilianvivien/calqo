@@ -24,7 +24,8 @@ export function hashLayers(
   return out;
 }
 
-function derived(layer: CalqoLayer, layout: AutoLayout | undefined) {
+/** Which of a layer's measures follow from something else. */
+export function derived(layer: CalqoLayer, layout: AutoLayout | undefined) {
   const own = layer.type === 'group' ? layer.layout : undefined;
   const item = layer.layoutItem;
   const flows = !!layout && !item?.absolute;

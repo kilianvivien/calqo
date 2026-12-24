@@ -51,6 +51,11 @@ the app:
   Figma) as separate layers, and updating artboards from Figma. `calqo_insert_svg` still adds SVG markup as one layer.
 - Copying a style from one layer to another, and picking a subject found by
   Apple Vision. Agents set the same layer properties directly.
+- Creating, refreshing and exporting campaigns, and locking parts of their posts.
+  Agents can edit a post. The campaign treats that as a change made by hand and
+  keeps it.
+- Adding a QR code or changing what it opens, saved brushes, relinking files, and
+  replacing a font in the whole project.
 - Linked magic-resize variants. `resizeArtboard` creates independent copies.
 
 A batch that names an asset the project does not have, or a clip mask without a

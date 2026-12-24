@@ -1233,6 +1233,31 @@ export const imageLayerSchema = z
     { message: 'Cutout result must match the displayed image.' },
   );
 
+/** What a QR code says (1.3). */
+export const qrContentSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('link'), url: z.string().max(1500) }),
+  z.object({ kind: z.literal('text'), text: z.string().max(1500) }),
+  z.object({
+    kind: z.literal('contact'),
+    name: z.string().max(200),
+    organization: z.string().max(200).optional(),
+    phone: z.string().max(100).optional(),
+    email: z.string().max(200).optional(),
+    url: z.string().max(500).optional(),
+  }),
+]);
+export type QrContent = z.infer<typeof qrContentSchema>;
+/** Source of a QR code layer. The layer shows a vector drawn from it, so
+ * readers that ignore this field still show the code. */
+export const qrSpecSchema = z.object({
+  content: qrContentSchema,
+  /** How much damage a scanner can repair. */
+  level: z.enum(['L', 'M', 'Q', 'H']).default('M'),
+  dark: hexish.default('#000000'),
+  light: hexish.default('#FFFFFF'),
+});
+export type QrSpec = z.infer<typeof qrSpecSchema>;
+
 export const svgLayerSchema = z.object({
   ...baseLayerShape,
   type: z.literal('svg'),
@@ -1240,6 +1265,7 @@ export const svgLayerSchema = z.object({
   /** Optional tint re-applied to the asset's fills/strokes at render time so
    * the original SVG stays editable (non-destructive recolour). */
   color: hexish.optional(),
+  qr: qrSpecSchema.optional(),
 });
 
 /** The glyph drawn in front of each list row. `bullet` / `dash` / `arrow` are
@@ -1461,6 +1487,115 @@ const itemTransferSchema = z.object({
 });
 export type ItemTransfer = z.infer<typeof itemTransferSchema>;
 
+const campaignId = z.string().min(1).max(128);
+/** What a campaign refresh leaves alone on one layer (1.3). */
+export const CAMPAIGN_ASPECTS = ['content', 'crop', 'layout', 'style'] as const;
+export const campaignAspectSchema = z.enum(CAMPAIGN_ASPECTS);
+export type CampaignAspect = z.infer<typeof campaignAspectSchema>;
+/** Marks an artboard made by a campaign, and what Calqo put on it, so that a
+ * refresh can tell a change made by hand from an old value. */
+export const boardCampaignSchema = z.object({
+  id: campaignId,
+  record: campaignId,
+  format: campaignId,
+  /** Name it was given, to tell a renamed artboard. */
+  name: z.string().max(400),
+  /** Hash of the background and timing, and the background image. */
+  look: z.string().max(64),
+  assetId: z.string().optional(),
+  /** By layer ID. Deleted layers stay, so they do not come back. */
+  layers: z.record(
+    campaignId,
+    z.object({
+      /** Layer of the template. */
+      from: campaignId,
+      /** Hashes per aspect; words have one for each language. */
+      text: z.record(localeCodeSchema, z.string().max(64)).optional(),
+      content: z.string().max(64),
+      assetId: z.string().optional(),
+      crop: z.string().max(64),
+      layout: z.string().max(64),
+      style: z.string().max(64),
+    }),
+  ),
+  /** Kept through every refresh, by layer ID. */
+  locks: z.record(campaignId, z.array(campaignAspectSchema).max(4)).optional(),
+});
+export type BoardCampaign = z.infer<typeof boardCampaignSchema>;
+
+/** One template turned into many posts (1.3): a table of records, which
+ * layers its columns fill, and the formats to make. */
+export const campaignSchema = z.object({
+  id: campaignId,
+  name: z.string().trim().min(1).max(64),
+  /** Artboard the posts are made from. */
+  template: z.string().min(1),
+  columns: z
+    .array(z.object({ id: campaignId, name: z.string().max(200) }))
+    .min(1)
+    .max(COLLECTION_LIMITS.columns),
+  /** Column that names each record in lists and file names. */
+  title: campaignId,
+  records: z
+    .array(
+      z.object({
+        id: campaignId,
+        values: z.record(campaignId, z.string().max(10_000)),
+        images: z
+          .record(campaignId, z.object({ assetId: z.string().min(1) }))
+          .optional(),
+      }),
+    )
+    .max(COLLECTION_LIMITS.records),
+  fields: z
+    .array(
+      z.object({
+        layer: campaignId,
+        column: campaignId,
+        /** One content language, or every language when absent. */
+        locale: localeCodeSchema.optional(),
+      }),
+    )
+    .max(COLLECTION_LIMITS.fields),
+  formats: z
+    .array(
+      z.object({
+        id: campaignId,
+        name: z.string().max(200),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(COLLECTION_LIMITS.formats),
+  /** Every record and format made so far, so that a deleted post stays gone. */
+  made: z.array(z.string().max(300)).max(COLLECTION_LIMITS.made).optional(),
+  output: z
+    .object({
+      pattern: z.string().max(200),
+      type: z.enum(['png', 'jpeg', 'webp', 'mp4']),
+      scale: z.number().int().min(1).max(3),
+      locales: z.array(localeCodeSchema),
+    })
+    .optional(),
+  /** Result of the last export of each file, by record, format and language. */
+  files: z
+    .record(
+      z.string().max(400),
+      z.object({
+        name: z.string().max(400),
+        status: z.enum(['saved', 'failed']),
+        /** Hash of the artwork and settings that were exported. */
+        revision: z.string().max(64),
+        at: z.string().max(40),
+      }),
+    )
+    .optional(),
+});
+export type Campaign = z.infer<typeof campaignSchema>;
+export type CampaignRecord = Campaign['records'][number];
+export type CampaignFormat = Campaign['formats'][number];
+
 export const artboardSchema = z
   .object({
     id: z.string(),
@@ -1484,6 +1619,7 @@ export const artboardSchema = z
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
     transfer: boardTransferSchema.optional(),
+    campaign: boardCampaignSchema.optional(),
   })
   .superRefine((artboard, ctx) => {
     const sceneDuration = artboard.timing?.duration ?? DEFAULT_SCENE_DURATION_MS;
@@ -1504,6 +1640,11 @@ export const assetRefSchema = z.object({
     .optional(),
   storageKey: z.string(),
   createdAt: z.string(),
+  /** SHA-256 of the file, for finding it again when it goes missing (1.3). */
+  hash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 
 export const projectMetadataSchema = z
@@ -1610,6 +1751,11 @@ export const projectSchema = z
     components: z
       .array(componentDefinitionSchema)
       .max(COLLECTION_LIMITS.components)
+      .optional(),
+    /** Campaigns: templates filled from a table (1.3). */
+    campaigns: z
+      .array(campaignSchema)
+      .max(COLLECTION_LIMITS.campaigns)
       .optional(),
     /** Optional clip-level animation settings (schema v2). Absent on a static
      * project; `fps` defaults to 30 once present. */

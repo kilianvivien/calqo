@@ -75,7 +75,7 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
     [project, settings, t],
   );
   const thresholds = useUiStore((s) => s.assetHealthThresholds);
-  const setRepairAssetsOpen = useUiStore((s) => s.setRepairAssetsOpen);
+  const setToolDialog = useUiStore((s) => s.setToolDialog);
   const setOptimizeAssetsOpen = useUiStore((s) => s.setOptimizeAssetsOpen);
   const missingCount = useMissingAssetsStore((s) =>
     project ? (s.byProject[project.id]?.length ?? 0) : 0,
@@ -179,7 +179,7 @@ export function DiagnosticsPane({ onNavigate }: { onNavigate?: () => void } = {}
               <GlassButton
                 onClick={() => {
                   onNavigate?.();
-                  setRepairAssetsOpen(true);
+                  setToolDialog({ kind: 'media' });
                 }}
               >
                 {t('repairAssets.open')}

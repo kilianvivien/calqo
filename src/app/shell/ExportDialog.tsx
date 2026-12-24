@@ -135,7 +135,7 @@ export function ExportDialog({
   const [envelopeContributors, setEnvelopeContributors] = useState<string[]>([]);
   const thresholds = useUiStore((s) => s.assetHealthThresholds);
   const setOptimizeAssetsOpen = useUiStore((s) => s.setOptimizeAssetsOpen);
-  const setRepairAssetsOpen = useUiStore((s) => s.setRepairAssetsOpen);
+  const setToolDialog = useUiStore((s) => s.setToolDialog);
   const missingAssetCount = useMissingAssetsStore((s) =>
     project ? (s.byProject[project.id]?.length ?? 0) : 0,
   );
@@ -1050,7 +1050,7 @@ export function ExportDialog({
                 {missingAssetCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setRepairAssetsOpen(true)}
+                    onClick={() => setToolDialog({ kind: 'media' })}
                     className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
                   >
                     {t('repairAssets.open')}

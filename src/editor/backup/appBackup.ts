@@ -1,3 +1,4 @@
+import { BRUSH_SETTINGS_KEY } from '@/editor/brushes/savedBrushes';
 import { restoreStyles, STYLE_SETTINGS_KEY } from '@/editor/brand/layerStyles';
 import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import {
@@ -62,6 +63,7 @@ const SETTING_KEYS = [
   'ai.settings',
   'svg.saved',
   'photo.presets',
+  BRUSH_SETTINGS_KEY,
   STYLE_SETTINGS_KEY,
 ] as const;
 

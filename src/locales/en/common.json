@@ -98,7 +98,8 @@
     "doubleClick": "Double-click",
     "zoomToggle": "Empty canvas: zoom in or fit",
     "zoomStep": "Zoom in or out",
-    "zoomFit": "Fit to screen"
+    "zoomFit": "Fit to screen",
+    "palette": "Find anything"
   },
   "settings": {
     "open": "Open settings",

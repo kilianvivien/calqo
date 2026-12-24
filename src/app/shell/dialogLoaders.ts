@@ -17,6 +17,12 @@ export const loaders = {
   interchange: () => import('./interchange/InterchangeDialog'),
   exportEditable: () => import('./interchange/ExportEditableDialog'),
   themes: () => import('./themes/ThemesDialog'),
+  qr: () => import('./qr/QrDialog'),
+  palette: () => import('./palette/CommandPalette'),
+  pasteStyle: () => import('./PasteStyleDialog'),
+  brushes: () => import('./brushes/BrushLibraryDialog'),
+  media: () => import('./media/MediaDialog'),
+  campaign: () => import('./campaign/CampaignDialog'),
   projects: () => import('./ProjectManagerModal'),
 };
 

@@ -15,10 +15,8 @@ import {
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
-import type { AssetMeta } from '@/lib/adapters';
 import {
   remapProjectAssetIds,
-  rewriteAssetIdsInPlace,
 } from '@/editor/assets/assetRemap';
 import { prepareSvgImport } from '@/editor/assets/svgImport';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
@@ -262,6 +260,19 @@ function snapshotForHistory(id: string): void {
 }
 
 function replaceFromHistory(project: CalqoProject): void {
+  // Files that were exported stay exported when an edit is undone.
+  const files = new Map(
+    projectStore
+      .getState()
+      .projects[project.id]?.campaigns?.map((item) => [item.id, item.files]),
+  );
+  if (project.campaigns?.some((item) => files.has(item.id)))
+    project = {
+      ...project,
+      campaigns: project.campaigns.map((item) =>
+        files.has(item.id) ? { ...item, files: files.get(item.id) } : item,
+      ),
+    };
   projectStore.getState().replaceProject(project, 'unsaved');
   desktopFileStore.getState().markUnsaved(project.id);
   scheduleAutosave(project.id);
@@ -1382,6 +1393,7 @@ export function replaceLayerAsset(
         }
         if (layer.type === 'svg' && asset.kind === 'svg') {
           layer.assetId = asset.id;
+          delete layer.qr;
         }
       });
     },
@@ -1438,7 +1450,9 @@ export async function editSvgLayerText(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers, layerId, (layer) => {
-        if (layer.type === 'svg') layer.assetId = replacement.id;
+        if (layer.type !== 'svg') return;
+        layer.assetId = replacement.id;
+        delete layer.qr;
       });
       // Older asset blobs remain available to undo, like other asset swaps.
       if (!shared) draft.assets = draft.assets.filter((asset) => asset.id !== assetId);
@@ -1448,35 +1462,6 @@ export async function editSvgLayerText(
     await assetStorage.deleteAsset(replacement.id).catch(() => undefined);
     throw error;
   }
-}
-
-/**
- * Repair a broken asset reference by storing a replacement blob under a fresh
- * id and rewriting every reference to the old asset (layers, fills, list
- * markers, backgrounds, background-removal refs) in one undoable step. Layer
- * geometry, frames, masks, filters, crops, and focal points are untouched —
- * only the asset reference changes. Also used by the optimize-assets flow to
- * swap in a downscaled blob.
- */
-export async function relinkAsset(
-  projectId: string,
-  oldAssetId: string,
-  blob: Blob,
-  meta: AssetMeta,
-): Promise<CalqoAssetRef | null> {
-  const project = projectStore.getState().projects[projectId];
-  if (!project) return null;
-  const newRef = await assetStorage.saveAsset(projectId, blob, meta);
-  editProject(
-    projectId,
-    (draft) => {
-      rewriteAssetIdsInPlace(draft.artboards, new Map([[oldAssetId, newRef.id]]));
-      draft.assets = draft.assets.filter((ref) => ref.id !== oldAssetId);
-      draft.assets.push(newRef);
-    },
-    { undoable: true },
-  );
-  return newRef;
 }
 
 /**
@@ -1536,6 +1521,10 @@ export function removeLayersForAsset(projectId: string, assetId: string): void {
             }
             return layer;
           });
+      for (const campaign of draft.campaigns ?? [])
+        for (const record of campaign.records)
+          for (const [column, image] of Object.entries(record.images ?? {}))
+            if (image.assetId === assetId) delete record.images![column];
       draft.artboards.forEach((artboard) => {
         artboard.layers = prune(artboard.layers as CalqoLayer[]);
         if (
@@ -2693,16 +2682,70 @@ export function copyLayerStyle(projectId: string): boolean {
   return true;
 }
 
-const SHARED_STYLE = ['opacity', 'blendMode', 'effects', 'sticker'] as const;
-const SHAPE_STYLE = ['fill', 'stroke', 'cornerRadii'] as const;
-const IMAGE_STYLE = ['filters', 'frame', 'mask'] as const;
+/** Parts of a look that can be pasted on their own. */
+export const STYLE_PARTS = [
+  'fill',
+  'stroke',
+  'effects',
+  'type',
+  'adjustments',
+] as const;
+export type StylePart = (typeof STYLE_PARTS)[number];
 
-/** Give the selected layers the copied look. Properties a layer type does not
- * have are left alone, so a photo's frame never reaches a headline. */
-export function pasteLayerStyle(projectId: string): void {
+const TEXT_EFFECT_PART = {
+  fill: 'fill',
+  outlines: 'stroke',
+  highlight: 'effects',
+  shape: 'type',
+} as const;
+const SHAPE_PART = { fill: 'fill', stroke: 'stroke', cornerRadii: 'stroke' } as const;
+
+/** The parts that pasting would change on the selected layers. */
+export function pastableStyleParts(projectId: string): StylePart[] {
+  const project = projectStore.getState().projects[projectId];
+  const board = project?.artboards.find((b) => b.id === activeArtboardId(project));
+  if (!copiedStyle || !board) return [];
+  const { type } = copiedStyle;
+  const words = type === 'text' || type === 'list';
+  const parts = new Set<StylePart>();
+  for (const id of selectionStore.getState().selectedLayerIds) {
+    const layer = findLayer(board.layers, id);
+    if (!layer || layer.locked) continue;
+    parts.add('effects');
+    if (words && (layer.type === 'text' || layer.type === 'list'))
+      (['fill', 'stroke', 'type'] as const).forEach((part) => parts.add(part));
+    if (type === 'shape' && layer.type === 'shape') parts.add('fill').add('stroke');
+    if (type === 'image' && layer.type === 'image') parts.add('adjustments');
+    if (type === 'svg' && layer.type === 'svg' && !layer.qr) parts.add('fill');
+  }
+  return STYLE_PARTS.filter((part) => parts.has(part));
+}
+
+/** Give the selected layers the copied look, or some parts of it. Properties a
+ * layer type does not have are left alone, so a photo's frame never reaches a
+ * headline. */
+export function pasteLayerStyle(
+  projectId: string,
+  parts: readonly StylePart[] = STYLE_PARTS,
+): void {
   const source = copiedStyle;
   const ids = selectionStore.getState().selectedLayerIds;
-  if (!source || !ids.length) return;
+  if (!source || !ids.length || !parts.length) return;
+  const wants = (part: StylePart) => parts.includes(part);
+  /** Copy the named fields whose part was chosen. Absent ones are removed. */
+  const take = <K extends string>(
+    from: object,
+    to: object,
+    fields: Record<K, StylePart>,
+  ) => {
+    const read = from as Record<string, unknown>;
+    const write = to as Record<string, unknown>;
+    for (const [key, part] of Object.entries<StylePart>(fields)) {
+      if (!wants(part)) continue;
+      if (read[key] === undefined) delete write[key];
+      else write[key] = structuredClone(read[key]);
+    }
+  };
   editProject(
     projectId,
     (draft) => {
@@ -2714,35 +2757,61 @@ export function pasteLayerStyle(projectId: string): void {
       for (const id of ids)
         updateLayer(board.layers as CalqoLayer[], id, (layer) => {
           if (layer.locked) return;
-          const take = <K extends string>(keys: readonly K[]) => {
-            const from = source as unknown as Record<K, unknown>;
-            const to = layer as unknown as Record<K, unknown>;
-            for (const key of keys)
-              if (from[key] === undefined) delete to[key];
-              else to[key] = structuredClone(from[key]);
-          };
-          take(SHARED_STYLE);
+          take(source, layer, {
+            opacity: 'effects',
+            blendMode: 'effects',
+            effects: 'effects',
+            sticker: 'effects',
+          });
           // Duotone only works on photos.
           if (layer.type !== 'image' && layer.effects?.stack) {
             layer.effects.stack = layer.effects.stack.filter(
               (effect) => effect.type !== 'duotone',
             );
           }
-          if (source.type === 'text' && layer.type === 'text') {
-            layer.style = structuredClone(source.style);
-            take(['textEffects', 'typographyStyleId']);
-            delete layer.runs;
-          } else if (
+          if (
             (source.type === 'text' || source.type === 'list') &&
             (layer.type === 'text' || layer.type === 'list')
-          )
-            layer.style = { ...layer.style, ...structuredClone(source.style) };
-          else if (source.type === 'shape' && layer.type === 'shape')
-            take(SHAPE_STYLE);
+          ) {
+            const same = source.type === 'text' && layer.type === 'text';
+            const { color, stroke, shadow, ...type } = structuredClone(
+              source.style,
+            );
+            if (wants('type'))
+              layer.style = {
+                // Between text and a list, settings the source leaves open stay.
+                ...(same ? {} : layer.style),
+                ...type,
+                color: layer.style.color,
+                stroke: layer.style.stroke,
+                shadow: layer.style.shadow,
+              };
+            if (wants('fill')) layer.style.color = color;
+            if (wants('stroke') && (same || stroke)) layer.style.stroke = stroke;
+            if (wants('effects') && (same || shadow)) layer.style.shadow = shadow;
+            for (const key of ['stroke', 'shadow'] as const)
+              if (layer.style[key] === undefined) delete layer.style[key];
+            if (same && source.type === 'text' && layer.type === 'text') {
+              const effects = { ...layer.textEffects };
+              take(source.textEffects ?? {}, effects, TEXT_EFFECT_PART);
+              if (Object.keys(effects).length) layer.textEffects = effects;
+              else delete layer.textEffects;
+              take(source, layer, { typographyStyleId: 'type' });
+              if (wants('type')) delete layer.runs;
+              else if (wants('fill'))
+                for (const runs of Object.values(layer.runs ?? {}))
+                  for (const run of runs) delete run.color;
+            }
+          } else if (source.type === 'shape' && layer.type === 'shape')
+            take(source, layer, SHAPE_PART);
           else if (source.type === 'image' && layer.type === 'image')
-            take(IMAGE_STYLE);
-          else if (source.type === 'svg' && layer.type === 'svg')
-            take(['color']);
+            take(source, layer, {
+              filters: 'adjustments',
+              frame: 'adjustments',
+              mask: 'adjustments',
+            });
+          else if (source.type === 'svg' && layer.type === 'svg' && !layer.qr)
+            take(source, layer, { color: 'fill' });
         });
     },
     { undoable: true },
@@ -3043,6 +3112,7 @@ export function duplicateArtboard(
   copy.id = createId('ab');
   // Only the original follows its frame in Figma.
   delete copy.transfer;
+  delete copy.campaign;
   if (preset) delete copy.carousel;
   for (const layer of flattenLayers(copy.layers)) delete layer.resizeLink;
   copy.name = preset ? `${source.name} → ${preset.name}` : `${source.name} copy`;
@@ -3218,6 +3288,12 @@ export function applyAddContentLocale(
       }
     });
   }
+  // Copied words are not a change made by hand on a campaign's posts.
+  if (options.copyFrom)
+    for (const { campaign } of project.artboards)
+      for (const { text } of Object.values(campaign?.layers ?? {}))
+        if (text?.[options.copyFrom] && !text[locale])
+          text[locale] = text[options.copyFrom];
   project.activeContentLocale = locale;
 }
 
@@ -3257,6 +3333,13 @@ export function removeContentLocale(
           delete row.text[locale];
         }
       });
+      for (const { campaign } of draft.artboards)
+        for (const { text } of Object.values(campaign?.layers ?? {}))
+          delete text?.[locale];
+      for (const campaign of draft.campaigns ?? [])
+        campaign.fields = campaign.fields.filter(
+          (field) => field.locale !== locale,
+        );
       if (draft.activeContentLocale === locale) {
         draft.activeContentLocale = draft.contentLocales[0];
       }

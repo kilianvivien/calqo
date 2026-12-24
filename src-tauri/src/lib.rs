@@ -46,6 +46,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "file.placeDesign",
     "file.exportEditable",
     "file.share",
+    "file.campaign",
+    "file.media",
     "file.close",
     "edit.undo",
     "edit.redo",
@@ -54,6 +56,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "edit.paste",
     "edit.copyStyle",
     "edit.pasteStyle",
+    "edit.pasteStyleParts",
     "edit.selectAll",
     "edit.duplicate",
     "edit.delete",
@@ -73,6 +76,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.image",
     "insert.imageFromClipboard",
     "insert.svg",
+    "insert.qr",
+    "insert.brushes",
     "object.group",
     "object.ungroup",
     "object.lock",
@@ -95,6 +100,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "object.back",
     "view.zoomIn",
     "view.zoomOut",
+    "view.palette",
     "view.review",
     "view.overview",
     "view.fit",
@@ -277,6 +283,19 @@ fn build_menu<R: Runtime>(
         .separator()
         .item(&item(
             app,
+            "file.campaign",
+            tr(lang, "Campaign…", "Campagne…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "file.media",
+            tr(lang, "Media and Fonts…", "Médias et polices…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
             "file.close",
             tr(lang, "Close", "Fermer"),
             Some("CmdOrCtrl+W"),
@@ -328,6 +347,12 @@ fn build_menu<R: Runtime>(
             "edit.pasteStyle",
             tr(lang, "Paste Style", "Coller le style"),
             Some("CmdOrCtrl+Alt+V"),
+        )?)
+        .item(&item(
+            app,
+            "edit.pasteStyleParts",
+            tr(lang, "Paste Part of Style…", "Coller une partie du style…"),
+            None,
         )?)
         .item(&item(
             app,
@@ -429,6 +454,19 @@ fn build_menu<R: Runtime>(
             None,
         )?)
         .item(&item(app, "insert.svg", tr(lang, "SVG", "SVG"), None)?)
+        .item(&item(
+            app,
+            "insert.qr",
+            tr(lang, "QR Code…", "QR code…"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "insert.brushes",
+            tr(lang, "My Brushes…", "Mes pinceaux…"),
+            None,
+        )?)
         .build()?;
 
     let object_menu = SubmenuBuilder::new(app, tr(lang, "Object", "Objet"))
@@ -572,6 +610,13 @@ fn build_menu<R: Runtime>(
             tr(lang, "Zoom Out", "Dézoomer"),
             Some("CmdOrCtrl+-"),
         )?)
+        .item(&item(
+            app,
+            "view.palette",
+            tr(lang, "Find Anything…", "Tout rechercher…"),
+            Some("CmdOrCtrl+K"),
+        )?)
+        .separator()
         .item(&item(
             app,
             "view.review",

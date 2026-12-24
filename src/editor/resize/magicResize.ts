@@ -114,6 +114,33 @@ function fit(layer: TextLayer | ListLayer, locales: string[], growsTall = false)
   }
 }
 
+/** Shrink some text layers until every language fits its box, as a resize
+ * does, but at the size the design already has. */
+export function fitLayers(
+  layers: CalqoLayer[],
+  locales: string[],
+  only: ReadonlySet<string>,
+  parent?: AutoLayout,
+): void {
+  for (const layer of layers) {
+    if (layer.type === 'group')
+      fitLayers(layer.children, locales, only, layer.layout);
+    else if (
+      only.has(layer.id) &&
+      (layer.type === 'text' || layer.type === 'list')
+    )
+      fit(
+        layer,
+        locales,
+        Boolean(
+          parent &&
+          !layer.layoutItem?.absolute &&
+          childSizing(layer, parent, 'h') === 'hug',
+        ),
+      );
+  }
+}
+
 function reflow(
   layer: CalqoLayer,
   from: Size,
@@ -227,6 +254,7 @@ export function resizeCopy(
   delete copy.carousel;
   // Only the original follows its frame in Figma.
   delete copy.transfer;
+  delete copy.campaign;
   copy.layers.forEach((layer, i) =>
     reflow(layer, source, copy, locales, suggestions?.[i]),
   );

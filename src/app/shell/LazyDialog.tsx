@@ -61,3 +61,21 @@ export const ExportEditableDialog = lazy(() =>
 export const ThemesDialog = lazy(() =>
   loaders.themes().then((m) => ({ default: m.ThemesDialog })),
 );
+export const QrDialog = lazy(() =>
+  loaders.qr().then((m) => ({ default: m.QrDialog })),
+);
+export const CommandPalette = lazy(() =>
+  loaders.palette().then((m) => ({ default: m.CommandPalette })),
+);
+export const PasteStyleDialog = lazy(() =>
+  loaders.pasteStyle().then((m) => ({ default: m.PasteStyleDialog })),
+);
+export const BrushLibraryDialog = lazy(() =>
+  loaders.brushes().then((m) => ({ default: m.BrushLibraryDialog })),
+);
+export const MediaDialog = lazy(() =>
+  loaders.media().then((m) => ({ default: m.MediaDialog })),
+);
+export const CampaignDialog = lazy(() =>
+  loaders.campaign().then((m) => ({ default: m.CampaignDialog })),
+);

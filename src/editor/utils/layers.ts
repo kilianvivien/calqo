@@ -283,7 +283,8 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
       else layer.frame = patch.frame;
     }
   }
-  if (layer.type === 'svg' && patch.color !== undefined) {
+  // A QR code has two colors of its own. One tint would make it unreadable.
+  if (layer.type === 'svg' && !layer.qr && patch.color !== undefined) {
     if (patch.color === null) delete layer.color;
     else layer.color = patch.color;
   }

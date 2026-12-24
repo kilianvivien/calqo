@@ -48,6 +48,7 @@ html[data-theme='light'] {
   --calqo-text: #1d1d1f;
   --calqo-text-2: #4a4a4f;
   --calqo-text-3: #86868b;
+  --calqo-danger: #b42318;
   --calqo-text-on-accent: #ffffff;
 
   --calqo-accent: #007aff;
@@ -90,6 +91,7 @@ html[data-theme='dark'] {
   --calqo-text: #f5f5f7;
   --calqo-text-2: #c4c4c9;
   --calqo-text-3: #86868b;
+  --calqo-danger: #ff9a8f;
   --calqo-text-on-accent: #ffffff;
 
   --calqo-accent: #0a84ff;

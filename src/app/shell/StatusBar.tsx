@@ -48,7 +48,7 @@ export function StatusBar({
   const missingAssetCount = useMissingAssetsStore((s) =>
     activeProjectId ? (s.byProject[activeProjectId]?.length ?? 0) : 0,
   );
-  const setRepairAssetsOpen = useUiStore((s) => s.setRepairAssetsOpen);
+  const setToolDialog = useUiStore((s) => s.setToolDialog);
   const reviewOpen = useUiStore((s) => s.reviewOpen);
   const setReviewOpen = useUiStore((s) => s.setReviewOpen);
   const reviewCount = useReviewCount();
@@ -86,7 +86,7 @@ export function StatusBar({
             <span className="h-3 w-px bg-[var(--calqo-divider)]" />
             <button
               type="button"
-              onClick={() => setRepairAssetsOpen(true)}
+              onClick={() => setToolDialog({ kind: 'media' })}
               className="flex items-center gap-1.5 text-[#B7791F] hover:underline"
             >
               <FileWarning size={12} />

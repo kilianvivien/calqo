@@ -9,7 +9,7 @@ import {
   downscaleTargetSize,
   type AssetHealthEntry,
 } from '@/editor/assets/assetHealth';
-import { relinkAsset } from '@/editor/commands/projectCommands';
+import { relinkAsset } from '@/editor/commands/mediaCommands';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
 

@@ -41,6 +41,7 @@ import { aiSettingsStore, isAiEnabled } from '@/editor/ai/aiSettings';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
 import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
+import type { SettingsTab } from '@/app/shell/AppSettingsModal';
 import { mcpStore } from '@/lib/state/mcpStore';
 import { useUpdaterStore } from '@/lib/state/updaterStore';
 
@@ -61,6 +62,8 @@ export type AppCommandId =
   | 'file.placeDesign'
   | 'file.exportEditable'
   | 'file.share'
+  | 'file.campaign'
+  | 'file.media'
   | 'edit.undo'
   | 'edit.redo'
   | 'edit.cut'
@@ -68,6 +71,7 @@ export type AppCommandId =
   | 'edit.paste'
   | 'edit.copyStyle'
   | 'edit.pasteStyle'
+  | 'edit.pasteStyleParts'
   | 'edit.selectAll'
   | 'edit.duplicate'
   | 'edit.delete'
@@ -87,6 +91,8 @@ export type AppCommandId =
   | 'insert.image'
   | 'insert.imageFromClipboard'
   | 'insert.svg'
+  | 'insert.qr'
+  | 'insert.brushes'
   | 'object.group'
   | 'object.ungroup'
   | 'object.lock'
@@ -109,6 +115,7 @@ export type AppCommandId =
   | 'object.motionTheme'
   | 'view.zoomIn'
   | 'view.zoomOut'
+  | 'view.palette'
   | 'view.overview'
   | 'view.review'
   | 'view.fit'
@@ -130,7 +137,7 @@ interface CommandContext {
   openNewProject: () => void;
   openProjects: () => void;
   openExport: () => void;
-  openSettings: () => void;
+  openSettings: (tab?: SettingsTab) => void;
   openShortcuts: () => void;
   openDiagnostics: () => void;
   openUpdates: () => void;
@@ -140,6 +147,8 @@ export interface CommandDefinition {
   id: AppCommandId;
   labelKey: string;
   accelerator?: string;
+  /** Other words people look for it by, in either language. */
+  keywords?: string;
 }
 
 export const appCommandDefinitions: CommandDefinition[] = [
@@ -204,6 +213,16 @@ export const appCommandDefinitions: CommandDefinition[] = [
   { id: 'file.placeDesign', labelKey: 'editor:interchange.place' },
   { id: 'file.exportEditable', labelKey: 'editor:interchange.export' },
   {
+    id: 'file.campaign',
+    labelKey: 'editor:campaign.open',
+    keywords: 'csv bulk spreadsheet table série tableur tableau lot',
+  },
+  {
+    id: 'file.media',
+    labelKey: 'editor:media.open',
+    keywords: 'missing relink replace assets manquant remplacer polices fichiers',
+  },
+  {
     id: 'edit.undo',
     labelKey: 'common:actions.undo',
     accelerator: 'CmdOrCtrl+Z',
@@ -234,6 +253,7 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'editor:style.paste',
     accelerator: 'CmdOrCtrl+Alt+V',
   },
+  { id: 'edit.pasteStyleParts', labelKey: 'editor:style.pasteParts' },
   {
     id: 'edit.selectAll',
     labelKey: 'common:menu.edit.selectAll',
@@ -268,6 +288,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
     labelKey: 'common:menu.insert.imageFromClipboard',
   },
   { id: 'insert.svg', labelKey: 'editor:tools.svg' },
+  { id: 'insert.qr', labelKey: 'editor:qr.insert' },
+  { id: 'insert.brushes', labelKey: 'editor:brushes.open' },
   {
     id: 'object.group',
     labelKey: 'editor:layersPanel.group',
@@ -321,6 +343,11 @@ export const appCommandDefinitions: CommandDefinition[] = [
     id: 'view.zoomOut',
     labelKey: 'editor:status.zoomOut',
     accelerator: 'CmdOrCtrl+-',
+  },
+  {
+    id: 'view.palette',
+    labelKey: 'editor:palette.open',
+    accelerator: 'CmdOrCtrl+K',
   },
   { id: 'view.review', labelKey: 'editor:review.button' },
   { id: 'view.overview', labelKey: 'editor:overview.title' },
@@ -554,7 +581,7 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     };
   if (id === 'edit.paste') return { enabled: true };
   if (id === 'edit.copyStyle') return { enabled: selectedCount === 1 };
-  if (id === 'edit.pasteStyle')
+  if (id === 'edit.pasteStyle' || id === 'edit.pasteStyleParts')
     return { enabled: selectedCount > 0 && hasCopiedStyle() };
   if (id === 'edit.cut')
     return { enabled: selectedCount > 0 && !hasDomTextSurface() };
@@ -612,6 +639,48 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   if (id === 'edit.undo') return { enabled: (history?.past.length ?? 0) > 0 };
   if (id === 'edit.redo') return { enabled: (history?.future.length ?? 0) > 0 };
   return { enabled: true };
+}
+
+/** Why a command cannot run now, as a key under `palette.reasons`. */
+export type CommandReason =
+  | 'project'
+  | 'design'
+  | 'ai'
+  | 'undo'
+  | 'redo'
+  | 'copyStyle'
+  | 'select'
+  | 'selectOne'
+  | 'selectTwo'
+  | 'selectThree'
+  | 'selectGroup'
+  | 'empty'
+  | 'done';
+
+export function getCommandReason(id: AppCommandId): CommandReason | null {
+  if (getAppCommandState(id).enabled) return null;
+  if (id.startsWith('ai.') && !isAiEnabled(aiSettingsStore.getState().settings))
+    return 'ai';
+  if (!activeProject()) return 'project';
+  if (id.startsWith('insert.')) return 'design';
+  if (id === 'edit.undo') return 'undo';
+  if (id === 'edit.redo') return 'redo';
+  if (id === 'edit.copyStyle') return 'selectOne';
+  if (id.startsWith('edit.pasteStyle') && !hasCopiedStyle()) return 'copyStyle';
+  if (id === 'object.designTheme' || id === 'object.motionTheme')
+    return 'empty';
+  if (id === 'object.group') return 'selectTwo';
+  if (id === 'object.ungroup') return 'selectGroup';
+  if (id.startsWith('object.distribute')) return 'selectThree';
+  return /^object\.(lock|unlock|hide|show)$/.test(id) &&
+    useSelectionStore.getState().selectedLayerIds.length
+    ? 'done'
+    : 'select';
+}
+
+/** Open the settings on one of their tabs. */
+export function openAppSettings(tab: SettingsTab): void {
+  context?.openSettings(tab);
 }
 
 function setTool(tool: EditorTool): void {
@@ -756,6 +825,34 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'file.exportEditable':
       ui.setToolDialog({ kind: 'exportEditable' });
       return;
+    case 'file.campaign':
+      ui.setToolDialog({ kind: 'campaign' });
+      return;
+    case 'file.media':
+      ui.setToolDialog({ kind: 'media' });
+      return;
+    case 'edit.pasteStyleParts':
+      ui.setToolDialog({ kind: 'pasteStyle' });
+      return;
+    case 'insert.qr':
+      ui.setToolDialog({ kind: 'qr' });
+      return;
+    case 'insert.brushes':
+      ui.setToolDialog({ kind: 'brushes' });
+      return;
+    case 'view.palette': {
+      // Finish typing first, so that commands act on the canvas. What is
+      // available has to be read before the dialog takes over.
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+      const blocked: Partial<Record<AppCommandId, CommandReason>> = {};
+      for (const command of appCommandDefinitions) {
+        const reason = getCommandReason(command.id);
+        if (reason) blocked[command.id] = reason;
+      }
+      ui.setToolDialog({ kind: 'palette', blocked });
+      return;
+    }
     case 'object.designTheme':
       ui.setToolDialog({ kind: 'themes', tab: 'design' });
       return;

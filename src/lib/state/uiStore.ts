@@ -67,7 +67,13 @@ export type AiDialog =
 export type ToolDialog =
   | { kind: 'open' | 'place'; file?: File }
   | { kind: 'exportEditable' }
-  | { kind: 'themes'; tab?: 'design' | 'motion'; themeId?: string };
+  | { kind: 'themes'; tab?: 'design' | 'motion'; themeId?: string }
+  | { kind: 'qr'; layerId?: string }
+  | { kind: 'palette'; blocked: Record<string, string | undefined> }
+  | { kind: 'pasteStyle' }
+  | { kind: 'brushes' }
+  | { kind: 'media' }
+  | { kind: 'campaign'; campaignId?: string };
 
 /** What an import changed, kept while the user checks the layers. */
 export interface InterchangeResult {
@@ -240,7 +246,6 @@ interface UiState {
   /** Image layer currently in interactive crop mode, or null. */
   croppingLayerId: string | null;
   /** Whether the repair-assets modal (missing-asset relink flow) is open. */
-  repairAssetsOpen: boolean;
   /** Whether the optimize-assets modal (downscale oversized rasters) is open. */
   optimizeAssetsOpen: boolean;
   /** Non-blocking toast raised when an oversized raster asset is imported. */
@@ -281,7 +286,6 @@ interface UiState {
   setEmojiDialog: (open: boolean) => void;
   setMarkerPickerLayerId: (id: string | null) => void;
   setCroppingLayerId: (id: string | null) => void;
-  setRepairAssetsOpen: (open: boolean) => void;
   setOptimizeAssetsOpen: (open: boolean) => void;
   setAssetHealthNotice: (notice: AssetHealthNotice | null) => void;
   setToast: (message: string | null) => void;
@@ -325,7 +329,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   emojiDialog: false,
   markerPickerLayerId: null,
   croppingLayerId: null,
-  repairAssetsOpen: false,
   optimizeAssetsOpen: false,
   assetHealthNotice: null,
   toast: null,
@@ -408,7 +411,6 @@ export const useUiStore = create<UiState>((set, get) => ({
   setEmojiDialog: (emojiDialog) => set({ emojiDialog }),
   setMarkerPickerLayerId: (markerPickerLayerId) => set({ markerPickerLayerId }),
   setCroppingLayerId: (croppingLayerId) => set({ croppingLayerId }),
-  setRepairAssetsOpen: (repairAssetsOpen) => set({ repairAssetsOpen }),
   setOptimizeAssetsOpen: (optimizeAssetsOpen) => set({ optimizeAssetsOpen }),
   setAssetHealthNotice: (assetHealthNotice) => set({ assetHealthNotice }),
   setToast: (toast) => set({ toast }),

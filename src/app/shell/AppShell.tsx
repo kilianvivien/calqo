@@ -28,6 +28,12 @@ import {
   GenerateImageDialog,
   InterchangeDialog,
   LazyDialog,
+  QrDialog,
+  CommandPalette,
+  PasteStyleDialog,
+  BrushLibraryDialog,
+  MediaDialog,
+  CampaignDialog,
   NewProjectModal,
   OptimizeAssetsModal,
   ProjectManagerModal,
@@ -37,7 +43,6 @@ import {
   TranslateDialog,
 } from './LazyDialog';
 import { AppToast } from './AppToast';
-import { RepairAssetsModal } from './RepairAssetsModal';
 import { TitleBar } from './TitleBar';
 import { TabBar } from './TabBar';
 import { ToolRail } from './ToolRail';
@@ -90,8 +95,8 @@ export function AppShell() {
       },
       openProjects: () => setProjectsOpen(true),
       openExport: () => setExportOpen(true),
-      openSettings: () => {
-        setSettingsTab('general');
+      openSettings: (tab = 'general') => {
+        setSettingsTab(tab);
         setSettingsOpen(true);
       },
       openShortcuts: () => setShortcutsOpen(true),
@@ -249,9 +254,26 @@ export function AppShell() {
       <LazyDialog open={toolDialog === 'themes'}>
         <ThemesDialog />
       </LazyDialog>
+      <LazyDialog open={toolDialog === 'qr'}>
+        <QrDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'palette'}>
+        <CommandPalette />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'pasteStyle'}>
+        <PasteStyleDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'brushes'}>
+        <BrushLibraryDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'media'}>
+        <MediaDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'campaign'}>
+        <CampaignDialog />
+      </LazyDialog>
       <ReportPanel />
       <AppToast />
-      <RepairAssetsModal />
       <LazyDialog open={optimizeOpen}>
         <OptimizeAssetsModal />
       </LazyDialog>

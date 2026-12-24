@@ -136,6 +136,11 @@ export function App() {
         if (!e.repeat) invokeAppCommandSync('file.close');
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && key === 'k') {
+        e.preventDefault();
+        invokeAppCommandSync('view.palette');
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && key === 'n') {
         e.preventDefault();
         invokeAppCommandSync('file.new');

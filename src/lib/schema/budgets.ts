@@ -79,6 +79,13 @@ export const COLLECTION_LIMITS = {
   spacing: 100,
   /** Project components (1.2). */
   components: 200,
+  /** Campaigns and their tables (1.3). */
+  campaigns: 20,
+  columns: 60,
+  records: 100,
+  fields: 200,
+  formats: 20,
+  made: 2_000,
 } as const;
 
 /** Styled ranges per locale on one text layer (1.2). They sit under locale

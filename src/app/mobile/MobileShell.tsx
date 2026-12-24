@@ -9,7 +9,7 @@ import { GlassIconButton } from '@/components/glass';
 import { MobileProjectBrowser } from './MobileProjectBrowser';
 import { MobileEditor } from './MobileEditor';
 import { MobileTopBar } from './MobileTopBar';
-import { ExportEditableDialog, ThemesDialog, InterchangeDialog, LazyDialog } from '@/app/shell/LazyDialog';
+import { QrDialog, ExportEditableDialog, ThemesDialog, InterchangeDialog, LazyDialog } from '@/app/shell/LazyDialog';
 import { useUiStore } from '@/lib/state/uiStore';
 import { MobileSettingsSheet } from './sheets/MobileSettingsSheet';
 
@@ -109,6 +109,9 @@ export function MobileShell() {
       </LazyDialog>
       <LazyDialog open={toolDialog === 'themes'}>
         <ThemesDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'qr'}>
+        <QrDialog />
       </LazyDialog>
       <MobileSettingsSheet
         open={settingsOpen}

@@ -225,6 +225,33 @@ This works on the web, on Mac and offline. [What survives, and the limits
 
 Theme fonts are built in, so this works offline, on the web and on Mac.
 
+## Campaigns
+
+- **File → Campaign** makes many posts from one design. Paste rows from a spreadsheet
+  or open a CSV file, choose which column fills which text, image or QR code, and pick
+  the formats. A column can hold one language, so each post carries its translations.
+- Check three posts and every gap before anything is made. The sheet then shows all
+  posts side by side, filtered by warnings, changes made by hand or posts out of date.
+- Change the design or the table later and review what that does to each post. Text,
+  crops and positions you changed by hand stay, and you can lock them.
+- Export with names such as `{locale}/{product}-{format}`. You can stop and carry on
+  later: Calqo exports only what is missing, failed or out of date, and adds a list of
+  files to each ZIP.
+
+A project holds up to 100 artboards, campaign posts included.
+
+## Everyday shortcuts
+
+- Press <kbd>⌘K</kbd> to find commands, layers, artboards, templates and settings, in
+  English or French. When a command is unavailable, it says why.
+- **QR code**, in ⌘K or the canvas right-click menu, draws a code for a link, text or
+  contact details, offline. The review warns when it is too small, too pale or covered.
+- **File → Media and fonts** finds missing files in a folder and replaces an image or
+  font everywhere, after showing which artboards and line breaks change.
+- **Paste part of style**, in ⌘K, pastes only the fill, stroke, effects, type or photo
+  adjustments of a copied layer.
+- **My brushes**, in the brush settings, keeps named brushes on this device and shares them as a file.
+
 ## Photo tools
 
 Select a photo to adjust exposure, curves, color bands and LUTs, change its blend

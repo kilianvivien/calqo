@@ -1,7 +1,7 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-24 · Phases 1–8 are written**, with checks still open in each. Phases 9–11
-> have not started. Update the status line of a
+> **2026-12-24 · Phases 1–9 are written**, with checks still open in each. Phases 10
+> and 11 have not started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -542,8 +542,11 @@ Reconcile once, repeat the import and verify no duplicates or lost overrides.
 
 ## Phase 9 · Campaigns and shortcuts
 
-> **Not started.** Size L. Depends on phases 2 and 6. Replaces the former phase 6 of
-> the 1.2.0 plan.
+> **In progress (2026-12-24).** Size L. Depends on phases 2 and 6. Replaces the former
+> phase 6 of the 1.2.0 plan. Written, and tested in Chromium on Linux. **Still open:**
+> scan the codes with two phones, repeat the scenario from a backup on a second
+> machine, try a real pen, and check Safari and the packaged Mac app, where choosing
+> a whole folder is untested.
 
 **Goal** — Produce a coordinated set of posts from one editable template.
 
@@ -552,41 +555,52 @@ finished posts side by side.
 
 ### 1. Bulk creation
 
-- [ ] Import a CSV or paste rows. Map columns to text, localized copy and chosen local
+- [x] Import a CSV or paste rows. Map columns to text, localized copy and chosen local
       images. Preview three records, validate every row and highlight missing fields.
       Treat spreadsheet formulas as text.
-- [ ] Generate by product, locale and format with Magic Resize and linked copies.
+- [x] Generate by product, locale and format with Magic Resize and linked copies.
       Filter the contact sheet by preflight warnings. Lock intentional crop and layout
       overrides. Batch-edit shared content and review changes before applying them.
-- [ ] Export with product, locale, format and board tokens in filenames. Detect
+- [x] Export with product, locale, format and board tokens in filenames. Detect
       collisions after normalization and case folding. Save a manifest with status and
       source revision. Retry only failed files and flag results that edits made stale.
 
 ### 2. Asset and font manager
 
-- [ ] Find missing media, substitute fonts, preview line-break changes and relink a
+- [x] Find missing media, substitute fonts, preview line-break changes and relink a
       folder by hash or confirmed filename. Show every affected board before applying
       one undoable change.
 
 ### 3. Everyday shortcuts
 
-- [ ] **Command palette** — <kbd>⌘K</kbd> finds commands, templates, layers, boards and
+- [x] **Command palette** — <kbd>⌘K</kbd> finds commands, templates, layers, boards and
       settings in English and French. Build it on the shared command list. Show each
       shortcut and explain why a command is unavailable.
-- [ ] **Copy and paste style** — Copy fill, stroke, effects, type or photo adjustments,
-      with a choice of what to paste. Copy and paste landed with phase 3. The
-      choice of what to paste is still open.
+- [x] **Copy and paste style** — Copy fill, stroke, effects, type or photo adjustments,
+      with a choice of what to paste. Copy and paste landed with phase 3.
 - [ ] **QR codes** — Add an editable QR layer for links, text and contact details. Keep
       the quiet zone and check contrast. Let a campaign column set the link.
+      Written. A decoder reads the exported PNG and H.264 video. **Check** with phones.
 - [ ] **Reusable brushes** — Save named brushes across sessions, preview them at actual
       size, mark favorites and share versioned packs without artwork. Test pressure and
-      mouse input on the same stroke.
+      mouse input on the same stroke. Written, and tested with simulated pressure.
+      **Check** with a pen.
 
 **Acceptance** — Generate ten products × four languages × three formats. Relink one
 product image across 12 variants, preserve a custom story crop, interrupt the export
 and resume to exactly 120 uniquely named files. Scan a QR code from the PNG and MP4
 with two phones. Restore the template from backup on a second machine and repeat
 offline.
+
+**Tested so far** — Unit tests cover the 120-file scenario with a stand-in renderer:
+stop part way, resume, retry one failure and compare every name. They also relink one
+image across 12 posts and keep a story crop. A browser test pastes five rows, exports
+five real PNGs and reads each code back.
+
+**Limits** — A project holds 100 artboards, so a campaign shares that room with other
+boards. Languages do not count, because every post holds all of them. A QR code has one
+content for all languages. Components become plain layers on the posts and follow the
+template on the next refresh. Images are chosen from files, never fetched from a link.
 
 ## Phase 10 · Illustrator, Sketch and research
 

@@ -218,17 +218,19 @@ test('missing-asset repair badge and modal appear for a broken import', async ({
     buffer: Buffer.from(JSON.stringify(project)),
   });
 
-  // Detection fires on import: the repair modal opens automatically.
-  await expect(page.getByRole('heading', { name: 'Repair assets' })).toBeVisible();
+  // Detection fires on import: the media manager opens automatically.
+  await expect(page.getByRole('heading', { name: 'Media and fonts' })).toBeVisible();
   await expect(page.getByText(/Ghost image/)).toBeVisible();
 
   const replacementChooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Relink…' }).click();
+  await page.getByRole('button', { name: 'Replace gone.png' }).click();
   const replacement = await replacementChooser;
   await replacement.setFiles({
     name: 'replacement.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
   });
+  // Nothing is replaced until the choice is applied.
+  await page.getByRole('button', { name: 'Replace 1 file' }).click();
   await expect(page.getByText('All asset references are resolved.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText(/missing asset/)).toHaveCount(0);

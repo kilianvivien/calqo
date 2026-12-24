@@ -98,7 +98,8 @@
     "doubleClick": "Double-clic",
     "zoomToggle": "Zone vide : zoomer ou ajuster",
     "zoomStep": "Zoom avant ou arrière",
-    "zoomFit": "Ajuster à l'écran"
+    "zoomFit": "Ajuster à l'écran",
+    "palette": "Tout rechercher"
   },
   "settings": {
     "open": "Ouvrir les réglages",
