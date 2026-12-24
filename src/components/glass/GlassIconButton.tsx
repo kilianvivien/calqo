@@ -62,11 +62,23 @@ export function GlassIconButton({
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (tooltipPlacement === 'right') {
-      setTip({ top: r.top + r.height / 2, left: r.right + 8, transform: 'translateY(-50%)' });
+      setTip({
+        top: r.top + r.height / 2,
+        left: r.right + 8,
+        transform: 'translateY(-50%)',
+      });
     } else if (tooltipPlacement === 'top') {
-      setTip({ top: r.top - 8, left: r.left + r.width / 2, transform: 'translate(-50%, -100%)' });
+      setTip({
+        top: r.top - 8,
+        left: r.left + r.width / 2,
+        transform: 'translate(-50%, -100%)',
+      });
     } else {
-      setTip({ top: r.bottom + 8, left: r.left + r.width / 2, transform: 'translateX(-50%)' });
+      setTip({
+        top: r.bottom + 8,
+        left: r.left + r.width / 2,
+        transform: 'translateX(-50%)',
+      });
     }
   };
   const close = () => setTip(null);
@@ -109,7 +121,10 @@ export function GlassIconButton({
       );
     }
 
-    if (Math.abs(nextLeft - tip.left) > 0.5 || Math.abs(nextTop - tip.top) > 0.5) {
+    if (
+      Math.abs(nextLeft - tip.left) > 0.5 ||
+      Math.abs(nextTop - tip.top) > 0.5
+    ) {
       setTip({ ...tip, left: nextLeft, top: nextTop });
     }
   }, [tip, label, shortcut]);

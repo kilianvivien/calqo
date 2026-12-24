@@ -22,7 +22,7 @@ const ASPECTS = {
 type Aspect = 'artboard' | keyof typeof ASPECTS;
 
 const field =
-  'w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]';
+  'w-full field px-3 py-2 text-[12.5px] text-[var(--calqo-text)]';
 
 /** Text to image, placed as one ordinary image layer (roadmap-1.0 B10). The
  * prompt lives only in this dialog: it never reaches the project. */

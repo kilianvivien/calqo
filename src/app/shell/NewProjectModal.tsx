@@ -317,7 +317,7 @@ export function NewProjectModal({
             <select
               value={profileId}
               onChange={(event) => setProfileId(event.target.value)}
-              className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="h-8 field px-2 text-[12px] text-[var(--calqo-text)]"
             >
               <option value="">{t('newProject.noBrandProfile')}</option>
               {profiles.map((profile) => (

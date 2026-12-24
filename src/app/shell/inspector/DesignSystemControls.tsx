@@ -50,7 +50,7 @@ import { ColorSwatchButton } from './ColorSwatchButton';
 import { InlineButton, Section, SelectField } from './inspectorFields';
 
 const input =
-  'h-8 min-w-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] outline-none focus:border-[var(--calqo-accent)]';
+  'h-8 min-w-0 field px-2 text-[12px]';
 const note = 'px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)]';
 
 /** Show a proposed project on the canvas while a change is pending. */
@@ -185,7 +185,10 @@ export function VariablesSection({
   };
 
   return (
-    <Section title={t('variables.title')}>
+    <Section
+      title={t('variables.title')}
+      defaultOpen={colors.length + spacing.length > 0}
+    >
       <p className={note}>{t('variables.hint')}</p>
       {colors.length > 0 && <p className="eyebrow px-2 pt-1">{t('variables.colors')}</p>}
       {colors.map((v) => row('color', v.id, v.name, v.value))}

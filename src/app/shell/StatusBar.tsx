@@ -64,7 +64,7 @@ export function StatusBar({
     'flex h-[22px] items-center gap-1.5 rounded-md px-1.5 hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]';
 
   return (
-    <footer className="flex h-7 items-center justify-between border-t border-[var(--calqo-divider)] px-2.5 text-[11.5px] text-[var(--calqo-text-2)]">
+    <footer data-status-bar className="flex h-7 items-center justify-between border-t border-[var(--calqo-divider)] px-2.5 text-[11.5px] text-[var(--calqo-text-2)]">
       <div className="flex items-center gap-1">
         {activeProjectId && (
           <>

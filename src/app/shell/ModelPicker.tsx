@@ -102,7 +102,7 @@ export function ModelPicker({
           autoCorrect="off"
           onChange={(event) => onChange(event.target.value)}
           className={cn(
-            'w-full min-w-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]',
+            'w-full min-w-0 field px-3 text-[var(--calqo-text)]',
             size === 'mobile' ? 'h-11 text-[14px]' : 'h-9 text-[13px]',
           )}
         />

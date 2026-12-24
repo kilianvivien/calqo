@@ -1,3 +1,4 @@
+import { GlassSlider } from '@/components/glass';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -189,8 +190,7 @@ export function AnimationTransport() {
         </button>
 
         {!expanded && (
-          <input
-            type="range"
+          <GlassSlider
             aria-label={t('animate.transport.scrub')}
             min={0}
             max={Math.max(1, durationMs)}

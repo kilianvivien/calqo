@@ -50,9 +50,9 @@ html[data-theme='dark'] .tool-controls {
   min-width: 0;
   max-width: 100%;
   min-height: 32px;
-  border: 1px solid var(--calqo-divider);
-  border-radius: var(--calqo-radius-sm);
-  background-color: var(--calqo-glass);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background-color: var(--calqo-track);
   padding: 6px 9px;
   color: var(--calqo-text);
   font: inherit;

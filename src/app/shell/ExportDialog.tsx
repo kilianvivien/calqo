@@ -17,7 +17,7 @@ import {
   Download,
 } from 'lucide-react';
 import { useReviewCount } from '@/editor/preflight/useReviewCount';
-import {
+import { GlassSlider,
   GlassButton,
   GlassSegmentedControl,
   ModalHeader,
@@ -964,8 +964,7 @@ export function ExportDialog({
         {qualitySupported && (
           <Field label={t('export.quality')}>
             <div className="flex items-center gap-3">
-              <input
-                type="range"
+              <GlassSlider
                 min={10}
                 max={100}
                 value={Math.round(quality * 100)}

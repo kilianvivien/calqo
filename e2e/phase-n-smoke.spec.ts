@@ -66,7 +66,7 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Alpha headline' })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Style' }).click();
-  await page.getByLabel('Add a content locale').selectOption('fr');
+  await page.getByLabel('Add a language').selectOption('fr');
   await inspectorPanel.getByRole('button', { name: 'Add', exact: true }).click();
 
   await openAi(page, 'Translate…');

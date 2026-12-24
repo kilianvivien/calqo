@@ -2,7 +2,7 @@ import { MOTION_PACE } from '@/lib/schema';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Shuffle } from 'lucide-react';
-import {
+import { GlassSlider,
   GlassButton,
   GlassSegmentedControl,
   ModalHeader,
@@ -457,8 +457,7 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
           </div>
           <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--calqo-text)]">
             {t('themes.pace')}
-            <input
-              type="range"
+            <GlassSlider
               min={MOTION_PACE.min}
               max={MOTION_PACE.max}
               step={MOTION_PACE.step}

@@ -144,7 +144,7 @@ export function Inspector() {
                 'relative flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[var(--calqo-radius-sm)] focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
                 'transition-colors duration-[var(--calqo-t-fast)]',
                 active
-                  ? 'bg-[var(--calqo-accent-soft)] font-semibold text-[var(--calqo-accent)]'
+                  ? 'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
                   : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
               )}
             >
@@ -196,17 +196,19 @@ export function Inspector() {
             : 'inspector-body min-h-0 min-w-0 flex-1 overflow-y-auto calqo-scroll p-3'
         }
       >
-        {pane === 'properties' && (
-          <PropertiesPane onOpenArtboardSettings={() => setPane('style')} />
-        )}
-        {pane === 'layers' && <LayersPane />}
-        {pane === 'style' && <StylePane />}
-        {pane === 'library' && <LibraryPane />}
-        {pane === 'animate' && (
-          <Suspense fallback={<LoadingNote />}>
-            <AnimationInspector />
-          </Suspense>
-        )}
+        <div key={pane} className="reveal">
+          {pane === 'properties' && (
+            <PropertiesPane onOpenArtboardSettings={() => setPane('style')} />
+          )}
+          {pane === 'layers' && <LayersPane />}
+          {pane === 'style' && <StylePane />}
+          {pane === 'library' && <LibraryPane />}
+          {pane === 'animate' && (
+            <Suspense fallback={<LoadingNote />}>
+              <AnimationInspector />
+            </Suspense>
+          )}
+        </div>
       </div>
     </aside>
   );

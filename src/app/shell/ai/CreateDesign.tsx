@@ -210,7 +210,7 @@ export function CreateDesign({
               void generate();
             }
           }}
-          className="min-h-24 w-full resize-y rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2.5 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+          className="min-h-24 w-full resize-y rounded-[var(--calqo-radius-md)] field px-3 py-2.5 text-[13px] text-[var(--calqo-text)]"
         />
 
         <Field label={t('promptTemplate.format')}>
@@ -220,7 +220,7 @@ export function CreateDesign({
             onChange={(event) =>
               setPreset(event.target.value as ArtboardPresetId)
             }
-            className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+            className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
           >
             {ARTBOARD_PRESET_LIST.map((p) => (
               <option key={p.id} value={p.id}>
@@ -236,7 +236,7 @@ export function CreateDesign({
             aria-label={t('promptTemplate.locale')}
             value={locale}
             onChange={(event) => setLocale(event.target.value)}
-            className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+            className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
           >
             {COMMON_CONTENT_LOCALES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -252,7 +252,7 @@ export function CreateDesign({
               aria-label={t('promptTemplate.brandProfile')}
               value={profileId}
               onChange={(event) => setProfileId(event.target.value)}
-              className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
             >
               <option value="">{t('promptTemplate.noBrandProfile')}</option>
               {profiles.map((profile) => (
@@ -343,7 +343,7 @@ export function CreateDesign({
                 aria-label={t('promptTemplate.referenceNote')}
                 placeholder={t('promptTemplate.referenceNote')}
                 onChange={(event) => setReferenceNote(event.target.value)}
-                className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-8 w-full field px-2.5 text-[12px] text-[var(--calqo-text)]"
               />
             </div>
           </div>

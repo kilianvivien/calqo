@@ -856,7 +856,12 @@
     "framePreset_torn-paper": "Torn paper",
     "framePreset_photo-booth-strip": "Photo booth",
     "artboardSettings": "Artboard settings",
-    "more": "More options"
+    "more": "More options",
+    "layerEffects": "Blur and blending",
+    "align_left": "Left",
+    "align_center": "Center",
+    "align_right": "Right",
+    "align_justify": "Justify"
   },
   "crop": {
     "hint": "Drag to reposition · scroll to zoom · drag handles to reframe",
@@ -896,7 +901,8 @@
       "selectGroup": "Select a group first.",
       "empty": "Add a layer to the artboard first.",
       "done": "The selected layers are already like this."
-    }
+    },
+    "name": "Palette"
   },
   "layersPanel": {
     "duplicate": "Duplicate",
@@ -1111,14 +1117,14 @@
     "openSettings": "AI settings"
   },
   "content": {
-    "locales": "Content locales",
+    "locales": "Languages",
     "translate": "Translate",
     "add": "Add",
-    "addLocale": "Add a content locale",
+    "addLocale": "Add a language",
     "removeLocale": "Remove {{locale}}",
     "copyFromActive": "Copy text from {{locale}}",
     "missingVariant": "Missing",
-    "emptyVariant": "No text for this locale — falls back when rendered.",
+    "emptyVariant": "No text in this language yet. The design shows another language instead.",
     "overflow": {
       "reduce-font": "Text overflows its box — reduce the font size or enlarge the box.",
       "increase-box": "Text is wider than its box — widen the box.",
@@ -1698,7 +1704,7 @@
       "multiple": "{{count}} layers selected. Pick one to edit its motion, or use Stagger in the timeline to offset them.",
       "sceneTitle": "Scene",
       "sceneDuration": "Duration",
-      "fps": "Frame rate",
+      "fps": "Frames per second",
       "seconds": "{{value}}s",
       "clearLayer": "Remove layer animation",
       "clearArtboard": "Clear all animation"
@@ -1974,7 +1980,7 @@
     "tracking": "Tracking {{value}}"
   },
   "typo": {
-    "spacing": "Spacing and alignment",
+    "spacing": "Spacing",
     "paragraphSpacing": "Paragraph",
     "balance": "Balanced lines",
     "balanceHint": "Evens out line lengths so a headline never ends on one word.",
@@ -1986,7 +1992,7 @@
     "addPair": "Add",
     "removePair": "Remove kerning for {{pair}}",
     "snapBaseline": "Snap to baseline grid",
-    "styles": "Typography style",
+    "styles": "Text styles",
     "linkedStyle": "Style",
     "noStyle": "Not linked",
     "matches": "Matches the style.",

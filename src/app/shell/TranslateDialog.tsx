@@ -414,7 +414,7 @@ function LocaleSelect({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
       >
         {options.map((code) => (
           <option key={code} value={code}>
@@ -468,7 +468,7 @@ function GlossaryEditor({
                 onChange={(event) =>
                   update(index, { source: event.target.value })
                 }
-                className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-8 min-w-0 flex-1 field px-2 text-[12px] text-[var(--calqo-text)]"
               />
               <select
                 value={entry.mode}
@@ -477,7 +477,7 @@ function GlossaryEditor({
                     mode: event.target.value as GlossaryEntry['mode'],
                   })
                 }
-                className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 text-[11px] text-[var(--calqo-text-2)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-8 field px-1.5 text-[11px] text-[var(--calqo-text-2)]"
               >
                 <option value="do-not-translate">
                   {t('translate.glossaryKeep')}
@@ -493,7 +493,7 @@ function GlossaryEditor({
                   onChange={(event) =>
                     update(index, { target: event.target.value })
                   }
-                  className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                  className="h-8 min-w-0 flex-1 field px-2 text-[12px] text-[var(--calqo-text)]"
                 />
               )}
               <button

@@ -136,7 +136,7 @@ export function TextEditSheet({ open, onClose, project, layer }: TextEditSheetPr
         defaultValue={readValue(layer, locale)}
         onBlur={commit}
         rows={layer.type === 'list' ? 6 : 4}
-        className="w-full resize-y rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-3 text-[15px] leading-snug text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="w-full resize-y field p-3 text-[15px] leading-snug text-[var(--calqo-text)]"
         placeholder={t('mobile.text.placeholder')}
       />
 

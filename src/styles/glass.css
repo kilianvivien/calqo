@@ -101,6 +101,45 @@ html[data-transparency='solid'] .glass-strong {
   .panel-anim {
     animation: calqo-panel-in var(--calqo-t-base) var(--calqo-ease-out) both;
   }
+
+  /* A menu or a popover grows out of the control that opened it. Set its
+     transform-origin where that control is. */
+  @keyframes calqo-pop-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  .pop-in {
+    animation: calqo-pop-in 140ms var(--calqo-ease-out);
+  }
+
+  /* The content of a section that opens, or of a tab that comes forward. */
+  @keyframes calqo-reveal {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  .reveal {
+    animation: calqo-reveal var(--calqo-t-fast) var(--calqo-ease-out);
+  }
+}
+
+/* The Mac's Reduce Motion setting, for a WebView that does not report it. */
+html[data-reduce-motion] :is(.panel-anim, .pop-in, .reveal) {
+  animation: none;
+}
+
+/* Like any Mac window, the bars step back while another app is in front. */
+header[data-tauri-drag-region] > *,
+[data-status-bar] > * {
+  transition: opacity var(--calqo-t-fast) linear;
+}
+html[data-window-inactive] :is(header[data-tauri-drag-region] > *, [data-status-bar] > *) {
+  opacity: 0.55;
 }
 
 /* Inspector fields and cards also consume these tokens directly. */

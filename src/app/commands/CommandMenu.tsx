@@ -48,7 +48,7 @@ export function CommandMenu({
   return (
     <div
       ref={ref}
-      className="glass glass-strong flex max-h-[inherit] overflow-hidden rounded-xl border border-[var(--calqo-divider)] text-[var(--calqo-text)] shadow-xl"
+      className="pop-in glass glass-strong flex max-h-[inherit] overflow-hidden rounded-xl border border-[var(--calqo-divider)] text-[var(--calqo-text)] shadow-xl"
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         e.stopPropagation();

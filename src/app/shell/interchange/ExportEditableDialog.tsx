@@ -195,7 +195,7 @@ function ExportEditableDialogInner() {
               aria-label={t('interchange.language')}
               value={locale}
               onChange={(event) => setLocale(event.target.value)}
-              className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)]"
+              className="h-8 field px-2 text-[12px] text-[var(--calqo-text)]"
             >
               {project.contentLocales.map((code) => (
                 <option key={code} value={code}>

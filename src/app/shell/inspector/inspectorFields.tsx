@@ -1,4 +1,4 @@
-import { GlassSegmentedControl } from '@/components/glass';
+import { GlassSlider, GlassSegmentedControl } from '@/components/glass';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { useDisclosure } from '@/lib/state/disclosure';
@@ -14,8 +14,11 @@ export function Section({
   children,
   collapsible = true,
   defaultOpen = true,
+  summary,
 }: {
   title: string;
+  /** What is set inside, shown while the section is closed. */
+  summary?: string;
   children: React.ReactNode;
   /** When set (default), the section header toggles its body open/closed. */
   collapsible?: boolean;
@@ -30,9 +33,7 @@ export function Section({
         <div className="mb-2">
           <span className="eyebrow">{title}</span>
         </div>
-        <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
-          {children}
-        </div>
+        <div>{children}</div>
       </section>
     );
   }
@@ -52,20 +53,31 @@ export function Section({
           }`}
         />
         <span className="eyebrow">{title}</span>
+        {!open && summary && (
+          <span className="ml-auto truncate pl-3 text-[11.5px] text-[var(--calqo-text-3)]">
+            {summary}
+          </span>
+        )}
       </button>
-      {open && (
-        <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
-          {children}
-        </div>
-      )}
+      {open && <div className="reveal">{children}</div>}
     </section>
   );
 }
 
 /** Controls few layers need, behind one disclosure that stays as it was left. */
-export function MoreOptions({ children }: { children: React.ReactNode }) {
+export function MoreOptions({
+  id = 'more',
+  label,
+  defaultOpen = false,
+  children,
+}: {
+  id?: string;
+  label?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
   const { t } = useTranslation('editor');
-  const [open, setOpen] = useDisclosure('more', false);
+  const [open, setOpen] = useDisclosure(id, defaultOpen);
   return (
     <div className="flex flex-col gap-4 border-t border-[var(--calqo-divider)] pt-3">
       <button
@@ -79,9 +91,9 @@ export function MoreOptions({ children }: { children: React.ReactNode }) {
           aria-hidden="true"
           className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
         />
-        {t('properties.more')}
+        {label ?? t('properties.more')}
       </button>
-      {open && children}
+      {open && <div className="reveal flex flex-col gap-4">{children}</div>}
     </div>
   );
 }
@@ -133,7 +145,7 @@ export function NumberField({
           const next = Number(event.target.value);
           if (Number.isFinite(next)) onChange(next);
         }}
-        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+        className="h-8 w-full field px-3 text-[12.5px] text-[var(--calqo-text)]"
       />
     </label>
   );
@@ -155,7 +167,7 @@ export function NumberGrid({
       {fields.map(({ label, value, min, onChange }) => (
         <label
           key={label}
-          className="flex h-8 min-w-0 items-center gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] focus-within:border-[var(--calqo-accent)] focus-within:ring-2 focus-within:ring-[var(--calqo-accent-ring)]"
+          className="field flex h-7 min-w-0 items-center gap-1.5 px-2 text-[12px]"
         >
           <span className="w-3 shrink-0 text-[var(--calqo-text-3)]">
             {label}
@@ -246,7 +258,7 @@ export function TextField({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+        className="h-8 w-full field px-3 text-[12.5px] text-[var(--calqo-text)]"
       />
     </label>
   );
@@ -275,8 +287,7 @@ export function SliderField({
     <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
       <div className="flex min-w-0 items-center gap-2">
-        <input
-          type="range"
+        <GlassSlider
           aria-label={label}
           value={safe}
           min={min}
@@ -287,7 +298,7 @@ export function SliderField({
           onPointerUp={endHistoryCoalescing}
           onBlur={endHistoryCoalescing}
           onChange={(event) => onChange(clamp(Number(event.target.value)))}
-          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--calqo-accent)]"
+          className="min-w-0 flex-1"
         />
         <input
           type="number"
@@ -300,7 +311,7 @@ export function SliderField({
             const next = Number(event.target.value);
             if (Number.isFinite(next)) onChange(clamp(next));
           }}
-          className="h-8 w-14 shrink-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+          className="h-7 w-12 shrink-0 text-right tabular-nums field px-2 text-[12px] text-[var(--calqo-text)]"
         />
       </div>
     </div>
@@ -359,7 +370,7 @@ export function SelectField({
         title={options.find((option) => option.value === value)?.label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]"
+        className="h-8 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

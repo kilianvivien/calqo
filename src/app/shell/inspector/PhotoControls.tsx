@@ -7,7 +7,7 @@ import {
   Eye,
   RotateCcw,
 } from 'lucide-react';
-import { GlassButton } from '@/components/glass';
+import { GlassSlider, GlassButton } from '@/components/glass';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -84,9 +84,8 @@ function Range({
   return (
     <label className="grid grid-cols-[minmax(76px,38%)_1fr_38px] items-center gap-2 py-1">
       {label}
-      <input
-        className="h-6 w-full min-w-0 accent-[var(--calqo-accent)]"
-        type="range"
+      <GlassSlider
+        className="h-6 w-full min-w-0"
         aria-label={label}
         min={min}
         max={max}

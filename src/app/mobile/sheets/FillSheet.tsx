@@ -1,3 +1,4 @@
+import { GlassSlider } from '@/components/glass';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ImagePlus } from 'lucide-react';
@@ -229,14 +230,13 @@ function Slider({
       <span className="mb-1 block text-[12px] font-medium text-[var(--calqo-text-2)]">
         {label}
       </span>
-      <input
-        type="range"
+      <GlassSlider
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full accent-[var(--calqo-accent)]"
+        className="w-full"
       />
     </label>
   );

@@ -120,7 +120,7 @@ function SvgTextForm({
                 ),
               );
             }}
-            className="w-full resize-y rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 py-2 text-[14px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+            className="w-full resize-y field px-2.5 py-2 text-[14px] text-[var(--calqo-text)]"
           />
         </label>
       ))}

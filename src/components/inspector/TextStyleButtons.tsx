@@ -107,7 +107,7 @@ export function TextStyleButtons({
   return (
     <div
       className={cn(
-        'glass-thin inline-flex items-center gap-0.5 rounded-[var(--calqo-radius-sm)] p-0.5',
+        'inline-flex items-center gap-0.5 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-track)] p-0.5',
         className,
       )}
       role="group"
@@ -131,10 +131,10 @@ export function TextStyleButtons({
             disabled={!available}
             onClick={() => onWeightClick(button)}
             className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-[6px] text-[12.5px] transition-colors duration-[var(--calqo-t-fast)]',
+              'flex h-6 w-7 items-center justify-center rounded-[8px] text-[12.5px] transition-colors duration-[var(--calqo-t-fast)]',
               !available && 'cursor-not-allowed opacity-40',
               available && active
-                ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]'
+                ? 'bg-[var(--calqo-control)] text-[var(--calqo-accent)] shadow-[var(--calqo-control-shadow)]'
                 : available
                   ? 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]'
                   : 'text-[var(--calqo-text-3)]',
@@ -160,10 +160,10 @@ export function TextStyleButtons({
           onChange({ fontStyle: fontStyle === 'italic' ? 'normal' : 'italic' })
         }
         className={cn(
-          'flex h-7 w-7 items-center justify-center rounded-[6px] text-[12.5px] italic transition-colors duration-[var(--calqo-t-fast)]',
+          'flex h-6 w-7 items-center justify-center rounded-[8px] text-[12.5px] italic transition-colors duration-[var(--calqo-t-fast)]',
           !hasItalic && 'cursor-not-allowed opacity-40',
           hasItalic && fontStyle === 'italic'
-            ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]'
+            ? 'bg-[var(--calqo-control)] text-[var(--calqo-accent)] shadow-[var(--calqo-control-shadow)]'
             : hasItalic
               ? 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]'
               : 'text-[var(--calqo-text-3)]',
@@ -187,9 +187,9 @@ export function TextStyleButtons({
           })
         }
         className={cn(
-          'flex h-7 w-7 items-center justify-center rounded-[6px] text-[12.5px] underline transition-colors duration-[var(--calqo-t-fast)]',
+          'flex h-6 w-7 items-center justify-center rounded-[8px] text-[12.5px] underline transition-colors duration-[var(--calqo-t-fast)]',
           textDecoration === 'underline'
-            ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]'
+            ? 'bg-[var(--calqo-control)] text-[var(--calqo-accent)] shadow-[var(--calqo-control-shadow)]'
             : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
         )}
       >

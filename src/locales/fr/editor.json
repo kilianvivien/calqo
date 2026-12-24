@@ -856,7 +856,12 @@
     "framePreset_torn-paper": "Papier déchiré",
     "framePreset_photo-booth-strip": "Photomaton",
     "artboardSettings": "Réglages du plan de travail",
-    "more": "Plus d’options"
+    "more": "Plus d’options",
+    "layerEffects": "Flou et fusion",
+    "align_left": "À gauche",
+    "align_center": "Au centre",
+    "align_right": "À droite",
+    "align_justify": "Justifié"
   },
   "crop": {
     "hint": "Glissez pour repositionner · molette pour zoomer · poignées pour recadrer",
@@ -896,7 +901,8 @@
       "selectGroup": "Sélectionnez d’abord un groupe.",
       "empty": "Ajoutez d’abord un calque au plan de travail.",
       "done": "Les calques sélectionnés sont déjà dans cet état."
-    }
+    },
+    "name": "Palette"
   },
   "layersPanel": {
     "duplicate": "Dupliquer",
@@ -1111,14 +1117,14 @@
     "openSettings": "Réglages de l’IA"
   },
   "content": {
-    "locales": "Langues de contenu",
+    "locales": "Langues",
     "translate": "Traduire",
     "add": "Ajouter",
-    "addLocale": "Ajouter une langue de contenu",
+    "addLocale": "Ajouter une langue",
     "removeLocale": "Retirer {{locale}}",
     "copyFromActive": "Copier le texte depuis {{locale}}",
     "missingVariant": "Manquant",
-    "emptyVariant": "Aucun texte pour cette langue — bascule au rendu.",
+    "emptyVariant": "Pas encore de texte dans cette langue. Le visuel affiche une autre langue à la place.",
     "overflow": {
       "reduce-font": "Le texte dépasse de son cadre — réduisez la taille de police ou agrandissez le cadre.",
       "increase-box": "Le texte est plus large que son cadre — élargissez le cadre.",
@@ -1698,14 +1704,14 @@
       "multiple": "{{count}} calques sélectionnés. Choisissez-en un pour modifier son mouvement, ou utilisez Échelonner dans la timeline pour les décaler.",
       "sceneTitle": "Scène",
       "sceneDuration": "Durée",
-      "fps": "Images/s",
+      "fps": "Images par seconde",
       "seconds": "{{value}} s",
       "clearLayer": "Supprimer l'animation du calque",
       "clearArtboard": "Effacer toutes les animations"
     },
     "slots": {
       "enter": "Entrée",
-      "emphasis": "Accent",
+      "emphasis": "Mise en valeur",
       "exit": "Sortie",
       "none": "Aucun"
     },
@@ -1974,7 +1980,7 @@
     "tracking": "Approche {{value}}"
   },
   "typo": {
-    "spacing": "Espacement et alignement",
+    "spacing": "Espacements",
     "paragraphSpacing": "Paragraphe",
     "balance": "Lignes équilibrées",
     "balanceHint": "Égalise la longueur des lignes pour qu’un titre ne finisse jamais sur un seul mot.",
@@ -1986,7 +1992,7 @@
     "addPair": "Ajouter",
     "removePair": "Retirer le crénage de {{pair}}",
     "snapBaseline": "Caler sur la grille de base",
-    "styles": "Style typographique",
+    "styles": "Styles de texte",
     "linkedStyle": "Style",
     "noStyle": "Non lié",
     "matches": "Conforme au style.",

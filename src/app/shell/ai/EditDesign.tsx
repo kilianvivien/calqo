@@ -168,7 +168,7 @@ export function EditDesign({
               void run();
             }
           }}
-          className="min-h-20 w-full resize-y rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2.5 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+          className="min-h-20 w-full resize-y rounded-[var(--calqo-radius-md)] field px-3 py-2.5 text-[13px] text-[var(--calqo-text)]"
         />
 
         <div className="flex flex-wrap gap-1.5">

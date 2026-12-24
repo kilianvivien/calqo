@@ -101,7 +101,7 @@ function EmojiPickerDialogInner() {
         value={search}
         placeholder={t('emojiPicker.search')}
         onChange={(event) => setSearch(event.target.value)}
-        className="mb-3 h-11 w-full shrink-0 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3.5 text-[13.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="mb-3 h-11 w-full shrink-0 rounded-[var(--calqo-radius-md)] field px-3.5 text-[13.5px] text-[var(--calqo-text)]"
       />
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto calqo-scroll">
@@ -112,7 +112,7 @@ function EmojiPickerDialogInner() {
         ) : (
           sections.map((section) => (
             <section key={section.category} className="space-y-1.5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
+              <h3 className="eyebrow">
                 {t(`emojiPicker.categories.${section.category}`)}
               </h3>
               <div className="grid grid-cols-8 gap-1">

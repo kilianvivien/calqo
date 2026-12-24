@@ -350,7 +350,7 @@ export function AppSettingsModal({
                     setLanguageModeState(mode);
                     setLanguageMode(mode);
                   }}
-                  className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+                  className="h-9 w-full field px-3 text-[13px] text-[var(--calqo-text)]"
                 >
                   {languageOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -495,7 +495,7 @@ export function AppSettingsModal({
                       event.target.value as typeof aiSettings.providerId,
                     )
                   }
-                  className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+                  className="h-9 w-full field px-3 text-[13px] text-[var(--calqo-text)]"
                 >
                   {RUNTIME_PROVIDER_LIST.map((preset) => (
                     <option key={preset.id} value={preset.id}>
@@ -757,7 +757,7 @@ function TextSetting({
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+        className="h-9 w-full field px-3 text-[13px] text-[var(--calqo-text)]"
       />
     </label>
   );
@@ -793,7 +793,7 @@ function NumberSetting({
         onKeyDown={(event) =>
           event.key === 'Enter' && event.currentTarget.blur()
         }
-        className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="h-9 w-full field px-3 text-[13px] text-[var(--calqo-text)]"
       />
     </label>
   );

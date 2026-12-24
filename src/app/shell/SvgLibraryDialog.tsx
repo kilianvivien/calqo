@@ -306,7 +306,7 @@ function SvgLibraryDialogInner() {
                 value={search}
                 placeholder={t('svgLibrary.search')}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-9 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-9 min-w-0 flex-1 field px-3 text-[12.5px] text-[var(--calqo-text)]"
               />
               <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-[var(--calqo-text-2)]">
                 {t('svgLibrary.color')}
@@ -328,7 +328,7 @@ function SvgLibraryDialogInner() {
               <>
                 {filteredSaved.length > 0 && (
                   <section className="space-y-2">
-                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
+                    <h3 className="flex items-center gap-1.5 eyebrow">
                       <Sparkles
                         size={12}
                         className="text-[var(--calqo-accent)]"
@@ -342,7 +342,7 @@ function SvgLibraryDialogInner() {
                 )}
                 {sections.map((section) => (
                   <section key={section.category} className="space-y-2">
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
+                    <h3 className="eyebrow">
                       {t(`svgLibrary.categories.${section.category}`)}
                     </h3>
                     <div className="grid grid-cols-5 gap-2.5">
@@ -362,7 +362,7 @@ function SvgLibraryDialogInner() {
               value={aiPrompt}
               placeholder={t('svgLibrary.aiPlaceholder')}
               onChange={(event) => setAiPrompt(event.target.value)}
-              className="min-h-20 w-full resize-y rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2.5 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="min-h-20 w-full resize-y rounded-[var(--calqo-radius-md)] field px-3 py-2.5 text-[13px] text-[var(--calqo-text)]"
             />
             <div className="flex items-center gap-2 text-[12px] text-[var(--calqo-text-2)]">
               <span>{t('svgLibrary.color')}</span>

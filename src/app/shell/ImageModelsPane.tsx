@@ -172,7 +172,7 @@ function CapabilityRow({
             onChange={(event) =>
               store.setApiEngine(capability, event.target.value || null)
             }
-            className="min-w-[190px] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
+            className="min-w-[190px] field px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
           >
             <option value="">{t('settings.imageModels.askEachTime')}</option>
             {apiEngines.map((engine) => (

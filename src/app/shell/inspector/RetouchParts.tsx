@@ -17,7 +17,7 @@ import type {
   ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlassButton } from '@/components/glass';
+import { GlassSlider, GlassButton } from '@/components/glass';
 import type { RetouchEdit } from '@/lib/schema';
 
 /** Presentational pieces of the retouch dialog. Styles: styles/retouch.css. */
@@ -163,7 +163,7 @@ export function SliderRow({
           <span className="retouch-slider-value">{text}</span>
         </span>
       </span>
-      <input {...input} type="range" />
+      <GlassSlider {...input} />
     </label>
   );
 }

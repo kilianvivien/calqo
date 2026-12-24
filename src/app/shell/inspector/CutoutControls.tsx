@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
+import { GlassSlider,
   GlassButton,
   GlassSegmentedControl,
   ModalOverlay,
@@ -176,7 +176,7 @@ export default function CutoutControls({
           >
             <select
               aria-label={t('cutout.engine')}
-              className="w-full rounded-lg border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] p-2"
+              className="w-full rounded-lg field p-2"
               value={engine.id}
               onChange={(e) => setChoice(e.target.value)}
             >
@@ -482,9 +482,8 @@ function Refine({
         </div>
         <label className="flex gap-2">
           {t('lm.size')}
-          <input
+          <GlassSlider
             className="flex-1"
-            type="range"
             min={1}
             max={512}
             value={size}
@@ -494,9 +493,8 @@ function Refine({
         </label>
         <label className="flex gap-2">
           {t('lm.feather')}
-          <input
+          <GlassSlider
             className="flex-1"
-            type="range"
             min={0}
             max={100}
             value={changes.feather}

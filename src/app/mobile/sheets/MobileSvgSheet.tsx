@@ -44,7 +44,7 @@ function ColorInput({
         type="color"
         value={safeValue}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-8 rounded-[10px] border border-[var(--calqo-divider)] bg-transparent p-0.5"
+        className="h-8 w-8 field p-0.5"
       />
       <span className="mono text-[10.5px] uppercase text-[var(--calqo-text-3)]">
         {safeValue}
@@ -289,7 +289,7 @@ export function MobileSvgSheet({
                 value={search}
                 placeholder={t('svgLibrary.search')}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-10 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] pl-9 pr-3 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-10 w-full field pl-9 pr-3 text-[13px] text-[var(--calqo-text)]"
               />
             </label>
           </div>
@@ -303,7 +303,7 @@ export function MobileSvgSheet({
             <>
               {filteredSaved.length > 0 && (
                 <section className="space-y-2">
-                  <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
+                  <h3 className="flex items-center gap-1.5 eyebrow">
                     <Sparkles size={12} className="text-[var(--calqo-accent)]" />
                     {t('svgLibrary.categories.generated')}
                   </h3>
@@ -314,7 +314,7 @@ export function MobileSvgSheet({
               )}
               {sections.map((section) => (
                 <section key={section.category} className="space-y-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
+                  <h3 className="eyebrow">
                     {t(`svgLibrary.categories.${section.category}`)}
                   </h3>
                   <div className="grid grid-cols-4 gap-2.5">
@@ -334,7 +334,7 @@ export function MobileSvgSheet({
             value={aiPrompt}
             placeholder={t('svgLibrary.aiPlaceholder')}
             onChange={(event) => setAiPrompt(event.target.value)}
-            className="min-h-24 w-full resize-y rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2.5 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+            className="min-h-24 w-full resize-y rounded-[var(--calqo-radius-md)] field px-3 py-2.5 text-[13px] text-[var(--calqo-text)]"
           />
           <ColorInput value={color} onChange={setColor} label={t('svgLibrary.color')} />
           {aiPreview && (

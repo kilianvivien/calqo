@@ -221,7 +221,7 @@ function RailFlyout({
         <div
           role="menu"
           aria-label={label}
-          className="glass glass-strong absolute left-[calc(100%+12px)] top-0 z-50 flex min-w-[180px] flex-col border border-[var(--calqo-divider)] p-1"
+          className="pop-in glass glass-strong absolute origin-top-left left-[calc(100%+12px)] top-0 z-50 flex min-w-[180px] flex-col border border-[var(--calqo-divider)] p-1"
         >
           {items.map((item) => (
             <button

@@ -16,7 +16,14 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, Copy, GripVertical, LayoutGrid, Plus, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Copy,
+  GripVertical,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   addArtboard,
   artboardOverflowLayerIds,
@@ -49,7 +56,8 @@ export function ArtboardsPane() {
 
   if (!project) return null;
   const artboards = project.artboards;
-  const active = artboards.find(b => b.id === activeArtboardId) ?? artboards[0];
+  const active =
+    artboards.find((b) => b.id === activeArtboardId) ?? artboards[0];
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -66,7 +74,7 @@ export function ArtboardsPane() {
   };
 
   const reviewArtboard = reviewId
-    ? artboards.find((ab) => ab.id === reviewId) ?? null
+    ? (artboards.find((ab) => ab.id === reviewId) ?? null)
     : null;
   const reviewOverflow = reviewArtboard
     ? artboardOverflowLayerIds(reviewArtboard).length
@@ -76,7 +84,6 @@ export function ArtboardsPane() {
     <section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="flex items-center gap-2">
-          <LayoutGrid size={13} className="text-[var(--calqo-text-3)]" />
           <span className="eyebrow">{t('panels.artboards')}</span>
         </span>
         <GlassIconButton
@@ -89,28 +96,26 @@ export function ArtboardsPane() {
         </GlassIconButton>
       </div>
 
-      <CarouselControls key={active.id} project={project} artboard={active} />
-      <MagicResize project={project} source={active} />
       {adding && (
         <div className="mb-2 grid grid-cols-2 gap-1.5 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] p-2">
           <PresetItems>
             {(preset) => (
-            <button
-              type="button"
-              className="rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1.5 text-left text-[11px] transition-colors hover:bg-[var(--calqo-hover)]"
-              onClick={() => {
-                addArtboard(project.id, preset.id as ArtboardPresetId);
-                setAdding(false);
-              }}
-            >
-              <span className="block truncate font-semibold text-[var(--calqo-text)]">
-                {t('presets.' + preset.id, { defaultValue: preset.name })}
-              </span>
-              <span className="mono block text-[9.5px] text-[var(--calqo-text-3)]">
-                {preset.width} x {preset.height}
-              </span>
-            </button>
-          )}
+              <button
+                type="button"
+                className="rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1.5 text-left text-[11px] transition-colors hover:bg-[var(--calqo-hover)]"
+                onClick={() => {
+                  addArtboard(project.id, preset.id as ArtboardPresetId);
+                  setAdding(false);
+                }}
+              >
+                <span className="block truncate font-semibold text-[var(--calqo-text)]">
+                  {t('presets.' + preset.id, { defaultValue: preset.name })}
+                </span>
+                <span className="mono block text-[9.5px] text-[var(--calqo-text-3)]">
+                  {preset.width} × {preset.height}
+                </span>
+              </button>
+            )}
           </PresetItems>
         </div>
       )}
@@ -139,7 +144,7 @@ export function ArtboardsPane() {
         </div>
       )}
 
-      <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
+      <div className="-mx-1">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -162,6 +167,11 @@ export function ArtboardsPane() {
           </SortableContext>
         </DndContext>
       </div>
+
+      <div className="mt-2">
+        <MagicResize project={project} source={active} />
+        <CarouselControls key={active.id} project={project} artboard={active} />
+      </div>
     </section>
   );
 }
@@ -183,8 +193,14 @@ function ArtboardRow({
   const [renaming, setRenaming] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: artboard.id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: artboard.id });
 
   return (
     <div
@@ -237,8 +253,8 @@ function ArtboardRow({
             {artboard.name}
           </button>
         )}
-        <span className="mono shrink-0 text-[9.5px] text-[var(--calqo-text-3)]">
-          {artboard.width}x{artboard.height}
+        <span className="shrink-0 text-[10.5px] tabular-nums text-[var(--calqo-text-3)]">
+          {artboard.width} × {artboard.height}
         </span>
         <button
           type="button"
@@ -278,17 +294,19 @@ function ArtboardRow({
           <div className="grid grid-cols-2 gap-1">
             <PresetItems>
               {(preset) => (
-              <button
-                type="button"
-                className="rounded-[6px] px-2 py-1 text-left text-[10.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
-                onClick={() => {
-                  onDuplicate(artboard.id, preset.id as ArtboardPresetId);
-                  setPresetOpen(false);
-                }}
-              >
-                <span className="block truncate">{t('presets.' + preset.id, { defaultValue: preset.name })}</span>
-              </button>
-            )}
+                <button
+                  type="button"
+                  className="rounded-[6px] px-2 py-1 text-left text-[10.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
+                  onClick={() => {
+                    onDuplicate(artboard.id, preset.id as ArtboardPresetId);
+                    setPresetOpen(false);
+                  }}
+                >
+                  <span className="block truncate">
+                    {t('presets.' + preset.id, { defaultValue: preset.name })}
+                  </span>
+                </button>
+              )}
             </PresetItems>
           </div>
         </div>

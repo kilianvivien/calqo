@@ -1,7 +1,7 @@
 import { Brush, Circle, Blend, Scan, Layers } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GlassButton } from '@/components/glass';
+import { GlassSlider, GlassButton } from '@/components/glass';
 import { useActiveArtboard } from '@/lib/state/selectors';
 import type { CalqoLayer, LayerMask } from '@/lib/schema';
 import { COLLECTION_LIMITS } from '@/lib/schema/budgets';
@@ -75,9 +75,8 @@ export function MaskControls({
   ) => (
     <label className="flex items-center gap-2">
       {label}
-      <input
+      <GlassSlider
         className="min-w-0 flex-1"
-        type="range"
         min={min}
         max={max}
         value={value}

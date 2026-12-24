@@ -30,7 +30,7 @@ import {
 } from '@/editor/canvas/canvasFonts';
 
 const field =
-  'w-full min-w-0 rounded-lg bg-[var(--calqo-glass-thin)] border border-[var(--calqo-divider)] px-2 py-1.5';
+  'w-full min-w-0 field px-2 py-1.5';
 
 export function ResizeConstraints({
   projectId,
