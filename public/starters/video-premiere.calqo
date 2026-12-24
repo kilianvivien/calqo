@@ -1,0 +1,268 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-video-premiere",
+    "name": "Video premiere — YouTube",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0D0D0D",
+      "#FFFFFF",
+      "#FFE14D",
+      "#FF4B2B",
+      "#242424"
+    ],
+    "artboards": [
+      {
+        "id": "ab-videprem-1",
+        "name": "YouTube thumbnail",
+        "preset": "youtube-thumbnail",
+        "width": 1280,
+        "height": 720,
+        "background": {
+          "type": "solid",
+          "color": "#0D0D0D"
+        },
+        "layers": [
+          {
+            "id": "videprem-1-1",
+            "name": "Stripe",
+            "x": 794,
+            "y": 0,
+            "w": 384,
+            "h": 720,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.66,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.34,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FFE14D"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "videprem-1-2",
+            "name": "Stripe",
+            "x": 934,
+            "y": 0,
+            "w": 384,
+            "h": 720,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.66,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.34,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FF4B2B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "videprem-1-3",
+            "name": "Stripe",
+            "x": 1075,
+            "y": 0,
+            "w": 384,
+            "h": 720,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.66,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.34,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "videprem-1-4",
+            "name": "Kicker",
+            "x": 63,
+            "y": 136,
+            "w": 717,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Tonight 8 pm",
+              "fr": "Ce soir 20 h"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 41,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#C4C4C4",
+              "align": "left",
+              "lineHeight": 1.3,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 60,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "videprem-1-5",
+            "name": "Headline",
+            "x": 63,
+            "y": 219,
+            "w": 717,
+            "h": 365,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "We built it in a day",
+              "fr": "Construit en un jour"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 171,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.06,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 107,
+                "delay": 80
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5000
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Video premiere — YouTube. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,375 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-match-day",
+    "name": "Match day — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F4F5F7",
+      "#10151F",
+      "#D7261E",
+      "#10151F",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-matcday-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#F4F5F7"
+        },
+        "layers": [
+          {
+            "id": "matcday-1-1",
+            "name": "Stripe",
+            "x": 0,
+            "y": 96,
+            "w": 1080,
+            "h": 461,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.7
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.36
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#D7261E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "matcday-1-2",
+            "name": "Stripe",
+            "x": 0,
+            "y": 326,
+            "w": 1080,
+            "h": 461,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.7
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.36
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#10151F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "matcday-1-3",
+            "name": "Stripe",
+            "x": 0,
+            "y": 557,
+            "w": 1080,
+            "h": 461,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.7
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.36
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#10151F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "matcday-1-4",
+            "name": "Kicker",
+            "x": 84,
+            "y": 1039,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Saturday · 3 pm",
+              "fr": "Samedi · 15 h"
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#49515F",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "matcday-1-6",
+            "name": "Headline",
+            "x": 84,
+            "y": 1129,
+            "w": 912,
+            "h": 126,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Match day",
+              "fr": "Jour de match"
+            },
+            "style": {
+              "fontFamily": "Oswald",
+              "fontSize": 118,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#10151F",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": -1.2
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 160,
+                "delay": 80
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "matcday-1-5",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1285,
+            "w": 912,
+            "h": 134,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Home side vs visitors. Doors open at 2 pm.",
+              "fr": "L’équipe locale reçoit. Ouverture à 14 h."
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 47,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#49515F",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 240
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "matcday-1-8",
+            "name": "Button",
+            "x": 84,
+            "y": 1461,
+            "w": 254,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#D7261E"
+            },
+            "cornerRadius": 3,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "matcday-1-7",
+            "name": "Button label",
+            "x": 84,
+            "y": 1486,
+            "w": 254,
+            "h": 42,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Get tickets",
+              "fr": "Billetterie"
+            },
+            "style": {
+              "fontFamily": "Oswald",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.15,
+              "letterSpacing": 1
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 7600
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Match day — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,460 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-internship-story",
+    "name": "Internship — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FDF1F5",
+      "#4A3B52",
+      "#8B5FA8",
+      "#F6B8C6",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-intestor-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#FDF1F5"
+        },
+        "layers": [
+          {
+            "id": "intestor-1-1",
+            "name": "Arch",
+            "x": 119,
+            "y": 1152,
+            "w": 842,
+            "h": 769,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5477243172951886,
+                "outY": -0.3024533680104031
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5477243172951886,
+                "inY": -0.3024533680104031
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "intestor-1-2",
+            "name": "Arch",
+            "x": 228,
+            "y": 1352,
+            "w": 623,
+            "h": 569,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5474741797231786,
+                "outY": -0.3023152420431392
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5474741797231786,
+                "inY": -0.3023152420431392
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#F6B8C6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "intestor-1-3",
+            "name": "Arch",
+            "x": 338,
+            "y": 1551,
+            "w": 404,
+            "h": 370,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5469537928795585,
+                "outY": -0.3020278844280922
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5469537928795585,
+                "inY": -0.3020278844280922
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FDF1F5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "intestor-1-4",
+            "name": "Arch",
+            "x": 439,
+            "y": 1736,
+            "w": 202,
+            "h": 185,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.545478091949061,
+                "outY": -0.30121300237427157
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.545478091949061,
+                "inY": -0.30121300237427157
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "intestor-1-5",
+            "name": "Kicker",
+            "x": 84,
+            "y": 269,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Summer internship",
+              "fr": "Stage d’été"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 260
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "intestor-1-7",
+            "name": "Headline",
+            "x": 84,
+            "y": 359,
+            "w": 912,
+            "h": 299,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Your first real project",
+              "fr": "Votre premier vrai projet"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 135,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A3B52",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 130
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "intestor-1-6",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 688,
+            "w": 912,
+            "h": 134,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Three months, one mentor, work that ships.",
+              "fr": "Trois mois, un mentor, un projet concret."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 47,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 390
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "intestor-1-9",
+            "name": "Button",
+            "x": 359,
+            "y": 864,
+            "w": 362,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "cornerRadius": 46,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 560,
+                "easing": "bounce",
+                "delay": 520
+              },
+              "emphasis": {
+                "kind": "pulse",
+                "duration": 1100,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "intestor-1-8",
+            "name": "Button label",
+            "x": 359,
+            "y": 888,
+            "w": 362,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Apply by 1 April",
+              "fr": "Avant le 1er avril"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 560,
+                "easing": "bounce",
+                "delay": 520
+              },
+              "emphasis": {
+                "kind": "pulse",
+                "duration": 1100,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 7300
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Internship — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

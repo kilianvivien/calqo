@@ -32,6 +32,10 @@ export interface StarterIndexEntry {
   height: number;
   /** Presets represented by the starter (multi-artboard starters may list many). */
   presets: string[];
+  /** The design theme it looks like, for the filter. */
+  theme?: string;
+  /** The animation theme it moves with, or `custom`. Absent when still. */
+  motion?: string;
 }
 
 const STARTERS_BASE = '/starters';

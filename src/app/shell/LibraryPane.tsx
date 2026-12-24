@@ -4,6 +4,7 @@ import { Component, ImagePlus, LayoutTemplate, Pencil, Plus, RefreshCw, Trash2, 
 import { GlassButton, GlassIconButton } from '@/components/glass';
 import { dialog, type LibraryItemRecord, type StarterRecord } from '@/lib/adapters';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
+import { useUiStore } from '@/lib/state/uiStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { findLayerInArtboard } from '@/editor/utils/layers';
 import { instancesOf } from '@/editor/components/components';
@@ -29,6 +30,7 @@ import {
   saveProjectAsStarter,
 } from '@/editor/starters/starterService';
 import { Section } from './inspector/inspectorFields';
+import { ThemeLibrarySection } from './themes/ThemeLibrarySection';
 import { RenameButton, RenameField } from './RenameField';
 
 const note = 'px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)]';
@@ -59,13 +61,16 @@ export function LibraryPane() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
+  // A theme can be saved from the Themes window while this pane is open.
+  const dialogOpen = useUiStore((s) => s.toolDialog !== null);
+
   const refresh = useCallback(async () => {
     setItems(await listLibraryItems());
     setTemplates(await listUserStarters());
   }, []);
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, dialogOpen]);
 
   const run = async (key: string, task: () => Promise<unknown>, done?: string) => {
     setBusy(key);
@@ -233,6 +238,20 @@ export function LibraryPane() {
           );
         })}
       </Section>
+
+      <ThemeLibrarySection
+        items={items}
+        onRename={(id, name) => void run(`rename-${id}`, () => renameLibraryItem(id, name))}
+        onDelete={(item) =>
+          void dialog
+            .confirm({
+              title: t('library.deleteTitle'),
+              message: t('library.deleteMessage', { name: item.name }),
+            })
+            .then((ok) => (ok ? run(`delete-${item.id}`, () => deleteLibraryItem(item.id)) : undefined))
+        }
+        onChanged={() => void refresh()}
+      />
 
       <Section title={t('library.assets')}>
         {selectedAsset && (

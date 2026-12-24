@@ -763,7 +763,21 @@ export const autoLayoutSchema = z.object({
 });
 export type AutoLayout = z.infer<typeof autoLayoutSchema>;
 
+/** What a layer is for (1.3). Themes and animation themes treat layers by role.
+ * Absent means Calqo works it out from type, size and position. */
+export const LAYER_ROLES = [
+  'headline',
+  'supporting',
+  'photo',
+  'logo',
+  'button',
+  'background',
+] as const;
+export const layerRoleSchema = z.enum(LAYER_ROLES);
+export type LayerRole = z.infer<typeof layerRoleSchema>;
+
 const baseLayerShape = {
+  role: layerRoleSchema.optional(),
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
@@ -1271,6 +1285,7 @@ export const listLayerSchema = z.object({
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
+  role?: LayerRole;
   resizeHints?: ResizeHints;
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */

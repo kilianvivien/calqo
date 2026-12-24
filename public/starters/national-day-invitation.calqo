@@ -64,6 +64,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "❖"
             },
@@ -91,6 +92,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Invitation"
             },
@@ -138,6 +140,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "The Ambassador of Examplia\nrequests the pleasure of your company\nat a reception on the occasion of\nthe National Day"
             },
@@ -183,6 +186,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Thursday, 24 July · 7 PM"
             },
@@ -210,6 +214,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Residence of Examplia · 12 Garden Avenue"
             },
@@ -237,6 +242,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "RSVP — protocol@embassy.example by 18 July"
             },
@@ -264,6 +270,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Business attire · Tenue de ville"
             },

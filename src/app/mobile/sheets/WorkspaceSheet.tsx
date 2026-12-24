@@ -1,4 +1,5 @@
 import { MagicResize } from '@/app/shell/inspector/MagicResize';
+import { ThemeButtons } from '@/app/shell/themes/ThemeButtons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Copy, Plus, Trash2 } from 'lucide-react';
@@ -137,6 +138,9 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
       bodyClassName="pb-4"
     >
       {activeArtboard && <MagicResize project={project} source={activeArtboard} />}
+      <div className="mb-5">
+        <ThemeButtons onOpen={onClose} />
+      </div>
       <section className="mb-5">
         <div className="mb-3 grid grid-cols-2 gap-1 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-glass-thin)] p-1.5">
           <button

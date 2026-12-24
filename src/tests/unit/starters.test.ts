@@ -30,6 +30,8 @@ const adapterMocks = vi.hoisted(() => ({
 vi.mock('@/lib/adapters', () => adapterMocks);
 
 import { createProjectFromStarter } from '@/editor/starters/starterService';
+import { DESIGN_THEME_IDS } from '@/editor/themes/catalog';
+import { flattenLayers } from '@/editor/utils/layers';
 import { safeImportProject } from '@/lib/schema';
 import type { CalqoFile } from '@/lib/adapters/file/FileImportExportAdapter';
 import { projectStore } from '@/lib/state/projectStore';
@@ -49,6 +51,8 @@ interface StarterIndex {
     height: number;
     presets: string[];
     category: string;
+    theme: string;
+    motion?: string;
   }[];
 }
 
@@ -60,6 +64,8 @@ const STARTER_CATEGORIES = [
   'lifestyle',
   'diplomacy',
   'playful',
+  'careers',
+  'seasonal',
 ];
 
 describe('bundled starter gallery', () => {
@@ -179,13 +185,35 @@ describe('bundled starter gallery', () => {
     ]);
   });
 
-  it('keeps every gallery category balanced at eight starters', () => {
+  it('offers ninety starters, with at least eight in the first categories', () => {
     const count = (category: string) =>
       index.starters.filter((entry) => entry.category === category).length;
-    for (const category of STARTER_CATEGORIES) {
-      expect(count(category), category).toBe(8);
+    for (const category of STARTER_CATEGORIES)
+      expect(count(category), category).toBeGreaterThanOrEqual(
+        category === 'careers' ? 5 : 8,
+      );
+    expect(index.starters).toHaveLength(90);
+  });
+
+  it('names a design theme for each, and tags roles and motion truthfully', () => {
+    let animated = 0;
+    for (const entry of index.starters) {
+      expect(DESIGN_THEME_IDS, entry.id).toContain(entry.theme);
+      const { project } = JSON.parse(
+        readFileSync(join(STARTERS_DIR, entry.file), 'utf8'),
+      ) as CalqoFile;
+      const layers = project.artboards.flatMap((board) =>
+        flattenLayers(board.layers),
+      );
+      expect(
+        layers.some((layer) => layer.role),
+        `roles of ${entry.id}`,
+      ).toBe(true);
+      const moves = layers.some((layer) => layer.animation);
+      expect(moves, `motion of ${entry.id}`).toBe(Boolean(entry.motion));
+      if (moves) animated += 1;
     }
-    expect(index.starters).toHaveLength(STARTER_CATEGORIES.length * 8);
+    expect(animated).toBeGreaterThanOrEqual(30);
   });
 
   it('offers at least three output formats in every category', () => {

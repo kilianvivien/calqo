@@ -10,6 +10,8 @@ import {
 } from '@/editor/commands/projectCommands';
 import { FormatGrid } from '@/app/shell/FormatGrid';
 import type { ArtboardPresetId } from '@/lib/schema/presets';
+import { StarterFilterBar } from '@/app/shell/starters/StarterFilterBar';
+import { useStarterFilters } from '@/app/shell/starters/useStarterFilters';
 import { BottomSheet } from '@/components/mobile';
 import { GlassButton, GlassSegmentedControl } from '@/components/glass';
 import {
@@ -181,12 +183,11 @@ export function MobileProjectBrowser({
       ) as string[],
     [starters],
   );
-  const visibleStarters =
-    category === 'all'
-      ? starters
-      : category === 'mine'
-        ? []
-        : starters?.filter((starter) => starter.category === category);
+  const { filters, setFilters, matches } = useStarterFilters();
+  const visibleStarters = starters?.filter(
+    (starter) =>
+      (category === 'all' || starter.category === category) && matches(starter),
+  );
   const showMine =
     userStarters.length > 0 && (category === 'all' || category === 'mine');
 
@@ -319,6 +320,7 @@ export function MobileProjectBrowser({
           />
         ) : (
           <div className="space-y-3">
+            <StarterFilterBar filters={filters} onChange={setFilters} />
             <div className="calqo-scroll flex gap-2 overflow-x-auto pb-1">
               {['all', ...starterCategories, 'mine'].map((id) => (
                 <button

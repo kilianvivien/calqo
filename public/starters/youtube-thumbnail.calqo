@@ -78,6 +78,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -97,6 +98,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "TUTORIAL"
             },
@@ -124,6 +126,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Stop exporting\nby hand"
             },
@@ -163,6 +166,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "12 min · beginner friendly"
             },

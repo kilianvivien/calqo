@@ -1,0 +1,514 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-feature-update",
+    "name": "Feature update — X",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#0B0618",
+      "#F5F0FF",
+      "#39FFB6",
+      "#FF3EA5",
+      "#1A1033"
+    ],
+    "artboards": [
+      {
+        "id": "ab-featupda-1",
+        "name": "X / Twitter post",
+        "preset": "x-post",
+        "width": 1600,
+        "height": 900,
+        "background": {
+          "type": "solid",
+          "color": "#0B0618"
+        },
+        "layers": [
+          {
+            "id": "featupda-1-1",
+            "name": "Accent panel",
+            "x": 960,
+            "y": 0,
+            "w": 640,
+            "h": 900,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#39FFB6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-2",
+            "name": "Arch",
+            "x": 1006,
+            "y": 36,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#0B0618"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-3",
+            "name": "Triangle",
+            "x": 1326,
+            "y": 36,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FF3EA5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-4",
+            "name": "Disc",
+            "x": 1006,
+            "y": 336,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FF3EA5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-5",
+            "name": "Tile",
+            "x": 1326,
+            "y": 336,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#0B0618"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-6",
+            "name": "Arch",
+            "x": 1006,
+            "y": 636,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#0B0618"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "featupda-1-7",
+            "name": "Triangle",
+            "x": 1326,
+            "y": 636,
+            "w": 228,
+            "h": 228,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FF3EA5"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "featupda-1-8",
+            "name": "Kicker",
+            "x": 79,
+            "y": 65,
+            "w": 825,
+            "h": 53,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Version 2.0",
+              "fr": "Version 2.0"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 36,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B8A9E0",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 75,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "featupda-1-10",
+            "name": "Headline",
+            "x": 79,
+            "y": 152,
+            "w": 825,
+            "h": 428,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Dark mode is live",
+              "fr": "Le mode sombre est là"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 135,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#F5F0FF",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": -1.3
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 133,
+                "delay": 80
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "featupda-1-9",
+            "name": "Supporting text",
+            "x": 79,
+            "y": 613,
+            "w": 825,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Easier on the eyes, lighter on the battery.",
+              "fr": "Plus doux pour les yeux et la batterie."
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#B8A9E0",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 75,
+                "delay": 240
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "featupda-1-12",
+            "name": "Button",
+            "x": 79,
+            "y": 721,
+            "w": 336,
+            "h": 104,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#39FFB6"
+            },
+            "cornerRadius": 16,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "featupda-1-11",
+            "name": "Button label",
+            "x": 79,
+            "y": 748,
+            "w": 336,
+            "h": 48,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Update now",
+              "fr": "Mettre à jour"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 38,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0B0618",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 7600
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Feature update — X. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

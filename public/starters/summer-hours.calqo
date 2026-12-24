@@ -1,0 +1,754 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-summer-hours",
+    "name": "Summer hours — Threads",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFF8EE",
+      "#3B1F14",
+      "#B8391B",
+      "#5E7F2E",
+      "#FCE9D0"
+    ],
+    "artboards": [
+      {
+        "id": "ab-summhour-1",
+        "name": "Threads",
+        "preset": "threads",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#FFF8EE"
+        },
+        "layers": [
+          {
+            "id": "summhour-1-1",
+            "name": "Ray",
+            "x": 540,
+            "y": 405,
+            "w": 576,
+            "h": 149,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.9659258262890686,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-2",
+            "name": "Ray",
+            "x": 540,
+            "y": 405,
+            "w": 499,
+            "h": 407,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.7071067811865472
+              },
+              {
+                "x": 0.8164965809277258,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-3",
+            "name": "Ray",
+            "x": 540,
+            "y": 405,
+            "w": 288,
+            "h": 556,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.8965754721680536
+              },
+              {
+                "x": 0.5176380902050416,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-4",
+            "name": "Ray",
+            "x": 391,
+            "y": 405,
+            "w": 149,
+            "h": 576,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.9659258262890684,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-5",
+            "name": "Ray",
+            "x": 133,
+            "y": 405,
+            "w": 407,
+            "h": 499,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.29289321881345276,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.8164965809277258,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-6",
+            "name": "Ray",
+            "x": -16,
+            "y": 405,
+            "w": 556,
+            "h": 288,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.10342452783194649,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5176380902050413,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-7",
+            "name": "Ray",
+            "x": -36,
+            "y": 256,
+            "w": 576,
+            "h": 149,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0.9999999999999997
+              },
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.0340741737109316,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-8",
+            "name": "Ray",
+            "x": 41,
+            "y": -2,
+            "w": 499,
+            "h": 407,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.29289321881345254
+              },
+              {
+                "x": 0.18350341907227422,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-9",
+            "name": "Ray",
+            "x": 252,
+            "y": -151,
+            "w": 288,
+            "h": 556,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.10342452783194653
+              },
+              {
+                "x": 0.4823619097949574,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-10",
+            "name": "Ray",
+            "x": 540,
+            "y": -171,
+            "w": 149,
+            "h": 576,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 7.627813388377879e-16,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.0340741737109316,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-11",
+            "name": "Ray",
+            "x": 540,
+            "y": -94,
+            "w": 407,
+            "h": 499,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.707106781186548,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.18350341907227374,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-12",
+            "name": "Ray",
+            "x": 540,
+            "y": 117,
+            "w": 556,
+            "h": 288,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.8965754721680538,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.48236190979495724,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#5E7F2E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-13",
+            "name": "Sun",
+            "x": 205,
+            "y": 70,
+            "w": 670,
+            "h": 670,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#B8391B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "summhour-1-14",
+            "name": "Wave",
+            "x": 0,
+            "y": 594,
+            "w": 1080,
+            "h": 756,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.12,
+                "outX": 0.2,
+                "outY": -0.16
+              },
+              {
+                "x": 0.5,
+                "y": 0.12,
+                "inX": -0.18,
+                "inY": 0.14,
+                "outX": 0.18,
+                "outY": -0.14
+              },
+              {
+                "x": 1,
+                "y": 0.12,
+                "inX": -0.2,
+                "inY": 0.16
+              },
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FCE9D0"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "summhour-1-15",
+            "name": "Kicker",
+            "x": 84,
+            "y": 846,
+            "w": 912,
+            "h": 52,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "July and August",
+              "fr": "Juillet et août"
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#70503F",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 176
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "summhour-1-17",
+            "name": "Headline",
+            "x": 84,
+            "y": 928,
+            "w": 912,
+            "h": 186,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Summer hours",
+              "fr": "Horaires d’été"
+            },
+            "style": {
+              "fontFamily": "Pacifico",
+              "fontSize": 147,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3B1F14",
+              "align": "center",
+              "lineHeight": 1.25,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 88
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "summhour-1-16",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1144,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Open 8 am to 2 pm. Closed on Mondays.",
+              "fr": "Ouvert de 8 h à 14 h. Fermé le lundi."
+            },
+            "style": {
+              "fontFamily": "Montserrat",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#70503F",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 265
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6200
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Summer hours — Threads. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

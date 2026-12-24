@@ -1,0 +1,1184 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-recipe-steps",
+    "name": "Recipe steps (4 pages)",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FBF7F0",
+      "#3B3128",
+      "#A34E2C",
+      "#7A9E9F",
+      "#F0E4D2"
+    ],
+    "artboards": [
+      {
+        "id": "ab-recistep-1",
+        "name": "1",
+        "preset": "ig-square",
+        "carousel": {
+          "id": "recipe-steps",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#A34E2C"
+        },
+        "layers": [
+          {
+            "id": "recistep-1-1",
+            "name": "Disc",
+            "x": 611,
+            "y": -227,
+            "w": 756,
+            "h": 756,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "recistep-1-2",
+            "name": "Kicker",
+            "x": 158,
+            "y": 388,
+            "w": 764,
+            "h": 52,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Weeknight dinner",
+              "fr": "Dîner de semaine"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "recistep-1-4",
+            "name": "Headline",
+            "x": 158,
+            "y": 470,
+            "w": 764,
+            "h": 292,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Lemon pasta in 15 minutes",
+              "fr": "Pâtes au citron en 15 minutes"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 138,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "recistep-1-3",
+            "name": "Supporting text",
+            "x": 158,
+            "y": 792,
+            "w": 764,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Five ingredients, one pan.",
+              "fr": "Cinq ingrédients, une poêle."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "recistep-1-5",
+            "name": "Progress",
+            "x": 158,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-1-6",
+            "name": "Progress",
+            "x": 352,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-1-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-1-8",
+            "name": "Progress",
+            "x": 740,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5600
+        }
+      },
+      {
+        "id": "ab-recistep-2",
+        "name": "2",
+        "preset": "ig-square",
+        "carousel": {
+          "id": "recipe-steps",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FBF7F0"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "recistep-2-1",
+            "name": "Step number",
+            "x": 158,
+            "y": 158,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "1",
+              "fr": "1"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#A34E2C",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "id": "recistep-2-2",
+            "name": "Disc",
+            "x": 847,
+            "y": 65,
+            "w": 389,
+            "h": 389,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "recistep-2-4",
+            "name": "Headline",
+            "x": 158,
+            "y": 526,
+            "w": 764,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Boil",
+              "fr": "Cuire"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3B3128",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "recistep-2-3",
+            "name": "Supporting text",
+            "x": 158,
+            "y": 716,
+            "w": 764,
+            "h": 136,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Salt the water well. Keep a cup of it.",
+              "fr": "Salez bien l’eau. Gardez-en une tasse."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#695A4B",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "recistep-2-5",
+            "name": "Progress",
+            "x": 158,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-2-6",
+            "name": "Progress",
+            "x": 352,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-2-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#695A4B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-2-8",
+            "name": "Progress",
+            "x": 740,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#695A4B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5400
+        }
+      },
+      {
+        "id": "ab-recistep-3",
+        "name": "3",
+        "preset": "ig-square",
+        "carousel": {
+          "id": "recipe-steps",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#F0E4D2"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "recistep-3-1",
+            "name": "Step number",
+            "x": 158,
+            "y": 158,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "2",
+              "fr": "2"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#A34E2C",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "id": "recistep-3-2",
+            "name": "Arch",
+            "x": 672,
+            "y": -2,
+            "w": 389,
+            "h": 350,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5555555555555556,
+                "outY": -0.3067777777777778
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5555555555555556,
+                "inY": -0.3067777777777778
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "recistep-3-4",
+            "name": "Headline",
+            "x": 158,
+            "y": 526,
+            "w": 764,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Melt",
+              "fr": "Fondre"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3B3128",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "recistep-3-3",
+            "name": "Supporting text",
+            "x": 158,
+            "y": 716,
+            "w": 764,
+            "h": 136,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Butter, zest and pepper on a low heat.",
+              "fr": "Beurre, zeste et poivre à feu doux."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#695A4B",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "recistep-3-5",
+            "name": "Progress",
+            "x": 158,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-3-6",
+            "name": "Progress",
+            "x": 352,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-3-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-3-8",
+            "name": "Progress",
+            "x": 740,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#695A4B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5100
+        }
+      },
+      {
+        "id": "ab-recistep-4",
+        "name": "4",
+        "preset": "ig-square",
+        "carousel": {
+          "id": "recipe-steps",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FBF7F0"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "recistep-4-1",
+            "name": "Step number",
+            "x": 158,
+            "y": 158,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "3",
+              "fr": "3"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#A34E2C",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "id": "recistep-4-2",
+            "name": "Triangle",
+            "x": 691,
+            "y": 43,
+            "w": 389,
+            "h": 389,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#7A9E9F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "recistep-4-4",
+            "name": "Headline",
+            "x": 158,
+            "y": 526,
+            "w": 764,
+            "h": 160,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Toss",
+              "fr": "Mélanger"
+            },
+            "style": {
+              "fontFamily": "Caveat",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3B3128",
+              "align": "left",
+              "lineHeight": 1.05,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "recistep-4-3",
+            "name": "Supporting text",
+            "x": 158,
+            "y": 716,
+            "w": 764,
+            "h": 136,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Add lemon juice, cheese and the kept water.",
+              "fr": "Ajoutez citron, fromage et eau de cuisson."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#695A4B",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "recistep-4-5",
+            "name": "Progress",
+            "x": 158,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-4-6",
+            "name": "Progress",
+            "x": 352,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-4-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "recistep-4-8",
+            "name": "Progress",
+            "x": 740,
+            "y": 926,
+            "w": 182,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#A34E2C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5100
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Recipe steps (4 pages). Original shapes and copy, in English and French."
+    },
+    "clipSettings": {
+      "fps": 30,
+      "scenes": [
+        {
+          "artboardId": "ab-recistep-1"
+        },
+        {
+          "artboardId": "ab-recistep-2",
+          "transition": "fade",
+          "transitionDurationMs": 600
+        },
+        {
+          "artboardId": "ab-recistep-3",
+          "transition": "fade",
+          "transitionDurationMs": 600
+        },
+        {
+          "artboardId": "ab-recistep-4",
+          "transition": "fade",
+          "transitionDurationMs": 600
+        }
+      ]
+    }
+  },
+  "assets": []
+}

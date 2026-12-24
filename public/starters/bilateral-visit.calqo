@@ -263,6 +263,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "OFFICIAL VISIT · VISITE OFFICIELLE"
             },
@@ -290,6 +291,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "The Minister for Foreign Affairs\nof Examplia visits Ankara"
             },
@@ -317,6 +319,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Bilateral talks · Economic forum · Joint press conference"
             },
@@ -344,6 +347,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -367,6 +371,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "21 – 22 SEPTEMBER"
             },
@@ -394,6 +399,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "MINISTRY OF FOREIGN AFFAIRS — PRESS SERVICE"
             },

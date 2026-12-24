@@ -51,6 +51,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "MID-SEASON"
             },
@@ -78,6 +79,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "SALE"
             },
@@ -278,6 +280,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "-50%"
             },
@@ -305,6 +308,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Everything must go — online and in store."
             },
@@ -332,6 +336,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -363,6 +368,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "Shop now"
             },
@@ -390,6 +396,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "USE CODE: SUNNY50"
             },

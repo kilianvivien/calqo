@@ -1,0 +1,373 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-waitlist-story",
+    "name": "Waitlist — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#08111F",
+      "#EDF4FF",
+      "#4DA3FF",
+      "#22D3EE",
+      "#122036"
+    ],
+    "artboards": [
+      {
+        "id": "ab-waitstor-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#08111F"
+        },
+        "layers": [
+          {
+            "id": "waitstor-1-1",
+            "name": "Orbit",
+            "x": 205,
+            "y": 184,
+            "w": 670,
+            "h": 670,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#4DA3FF",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "waitstor-1-2",
+            "name": "Orbit",
+            "x": 299,
+            "y": 277,
+            "w": 482,
+            "h": 482,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#22D3EE",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "waitstor-1-3",
+            "name": "Core",
+            "x": 399,
+            "y": 378,
+            "w": 281,
+            "h": 281,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4DA3FF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "waitstor-1-4",
+            "name": "Satellite",
+            "x": 708,
+            "y": 217,
+            "w": 90,
+            "h": 90,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#22D3EE"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "waitstor-1-5",
+            "name": "Satellite",
+            "x": 273,
+            "y": 492,
+            "w": 56,
+            "h": 56,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#EDF4FF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "waitstor-1-6",
+            "name": "Kicker",
+            "x": 84,
+            "y": 907,
+            "w": 912,
+            "h": 62,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Early access",
+              "fr": "Accès anticipé"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#9DB0CC",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "waitstor-1-8",
+            "name": "Headline",
+            "x": 84,
+            "y": 999,
+            "w": 912,
+            "h": 240,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Be first in line",
+              "fr": "Soyez aux premières loges"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 110,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#EDF4FF",
+              "align": "center",
+              "lineHeight": 1.08,
+              "letterSpacing": -2.2
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "waitstor-1-7",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1269,
+            "w": 912,
+            "h": 147,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "We open to 500 people in May. Save your place now.",
+              "fr": "Ouverture à 500 personnes en mai. Réservez votre place."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 50,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#9DB0CC",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 450
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "waitstor-1-10",
+            "name": "Button",
+            "x": 364,
+            "y": 1458,
+            "w": 353,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4DA3FF"
+            },
+            "cornerRadius": 10,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "waitstor-1-9",
+            "name": "Button label",
+            "x": 364,
+            "y": 1483,
+            "w": 353,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Join the list",
+              "fr": "Rejoindre la liste"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#08111F",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 8200
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Waitlist — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

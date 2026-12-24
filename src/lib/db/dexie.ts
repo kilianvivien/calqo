@@ -96,7 +96,7 @@ export interface LibraryAsset {
  * update reaches a project only when it accepts it. */
 export interface LibraryItemRecord {
   id: string;
-  kind: 'component' | 'asset';
+  kind: 'component' | 'asset' | 'theme';
   name: string;
   version: number;
   createdAt: string;
@@ -105,6 +105,9 @@ export interface LibraryItemRecord {
   thumbnail?: string;
   /** Component content; its asset ids refer to `assets`. */
   component?: ComponentDefinition;
+  /** A design theme (1.3). Its shape belongs to `src/editor/themes/`, which
+   * validates it on use. */
+  theme?: unknown;
   assets: LibraryAsset[];
 }
 

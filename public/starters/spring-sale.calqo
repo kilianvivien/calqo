@@ -1,0 +1,905 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-spring-sale",
+    "name": "Spring sale — portrait",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F3F1E7",
+      "#26331F",
+      "#4B6B3A",
+      "#C98B4E",
+      "#E4E6D3"
+    ],
+    "artboards": [
+      {
+        "id": "ab-sprisale-1",
+        "name": "Instagram portrait",
+        "preset": "ig-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#F3F1E7"
+        },
+        "layers": [
+          {
+            "id": "sprisale-1-1",
+            "name": "Stem",
+            "x": 209,
+            "y": 334,
+            "w": 14,
+            "h": 324,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#26331F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-2",
+            "name": "Petal",
+            "x": 220,
+            "y": 271,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-3",
+            "name": "Petal",
+            "x": 187,
+            "y": 328,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-4",
+            "name": "Petal",
+            "x": 121,
+            "y": 328,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-5",
+            "name": "Petal",
+            "x": 88,
+            "y": 271,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-6",
+            "name": "Petal",
+            "x": 121,
+            "y": 214,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-7",
+            "name": "Petal",
+            "x": 187,
+            "y": 214,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-8",
+            "name": "Flower center",
+            "x": 180,
+            "y": 298,
+            "w": 72,
+            "h": 72,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-9",
+            "name": "Stem",
+            "x": 533,
+            "y": 264,
+            "w": 14,
+            "h": 324,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#26331F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-10",
+            "name": "Petal",
+            "x": 545,
+            "y": 186,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-11",
+            "name": "Petal",
+            "x": 503,
+            "y": 257,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-12",
+            "name": "Petal",
+            "x": 421,
+            "y": 257,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-13",
+            "name": "Petal",
+            "x": 380,
+            "y": 186,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-14",
+            "name": "Petal",
+            "x": 421,
+            "y": 114,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-15",
+            "name": "Petal",
+            "x": 503,
+            "y": 114,
+            "w": 156,
+            "h": 156,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-16",
+            "name": "Flower center",
+            "x": 495,
+            "y": 219,
+            "w": 90,
+            "h": 90,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-17",
+            "name": "Stem",
+            "x": 857,
+            "y": 334,
+            "w": 14,
+            "h": 324,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#26331F"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-18",
+            "name": "Petal",
+            "x": 868,
+            "y": 271,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-19",
+            "name": "Petal",
+            "x": 835,
+            "y": 328,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-20",
+            "name": "Petal",
+            "x": 769,
+            "y": 328,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-21",
+            "name": "Petal",
+            "x": 736,
+            "y": 271,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-22",
+            "name": "Petal",
+            "x": 769,
+            "y": 214,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-23",
+            "name": "Petal",
+            "x": 835,
+            "y": 214,
+            "w": 125,
+            "h": 125,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-24",
+            "name": "Flower center",
+            "x": 828,
+            "y": 298,
+            "w": 72,
+            "h": 72,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#C98B4E"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "sprisale-1-25",
+            "name": "Text panel",
+            "x": 0,
+            "y": 594,
+            "w": 1080,
+            "h": 756,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#E4E6D3"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "sprisale-1-26",
+            "name": "Kicker",
+            "x": 84,
+            "y": 648,
+            "w": 912,
+            "h": 52,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Spring sale",
+              "fr": "Soldes de printemps"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#51604A",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 100
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "sprisale-1-28",
+            "name": "Headline",
+            "x": 84,
+            "y": 730,
+            "w": 912,
+            "h": 332,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Fresh starts, 30% off",
+              "fr": "Renouveau à −30 %"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#26331F",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 40,
+                "delay": 50
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "sprisale-1-27",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1092,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Until the last tulip opens.",
+              "fr": "Jusqu’à la dernière tulipe."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#51604A",
+              "align": "center",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "sprisale-1-30",
+            "name": "Button",
+            "x": 368,
+            "y": 1194,
+            "w": 344,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4B6B3A"
+            },
+            "cornerRadius": 46,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 200
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "sprisale-1-29",
+            "name": "Button label",
+            "x": 368,
+            "y": 1219,
+            "w": 344,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Shop spring",
+              "fr": "Voir la sélection"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 200
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6700
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Spring sale — portrait. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

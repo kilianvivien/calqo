@@ -119,6 +119,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "EPISODE 07"
             },
@@ -146,6 +147,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Design faster,\nship sooner."
             },
@@ -207,6 +209,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "A 5-minute walkthrough with the Calqo team"
             },
@@ -234,6 +237,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "↑ Watch now"
             },

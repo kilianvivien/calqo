@@ -48,6 +48,7 @@ import {
 } from '@/editor/animation/keyframes';
 import { ScenesPanel } from './ScenesPanel';
 import { EasingPicker } from './EasingCurve';
+import { ThemeButtons } from '../themes/ThemeButtons';
 import { MotionReuse } from './MotionReuse';
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
@@ -345,6 +346,8 @@ export function AnimationInspector() {
       {selectedIds.length > 0 && (
         <MotionReuse project={project} artboard={artboard} selectedIds={selectedIds} />
       )}
+
+      <ThemeButtons only="motion" />
 
       <button
         type="button"

@@ -37,6 +37,28 @@ function activeGoogleFontsStylesheet(): string | null {
   );
 }
 
+/** `@font-face` rules of the app's own stylesheets, with absolute URLs. */
+function bundledFontFaces(): string[] {
+  if (typeof document === 'undefined') return [];
+  return [...document.styleSheets].flatMap((sheet) => {
+    let rules: CSSRule[];
+    try {
+      rules = [...sheet.cssRules];
+    } catch {
+      return []; // Another origin.
+    }
+    const base = sheet.href ?? document.baseURI;
+    return rules
+      .filter((rule) => rule.cssText.startsWith('@font-face'))
+      .map((rule) =>
+        rule.cssText.replace(
+          /url\((['"]?)([^)'"]+)\1\)/g,
+          (_all, _quote, url: string) => `url("${new URL(url, base).href}")`,
+        ),
+      );
+  });
+}
+
 async function fetchText(url: string): Promise<string> {
   const cached = stylesheetCache.get(url);
   if (cached) return cached;
@@ -59,24 +81,30 @@ async function fetchFontDataUrl(url: string): Promise<string | null> {
 }
 
 /**
- * Embed the Google Font faces already used by the editor into an export.
- * This is best-effort: offline exports still work with their normal fallback
- * fonts, while online exports become portable instead of depending on fonts
+ * Embed the font faces already used by the editor into an export. This is
+ * best-effort: offline, only the fonts that ship with Calqo are embedded and
+ * the others keep their normal fallback, while online exports become portable instead of depending on fonts
  * installed on the viewer's machine.
  */
 export async function embeddedFontCss(artboard: CalqoArtboard): Promise<string> {
-  const stylesheetUrl = activeGoogleFontsStylesheet();
-  if (!stylesheetUrl) return '';
-
   const families = collectFontFamilies(artboard);
   if (families.size === 0) return '';
 
-  const stylesheet = await fetchText(stylesheetUrl);
-  const faces = stylesheet.match(/@font-face\s*{[\s\S]*?}/g) ?? [];
-  const selected = faces.filter((face) => {
-    const family = face.match(/font-family:\s*['"]([^'"]+)['"]/)?.[1];
-    return family ? families.has(family) : false;
-  });
+  const familyOf = (face: string) =>
+    face.match(/font-family:\s*['"]?([^'";]+)['"]?/)?.[1].trim() ?? '';
+  const stylesheetUrl = activeGoogleFontsStylesheet();
+  const stylesheet = stylesheetUrl ? await fetchText(stylesheetUrl) : '';
+  const selected = (stylesheet.match(/@font-face\s*{[\s\S]*?}/g) ?? []).filter(
+    (face) => families.has(familyOf(face)),
+  );
+  // The fonts of the design themes ship with the app, so they embed offline.
+  const online = new Set(selected.map(familyOf));
+  selected.push(
+    ...bundledFontFaces().filter((face) => {
+      const family = familyOf(face);
+      return families.has(family) && !online.has(family);
+    }),
+  );
   if (selected.length === 0) return '';
 
   const urls = new Set<string>();

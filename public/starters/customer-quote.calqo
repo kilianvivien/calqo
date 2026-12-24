@@ -1,0 +1,217 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-customer-quote",
+    "name": "Customer quote — LinkedIn",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFFFFF",
+      "#14233D",
+      "#1D3F8C",
+      "#B3282D",
+      "#EEF2F8"
+    ],
+    "artboards": [
+      {
+        "id": "ab-custquot-1",
+        "name": "LinkedIn post",
+        "preset": "linkedin-post",
+        "width": 1200,
+        "height": 627,
+        "background": {
+          "type": "solid",
+          "color": "#FFFFFF"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "custquot-1-1",
+            "name": "Quote mark",
+            "x": 55,
+            "y": 47,
+            "w": 314,
+            "h": 143,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "“",
+              "fr": "“"
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 141,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#1D3F8C",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 360
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "custquot-1-3",
+            "name": "Headline",
+            "x": 55,
+            "y": 190,
+            "w": 938,
+            "h": 168,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "We got a full day back every week.",
+              "fr": "Nous avons regagné une journée par semaine."
+            },
+            "style": {
+              "fontFamily": "Lora",
+              "fontSize": 72,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#14233D",
+              "align": "left",
+              "lineHeight": 1.15,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 900,
+                "easing": "ease-out",
+                "distance": 23,
+                "delay": 180
+              }
+            }
+          },
+          {
+            "id": "custquot-1-4",
+            "name": "Rule",
+            "x": 55,
+            "y": 410,
+            "w": 71,
+            "h": 5,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#1D3F8C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "custquot-1-5",
+            "name": "Author",
+            "x": 149,
+            "y": 392,
+            "w": 996,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Customer name, company",
+              "fr": "Nom du client, entreprise"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 28,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A5A75",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 900,
+                "easing": "ease-out",
+                "delay": 540
+              }
+            }
+          },
+          {
+            "id": "custquot-1-6",
+            "name": "Edge bar",
+            "x": 1172,
+            "y": 0,
+            "w": 28,
+            "h": 627,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#1D3F8C"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 800,
+                "easing": "ease-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5800
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Customer quote — LinkedIn. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

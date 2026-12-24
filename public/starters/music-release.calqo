@@ -151,6 +151,7 @@
             "id": "vinyl-ring",
             "name": "Vinyl ring text",
             "type": "text",
+            "role": "supporting",
             "x": 585,
             "y": 195,
             "w": 470,
@@ -250,6 +251,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -269,6 +271,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "OUT NOW"
             },
@@ -296,6 +299,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "NEON\nRIVER"
             },
@@ -341,6 +345,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "the new single by VELA"
             },
@@ -368,6 +373,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "STREAM EVERYWHERE — SPOTIFY · APPLE · BANDCAMP"
             },

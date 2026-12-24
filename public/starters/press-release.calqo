@@ -59,6 +59,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "PRESS RELEASE · COMMUNIQUÉ DE PRESSE"
             },
@@ -86,6 +87,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "15 JULY 2026"
             },
@@ -113,6 +115,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Examplia and Türkiye sign new\nagreement on academic mobility"
             },
@@ -158,6 +161,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "“This agreement opens the door to a new generation\nof exchanges between our universities.”"
             },
@@ -203,6 +207,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Press contact — press@mfa.examplia.example · +00 000 00 00"
             },

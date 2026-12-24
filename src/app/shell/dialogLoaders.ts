@@ -16,6 +16,7 @@ export const loaders = {
   optimize: () => import('./OptimizeAssetsModal'),
   interchange: () => import('./interchange/InterchangeDialog'),
   exportEditable: () => import('./interchange/ExportEditableDialog'),
+  themes: () => import('./themes/ThemesDialog'),
   projects: () => import('./ProjectManagerModal'),
 };
 

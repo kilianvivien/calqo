@@ -35,7 +35,7 @@ import {
   TextField,
 } from './inspectorFields';
 import { PhotoControls } from './PhotoControls';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlignCenter,
@@ -125,6 +125,8 @@ import {
 import type {
   ArrowStyle,
   BackgroundFill,
+  CalqoArtboard,
+  LayerRole,
   CalqoLayer,
   GroupLayer,
   CalqoAssetRef,
@@ -141,7 +143,10 @@ import type {
   TextLayer,
   TextShape,
 } from '@/lib/schema';
-import { TEXT_WARP_PRESETS } from '@/lib/schema';
+import { LAYER_ROLES, TEXT_WARP_PRESETS } from '@/lib/schema';
+import { owningInstance } from '@/editor/components/components';
+import { setLayerRole } from '@/editor/commands/themeCommands';
+import { detectRoles } from '@/editor/themes/roles';
 import {
   BACKGROUND_FILL_TYPE_OPTIONS,
   FILL_TYPE_OPTIONS,
@@ -1751,6 +1756,52 @@ function ArtboardControls({
   );
 }
 
+/** What the layer is for, which decides how themes treat it. */
+function RoleControl({
+  projectId,
+  artboard,
+  layer,
+}: {
+  projectId: string;
+  artboard: CalqoArtboard;
+  layer: CalqoLayer;
+}) {
+  const { t } = useTranslation('editor');
+  const detected = useMemo(
+    () => detectRoles(artboard, layer.id).get(layer.id),
+    [artboard, layer.id],
+  );
+  // Parts of an instance take their role from the main component.
+  const owner = owningInstance(artboard.layers, layer.id);
+  if (owner && owner.id !== layer.id && !owner.component.main) return null;
+  return (
+    <Section title={t('themes.role')} collapsible defaultOpen={Boolean(layer.role)}>
+      <SelectField
+        label={t('themes.role')}
+        value={layer.role ?? ''}
+        options={[
+          {
+            value: '',
+            label: t('themes.roleAuto', {
+              role: t(`themes.roles.${detected ?? 'none'}`),
+            }),
+          },
+          ...LAYER_ROLES.map((role) => ({
+            value: role,
+            label: t(`themes.roles.${role}`),
+          })),
+        ]}
+        onChange={(role) =>
+          setLayerRole(projectId, layer.id, (role || null) as LayerRole | null)
+        }
+      />
+      <p className="px-2 pb-1 text-[11.5px] text-[var(--calqo-text-3)]">
+        {t('themes.roleHint')}
+      </p>
+    </Section>
+  );
+}
+
 function LayerControls({
   projectId,
   artboardId,
@@ -1776,6 +1827,9 @@ function LayerControls({
     <>
       {project && artboard && (
         <ComponentControls project={project} artboard={artboard} layer={layer} />
+      )}
+      {project && artboard && (
+        <RoleControl projectId={project.id} artboard={artboard} layer={layer} />
       )}
       {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}

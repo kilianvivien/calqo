@@ -1,0 +1,506 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-halloween-party",
+    "name": "Halloween party — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#26083A",
+      "#FFF3E6",
+      "#FF9F1C",
+      "#FF4F8B",
+      "#3A1455"
+    ],
+    "artboards": [
+      {
+        "id": "ab-hallpart-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#26083A"
+        },
+        "layers": [
+          {
+            "id": "hallpart-1-1",
+            "name": "Moon",
+            "x": 162,
+            "y": 134,
+            "w": 756,
+            "h": 756,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FF4F8B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "hallpart-1-2",
+            "name": "Bat",
+            "x": 324,
+            "y": 326,
+            "w": 432,
+            "h": 181,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0
+              },
+              {
+                "x": 0.38,
+                "y": 0.2
+              },
+              {
+                "x": 0.44,
+                "y": 0
+              },
+              {
+                "x": 0.5,
+                "y": 0.14
+              },
+              {
+                "x": 0.56,
+                "y": 0
+              },
+              {
+                "x": 0.62,
+                "y": 0.2
+              },
+              {
+                "x": 0.8,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.1
+              },
+              {
+                "x": 0.86,
+                "y": 0.7
+              },
+              {
+                "x": 0.68,
+                "y": 0.56
+              },
+              {
+                "x": 0.5,
+                "y": 1
+              },
+              {
+                "x": 0.32,
+                "y": 0.56
+              },
+              {
+                "x": 0.14,
+                "y": 0.7,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#26083A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "hallpart-1-3",
+            "name": "Bat",
+            "x": 259,
+            "y": 576,
+            "w": 216,
+            "h": 91,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0
+              },
+              {
+                "x": 0.38,
+                "y": 0.2
+              },
+              {
+                "x": 0.44,
+                "y": 0
+              },
+              {
+                "x": 0.5,
+                "y": 0.14
+              },
+              {
+                "x": 0.56,
+                "y": 0
+              },
+              {
+                "x": 0.62,
+                "y": 0.2
+              },
+              {
+                "x": 0.8,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.1
+              },
+              {
+                "x": 0.86,
+                "y": 0.7
+              },
+              {
+                "x": 0.68,
+                "y": 0.56
+              },
+              {
+                "x": 0.5,
+                "y": 1
+              },
+              {
+                "x": 0.32,
+                "y": 0.56
+              },
+              {
+                "x": 0.14,
+                "y": 0.7,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#26083A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "hallpart-1-4",
+            "name": "Bat",
+            "x": 626,
+            "y": 557,
+            "w": 184,
+            "h": 77,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.1
+              },
+              {
+                "x": 0.2,
+                "y": 0
+              },
+              {
+                "x": 0.38,
+                "y": 0.2
+              },
+              {
+                "x": 0.44,
+                "y": 0
+              },
+              {
+                "x": 0.5,
+                "y": 0.14
+              },
+              {
+                "x": 0.56,
+                "y": 0
+              },
+              {
+                "x": 0.62,
+                "y": 0.2
+              },
+              {
+                "x": 0.8,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.1
+              },
+              {
+                "x": 0.86,
+                "y": 0.7
+              },
+              {
+                "x": 0.68,
+                "y": 0.56
+              },
+              {
+                "x": 0.5,
+                "y": 1
+              },
+              {
+                "x": 0.32,
+                "y": 0.56
+              },
+              {
+                "x": 0.14,
+                "y": 0.7,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#26083A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "hallpart-1-5",
+            "name": "Hill",
+            "x": 0,
+            "y": 845,
+            "w": 1080,
+            "h": 1075,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0.16,
+                "outX": 0.2,
+                "outY": -0.16
+              },
+              {
+                "x": 0.55,
+                "y": 0.1,
+                "inX": -0.2,
+                "inY": 0.06,
+                "outX": 0.2,
+                "outY": -0.07
+              },
+              {
+                "x": 1,
+                "y": 0.18
+              },
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "hallpart-1-6",
+            "name": "Kicker",
+            "x": 84,
+            "y": 1071,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "31 October",
+              "fr": "31 octobre"
+            },
+            "style": {
+              "fontFamily": "Poppins",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#D3B4E3",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 260
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "hallpart-1-8",
+            "name": "Headline",
+            "x": 84,
+            "y": 1161,
+            "w": 912,
+            "h": 162,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Come in costume",
+              "fr": "Venez déguisés"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 163,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF3E6",
+              "align": "center",
+              "lineHeight": 0.98,
+              "letterSpacing": 1.6
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 130
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "hallpart-1-7",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1353,
+            "w": 912,
+            "h": 148,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Music from 9 pm. Bring your best scare.",
+              "fr": "Musique dès 21 h. Frissons bienvenus."
+            },
+            "style": {
+              "fontFamily": "Poppins",
+              "fontSize": 52,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#D3B4E3",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 390
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5600
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Halloween party — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

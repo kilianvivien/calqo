@@ -1,0 +1,721 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-concert-poster",
+    "name": "Concert poster — pin",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#26083A",
+      "#FFF3E6",
+      "#FF9F1C",
+      "#FF4F8B",
+      "#3A1455"
+    ],
+    "artboards": [
+      {
+        "id": "ab-concpost-1",
+        "name": "Pinterest pin",
+        "preset": "pinterest-pin",
+        "width": 1000,
+        "height": 1500,
+        "background": {
+          "type": "solid",
+          "color": "#26083A"
+        },
+        "layers": [
+          {
+            "id": "concpost-1-1",
+            "name": "Ray",
+            "x": 500,
+            "y": 510,
+            "w": 1803,
+            "h": 401,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.9749279121818236,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "concpost-1-2",
+            "name": "Ray",
+            "x": 500,
+            "y": 510,
+            "w": 1624,
+            "h": 1124,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.6958954867009435
+              },
+              {
+                "x": 0.8677674782351164,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-3",
+            "name": "Ray",
+            "x": 500,
+            "y": 510,
+            "w": 1124,
+            "h": 1624,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.867767478235116
+              },
+              {
+                "x": 0.6958954867009434,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-4",
+            "name": "Ray",
+            "x": 500,
+            "y": 510,
+            "w": 401,
+            "h": 1803,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.9749279121818236
+              },
+              {
+                "x": 2.8339855523339933e-16,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "concpost-1-5",
+            "name": "Ray",
+            "x": -282,
+            "y": 510,
+            "w": 782,
+            "h": 1758,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.4871415683637232,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.9241389610910935,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-6",
+            "name": "Ray",
+            "x": -909,
+            "y": 510,
+            "w": 1409,
+            "h": 1409,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.20252661111759607,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.7974733888824039,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-7",
+            "name": "Ray",
+            "x": -1258,
+            "y": 510,
+            "w": 1758,
+            "h": 782,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 0.07586103890890676,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5128584316362769,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-8",
+            "name": "Ray",
+            "x": -1303,
+            "y": 109,
+            "w": 1803,
+            "h": 401,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0.9999999999999994
+              },
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.025072087818176405,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "concpost-1-9",
+            "name": "Ray",
+            "x": -1124,
+            "y": -614,
+            "w": 1624,
+            "h": 1124,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.3041045132990567
+              },
+              {
+                "x": 0.13223252176488368,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-10",
+            "name": "Ray",
+            "x": -624,
+            "y": -1114,
+            "w": 1124,
+            "h": 1624,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.13223252176488384
+              },
+              {
+                "x": 0.30410451329905663,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-11",
+            "name": "Ray",
+            "x": 99,
+            "y": -1293,
+            "w": 401,
+            "h": 1803,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.025072087818176405
+              },
+              {
+                "x": 0.9999999999999991,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "concpost-1-12",
+            "name": "Ray",
+            "x": 500,
+            "y": -1248,
+            "w": 782,
+            "h": 1758,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5128584316362766,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.0758610389089065,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-13",
+            "name": "Ray",
+            "x": 500,
+            "y": -899,
+            "w": 1409,
+            "h": 1409,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.7974733888824039,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.20252661111759587,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-14",
+            "name": "Ray",
+            "x": 500,
+            "y": -272,
+            "w": 1758,
+            "h": 782,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.9241389610910933,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 0.48714156836372274,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#3A1455"
+            }
+          },
+          {
+            "id": "concpost-1-15",
+            "name": "Center disc",
+            "x": 50,
+            "y": 300,
+            "w": 900,
+            "h": 900,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#26083A"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "concpost-1-16",
+            "name": "Ring",
+            "x": 72,
+            "y": 322,
+            "w": 856,
+            "h": 856,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00000000"
+            },
+            "stroke": {
+              "color": "#FF9F1C",
+              "width": 5
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "concpost-1-17",
+            "name": "Kicker",
+            "x": 176,
+            "y": 546,
+            "w": 648,
+            "h": 46,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Live · Free entry",
+              "fr": "Live · Entrée libre"
+            },
+            "style": {
+              "fontFamily": "Poppins",
+              "fontSize": 31,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#D3B4E3",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 83,
+                "delay": 260
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "concpost-1-19",
+            "name": "Headline",
+            "x": 176,
+            "y": 620,
+            "w": 648,
+            "h": 257,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Rooftop sessions",
+              "fr": "Concerts sur le toit"
+            },
+            "style": {
+              "fontFamily": "Bebas Neue",
+              "fontSize": 130,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFF3E6",
+              "align": "center",
+              "lineHeight": 0.98,
+              "letterSpacing": 1.3
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 130
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "concpost-1-18",
+            "name": "Supporting text",
+            "x": 176,
+            "y": 905,
+            "w": 648,
+            "h": 49,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Saturday 21 June, from 8 pm",
+              "fr": "Samedi 21 juin, dès 20 h"
+            },
+            "style": {
+              "fontFamily": "Poppins",
+              "fontSize": 33,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#D3B4E3",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 83,
+                "delay": 390
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5900
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Concert poster — pin. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

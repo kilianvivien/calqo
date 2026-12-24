@@ -1,0 +1,1283 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-launch-week",
+    "name": "Launch week carousel (4 pages)",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFFFFF",
+      "#111827",
+      "#111827",
+      "#9CA3AF",
+      "#F3F4F6"
+    ],
+    "artboards": [
+      {
+        "id": "ab-launweek-1",
+        "name": "1",
+        "preset": "linkedin-carousel",
+        "carousel": {
+          "id": "launch-week",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#111827"
+        },
+        "layers": [
+          {
+            "id": "launweek-1-1",
+            "name": "Disc",
+            "x": 611,
+            "y": -227,
+            "w": 756,
+            "h": 756,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "launweek-1-2",
+            "name": "Kicker",
+            "x": 84,
+            "y": 328,
+            "w": 912,
+            "h": 50,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Launch week",
+              "fr": "Semaine de lancement"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "launweek-1-4",
+            "name": "Headline",
+            "x": 84,
+            "y": 408,
+            "w": 912,
+            "h": 430,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Five days, three releases",
+              "fr": "Cinq jours, trois nouveautés"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 132,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -2.6
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "launweek-1-3",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 868,
+            "w": 912,
+            "h": 58,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Everything new, in one place.",
+              "fr": "Toutes les nouveautés au même endroit."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 40,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "id": "launweek-1-5",
+            "name": "Progress",
+            "x": 84,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-1-6",
+            "name": "Progress",
+            "x": 315,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-1-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-1-8",
+            "name": "Progress",
+            "x": 777,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5600
+        }
+      },
+      {
+        "id": "ab-launweek-2",
+        "name": "2",
+        "preset": "linkedin-carousel",
+        "carousel": {
+          "id": "launch-week",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FFFFFF"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "launweek-2-1",
+            "name": "Step number",
+            "x": 84,
+            "y": 84,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "1",
+              "fr": "1"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": -5.4
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "id": "launweek-2-2",
+            "name": "Disc",
+            "x": 847,
+            "y": 65,
+            "w": 389,
+            "h": 389,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "launweek-2-4",
+            "name": "Headline",
+            "x": 84,
+            "y": 439,
+            "w": 912,
+            "h": 326,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Shared folders",
+              "fr": "Dossiers partagés"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -3
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "launweek-2-3",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 795,
+            "w": 912,
+            "h": 131,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Give a whole team access in one step.",
+              "fr": "Donnez accès à toute l’équipe en une fois."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4B5563",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "id": "launweek-2-5",
+            "name": "Progress",
+            "x": 84,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-2-6",
+            "name": "Progress",
+            "x": 315,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-2-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4B5563"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-2-8",
+            "name": "Progress",
+            "x": 777,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4B5563"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5200
+        }
+      },
+      {
+        "id": "ab-launweek-3",
+        "name": "3",
+        "preset": "linkedin-carousel",
+        "carousel": {
+          "id": "launch-week",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#F3F4F6"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "launweek-3-1",
+            "name": "Step number",
+            "x": 84,
+            "y": 84,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "2",
+              "fr": "2"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": -5.4
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "id": "launweek-3-2",
+            "name": "Arch",
+            "x": 672,
+            "y": -2,
+            "w": 389,
+            "h": 350,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5555555555555556,
+                "outY": -0.3067777777777778
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5555555555555556,
+                "inY": -0.3067777777777778
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "launweek-3-4",
+            "name": "Headline",
+            "x": 84,
+            "y": 503,
+            "w": 912,
+            "h": 326,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Faster search",
+              "fr": "Recherche plus rapide"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 150,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -3
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "launweek-3-3",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 859,
+            "w": 912,
+            "h": 67,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Results appear as you type.",
+              "fr": "Les résultats s’affichent pendant la saisie."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4B5563",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "id": "launweek-3-5",
+            "name": "Progress",
+            "x": 84,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-3-6",
+            "name": "Progress",
+            "x": 315,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-3-7",
+            "name": "Progress",
+            "x": 546,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-3-8",
+            "name": "Progress",
+            "x": 777,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#4B5563"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5000
+        }
+      },
+      {
+        "id": "ab-launweek-4",
+        "name": "4",
+        "preset": "linkedin-carousel",
+        "carousel": {
+          "id": "launch-week",
+          "continuous": false,
+          "safe": true
+        },
+        "width": 1080,
+        "height": 1080,
+        "background": {
+          "type": "solid",
+          "color": "#FFFFFF"
+        },
+        "layers": [
+          {
+            "role": "supporting",
+            "id": "launweek-4-1",
+            "name": "Step number",
+            "x": 84,
+            "y": 84,
+            "w": 540,
+            "h": 272,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "3",
+              "fr": "3"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 270,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1,
+              "letterSpacing": -5.4
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 300
+              }
+            }
+          },
+          {
+            "id": "launweek-4-2",
+            "name": "Triangle",
+            "x": 691,
+            "y": 43,
+            "w": 389,
+            "h": 389,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 1,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#9CA3AF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "launweek-4-4",
+            "name": "Headline",
+            "x": 84,
+            "y": 384,
+            "w": 912,
+            "h": 311,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Offline mode",
+              "fr": "Mode hors ligne"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 143,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#111827",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -2.8
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "up",
+                "duration": 800,
+                "easing": "ease-in-out",
+                "delay": 150
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "launweek-4-3",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 725,
+            "w": 912,
+            "h": 67,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Keep working on the train.",
+              "fr": "Continuez à travailler dans le train."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 46,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4B5563",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 700,
+                "easing": "ease-out",
+                "distance": 24,
+                "delay": 450
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "launweek-4-6",
+            "name": "Button",
+            "x": 84,
+            "y": 834,
+            "w": 271,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "cornerRadius": 6,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 600,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "launweek-4-5",
+            "name": "Button label",
+            "x": 84,
+            "y": 859,
+            "w": 271,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Try it today",
+              "fr": "Essayez-le"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "fade",
+                "duration": 600,
+                "easing": "ease-out",
+                "delay": 600
+              }
+            }
+          },
+          {
+            "id": "launweek-4-7",
+            "name": "Progress",
+            "x": 84,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-4-8",
+            "name": "Progress",
+            "x": 315,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-4-9",
+            "name": "Progress",
+            "x": 546,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "launweek-4-10",
+            "name": "Progress",
+            "x": 777,
+            "y": 1000,
+            "w": 219,
+            "h": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#111827"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 700,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6300
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Launch week carousel (4 pages). Original shapes and copy, in English and French."
+    },
+    "clipSettings": {
+      "fps": 30,
+      "scenes": [
+        {
+          "artboardId": "ab-launweek-1"
+        },
+        {
+          "artboardId": "ab-launweek-2",
+          "transition": "fade",
+          "transitionDurationMs": 450
+        },
+        {
+          "artboardId": "ab-launweek-3",
+          "transition": "fade",
+          "transitionDurationMs": 450
+        },
+        {
+          "artboardId": "ab-launweek-4",
+          "transition": "fade",
+          "transitionDurationMs": 450
+        }
+      ]
+    }
+  },
+  "assets": []
+}

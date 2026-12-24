@@ -87,6 +87,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "object.alignBottom",
     "object.distributeH",
     "object.distributeV",
+    "object.designTheme",
+    "object.motionTheme",
     "object.forward",
     "object.backward",
     "object.front",
@@ -515,6 +517,19 @@ fn build_menu<R: Runtime>(
             app,
             "object.distributeV",
             tr(lang, "Distribute vertically", "Répartir verticalement"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "object.designTheme",
+            tr(lang, "Design Theme…", "Thème de design…"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.motionTheme",
+            tr(lang, "Animation Theme…", "Thème d’animation…"),
             None,
         )?)
         .separator()

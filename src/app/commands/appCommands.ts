@@ -105,6 +105,8 @@ export type AppCommandId =
   | 'object.backward'
   | 'object.front'
   | 'object.back'
+  | 'object.designTheme'
+  | 'object.motionTheme'
   | 'view.zoomIn'
   | 'view.zoomOut'
   | 'view.overview'
@@ -288,6 +290,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
   { id: 'object.alignBottom', labelKey: 'editor:properties.alignBottom' },
   { id: 'object.distributeH', labelKey: 'editor:properties.distributeH' },
   { id: 'object.distributeV', labelKey: 'editor:properties.distributeV' },
+  { id: 'object.designTheme', labelKey: 'editor:themes.openDesign' },
+  { id: 'object.motionTheme', labelKey: 'editor:themes.openMotion' },
   {
     id: 'object.forward',
     labelKey: 'common:menu.object.forward',
@@ -558,6 +562,8 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     const ids = useSelectionStore.getState().selectedLayerIds;
     const layers = activeArtboard()?.layers ?? [];
     const top = layers.filter((layer) => ids.includes(layer.id));
+    if (id === 'object.designTheme' || id === 'object.motionTheme')
+      return { enabled: layers.length > 0 };
     if (id === 'object.group') return { enabled: top.length >= 2 };
     if (id === 'object.ungroup')
       return { enabled: selectedCount === 1 && top[0]?.type === 'group' };
@@ -749,6 +755,12 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     case 'file.exportEditable':
       ui.setToolDialog({ kind: 'exportEditable' });
+      return;
+    case 'object.designTheme':
+      ui.setToolDialog({ kind: 'themes', tab: 'design' });
+      return;
+    case 'object.motionTheme':
+      ui.setToolDialog({ kind: 'themes', tab: 'motion' });
       return;
     case 'file.share': {
       const project = activeProject();

@@ -413,8 +413,10 @@ editable nodes.
 
 ## Phase 6 · Themes and templates
 
-> **Not started.** Size L. Depends on phase 2 for smooth previews. Can run beside
-> phases 5 and 7.
+> **In progress (2026-12-24).** Size L. Written and tested in Chromium on Linux,
+> including the scenario below. **Still open:** the same scenario in Safari, on a
+> phone and in the packaged Mac app, where MP4 uses VideoToolbox, and a review of the
+> French copy by a second reader.
 
 **Goal** — Give any design a new look and a coordinated way to move in one click,
 and keep every layer editable.
@@ -424,40 +426,41 @@ colors, add the **Calm** animation theme and undo both.
 
 ### 1. Layer roles
 
-- [ ] Add an optional role to layers: headline, supporting text, photo, logo, button
+- [x] Add an optional role to layers: headline, supporting text, photo, logo, button
       or background. Detect it from type, size and position, and let users correct
       it. The field is additive, so older projects need no migration. Themes and
       campaigns share it.
 
 ### 2. Design themes
 
-- [ ] Define a theme as named colors, type styles, spacing, corners, strokes, effects
+- [x] Define a theme as named colors, type styles, spacing, corners, strokes, effects
       and background treatment. Build it on 1.2.0 brand variables and typography
       styles, so results stay linked. Calqo has templates today but no themes.
-- [ ] Ship 16 with light and dark variants: Minimal, Editorial, Bold, Pastel, Neon,
+- [x] Ship 16 with light and dark variants: Minimal, Editorial, Bold, Pastel, Neon,
       Retro print, Brutalist, Luxe, Organic, Tech, Playful, Institutional, Sport,
       Food, Festival and Handmade. Use fonts that work offline and check contrast in
       every variant.
-- [ ] Preview on the current design, apply to a board or the project in one undo and
+- [x] Preview on the current design, apply to a board or the project in one undo and
       shuffle colors within the theme. Leave photos, logos and locked layers alone. A
       brand always wins over a theme.
-- [ ] Save, edit and share themes through the library.
+- [x] Save, edit and share themes through the library.
 
 ### 3. First animation themes
 
-- [ ] Ship **Calm**, **Snap**, **Bounce** and **Editorial** with today's presets,
+- [x] Ship **Calm**, **Snap**, **Bounce** and **Editorial** with today's presets,
       stagger and transitions. Assign motion by role, preview on the user's design
       and apply in one undo. Ask before replacing hand-made motion.
       [1.4.0](plan.md#3-animation-themes--core) expands the set to 12.
 
 ### 4. Templates · Next
 
-- [ ] Grow the library from 56 to 90, filling gaps in carousels, stories, launches,
+- [x] Grow the library from 56 to 90, filling gaps in carousels, stories, launches,
       quotes, events, recruitment and seasonal posts. Tag roles in all of them.
-- [ ] Animate at least 30. Only two are animated today. Show a moving preview on
+- [x] Animate at least 30. Only two are animated today. Show a moving preview on
       hover and keyboard focus.
-- [ ] Add search and filters for purpose, format, theme and motion. Show templates in
-      the user's brand colors on request.
+- [x] Add search and filters for purpose, format, theme and motion. Show templates in
+      the user's brand colors on request. On phones, templates open first and take the
+      brand from the Themes window, and previews do not move.
 
 **Acceptance** — Restyle a finished three-board campaign with four design themes and
 four animation themes. Verify contrast, French copy, brand links, reading time and

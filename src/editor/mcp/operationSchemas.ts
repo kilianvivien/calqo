@@ -1,9 +1,11 @@
+import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
 import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
   pathSegmentsSchema,
   cornerRadiiSchema,
+  layerRoleSchema,
   polygonSpecSchema,
   textEffectsSchema,
   textRunSchema,
@@ -80,6 +82,8 @@ function patchOf<Shape extends z.ZodRawShape>(
 export const layerPatchSchema = z
   .object({
     name: z.string().min(1),
+    /** What themes take the layer for (1.3); null goes back to automatic. */
+    role: layerRoleSchema.nullable(),
     x: z.number(),
     y: z.number(),
     w: z.number(),
@@ -219,6 +223,34 @@ export const resizeArtboardOperationSchema = z
     presets: z.array(presetIdSchema).min(1).max(12),
     /** Defaults to the batch artboard. */
     artboardId: z.string().min(1).optional(),
+  })
+  .strict();
+
+const themeScope = {
+  /** Defaults to every artboard of the project. */
+  artboardIds: z.array(z.string().min(1)).min(1).max(100).optional(),
+};
+
+/** Restyle boards with a built-in design theme. */
+export const applyThemeOperationSchema = z
+  .object({
+    type: z.literal('applyTheme'),
+    theme: z.enum(DESIGN_THEME_IDS),
+    variant: z.enum(['light', 'dark']).default('light'),
+    /** Another arrangement of the theme's own colors. */
+    shuffle: z.number().int().min(0).max(20).default(0),
+    ...themeScope,
+  })
+  .strict();
+
+/** Animate boards by role with a built-in animation theme. */
+export const applyMotionThemeOperationSchema = z
+  .object({
+    type: z.literal('applyMotionTheme'),
+    theme: z.enum(MOTION_THEME_IDS),
+    /** Replace motion set by hand. Ask the user first. */
+    replaceCustom: z.boolean().default(false),
+    ...themeScope,
   })
   .strict();
 
@@ -406,6 +438,8 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   addArtboardOperationSchema,
   resizeArtboardOperationSchema,
   setCarouselOperationSchema,
+  applyThemeOperationSchema,
+  applyMotionThemeOperationSchema,
   setActiveArtboardOperationSchema,
   setArtboardBackgroundOperationSchema,
   addContentLocaleOperationSchema,

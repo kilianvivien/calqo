@@ -367,3 +367,81 @@ describe('AI critique', () => {
     expect(out[1]).not.toHaveProperty('change');
   });
 });
+
+describe('what is behind a text', () => {
+  const project = (extra: object, under: object[] = []) => {
+    const next = createDefaultProject({ name: 'Ground' });
+    next.artboards[0].background = { type: 'solid', color: '#ffffff' };
+    const base = { rotation: 0, opacity: 1, visible: true, locked: false };
+    next.artboards[0].layers = [
+      ...under.map((layer) => ({ ...base, ...layer })),
+      {
+        ...base,
+        id: 'words',
+        name: 'Words',
+        type: 'text',
+        x: 300,
+        y: 500,
+        w: 400,
+        h: 60,
+        text: { en: 'White words' },
+        style: {
+          fontFamily: 'Inter',
+          fontSize: 40,
+          fontWeight: 700,
+          fontStyle: 'normal',
+          textDecoration: 'none',
+          color: '#ffffff',
+          align: 'left',
+          lineHeight: 1.2,
+          letterSpacing: 0,
+        },
+        ...extra,
+      },
+    ] as never;
+    return next;
+  };
+  const low = (p: ReturnType<typeof project>) =>
+    runPreflight(p).some((i) => i.kind === 'contrast' && i.layerId === 'words');
+  const path = (pathSegments: object[]) => ({
+    id: 'badge',
+    name: 'Badge',
+    type: 'shape',
+    shape: 'path',
+    x: 0,
+    y: 0,
+    w: 1080,
+    h: 1080,
+    fill: { type: 'solid', color: '#111111' },
+    pathSegments,
+  });
+
+  it('counts its own highlight', () => {
+    expect(low(project({}))).toBe(true);
+    expect(
+      low(
+        project({
+          textEffects: {
+            highlight: { color: '#111111', paddingX: 10, paddingY: 10, radius: 0 },
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('counts a closed path only where it is filled', () => {
+    const over = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 0, y: 1, close: true },
+    ];
+    const corner = [
+      { x: 0, y: 0 },
+      { x: 0.1, y: 0 },
+      { x: 0, y: 0.1, close: true },
+    ];
+    expect(low(project({}, [path(over)]))).toBe(false);
+    expect(low(project({}, [path(corner)]))).toBe(true);
+  });
+});

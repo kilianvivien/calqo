@@ -110,6 +110,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "TRAVEL DIARY — DAY 03"
             },
@@ -137,6 +138,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "Lisbon"
             },
@@ -176,6 +178,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "Tiles, trams, and the best\npastéis de nata in town."
             },
@@ -328,6 +331,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "9 AM — Alfama walking tour\n2 PM — Tram 28 to Graça\n8 PM — Sunset at the miradouro"
             },
@@ -355,6 +359,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "@wander.notes"
             },

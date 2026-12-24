@@ -58,3 +58,6 @@ export const InterchangeDialog = lazy(() =>
 export const ExportEditableDialog = lazy(() =>
   loaders.exportEditable().then((m) => ({ default: m.ExportEditableDialog })),
 );
+export const ThemesDialog = lazy(() =>
+  loaders.themes().then((m) => ({ default: m.ThemesDialog })),
+);

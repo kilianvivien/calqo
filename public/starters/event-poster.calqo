@@ -114,6 +114,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "LIVE & UNPLUGGED"
             },
@@ -141,6 +142,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "MIDNIGHT\nBLOOM"
             },
@@ -226,6 +228,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "FRI AUG 21 — DOORS 9 PM"
             },
@@ -253,6 +256,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "The Velvet Room · 44 Harbor St"
             },
@@ -280,6 +284,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "linear",
@@ -319,6 +324,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "RSVP AT THEVELVET.CO"
             },
@@ -346,6 +352,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "FREE ENTRY BEFORE 10"
             },

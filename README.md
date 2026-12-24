@@ -39,7 +39,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 | | What you can do |
 | --- | --- |
-| **Design** | Start with one of 56 templates or a blank canvas. Bring your own fonts, logos, palettes, photos and SVGs. |
+| **Design** | Start with one of 90 templates or a blank canvas. Restyle or animate a design with one theme. Bring your own fonts, logos, palettes, photos and SVGs. |
 | **Edit photos** | Remove a background, heal a blemish, adjust curves and color, or apply one of 20 looks. The original stays intact. |
 | **Draw and style type** | Use a Bézier pen, combine shapes, curve text, and fill a headline with a photo or gradient. |
 | **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
@@ -56,7 +56,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
   <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.webp" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-Pick a preview to inspect its project file, or [browse all 56 starters](public/starters/).
+Pick a preview to inspect its project file, or [browse all 90 starters](public/starters/).
 In Calqo, open a starter and replace the sample copy, colors and images with your own.
 
 ## What's new in 1.2.1
@@ -202,6 +202,24 @@ Then try these on your own design:
 
 This works on the web, on Mac and offline. [What survives, and the limits
 →](docs/interchange.md)
+
+## Themes and templates
+
+- **Object → Design theme**, or the Style tab, gives a finished design a new look:
+  16 themes, light and dark, with **Shuffle colors** and a live preview of your own
+  design. It never touches photos, logos or locked layers, and colors linked to
+  your brand stay.
+- **Animation theme** moves each layer by its role: **Calm**, **Snap**, **Bounce** or
+  **Editorial**. Scenes last long enough to read, and motion you set by hand stays
+  unless you say otherwise.
+- Each is one undo. **Edit as my theme** saves your own version to the Library,
+  where you can share it as a file. Brand profiles with colors appear as themes too.
+- Calqo works out whether a layer is a headline, supporting text, a photo, a logo, a
+  button or a background. Correct it under **Role** in the inspector.
+- Find a template by purpose, format, style or motion. Hover or focus an animated one
+  to see it move, or show them all in your brand colors.
+
+Theme fonts are built in, so this works offline, on the web and on Mac.
 
 ## Photo tools
 

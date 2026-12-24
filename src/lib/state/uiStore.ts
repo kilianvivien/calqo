@@ -66,7 +66,8 @@ export type AiDialog =
 /** Tool windows added in 1.3, at most one at a time. */
 export type ToolDialog =
   | { kind: 'open' | 'place'; file?: File }
-  | { kind: 'exportEditable' };
+  | { kind: 'exportEditable' }
+  | { kind: 'themes'; tab?: 'design' | 'motion'; themeId?: string };
 
 /** What an import changed, kept while the user checks the layers. */
 export interface InterchangeResult {

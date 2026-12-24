@@ -50,6 +50,7 @@
             "visible": true,
             "locked": false,
             "type": "shape",
+            "role": "button",
             "shape": "rect",
             "fill": {
               "type": "solid",
@@ -73,6 +74,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "button",
             "text": {
               "en": "EP. 42"
             },
@@ -100,6 +102,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "THE MAKERS TABLE"
             },
@@ -127,6 +130,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "The art of\nsaying no"
             },
@@ -170,6 +174,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "with Maya Chen — founder, Loom & Field"
             },
@@ -470,6 +475,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "NEW EPISODE EVERY TUESDAY"
             },

@@ -51,6 +51,13 @@ import {
   detectListOverflow,
   detectTextOverflow,
 } from '@/editor/i18n-content/translationPipeline';
+import { applyThemeToDraft } from '@/editor/themes/applyTheme';
+import { DESIGN_THEMES } from '@/editor/themes/catalog';
+import {
+  applyMotionToDraft,
+  handMadeMotion,
+  MOTION_THEMES,
+} from '@/editor/themes/motionThemes';
 import { createId } from '@/lib/utils/ids';
 import { misplacedFieldHints } from './fieldHints';
 import { projectStore } from '@/lib/state/projectStore';
@@ -568,6 +575,49 @@ export function applyBatchToProject(
               outcome.warnings,
             );
         }
+        break;
+      }
+      case 'applyTheme':
+      case 'applyMotionTheme': {
+        const missing = operation.artboardIds?.find(
+          (id) => !project.artboards.some((item) => item.id === id),
+        );
+        if (missing)
+          opFail('ARTBOARD_NOT_FOUND', `Artboard "${missing}" does not exist.`);
+        for (const board of project.artboards)
+          if (!operation.artboardIds || operation.artboardIds.includes(board.id))
+            outcome.changedLayerIds.push(
+              ...flattenLayers(board.layers as CalqoLayer[]).map((l) => l.id),
+            );
+        if (operation.type === 'applyMotionTheme') {
+          const kept = operation.replaceCustom
+            ? 0
+            : handMadeMotion(project, operation.artboardIds).length;
+          if (kept)
+            outcome.warnings.push(
+              `${kept} layer(s) kept the motion the user set by hand.`,
+            );
+          applyMotionToDraft(project, {
+            theme: MOTION_THEMES.find((item) => item.id === operation.theme)!,
+            artboardIds: operation.artboardIds,
+            replaceCustom: operation.replaceCustom,
+          });
+          break;
+        }
+        const summary = applyThemeToDraft(project, {
+          theme: DESIGN_THEMES.find((item) => item.id === operation.theme)!,
+          variant: operation.variant,
+          shuffle: operation.shuffle,
+          artboardIds: operation.artboardIds,
+        });
+        if (summary.linked)
+          outcome.warnings.push(
+            `${summary.linked} layer(s) kept their brand colors or styles.`,
+          );
+        if (summary.shared)
+          outcome.warnings.push(
+            `${summary.shared} component(s) also used elsewhere were left as they are.`,
+          );
         break;
       }
       case 'setCarousel': {

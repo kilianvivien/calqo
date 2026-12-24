@@ -1,0 +1,369 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-valentine-card",
+    "name": "Valentine — story",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FDF1F5",
+      "#4A3B52",
+      "#8B5FA8",
+      "#F6B8C6",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-valecard-1",
+        "name": "Story / Reel cover",
+        "preset": "story",
+        "width": 1080,
+        "height": 1920,
+        "background": {
+          "type": "solid",
+          "color": "#FDF1F5"
+        },
+        "layers": [
+          {
+            "id": "valecard-1-1",
+            "name": "Heart",
+            "x": 173,
+            "y": 230,
+            "w": 734,
+            "h": 661,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 1,
+                "outX": -0.16,
+                "outY": -0.16
+              },
+              {
+                "x": 0,
+                "y": 0.3,
+                "inY": 0.2,
+                "outY": -0.18
+              },
+              {
+                "x": 0.25,
+                "y": 0,
+                "inX": -0.14,
+                "outX": 0.13
+              },
+              {
+                "x": 0.5,
+                "y": 0.2,
+                "inX": -0.05,
+                "inY": -0.12,
+                "outX": 0.05,
+                "outY": -0.12
+              },
+              {
+                "x": 0.75,
+                "y": 0,
+                "inX": -0.13,
+                "outX": 0.14
+              },
+              {
+                "x": 1,
+                "y": 0.3,
+                "inY": -0.18,
+                "outY": 0.2,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "valecard-1-2",
+            "name": "Heart",
+            "x": 713,
+            "y": 154,
+            "w": 238,
+            "h": 214,
+            "rotation": 14,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 1,
+                "outX": -0.16,
+                "outY": -0.16
+              },
+              {
+                "x": 0,
+                "y": 0.3,
+                "inY": 0.2,
+                "outY": -0.18
+              },
+              {
+                "x": 0.25,
+                "y": 0,
+                "inX": -0.14,
+                "outX": 0.13
+              },
+              {
+                "x": 0.5,
+                "y": 0.2,
+                "inX": -0.05,
+                "inY": -0.12,
+                "outX": 0.05,
+                "outY": -0.12
+              },
+              {
+                "x": 0.75,
+                "y": 0,
+                "inX": -0.13,
+                "outX": 0.14
+              },
+              {
+                "x": 1,
+                "y": 0.3,
+                "inY": -0.18,
+                "outY": 0.2,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#F6B8C6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "valecard-1-3",
+            "name": "Heart",
+            "x": 86,
+            "y": 691,
+            "w": 173,
+            "h": 156,
+            "rotation": -12,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0.5,
+                "y": 1,
+                "outX": -0.16,
+                "outY": -0.16
+              },
+              {
+                "x": 0,
+                "y": 0.3,
+                "inY": 0.2,
+                "outY": -0.18
+              },
+              {
+                "x": 0.25,
+                "y": 0,
+                "inX": -0.14,
+                "outX": 0.13
+              },
+              {
+                "x": 0.5,
+                "y": 0.2,
+                "inX": -0.05,
+                "inY": -0.12,
+                "outX": 0.05,
+                "outY": -0.12
+              },
+              {
+                "x": 0.75,
+                "y": 0,
+                "inX": -0.13,
+                "outX": 0.14
+              },
+              {
+                "x": 1,
+                "y": 0.3,
+                "inY": -0.18,
+                "outY": 0.2,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#F6B8C6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "valecard-1-4",
+            "name": "Kicker",
+            "x": 84,
+            "y": 969,
+            "w": 912,
+            "h": 60,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "14 February",
+              "fr": "14 février"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 41,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 260
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "valecard-1-6",
+            "name": "Headline",
+            "x": 84,
+            "y": 1059,
+            "w": 912,
+            "h": 379,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Be my plus one",
+              "fr": "Tu viens avec moi ?"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 171,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A3B52",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 130
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "valecard-1-5",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1468,
+            "w": 912,
+            "h": 78,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Dinner for two, dessert to share.",
+              "fr": "Dîner à deux, dessert à partager."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 54,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "center",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 90,
+                "delay": 390
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 5600
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Valentine — story. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

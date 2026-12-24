@@ -44,7 +44,8 @@ the app:
 - Painted subject masks and saved image edits. Agents cannot create them.
 - Importing a LUT, and boolean operations between paths.
 - Creating, renaming and deleting components, typography styles and library
-  items.
+  items, saved themes included. Agents apply the built-in design and animation
+  themes with `applyTheme` and `applyMotionTheme`, not saved or brand themes.
 - Exporting files, including PDF, carousel ZIPs and exports for editing.
 - Opening or placing a design file (SVG, PDF or Illustrator) as separate layers.
   `calqo_insert_svg` still adds SVG markup as one layer.

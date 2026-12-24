@@ -1,0 +1,474 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-early-bird",
+    "name": "Early bird offer — Facebook",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FDF1F5",
+      "#4A3B52",
+      "#8B5FA8",
+      "#F6B8C6",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-earlbird-1",
+        "name": "Facebook link",
+        "preset": "facebook-link",
+        "width": 1200,
+        "height": 630,
+        "background": {
+          "type": "solid",
+          "color": "#8B5FA8"
+        },
+        "layers": [
+          {
+            "id": "earlbird-1-1",
+            "name": "Ticket",
+            "x": 44,
+            "y": 44,
+            "w": 1112,
+            "h": 542,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "cornerRadius": 28,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-2",
+            "name": "Perforation",
+            "x": 798,
+            "y": 77,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-3",
+            "name": "Perforation",
+            "x": 798,
+            "y": 131,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-4",
+            "name": "Perforation",
+            "x": 798,
+            "y": 185,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-5",
+            "name": "Perforation",
+            "x": 798,
+            "y": 239,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-6",
+            "name": "Perforation",
+            "x": 798,
+            "y": 293,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-7",
+            "name": "Perforation",
+            "x": 798,
+            "y": 348,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-8",
+            "name": "Perforation",
+            "x": 798,
+            "y": 402,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-9",
+            "name": "Perforation",
+            "x": 798,
+            "y": 456,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "earlbird-1-10",
+            "name": "Perforation",
+            "x": 798,
+            "y": 510,
+            "w": 5,
+            "h": 27,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#8B5FA8"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 480,
+                "easing": "overshoot",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "earlbird-1-12",
+            "name": "Kicker",
+            "x": 91,
+            "y": 155,
+            "w": 669,
+            "h": 37,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Early bird",
+              "fr": "Tarif lève-tôt"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 25,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 53,
+                "delay": 321
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "earlbird-1-14",
+            "name": "Headline",
+            "x": 91,
+            "y": 216,
+            "w": 669,
+            "h": 194,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Save 20% until Sunday",
+              "fr": "−20 % jusqu’à dimanche"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 87,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#4A3B52",
+              "align": "left",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 107
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "earlbird-1-13",
+            "name": "Supporting text",
+            "x": 91,
+            "y": 433,
+            "w": 669,
+            "h": 42,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "For the first hundred sign-ups.",
+              "fr": "Pour les cent premières inscriptions."
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 28,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#6E5E77",
+              "align": "left",
+              "lineHeight": 1.4,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "rise",
+                "direction": "up",
+                "duration": 520,
+                "easing": "overshoot",
+                "distance": 53,
+                "delay": 429
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "earlbird-1-11",
+            "name": "Offer",
+            "x": 816,
+            "y": 258,
+            "w": 324,
+            "h": 115,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "−20%",
+              "fr": "−20 %"
+            },
+            "style": {
+              "fontFamily": "Nunito",
+              "fontSize": 102,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#8B5FA8",
+              "align": "center",
+              "lineHeight": 1.1,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 620,
+                "easing": "bounce",
+                "delay": 214
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6100
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Early bird offer — Facebook. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

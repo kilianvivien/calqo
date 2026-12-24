@@ -24,6 +24,7 @@ import {
   EmojiPickerDialog,
   ExportDialog,
   ExportEditableDialog,
+  ThemesDialog,
   GenerateImageDialog,
   InterchangeDialog,
   LazyDialog,
@@ -244,6 +245,9 @@ export function AppShell() {
       </LazyDialog>
       <LazyDialog open={toolDialog === 'exportEditable'}>
         <ExportEditableDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'themes'}>
+        <ThemesDialog />
       </LazyDialog>
       <ReportPanel />
       <AppToast />

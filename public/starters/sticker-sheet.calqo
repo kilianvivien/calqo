@@ -41,6 +41,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "NEW DROP"
             },
@@ -104,6 +105,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "limited edition"
             },
@@ -317,6 +319,7 @@
             "id": "sheet-ring",
             "name": "Badge ring text",
             "type": "text",
+            "role": "supporting",
             "x": 100,
             "y": 510,
             "w": 410,
@@ -360,6 +363,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "-30%"
             },
@@ -387,6 +391,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "shop now →"
             },

@@ -1,0 +1,318 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-product-drop",
+    "name": "Product drop — portrait",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#FFE14D",
+      "#0D0D0D",
+      "#0D0D0D",
+      "#FF4B2B",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-proddrop-1",
+        "name": "Instagram portrait",
+        "preset": "ig-portrait",
+        "width": 1080,
+        "height": 1350,
+        "background": {
+          "type": "solid",
+          "color": "#0D0D0D"
+        },
+        "layers": [
+          {
+            "id": "proddrop-1-1",
+            "name": "Large disc",
+            "x": 389,
+            "y": -204,
+            "w": 929,
+            "h": 929,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FF4B2B"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "proddrop-1-2",
+            "name": "Small disc",
+            "x": 108,
+            "y": 216,
+            "w": 281,
+            "h": 281,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "proddrop-1-3",
+            "name": "Text panel",
+            "x": 0,
+            "y": 729,
+            "w": 1080,
+            "h": 621,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#FFE14D"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "proddrop-1-4",
+            "name": "Kicker",
+            "x": 84,
+            "y": 814,
+            "w": 912,
+            "h": 47,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "New · 14 March",
+              "fr": "Nouveau · 14 mars"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3D3A2A",
+              "align": "left",
+              "lineHeight": 1.3,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "proddrop-1-6",
+            "name": "Headline",
+            "x": 84,
+            "y": 891,
+            "w": 912,
+            "h": 157,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "It’s finally here",
+              "fr": "Le voilà enfin"
+            },
+            "style": {
+              "fontFamily": "Anton",
+              "fontSize": 146,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0D0D0D",
+              "align": "left",
+              "lineHeight": 1.06,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 160,
+                "delay": 80
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "proddrop-1-5",
+            "name": "Supporting text",
+            "x": 84,
+            "y": 1078,
+            "w": 912,
+            "h": 54,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "The everyday bag, rebuilt from the zip up.",
+              "fr": "Le sac de tous les jours, repensé jusqu’au zip."
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 40,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#3D3A2A",
+              "align": "left",
+              "lineHeight": 1.3,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 90,
+                "delay": 240
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "proddrop-1-8",
+            "name": "Button",
+            "x": 84,
+            "y": 1174,
+            "w": 260,
+            "h": 92,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#0D0D0D"
+            },
+            "cornerRadius": 0,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "proddrop-1-7",
+            "name": "Button label",
+            "x": 84,
+            "y": 1198,
+            "w": 260,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "See the drop",
+              "fr": "Découvrir"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 34,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFE14D",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 7900
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Product drop — portrait. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

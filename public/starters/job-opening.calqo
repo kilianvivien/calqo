@@ -1,0 +1,487 @@
+{
+  "kind": "calqo.project",
+  "formatVersion": 1,
+  "project": {
+    "schemaVersion": 3,
+    "id": "proj-starter-job-opening",
+    "name": "Job opening — LinkedIn",
+    "createdAt": "2026-12-24T00:00:00.000Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
+    "contentLocales": [
+      "en",
+      "fr"
+    ],
+    "activeContentLocale": "en",
+    "palette": [
+      "#F5F8FC",
+      "#0B1B33",
+      "#0B5CFF",
+      "#00B3D6",
+      "#FFFFFF"
+    ],
+    "artboards": [
+      {
+        "id": "ab-jobopen-1",
+        "name": "LinkedIn post",
+        "preset": "linkedin-post",
+        "width": 1200,
+        "height": 627,
+        "background": {
+          "type": "solid",
+          "color": "#F5F8FC"
+        },
+        "layers": [
+          {
+            "id": "jobopen-1-1",
+            "name": "Accent panel",
+            "x": 720,
+            "y": 0,
+            "w": 480,
+            "h": 627,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#0B5CFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-2",
+            "name": "Triangle",
+            "x": 761,
+            "y": 25,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#00B3D6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-3",
+            "name": "Disc",
+            "x": 1001,
+            "y": 25,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00B3D6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-4",
+            "name": "Tile",
+            "x": 761,
+            "y": 234,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#F5F8FC"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-5",
+            "name": "Arch",
+            "x": 1001,
+            "y": 234,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0,
+                "y": 0.5,
+                "outY": -0.2761
+              },
+              {
+                "x": 0.5,
+                "y": 0,
+                "inX": -0.2761,
+                "outX": 0.2761
+              },
+              {
+                "x": 1,
+                "y": 0.5,
+                "inY": -0.2761
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#FFFFFF"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-6",
+            "name": "Triangle",
+            "x": 761,
+            "y": 443,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "path",
+            "pathSegments": [
+              {
+                "x": 0,
+                "y": 1
+              },
+              {
+                "x": 0.5,
+                "y": 0
+              },
+              {
+                "x": 1,
+                "y": 1,
+                "close": true
+              }
+            ],
+            "fill": {
+              "type": "solid",
+              "color": "#00B3D6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "id": "jobopen-1-7",
+            "name": "Disc",
+            "x": 1001,
+            "y": 443,
+            "w": 159,
+            "h": 159,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "ellipse",
+            "fill": {
+              "type": "solid",
+              "color": "#00B3D6"
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "wipe",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-in-out",
+                "delay": 0
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "jobopen-1-8",
+            "name": "Kicker",
+            "x": 55,
+            "y": 90,
+            "w": 626,
+            "h": 39,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "We’re hiring",
+              "fr": "Nous recrutons"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 25,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#475872",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 52,
+                "delay": 160
+              }
+            }
+          },
+          {
+            "role": "headline",
+            "id": "jobopen-1-10",
+            "name": "Headline",
+            "x": 55,
+            "y": 152,
+            "w": 626,
+            "h": 206,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Product designer",
+              "fr": "Designer produit"
+            },
+            "style": {
+              "fontFamily": "Space Grotesk",
+              "fontSize": 94,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#0B1B33",
+              "align": "left",
+              "lineHeight": 1.08,
+              "letterSpacing": -1.9
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 320,
+                "easing": "ease-out",
+                "distance": 93,
+                "delay": 80
+              }
+            }
+          },
+          {
+            "role": "supporting",
+            "id": "jobopen-1-9",
+            "name": "Supporting text",
+            "x": 55,
+            "y": 382,
+            "w": 626,
+            "h": 43,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Full time · Remote or on site",
+              "fr": "Temps plein · À distance ou sur place"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 28,
+              "fontWeight": 400,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#475872",
+              "align": "left",
+              "lineHeight": 1.45,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "slide",
+                "direction": "left",
+                "duration": 280,
+                "easing": "ease-out",
+                "distance": 52,
+                "delay": 240
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "jobopen-1-12",
+            "name": "Button",
+            "x": 55,
+            "y": 457,
+            "w": 182,
+            "h": 72,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "shape",
+            "shape": "rect",
+            "fill": {
+              "type": "solid",
+              "color": "#0B5CFF"
+            },
+            "cornerRadius": 8,
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          },
+          {
+            "role": "button",
+            "id": "jobopen-1-11",
+            "name": "Button label",
+            "x": 55,
+            "y": 476,
+            "w": 182,
+            "h": 35,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "type": "text",
+            "text": {
+              "en": "Apply",
+              "fr": "Postuler"
+            },
+            "style": {
+              "fontFamily": "Inter",
+              "fontSize": 27,
+              "fontWeight": 700,
+              "fontStyle": "normal",
+              "textDecoration": "none",
+              "color": "#FFFFFF",
+              "align": "center",
+              "lineHeight": 1.2,
+              "letterSpacing": 0
+            },
+            "animation": {
+              "mode": "preset",
+              "enter": {
+                "kind": "pop",
+                "duration": 260,
+                "easing": "ease-out",
+                "delay": 320
+              }
+            }
+          }
+        ],
+        "timing": {
+          "duration": 6300
+        }
+      }
+    ],
+    "assets": [],
+    "glossary": [],
+    "metadata": {
+      "description": "Job opening — LinkedIn. Original shapes and copy, in English and French."
+    }
+  },
+  "assets": []
+}

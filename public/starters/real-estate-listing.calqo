@@ -69,6 +69,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "OPEN HOUSE · SAT 11 AM – 2 PM"
             },
@@ -96,6 +97,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "A quiet corner\nof Maple Row"
             },
@@ -123,6 +125,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "headline",
             "text": {
               "en": "$ 875,000"
             },
@@ -168,6 +171,7 @@
             "visible": true,
             "locked": false,
             "type": "list",
+            "role": "supporting",
             "items": [
               {
                 "id": "item-re-1",
@@ -225,6 +229,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "14 Maple Row, Greenfield"
             },
@@ -270,6 +275,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "ROW & FIELD REALTY"
             },
@@ -297,6 +303,7 @@
             "visible": true,
             "locked": false,
             "type": "text",
+            "role": "supporting",
             "text": {
               "en": "hello@rowfield.homes"
             },
