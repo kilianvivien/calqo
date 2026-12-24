@@ -26,7 +26,9 @@ import { isAbort } from '@/lib/state/progressStore';
 import i18n from '@/lib/i18n';
 import { DESIGN_ACCEPT } from '@/editor/interchange/accept';
 import { INTERCHANGE_LIMITS as LIMITS } from '@/lib/schema/budgets';
+import type { Choice } from '@/editor/figma/reconcile';
 import { BeforeAfter } from './BeforeAfter';
+import { ChangeList } from './ChangeList';
 import { ReportCounts, ReportList } from './ReportList';
 import { saveReport } from '@/editor/interchange/report';
 
@@ -86,6 +88,10 @@ function InterchangeDialogInner({
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<number[]>([]);
   const [appearance, setAppearance] = useState(phone);
+  const [update, setUpdate] = useState(false);
+  const [choices, setChoices] = useState<ReadonlyMap<string, Choice>>(
+    new Map(),
+  );
   const [scale, setScale] = useState('1');
   const [facts, setFacts] = useState<PageFacts | null>(null);
   const [fontList, setFontList] = useState<string[]>([]);
@@ -148,7 +154,8 @@ function InterchangeDialogInner({
       setSource(found);
       setSelected([0]);
       setAgreed(false);
-      setAppearance(!!found.flat || phone);
+      setAppearance(!!found.flat || (phone && !found.figma));
+      setUpdate(false);
       setStage('choose');
     } catch (cause) {
       if (signal.aborted || isAbort(cause)) return;
@@ -217,19 +224,29 @@ function InterchangeDialogInner({
     return () => controller.abort();
   }, [source, selected, appearance, factor]);
 
+  // Artboards of this project that the chosen frames belong to.
+  const linked =
+    project && source?.linked && !appearance
+      ? selected.map((index) => source.linked!(project, index))
+      : [];
+  const canUpdate = linked.length > 0 && linked.every(Boolean);
+  const updating = update && canUpdate;
+
   const convert = async () => {
     if (!source || !facts) return;
     const artboardId = useSelectionStore.getState().activeArtboardId;
     const target: Target =
-      place && project
-        ? {
-            kind: 'place',
-            projectId: project.id,
-            artboardId:
-              project.artboards.find((board) => board.id === artboardId)?.id ??
-              project.artboards[0].id,
-          }
-        : { kind: 'open' };
+      updating && project
+        ? { kind: 'update', projectId: project.id }
+        : place && project
+          ? {
+              kind: 'place',
+              projectId: project.id,
+              artboardId:
+                project.artboards.find((board) => board.id === artboardId)
+                  ?.id ?? project.artboards[0].id,
+            }
+          : { kind: 'open' };
     setStage('converting');
     setError(null);
     const signal = begin();
@@ -245,6 +262,7 @@ function InterchangeDialogInner({
       if (signal.aborted) return void result.discard();
       held.current.prepared = result;
       setPrepared(result);
+      setChoices(new Map());
       setAccepted(false);
       setView(0);
       setStage('review');
@@ -283,6 +301,20 @@ function InterchangeDialogInner({
     return () => controller.abort();
   }, [prepared, source, view, selected]);
 
+  const decide = (key: string, choice: Choice) => {
+    if (!prepared?.choose) return;
+    const next = new Map(choices).set(key, choice);
+    setChoices(next);
+    try {
+      const result = prepared.choose(next);
+      held.current.prepared = result;
+      setPrepared(result);
+    } catch (cause) {
+      console.error('[Calqo] update could not be prepared', cause);
+      setError(errorCode(cause));
+    }
+  };
+
   const back = () => {
     void held.current.prepared?.discard();
     held.current.prepared = undefined;
@@ -298,7 +330,7 @@ function InterchangeDialogInner({
       return null;
     });
     if (!result) return;
-    if (!place) onOpened?.();
+    if (!place && !updating) onOpened?.();
     if (result.report.entries.length && !phone)
       useUiStore.getState().setInterchangeReport(result);
     close();
@@ -316,7 +348,13 @@ function InterchangeDialogInner({
 
   const missingFonts = facts?.fonts.filter((font) => !font.match) ?? [];
   const skipped = prepared?.report.entries.some((e) => e.outcome === 'skipped');
-  const title = t(place ? 'interchange.placeTitle' : 'interchange.openTitle');
+  const title = t(
+    updating
+      ? 'interchange.figma.updateTitle'
+      : place
+        ? 'interchange.placeTitle'
+        : 'interchange.openTitle',
+  );
   const busy = stage === 'reading' || stage === 'converting';
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 0,
@@ -339,7 +377,7 @@ function InterchangeDialogInner({
           </h2>
           <p className="mt-0.5 truncate text-[12px] text-[var(--calqo-text-3)]">
             {source
-              ? `${source.name} · ${source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
+              ? `${source.name} · ${source.figma ? 'Figma' : source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
               : t('interchange.formats')}
           </p>
         </div>
@@ -511,6 +549,39 @@ function InterchangeDialogInner({
               </p>
             </section>
 
+            {canUpdate && (
+              <section className="space-y-2">
+                <GlassSegmentedControl
+                  ariaLabel={t('interchange.figma.target')}
+                  value={updating ? 'update' : 'copy'}
+                  onChange={(value) => setUpdate(value === 'update')}
+                  options={[
+                    {
+                      value: 'copy',
+                      label: t(
+                        place
+                          ? 'interchange.figma.placeCopy'
+                          : 'interchange.figma.openCopy',
+                      ),
+                    },
+                    {
+                      value: 'update',
+                      label: t('interchange.figma.update', {
+                        count: linked.length,
+                      }),
+                    },
+                  ]}
+                />
+                <p className="text-[11.5px] text-[var(--calqo-text-3)]">
+                  {updating
+                    ? t('interchange.figma.updateHint', {
+                        names: linked.map((board) => board!.name).join(', '),
+                      })
+                    : t('interchange.figma.copyHint')}
+                </p>
+              </section>
+            )}
+
             {source.consent && (
               <label className="flex items-start gap-2 text-[12px] text-[var(--calqo-text)]">
                 <input
@@ -643,6 +714,13 @@ function InterchangeDialogInner({
               after={images?.after}
               ratio={prepared.boards[view].width / prepared.boards[view].height}
             />
+            {prepared.changes && (
+              <ChangeList
+                changes={prepared.changes}
+                choices={choices}
+                onChoose={decide}
+              />
+            )}
             <ReportCounts entries={prepared.report.entries} />
             <ReportList entries={prepared.report.entries} />
           </>
@@ -670,13 +748,17 @@ function InterchangeDialogInner({
               <GlassButton onClick={back}>{t('interchange.back')}</GlassButton>
               <GlassButton
                 variant="primary"
-                disabled={skipped && !accepted}
+                disabled={
+                  (skipped && !accepted) || prepared.changes?.length === 0
+                }
                 onClick={() => void commit()}
               >
                 {t(
-                  place
-                    ? 'interchange.confirmPlace'
-                    : 'interchange.confirmOpen',
+                  updating
+                    ? 'interchange.figma.confirmUpdate'
+                    : place
+                      ? 'interchange.confirmPlace'
+                      : 'interchange.confirmOpen',
                 )}
               </GlassButton>
             </>

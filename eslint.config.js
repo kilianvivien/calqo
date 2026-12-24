@@ -11,6 +11,7 @@ export default defineConfig(
     ignores: [
       'dist',
       'dist-bench',
+      'plugins/figma/dist',
       'node_modules',
       'playwright-report',
       'test-results',

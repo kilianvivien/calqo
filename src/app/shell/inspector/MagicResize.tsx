@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GlassButton, GlassDisclosure } from '@/components/glass';
 import {
   ARTBOARD_PRESET_LIST,
+  SCREEN_PRESET_LIST,
   type CalqoProject,
   type CalqoArtboard,
   type CalqoLayer,
@@ -206,7 +207,11 @@ export function MagicResize({
           {source.name} · {source.width} × {source.height}
         </legend>
         <div className="tool-options calqo-scroll max-h-60 overflow-y-auto">
-          {[...ARTBOARD_PRESET_LIST, ...custom].map((p) => {
+          {[
+            ...ARTBOARD_PRESET_LIST,
+            ...SCREEN_PRESET_LIST,
+            ...custom,
+          ].map((p) => {
             const name = p.id.startsWith('custom-')
               ? t('resize.custom')
               : t('presets.' + p.id, { defaultValue: p.name });

@@ -225,6 +225,8 @@ export function resizeCopy(
     layers: cloneLayersWithNewIds(source.layers),
   };
   delete copy.carousel;
+  // Only the original follows its frame in Figma.
+  delete copy.transfer;
   copy.layers.forEach((layer, i) =>
     reflow(layer, source, copy, locales, suggestions?.[i]),
   );

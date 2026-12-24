@@ -2274,7 +2274,7 @@
     "export": "Export for editing…",
     "openTitle": "Open design file",
     "placeTitle": "Place as artwork",
-    "formats": "SVG, PDF, Photoshop and PDF-compatible Illustrator files",
+    "formats": "SVG, PDF, Photoshop, PDF-compatible Illustrator files, and Figma files saved with the Calqo plugin",
     "pick": "Choose or drop a file",
     "pickHint": "Your original file is never changed.",
     "reading": "Reading the file…",
@@ -2373,7 +2373,19 @@
       "textStyle": "Some text settings, such as small caps or strikethrough, were left out.",
       "fillOpacity": "Fill opacity also changed the layer’s effects.",
       "exportPixels": "Written as pixels, with this look drawn in.",
-      "exportTextPixels": "Text was written as pixels and can no longer be typed in."
+      "exportTextPixels": "Text was written as pixels and can no longer be typed in.",
+      "luminance": "A mask that follows brightness was kept as a picture.",
+      "layout": "This layout has no equal in Calqo, so the layers keep their places.",
+      "backgroundBlur": "Background blur was left out.",
+      "prototype": "Prototype links and interactions stay in Figma.",
+      "detached": "This was detached from its component in Figma, so it is a plain group.",
+      "variant": "Only the variant that is shown came along, from {{detail}}.",
+      "remoteComponent": "The component comes from a Figma library. Calqo has its own copy.",
+      "layoutGrid": "Layout grids were left out.",
+      "unsupported": "Calqo has no such object ({{detail}}), so it was kept as a picture.",
+      "fillLost": "A fill or outline that Calqo cannot draw was left out.",
+      "componentPlain": "This differs from its component in ways Calqo cannot follow, so it is a plain group.",
+      "componentNested": "A component inside a component became part of it."
     },
     "error": {
       "unknown": "Calqo does not know this file type.",
@@ -2391,10 +2403,12 @@
       "empty": "There is nothing to import in this file.",
       "quota": "There is not enough storage left. Nothing was imported.",
       "failed": "The design could not be imported. Nothing was changed.",
-      "colorMode": "Calqo cannot read this color mode. In Photoshop, choose Image > Mode > RGB Color and 8 Bits/Channel, then save a copy."
+      "colorMode": "Calqo cannot read this color mode. In Photoshop, choose Image > Mode > RGB Color and 8 Bits/Channel, then save a copy.",
+      "newer": "This file is from a newer version of Calqo. Update Calqo and try again.",
+      "figmaFile": "Calqo cannot open .fig files. In Figma, save the frames with the Calqo plugin and open that file here."
     },
     "exportTitle": "Export for editing",
-    "exportSubtitle": "Continue in Photoshop, Illustrator, Inkscape, Affinity or another editor.",
+    "exportSubtitle": "Continue in Photoshop, Figma, Illustrator, Inkscape, Affinity or another editor.",
     "format": "Format",
     "text": "Text",
     "liveText": "Editable text",
@@ -2417,7 +2431,42 @@
     "textPixels": "Text as pixels",
     "allLanguages": "All languages",
     "psdHint": "Keeps layers, groups, masks and layer styles. Text becomes pixels, so finish the wording in Calqo first.",
-    "psdTextHint": "Test build only: plain text stays text. Photoshop may ask to update it, which can move it."
+    "psdTextHint": "Test build only: plain text stays text. Photoshop may ask to update it, which can move it.",
+    "figma": {
+      "target": "Where the design goes",
+      "openCopy": "Open as a copy",
+      "placeCopy": "Place a copy",
+      "update_one": "Update the artboard",
+      "update_other": "Update {{count}} artboards",
+      "copyHint": "Nothing in this project changes.",
+      "updateHint": "Brings what changed in Figma to {{names}}. You see every change first, and your own changes stay.",
+      "updateTitle": "Update from Figma",
+      "confirmUpdate": "Update",
+      "noChanges": "Nothing has changed in Figma since the last transfer.",
+      "changes_one": "{{count}} change from Figma",
+      "changes_other": "{{count}} changes from Figma",
+      "conflicts_one": "{{count}} item was changed in both apps. Choose what stays.",
+      "conflicts_other": "{{count}} items were changed in both apps. Choose what stays.",
+      "choice": "What stays of {{name}}",
+      "choices": {
+        "keep": "Keep mine",
+        "replace": "Use Figma’s",
+        "duplicate": "Keep both"
+      },
+      "what": {
+        "added": "New in Figma",
+        "changed": "Changed in Figma",
+        "removed": "Deleted in Figma",
+        "restored": "Deleted here, changed in Figma"
+      },
+      "aspect": {
+        "place": "position and size",
+        "content": "content",
+        "look": "look",
+        "order": "layer order"
+      },
+      "sendHint": "Send to Figma: open this file there with the Calqo plugin. It rebuilds the design on a new page, with components, colors and text styles."
+    }
   },
   "style": {
     "copy": "Copy style",
@@ -2529,5 +2578,11 @@
       "bounce": "Pops, overshoot and a pulsing button",
       "editorial": "Measured wipes, like turning a page"
     }
-  }
+  },
+  "presets.screens": "Screens",
+  "presets.screen-iphone": "iPhone",
+  "presets.screen-android": "Android phone",
+  "presets.screen-tablet": "Tablet",
+  "presets.screen-laptop": "Laptop",
+  "presets.screen-desktop": "Desktop"
 }

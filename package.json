@@ -17,7 +17,8 @@
     "version:check": "node scripts/check-version.mjs",
     "release:check": "pnpm version:check && pnpm typecheck && pnpm lint && pnpm unused && pnpm test",
     "unused": "knip --no-progress",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p plugins/figma",
+    "figma:build": "node plugins/figma/build.mjs",
     "lint": "eslint .",
     "starters:thumbnails": "node scripts/render-starter-thumbnails.mjs",
     "bench:build": "vite build --mode bench --outDir dist-bench && node scripts/bench/fixtures.mjs dist-bench/bench",
@@ -84,6 +85,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@figma/plugin-typings": "1.143.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.0",

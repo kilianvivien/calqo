@@ -53,7 +53,9 @@ describe('design file detection', () => {
   it.each([
     ['%!PS-Adobe-3.0 EPSF-3.0', 'a.eps', 'eps'],
     ['%!PS-Adobe-3.0\n%%Creator: Adobe Illustrator', 'a.ai', 'aiWithoutPdf'],
-    ['fig-kiwi', 'a.fig', 'later'],
+    ['fig-kiwi', 'a.fig', 'figmaFile'],
+    ['PK\x03\x04', 'a.fig', 'figmaFile'],
+    ['PK\x03\x04', 'a.sketch', 'later'],
     ['{"schemaVersion": 3}', 'a.svg', 'calqo'],
     ['hello', 'a.svg', 'unknown'],
     ['', 'a.svg', 'empty'],

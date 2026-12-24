@@ -1426,6 +1426,41 @@ function collectOutOfSceneAnimations(
   });
 }
 
+const transferHash = z.string().max(64);
+/** What an artboard, component or variable looked like here and in Figma at the
+ * last transfer (1.3), so that the next one can tell who changed what. Holds
+ * IDs and hashes only. */
+export const boardTransferSchema = z.object({
+  app: z.literal('figma'),
+  /** File and frame it came from. */
+  source: z.string().min(1).max(1100),
+  revision: transferHash,
+  /** Content language that was transferred. */
+  locale: localeCodeSchema,
+  /** By layer ID. Deleted layers stay, so they do not come back. */
+  layers: z
+    .record(
+      z.string().min(1).max(128),
+      z.object({
+        node: z.string().min(1).max(600),
+        remote: transferHash,
+        local: transferHash,
+      }),
+    )
+    .refine(
+      (layers) => Object.keys(layers).length <= 2 * DOCUMENT_LIMITS.layers,
+      'Too many transferred layers.',
+    ),
+});
+export type BoardTransfer = z.infer<typeof boardTransferSchema>;
+const itemTransferSchema = z.object({
+  app: z.literal('figma'),
+  source: z.string().min(1).max(1100),
+  remote: transferHash,
+  local: transferHash,
+});
+export type ItemTransfer = z.infer<typeof itemTransferSchema>;
+
 export const artboardSchema = z
   .object({
     id: z.string(),
@@ -1448,6 +1483,7 @@ export const artboardSchema = z
     layoutGrid: layoutGridSchema.optional(),
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
+    transfer: boardTransferSchema.optional(),
   })
   .superRefine((artboard, ctx) => {
     const sceneDuration = artboard.timing?.duration ?? DEFAULT_SCENE_DURATION_MS;
@@ -1503,12 +1539,14 @@ export const colorVariableSchema = z.object({
   id: z.string().min(1).max(128),
   name: variableNameSchema,
   value: hexish,
+  transfer: itemTransferSchema.optional(),
 });
 export type ColorVariable = z.infer<typeof colorVariableSchema>;
 export const spacingVariableSchema = z.object({
   id: z.string().min(1).max(128),
   name: variableNameSchema,
   value: z.number().min(0).max(10_000),
+  transfer: itemTransferSchema.optional(),
 });
 export type SpacingVariable = z.infer<typeof spacingVariableSchema>;
 export const projectVariablesSchema = z.object({
@@ -1537,6 +1575,7 @@ export const componentDefinitionSchema = z.object({
       version: z.number().int().positive(),
     })
     .optional(),
+  transfer: itemTransferSchema.optional(),
 });
 export type ComponentDefinition = z.infer<typeof componentDefinitionSchema>;
 

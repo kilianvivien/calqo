@@ -2,11 +2,7 @@ import type { BlendMode, Layer, LayerEffectsInfo, Psd } from 'ag-psd';
 import type { CalqoArtboard, CalqoLayer, TextLayer } from '@/lib/schema';
 import { INTERCHANGE_LIMITS as LIMITS } from '@/lib/schema/budgets';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
-import {
-  effectPadding,
-  isolatedGroup,
-  layerStack,
-} from '@/editor/canvas/layerEffects';
+import { isolatedGroup, layerStack } from '@/editor/canvas/layerEffects';
 import { UNLINED_HALO } from '@/editor/canvas/stickerOutline';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import { exportArtboardCanvas, loadMask } from '@/editor/export/rasterExport';
@@ -15,6 +11,7 @@ import { contours, pathData } from '@/editor/paths/geometry';
 import { combinePaths } from '@/editor/paths/combine';
 import { operate } from '@/editor/paths/operations';
 import { assetStorage } from '@/lib/adapters';
+import { coverOf, matrixOf, reachOf } from './bounds';
 import { srgbProfile } from './icc';
 import {
   apply,
@@ -52,85 +49,6 @@ function paintOf(color: string | undefined): Paint | null {
 
 const px = (value: number) => ({ units: 'Pixels' as const, value });
 const toTurn = (m: Matrix) => (Math.atan2(m[1], m[0]) * 180) / Math.PI;
-const matrixOf = (layer: Pick<CalqoLayer, 'x' | 'y' | 'rotation'>): Matrix => {
-  const angle = (layer.rotation * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  return [cos, sin, -sin, cos, layer.x, layer.y];
-};
-
-function coverOf(m: Matrix, w: number, h: number, pad: number): Box {
-  const points = [
-    apply(m, -pad, -pad),
-    apply(m, w + pad, -pad),
-    apply(m, -pad, h + pad),
-    apply(m, w + pad, h + pad),
-  ];
-  const x = Math.floor(Math.min(...points.map((p) => p.x)));
-  const y = Math.floor(Math.min(...points.map((p) => p.y)));
-  return {
-    x,
-    y,
-    w: Math.max(1, Math.ceil(Math.max(...points.map((p) => p.x))) - x),
-    h: Math.max(1, Math.ceil(Math.max(...points.map((p) => p.y))) - y),
-  };
-}
-
-/** How far a layer can paint outside its box. */
-function reachOf(layer: CalqoLayer): number {
-  let reach = effectPadding(layerStack(layer)) + 2 * (layer.effects?.blur ?? 0);
-  if (layer.sticker)
-    reach +=
-      layer.sticker.width +
-      (layer.sticker.shadow
-        ? layer.sticker.shadow.blur +
-          Math.max(
-            Math.abs(layer.sticker.shadow.offsetX),
-            Math.abs(layer.sticker.shadow.offsetY),
-          )
-        : 0);
-  // Sharp corners and arrowheads reach past half the line's width.
-  if (layer.type === 'shape') {
-    reach += (layer.stroke?.width ?? 0) * 3;
-    const { arrow } = layer;
-    if (arrow) reach += Math.max(arrow.pointerLength, arrow.pointerWidth);
-    const shadow = layer.effects?.shadow;
-    if (shadow)
-      reach +=
-        shadow.blur +
-        Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY));
-  }
-  if (layer.type === 'text' || layer.type === 'list')
-    reach +=
-      layer.style.fontSize +
-      (layer.style.stroke?.width ?? 0) +
-      (layer.style.shadow
-        ? layer.style.shadow.blur +
-          Math.max(
-            Math.abs(layer.style.shadow.offsetX),
-            Math.abs(layer.style.shadow.offsetY),
-          )
-        : 0);
-  if (layer.type === 'group')
-    reach += Math.max(
-      0,
-      ...layer.children.map((child) => {
-        const box = coverOf(
-          matrixOf(child),
-          child.w,
-          child.h,
-          child.visible ? reachOf(child) : 0,
-        );
-        return Math.max(
-          -box.x,
-          -box.y,
-          box.x + box.w - layer.w,
-          box.y + box.h - layer.h,
-        );
-      }),
-    );
-  return Math.ceil(reach) + 2;
-}
-
 /** A group that is drawn on its own and then faded, masked or blended. */
 const drawnAlone = (layer: CalqoLayer) =>
   isolatedGroup(layer) || (!!layer.layerMask && !layer.layerMask.disabled);

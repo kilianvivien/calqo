@@ -2274,7 +2274,7 @@
     "export": "Exporter pour modification…",
     "openTitle": "Ouvrir un fichier de design",
     "placeTitle": "Placer comme illustration",
-    "formats": "Fichiers SVG, PDF, Photoshop et Illustrator compatibles PDF",
+    "formats": "SVG, PDF, Photoshop, fichiers Illustrator compatibles PDF, et fichiers Figma enregistrés avec l’extension Calqo",
     "pick": "Choisissez ou déposez un fichier",
     "pickHint": "Votre fichier d’origine n’est jamais modifié.",
     "reading": "Lecture du fichier…",
@@ -2373,7 +2373,19 @@
       "textStyle": "Certains réglages du texte, comme les petites capitales ou le texte barré, ont été ignorés.",
       "fillOpacity": "L’opacité du fond a aussi modifié les effets du calque.",
       "exportPixels": "Écrit en pixels, avec cet aspect intégré.",
-      "exportTextPixels": "Le texte a été écrit en pixels et ne peut plus être saisi."
+      "exportTextPixels": "Le texte a été écrit en pixels et ne peut plus être saisi.",
+      "luminance": "Un masque de luminosité a été conservé en image.",
+      "layout": "Cette mise en page n’a pas d’équivalent dans Calqo : les calques gardent leur place.",
+      "backgroundBlur": "Le flou d’arrière-plan n’a pas été repris.",
+      "prototype": "Les liens et interactions de prototype restent dans Figma.",
+      "detached": "Cet élément a été détaché de son composant dans Figma : c’est un simple groupe.",
+      "variant": "Seule la variante affichée a été reprise, depuis {{detail}}.",
+      "remoteComponent": "Le composant vient d’une bibliothèque Figma. Calqo en a sa propre copie.",
+      "layoutGrid": "Les grilles de mise en page n’ont pas été reprises.",
+      "unsupported": "Calqo n’a pas ce type d’objet ({{detail}}) : il a été conservé en image.",
+      "fillLost": "Un fond ou un contour que Calqo ne peut pas dessiner n’a pas été repris.",
+      "componentPlain": "Cet élément diffère de son composant d’une manière que Calqo ne peut pas suivre : c’est un simple groupe.",
+      "componentNested": "Un composant placé dans un composant en fait désormais partie."
     },
     "error": {
       "unknown": "Calqo ne connaît pas ce type de fichier.",
@@ -2391,10 +2403,12 @@
       "empty": "Il n’y a rien à importer dans ce fichier.",
       "quota": "L’espace de stockage est insuffisant. Rien n’a été importé.",
       "failed": "Le design n’a pas pu être importé. Rien n’a été modifié.",
-      "colorMode": "Calqo ne peut pas lire ce mode de couleur. Dans Photoshop, choisissez Image > Mode > Couleurs RVB et 8 bits/couche, puis enregistrez une copie."
+      "colorMode": "Calqo ne peut pas lire ce mode de couleur. Dans Photoshop, choisissez Image > Mode > Couleurs RVB et 8 bits/couche, puis enregistrez une copie.",
+      "newer": "Ce fichier vient d’une version plus récente de Calqo. Mettez Calqo à jour et réessayez.",
+      "figmaFile": "Calqo ne peut pas ouvrir les fichiers .fig. Dans Figma, enregistrez les cadres avec l’extension Calqo, puis ouvrez ce fichier ici."
     },
     "exportTitle": "Exporter pour modification",
-    "exportSubtitle": "Continuez dans Photoshop, Illustrator, Inkscape, Affinity ou un autre éditeur.",
+    "exportSubtitle": "Continuez dans Photoshop, Figma, Illustrator, Inkscape, Affinity ou un autre éditeur.",
     "format": "Format",
     "text": "Texte",
     "liveText": "Texte modifiable",
@@ -2417,7 +2431,42 @@
     "textPixels": "Texte en pixels",
     "allLanguages": "Toutes les langues",
     "psdHint": "Conserve les calques, groupes, masques et styles. Le texte devient des pixels : terminez-le d’abord dans Calqo.",
-    "psdTextHint": "Version de test uniquement : le texte simple reste du texte. Photoshop peut demander de le mettre à jour, ce qui peut le déplacer."
+    "psdTextHint": "Version de test uniquement : le texte simple reste du texte. Photoshop peut demander de le mettre à jour, ce qui peut le déplacer.",
+    "figma": {
+      "target": "Destination de la création",
+      "openCopy": "Ouvrir comme copie",
+      "placeCopy": "Placer une copie",
+      "update_one": "Mettre à jour le plan de travail",
+      "update_other": "Mettre à jour {{count}} plans de travail",
+      "copyHint": "Rien ne change dans ce projet.",
+      "updateHint": "Reprend dans {{names}} ce qui a changé dans Figma. Vous voyez d’abord chaque changement, et vos propres modifications restent.",
+      "updateTitle": "Mettre à jour depuis Figma",
+      "confirmUpdate": "Mettre à jour",
+      "noChanges": "Rien n’a changé dans Figma depuis le dernier transfert.",
+      "changes_one": "{{count}} changement depuis Figma",
+      "changes_other": "{{count}} changements depuis Figma",
+      "conflicts_one": "{{count}} élément a été modifié dans les deux applications. Choisissez ce qui reste.",
+      "conflicts_other": "{{count}} éléments ont été modifiés dans les deux applications. Choisissez ce qui reste.",
+      "choice": "Ce qui reste de {{name}}",
+      "choices": {
+        "keep": "Garder le mien",
+        "replace": "Prendre celui de Figma",
+        "duplicate": "Garder les deux"
+      },
+      "what": {
+        "added": "Nouveau dans Figma",
+        "changed": "Modifié dans Figma",
+        "removed": "Supprimé dans Figma",
+        "restored": "Supprimé ici, modifié dans Figma"
+      },
+      "aspect": {
+        "place": "position et taille",
+        "content": "contenu",
+        "look": "apparence",
+        "order": "ordre des calques"
+      },
+      "sendHint": "Envoyer vers Figma : ouvrez-y ce fichier avec l’extension Calqo. Elle recrée la création sur une nouvelle page, avec composants, couleurs et styles de texte."
+    }
   },
   "style": {
     "copy": "Copier le style",
@@ -2529,5 +2578,11 @@
       "bounce": "Rebonds, élan et bouton qui pulse",
       "editorial": "Balayages posés, comme une page tournée"
     }
-  }
+  },
+  "presets.screens": "Écrans",
+  "presets.screen-iphone": "iPhone",
+  "presets.screen-android": "Téléphone Android",
+  "presets.screen-tablet": "Tablette",
+  "presets.screen-laptop": "Ordinateur portable",
+  "presets.screen-desktop": "Ordinateur de bureau"
 }

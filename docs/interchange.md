@@ -9,7 +9,8 @@ How Calqo opens, places and writes files for other design apps. The code is in
 | PDF | Yes, up to 50 pages at a time | Yes, one page per artboard |
 | Illustrator (`.ai`) | Only with PDF content | Use SVG or PDF |
 | Photoshop (`.psd`, `.psb`) | Yes, artboards become pages | Yes, one PSD per artboard and language |
-| EPS, Sketch, Figma | No | No |
+| Figma | Frames saved with the [Calqo plugin](../plugins/figma/README.md) | Yes, a file that the plugin opens |
+| EPS, Sketch, `.fig` | No | No |
 
 The format comes from the file's content, not its name. The original is only read.
 
@@ -86,6 +87,38 @@ and unpacks a layer only when it is needed. It uses pako and base64-js.
 The remaining file is cut short, and no reader opens it. ag-psd and psd-tools
 returned the same pixels for 43 of the 45. The others use 16 bits or CMYK.
 
+## Figma
+
+A design travels as a `.calqo-figma.zip` file, which the
+[plugin](../plugins/figma/README.md) reads and writes. It holds the layers as JSON,
+the pictures, one reference picture per frame, and the name and ID of the project or
+Figma file. It never holds a token or the address of an account.
+
+| In Figma | In Calqo |
+| --- | --- |
+| Frames, groups, vectors, boolean shapes | Groups and editable paths |
+| Text with mixed styles, text styles | Editable text, linked typography styles. Several sizes in one block become one size. |
+| Solid, linear, radial and image fills | The same. Angular and diamond gradients are approximated and reported. |
+| Constraints, horizontal and vertical auto layout | Resize behavior and auto layout |
+| Wrapping and grid layouts, uneven alignment | Layers keep their places |
+| Components, color and number variables | Components and variables, when Calqo can rebuild the instance exactly |
+| Variants, library components, detached instances, prototype links, layout grids | Reported |
+| Objects that Calqo lacks | A picture |
+
+Going back, the plugin builds a new page and leaves the others alone. It loads fonts
+first and removes the page if a step fails. Warped text, charts, lists, filters and
+other looks of Calqo's own become pictures. A copy of a component becomes a plain
+frame when Figma would draw it differently. Animation and other languages stay in
+Calqo.
+
+### Repeat transfers
+
+Calqo opens a copy unless you choose **Update the artboard**. Both apps remember a
+hash of each layer from the last transfer, one each for its place, content, look and
+order. A change on one side is taken over. A change to the same thing on both sides is
+yours to decide: keep, replace or have both. An update is one undo step, and
+cancelling changes nothing. Sending to Figma always makes a new page.
+
 ## Limits
 
 `INTERCHANGE_LIMITS` in `src/lib/schema/budgets.ts` caps file size, unpacked
@@ -125,11 +158,15 @@ Matplotlib and pdf-lib, and Calqo's own exports read back by Calqo and Poppler.
 
 Photoshop: 59 small files from the test suites of the `psd` packages for Rust
 and Ruby, most of them saved by Photoshop. Calqo's result closely matches
-the picture that Photoshop stored, except where a font is replaced, and for the *subtract*
-and *linear burn* blend modes, which Calqo lacks. Conversion from RGB profiles
+the picture that Photoshop stored, except where a font is replaced, and for the _subtract_
+and _linear burn_ blend modes, which Calqo lacks. Conversion from RGB profiles
 is within one level of LittleCMS. psd-tools rebuilds the same picture from the
 layers that Calqo writes, apart from inner shadows and glows, which it draws
 differently or not at all. `e2e/photoshop.spec.ts` covers both round trips.
 
-**Not checked yet:** Photoshop, Illustrator, Inkscape, Affinity, Safari, phones and the
+Figma: a stand-in for its plugin API (`src/tests/fixtures/fakeFigma.ts`), which
+enforces some of Figma's rules but lays nothing out. `e2e/figma.spec.ts` sends a design
+there and back with the plugin's own code. **The plugin has not run in Figma yet.**
+
+**Not checked yet:** Photoshop, Figma, Illustrator, Inkscape, Affinity, Safari, phones and the
 packaged Mac app.

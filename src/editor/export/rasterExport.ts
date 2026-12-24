@@ -900,12 +900,15 @@ export function exportArtboardRaster(
   );
 }
 
-/** The artboard at its own size, for exports that need the pixels. */
-export function exportArtboardCanvas(
-  options: Pick<RasterExportOptions, 'artboard' | 'locale' | 'transparent'>,
-): Promise<HTMLCanvasElement> {
-  return renderArtboard({ ...options, pixelRatio: 1 }, async (stage) =>
-    stage.toCanvas({ pixelRatio: 1 }),
+/** The artboard at its own size or larger, for exports that need the pixels. */
+export function exportArtboardCanvas({
+  pixelRatio = 1,
+  ...options
+}: Pick<RasterExportOptions, 'artboard' | 'locale' | 'transparent'> & {
+  pixelRatio?: number;
+}): Promise<HTMLCanvasElement> {
+  return renderArtboard({ ...options, pixelRatio }, async (stage) =>
+    stage.toCanvas({ pixelRatio }),
   );
 }
 

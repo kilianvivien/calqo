@@ -1,4 +1,7 @@
+import type { FigPackage } from '@/editor/figma/archive';
 import type {
+  CalqoArtboard,
+  CalqoProject,
   BlendMode,
   Fill,
   PathSegment,
@@ -92,6 +95,18 @@ export type NoteCode =
   | 'strokePosition'
   | 'textStyle'
   | 'fillOpacity'
+  | 'luminance'
+  | 'layout'
+  | 'backgroundBlur'
+  | 'prototype'
+  | 'detached'
+  | 'variant'
+  | 'remoteComponent'
+  | 'layoutGrid'
+  | 'unsupported'
+  | 'fillLost'
+  | 'componentPlain'
+  | 'componentNested'
   | 'exportRaster'
   | 'exportPixels'
   | 'exportTextPixels'
@@ -202,8 +217,12 @@ export interface DesignPage {
   notes: DesignNote[];
 }
 
-export type DesignFormat = 'svg' | 'pdf' | 'ai' | 'psd';
+export type DesignFormat = 'svg' | 'pdf' | 'ai' | 'psd' | 'figma';
 export interface DesignSource {
+  /** Set for a package from Figma. */
+  figma?: FigPackage;
+  /** The artboard that a page of this file was made from, or became. */
+  linked?(project: CalqoProject, index: number): CalqoArtboard | undefined;
   format: DesignFormat;
   name: string;
   /** Sizes in pixels at scale 1. */
@@ -236,6 +255,8 @@ export type ReadErrorCode =
   | 'calqo'
   | 'image'
   | 'later'
+  | 'newer'
+  | 'figmaFile'
   | 'colorMode'
   | 'empty';
 export class DesignReadError extends Error {

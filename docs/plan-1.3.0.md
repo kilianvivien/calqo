@@ -1,6 +1,7 @@
 # Calqo 1.3.0 · Fast, native and open
 
-> **2026-12-22 · Phases 1–5 in progress.** No other phase has started. Update the status line of a
+> **2026-12-24 · Phases 1–8 are written**, with checks still open in each. Phases 9–11
+> have not started. Update the status line of a
 > phase when its work lands. See the [roadmap](plan.md) for what comes next
 > and the checks still open from 1.2.0.
 
@@ -506,7 +507,10 @@ result in a second reader.
 
 ## Phase 8 · Figma
 
-> **Not started.** Size L. Depends on phase 5.
+> **In progress (2026-12-24).** Size L. Depends on phase 5. Written, and tested in
+> Chromium on Linux against a stand-in for Figma's plugin API. **Still open:** install
+> [the plugin](../plugins/figma/README.md) in Figma and repeat the acceptance scenario
+> there, then in Safari and the packaged Mac app.
 
 **Goal** — Move a frame between Figma and Calqo and back without duplicates or lost
 edits. Calqo needs no account or upload.
@@ -518,15 +522,19 @@ Calqo offline as editable layers.
       [Plugin API](https://developers.figma.com/docs/plugins/) to save selected
       frames, groups, vectors, text spans, paints, constraints, images and supported
       auto layout as a versioned local package. Include a reference render and
-      content hashes. Keep tokens out of files and backups.
+      content hashes. Keep tokens out of files and backups. Written. **Check** in
+      Figma.
 - [ ] **Back to Figma** — Add **Send to Figma**, which saves a package the plugin
       rebuilds on a new page. Resolve fonts before writing text. Map components and
       variables where the meaning matches. Report detached instances, unsupported
-      variants and prototype interactions.
-- [ ] **Repeat transfers** — Create a copy by default. On later transfers, compare
+      variants and prototype interactions. Written. **Check** in Figma, above all
+      text position, auto layout and instances.
+- [x] **Repeat transfers** — Create a copy by default. On later transfers, compare
       source IDs and the last revision, preview changes and keep local overrides. If
       both sides changed a layer, offer keep, replace or duplicate. Cancelling never
       leaves a page half replaced.
+- [x] **Screen sizes** (added) — Phone, tablet, laptop and desktop artboards, listed
+      after the social formats. Calqo stays a tool for social posts.
 
 **Acceptance** — Transfer a responsive card with a nested component, image fill and
 two text styles both ways. Change the translation in Calqo and the logo in Figma.

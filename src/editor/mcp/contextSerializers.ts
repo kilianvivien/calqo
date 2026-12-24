@@ -1,5 +1,6 @@
 import {
   ARTBOARD_PRESET_LIST,
+  SCREEN_PRESET_LIST,
   DEFAULT_SCENE_DURATION_MS,
   type CalqoArtboard,
   type CalqoLayer,
@@ -277,7 +278,7 @@ export function serializeAppStatus(boardId = selectionStore.getState().activeArt
 }
 
 export function serializeArtboardPresets() {
-  return ARTBOARD_PRESET_LIST.map((preset) => ({
+  return [...ARTBOARD_PRESET_LIST, ...SCREEN_PRESET_LIST].map((preset) => ({
     id: preset.id,
     name: preset.name,
     width: preset.width,

@@ -1,7 +1,7 @@
 import type {
   CalqoArtboard,
-  CalqoAssetRef,
   CalqoLayer,
+  CalqoProject,
   TextLayer,
 } from '@/lib/schema';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
@@ -29,7 +29,7 @@ import { middleShift } from './textMetrics';
 import type { ReportEntry } from './toLayers';
 
 export interface EditableOptions {
-  format: 'svg' | 'pdf' | 'psd';
+  format: 'svg' | 'pdf' | 'psd' | 'figma';
   /** Keep text editable where the format and font allow, or draw outlines, or
    * pixels in a Photoshop file. */
   text: 'live' | 'paths';
@@ -297,9 +297,9 @@ function markPictures(
 }
 
 /** Artboards for another design app: one SVG or Photoshop file each, or one PDF
- * with a page for each. The project is only read. */
+ * or Figma package with a page for each. The project is only read. */
 export async function exportEditable(
-  project: { name: string; assets: CalqoAssetRef[] },
+  project: CalqoProject,
   boards: CalqoArtboard[],
   { locales, ...options }: EditableOptions,
 ): Promise<EditableExport> {
@@ -327,13 +327,24 @@ export async function exportEditable(
 }
 
 async function exportLocale(
-  project: { name: string; assets: CalqoAssetRef[] },
+  project: CalqoProject,
   boards: CalqoArtboard[],
   options: BoardOptions,
 ): Promise<EditableExport> {
   const { format, signal, locale } = options;
   const entries: ReportEntry[] = [];
   const base = slugifyFileName(project.name);
+  if (format === 'figma') {
+    const [{ writeFigma }, { PACKAGE_EXTENSION }] = await Promise.all([
+      import('@/editor/figma/toFigma'),
+      import('@/editor/figma/version'),
+    ]);
+    const made = await writeFigma(project, boards, locale, signal);
+    return {
+      files: [{ name: `${base}${PACKAGE_EXTENSION}`, blob: made.blob }],
+      entries: made.entries,
+    };
+  }
   if (format !== 'pdf') {
     const files: EditableExport['files'] = [];
     const used = new Set<string>();

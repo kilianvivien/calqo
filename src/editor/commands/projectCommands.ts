@@ -1203,6 +1203,42 @@ export function placeDesign(
     selectionStore.getState().selectOne(layer.id);
 }
 
+/** Take over a project that an import has prepared from this one, as one
+ * undoable edit. Only what differs is replaced. */
+export function applyDesign(
+  projectId: string,
+  next: CalqoProject,
+  select?: { artboardId: string; layerId: string },
+): void {
+  const now = projectStore.getState().projects[projectId];
+  if (!now) return;
+  const differs = (a: unknown, b: unknown) =>
+    JSON.stringify(a) !== JSON.stringify(b);
+  const boards = new Map(next.artboards.map((board) => [board.id, board]));
+  editProject(
+    projectId,
+    (draft) => {
+      const known = new Set(draft.assets.map((asset) => asset.id));
+      draft.assets.push(...next.assets.filter(({ id }) => !known.has(id)));
+      for (const key of [
+        'variables',
+        'typographyStyles',
+        'components',
+      ] as const)
+        if (differs(now[key], next[key]))
+          Object.assign(draft, { [key]: next[key] });
+      draft.artboards.forEach((board, i) => {
+        const found = boards.get(board.id);
+        if (found && differs(now.artboards[i], found))
+          draft.artboards[i] = found;
+      });
+    },
+    { undoable: true },
+  );
+  if (select && activeArtboardId(projectStore.getState().projects[projectId]) === select.artboardId)
+    selectionStore.getState().selectOne(select.layerId);
+}
+
 /** Import one SVG into a specific artboard, as one undoable edit. */
 export async function importSvgFile(
   projectId: string,
@@ -3005,6 +3041,8 @@ export function duplicateArtboard(
 
   const copy = structuredClone(source) as CalqoArtboard;
   copy.id = createId('ab');
+  // Only the original follows its frame in Figma.
+  delete copy.transfer;
   if (preset) delete copy.carousel;
   for (const layer of flattenLayers(copy.layers)) delete layer.resizeLink;
   copy.name = preset ? `${source.name} → ${preset.name}` : `${source.name} copy`;

@@ -200,6 +200,9 @@ Then try these on your own design:
   lists what stayed editable, changed, became a picture or was left out.
 - **File → Export for editing** writes SVG or vector PDF with live text or
   outlines, or a layered PSD. Text in a PSD is saved as pixels.
+- **Figma** works through a [small plugin](plugins/figma/README.md) that you install
+  yourself. Frames, components and variables travel both ways as files, and Calqo can
+  bring over only what changed since the last time.
 
 This works on the web, on Mac and offline. [What survives, and the limits
 →](docs/interchange.md)

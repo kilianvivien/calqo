@@ -14,6 +14,8 @@ import { projectStore } from '@/lib/state/projectStore';
 import { adoptProject, placeDesign } from '@/editor/commands/projectCommands';
 import { createId } from '@/lib/utils/ids';
 import { isPhoneLayout } from '@/lib/hooks/useResponsiveMode';
+import type { FigPackage } from '@/editor/figma/archive';
+import type { Change, Choice } from '@/editor/figma/reconcile';
 import { matchFonts } from './fonts';
 import { detectDesign } from './detect';
 import {
@@ -48,6 +50,10 @@ export async function openDesign(
     const { openPsd } = await import('./psdRead');
     return openPsd(found.bytes, file.name, signal);
   }
+  if (found.format === 'figma') {
+    const { openFigma } = await import('@/editor/figma/session');
+    return openFigma(found.bytes, file.name);
+  }
   const { openPdf } = await import('./pdfRead');
   return openPdf(found.bytes, file.name, found.format, signal);
 }
@@ -81,6 +87,8 @@ export interface PageFacts {
   objects: number;
   /** Decoded size of the pictures, in bytes. */
   memory: number;
+  /** Frames from Figma, which have their own way to layers. */
+  figma?: { source: FigPackage; indexes: number[] };
 }
 
 /** Read the chosen pages and list what the user should know first. */
@@ -93,6 +101,10 @@ export function readPages(
   if (indexes.length > LIMITS.selectedPages)
     throw new DesignReadError('tooComplex');
   return limited(signal, async (stop) => {
+    if (source.figma && !options.appearance) {
+      const { figmaFacts } = await import('@/editor/figma/session');
+      return figmaFacts(source.figma, indexes);
+    }
     const pages: DesignPage[] = [];
     for (const index of indexes)
       pages.push(await source.read(index, { ...options, signal: stop }));
@@ -128,13 +140,29 @@ export function readPages(
 }
 
 export type Target =
-  { kind: 'open' } | { kind: 'place'; projectId: string; artboardId: string };
+  | { kind: 'open' }
+  | { kind: 'place'; projectId: string; artboardId: string }
+  /** Bring changes made in Figma to the artboards a file came from. */
+  | { kind: 'update'; projectId: string };
+
+export interface PrepareOptions {
+  name: string;
+  target: Target;
+  /** Replacement by the font's name in the file. */
+  fonts: Map<string, string>;
+  links: Map<string, File>;
+  locale: string;
+  signal: AbortSignal;
+}
 
 export interface PreparedDesign {
   report: Report;
   /** The boards as they will look, for the comparison. */
   boards: CalqoArtboard[];
   locale: string;
+  /** For an update: what changes, and the same update with other choices. */
+  changes?: Change[];
+  choose?(choices: ReadonlyMap<string, Choice>): PreparedDesign;
   commit(): Promise<{ projectId: string; report: Report }>;
   /** Remove every saved picture. Safe to call after `commit`. */
   discard(): Promise<void>;
@@ -156,19 +184,23 @@ function withBackground(page: DesignPage): DesignPage {
 /** Convert pages and save their pictures, without touching any project. */
 export async function prepareDesign(
   facts: PageFacts,
-  options: {
-    name: string;
-    target: Target;
-    /** Replacement by the font's name in the file. */
-    fonts: Map<string, string>;
-    links: Map<string, File>;
-    locale: string;
-    signal: AbortSignal;
-  },
+  options: PrepareOptions,
 ): Promise<PreparedDesign> {
   const { target, name, signal } = options;
+  const fonts = new Map<string, string>();
+  for (const { family, match } of facts.fonts) {
+    const chosen = options.fonts.get(family) ?? match;
+    if (chosen) fonts.set(family, chosen);
+  }
+  if (facts.figma) {
+    const { figma } = facts;
+    const { prepareFigma } = await import('@/editor/figma/session');
+    return limited(signal, (stop) =>
+      prepareFigma(figma, fonts, { ...options, signal: stop }),
+    );
+  }
   const current = () => {
-    if (target.kind === 'open') return null;
+    if (target.kind !== 'place') return null;
     const project = projectStore.getState().projects[target.projectId];
     const board = project && getArtboard(project, target.artboardId);
     if (!project || !board)
@@ -184,11 +216,6 @@ export async function prepareDesign(
     place?.project.id ?? fresh!.id,
     place?.project.assets.length,
   );
-  const fonts = new Map<string, string>();
-  for (const { family, match } of facts.fonts) {
-    const chosen = options.fonts.get(family) ?? match;
-    if (chosen) fonts.set(family, chosen);
-  }
   try {
     const pages = facts.pages.map((page) =>
       place

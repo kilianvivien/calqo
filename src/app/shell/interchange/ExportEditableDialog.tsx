@@ -111,7 +111,8 @@ function ExportEditableDialogInner() {
     }
   };
   // Text in Photoshop files is still to be checked there.
-  const textChoice = format !== 'psd' || import.meta.env.DEV;
+  const textChoice =
+    format !== 'figma' && (format !== 'psd' || import.meta.env.DEV);
   const skipped = result?.entries.some((entry) => entry.outcome === 'skipped');
 
   return (
@@ -148,6 +149,7 @@ function ExportEditableDialogInner() {
               { value: 'svg', label: 'SVG' },
               { value: 'pdf', label: 'PDF' },
               { value: 'psd', label: 'Photoshop' },
+              { value: 'figma', label: 'Figma' },
             ]}
           />
           {textChoice && (
@@ -200,15 +202,17 @@ function ExportEditableDialogInner() {
         </div>
         <p className="text-[11.5px] text-[var(--calqo-text-3)]">
           {t(
-            format === 'psd'
-              ? textChoice && text === 'live'
-                ? 'interchange.psdTextHint'
-                : 'interchange.psdHint'
-              : text === 'paths'
-                ? 'interchange.pathsHint'
-                : format === 'pdf'
-                  ? 'interchange.pdfTextHint'
-                  : 'interchange.svgTextHint',
+            format === 'figma'
+              ? 'interchange.figma.sendHint'
+              : format === 'psd'
+                ? textChoice && text === 'live'
+                  ? 'interchange.psdTextHint'
+                  : 'interchange.psdHint'
+                : text === 'paths'
+                  ? 'interchange.pathsHint'
+                  : format === 'pdf'
+                    ? 'interchange.pdfTextHint'
+                    : 'interchange.svgTextHint',
           )}{' '}
           {t('interchange.exportColors')}
         </p>

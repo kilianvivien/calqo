@@ -38,3 +38,15 @@ export function middleShift(style: Face): number {
   }
   return style.size * 0.3;
 }
+
+/** How far the baseline sits below the middle of a line in apps that center
+ * the font's whole height in it, as browsers and Figma do, and the height the
+ * font gives a line by itself. */
+export function fontLine(style: Face): { shift: number; height: number } {
+  const metrics = prepare(style)?.measureText('Hd');
+  const up = metrics?.fontBoundingBoxAscent ?? 0;
+  const down = metrics?.fontBoundingBoxDescent ?? 0;
+  return up > 0
+    ? { shift: (up - down) / 2, height: up + down }
+    : { shift: style.size * 0.35, height: style.size * 1.2 };
+}

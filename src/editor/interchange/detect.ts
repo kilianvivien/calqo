@@ -27,7 +27,7 @@ async function gunzip(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
 
 export type Detected =
   | { format: 'svg'; text: string }
-  | { format: 'pdf' | 'ai' | 'psd'; bytes: Uint8Array<ArrayBuffer> };
+  | { format: 'pdf' | 'ai' | 'psd' | 'figma'; bytes: Uint8Array<ArrayBuffer> };
 
 /** What a file is, from its content. The name only tells Illustrator files
  * from other PDFs. */
@@ -61,11 +61,13 @@ export async function detectDesign(
     );
   if (latin.startsWith('8BPS'))
     return { format: 'psd', bytes: new Uint8Array(await file.arrayBuffer()) };
-  if (
-    starts(0x50, 0x4b, 3, 4) ||
-    latin.startsWith('fig-kiwi')
-  )
-    throw new DesignReadError('later');
+  if (latin.startsWith('fig-kiwi')) throw new DesignReadError('figmaFile');
+  if (starts(0x50, 0x4b, 3, 4)) {
+    // Figma saves its own files as ZIP archives too.
+    if (/\.fig$/i.test(file.name)) throw new DesignReadError('figmaFile');
+    if (/\.sketch$/i.test(file.name)) throw new DesignReadError('later');
+    return { format: 'figma', bytes: new Uint8Array(await file.arrayBuffer()) };
+  }
   if (
     starts(0x89, 0x50, 0x4e, 0x47) ||
     starts(0xff, 0xd8, 0xff) ||

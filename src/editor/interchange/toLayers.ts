@@ -1,6 +1,7 @@
 import type {
   CalqoAssetRef,
   CalqoLayer,
+  CalqoProject,
   GroupLayer,
   PathSegment,
   TextLayer,
@@ -49,7 +50,7 @@ export interface Report {
 }
 
 const RANK: Outcome[] = ['editable', 'converted', 'rasterized', 'skipped'];
-const worst = (notes: DesignNote[]): Outcome =>
+export const worst = (notes: DesignNote[]): Outcome =>
   notes.reduce<Outcome>(
     (most, note) =>
       RANK.indexOf(note.outcome) > RANK.indexOf(most) ? note.outcome : most,
@@ -122,6 +123,16 @@ export class AssetStage {
       throw new DesignReadError('tooComplex');
   }
 
+  /** Drop what was added here and is not used after all. */
+  async prune(project: CalqoProject): Promise<void> {
+    const used = new Set(project.assets.map((asset) => asset.id));
+    await Promise.allSettled(
+      this.assets
+        .filter((asset) => !used.has(asset.id))
+        .map((asset) => assetStorage.deleteAsset(asset.id)),
+    );
+  }
+
   async discard(): Promise<void> {
     await Promise.allSettled(
       this.assets.map((asset) => assetStorage.deleteAsset(asset.id)),
@@ -146,7 +157,7 @@ interface Context {
   entries: ReportEntry[];
 }
 
-const join = (boxes: Box[]): Box => {
+export const join = (boxes: Box[]): Box => {
   const x = Math.min(...boxes.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
   return {
@@ -157,7 +168,7 @@ const join = (boxes: Box[]): Box => {
   };
 };
 /** What a layer covers, turned and with its stroke. */
-function cover(layer: CalqoLayer): Box {
+export function cover(layer: CalqoLayer): Box {
   const angle = (layer.rotation * Math.PI) / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const pad =

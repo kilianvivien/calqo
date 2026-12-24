@@ -12,9 +12,10 @@ import {
   setActiveArtboard,
 } from '@/editor/commands/projectCommands';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
-import { ARTBOARD_PRESET_LIST, type ArtboardPresetId } from '@/lib/schema/presets';
+import { type ArtboardPresetId } from '@/lib/schema/presets';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { BottomSheet } from '@/components/mobile';
+import { PresetItems } from '@/app/shell/PresetItems';
 import { cn } from '@/lib/utils/cn';
 
 interface WorkspaceSheetProps {
@@ -31,9 +32,9 @@ function PresetGrid({
   const { t } = useTranslation('editor');
   return (
     <div className="grid grid-cols-2 gap-2">
-      {ARTBOARD_PRESET_LIST.map((preset) => (
+      <PresetItems>
+        {(preset) => (
         <button
-          key={preset.id}
           type="button"
           className="min-h-[68px] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-3 text-left transition-colors active:bg-[var(--calqo-hover)]"
           onClick={() => onSelect(preset.id as ArtboardPresetId)}
@@ -45,7 +46,8 @@ function PresetGrid({
             {preset.width} x {preset.height}
           </span>
         </button>
-      ))}
+      )}
+      </PresetItems>
     </div>
   );
 }

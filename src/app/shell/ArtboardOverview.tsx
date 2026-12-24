@@ -26,11 +26,12 @@ import {
 } from '@/editor/commands/projectCommands';
 import { ArtboardThumbnail } from '@/editor/canvas/ArtboardThumbnail';
 import { GlassIconButton } from '@/components/glass';
-import { ARTBOARD_PRESET_LIST, type ArtboardPresetId } from '@/lib/schema/presets';
+import { type ArtboardPresetId } from '@/lib/schema/presets';
 import { useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
+import { PresetItems } from '@/app/shell/PresetItems';
 import { cn } from '@/lib/utils/cn';
 
 /** Height of each tile's preview area; the thumbnail fits within tile-width × this. */
@@ -477,16 +478,16 @@ function ArtboardContextMenu({
         {formatOpen && (
           <div
             className={cn(
-              'glass glass-strong absolute top-0 flex w-52 flex-col gap-0.5 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-1 shadow-[0_12px_40px_rgba(0,0,0,0.28)]',
+              'glass glass-strong calqo-scroll absolute top-0 flex max-h-[60vh] w-52 flex-col overflow-y-auto gap-0.5 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-1 shadow-[0_12px_40px_rgba(0,0,0,0.28)]',
               flipSub ? 'right-full mr-1' : 'left-full ml-1',
             )}
           >
-            {ARTBOARD_PRESET_LIST.map((preset) => {
+            <PresetItems>
+              {(preset) => {
               const current =
                 preset.width === artboard.width && preset.height === artboard.height;
               return (
                 <button
-                  key={preset.id}
                   type="button"
                   role="menuitem"
                   disabled={current}
@@ -502,7 +503,8 @@ function ArtboardContextMenu({
                   </span>
                 </button>
               );
-            })}
+            }}
+            </PresetItems>
           </div>
         )}
       </div>
