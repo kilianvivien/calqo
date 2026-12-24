@@ -16,6 +16,7 @@ type Node = {
 type Layer = Node & {
   on(event: string, handler: () => void): void;
   off(event: string): void;
+  scaleX(): number;
   getCanvas(): { _canvas: HTMLCanvasElement };
   drawScene(): void;
   _drawChildNodes: unknown;
@@ -32,6 +33,10 @@ declare global {
   }
 }
 
+// A graphics chip rounds a few translucent pixels its own way. Draw without one,
+// so that the limits below hold on every machine.
+test.use({ launchOptions: { args: ['--disable-accelerated-2d-canvas'] } });
+
 /** The 150-layer benchmark poster without photos, plus effects that paint
  * outside their layer. `blend` puts a blended layer on top. */
 async function openPoster(page: Page, blend = false) {
@@ -39,7 +44,6 @@ async function openPoster(page: Page, blend = false) {
   await page.evaluate(async (withBlend) => {
     const { buildFixture } = await import('/src/bench/fixtures.ts');
     const { adoptProject } = await import('/src/editor/commands/projectCommands.ts');
-    const { useUiStore } = await import('/src/lib/state/uiStore.ts');
     const { project } = buildFixture('poster') as never as {
       project: { assets: unknown[]; artboards: { layers: Record<string, unknown>[] }[] };
     };
@@ -65,10 +69,16 @@ async function openPoster(page: Page, blend = false) {
         (s) => s.findOne('#shadowed') && s.container().isConnected && s.container().clientWidth > 400,
       ) as Stage;
     await adoptProject(project as never);
-    useUiStore.getState().setViewport({ zoom: 0.5, pan: { x: 0, y: 0 } }, false);
   }, blend);
   await page.waitForFunction(() => window.stage?.()?.findOne('#shadowed'));
+  // A project that opens is fitted to the window. Zoom once that is done.
+  await page.waitForTimeout(300);
+  await page.evaluate(async () => {
+    const { useUiStore } = await import('/src/lib/state/uiStore.ts');
+    useUiStore.getState().setViewport({ zoom: 0.5, pan: { x: 0, y: 0 } }, false);
+  });
   await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.stage().findOne('#shadowed').getLayer().scaleX())).toBe(0.5);
 }
 
 const centre = (page: Page, id: string) =>
@@ -260,6 +270,9 @@ test('unchanged layers stay in a bitmap while panning, sliding and brushing', as
       const commands = await import('/src/editor/commands/projectCommands.ts');
       const { workspaceStore } = await import('/src/lib/state/workspaceStore.ts');
       const id = workspaceStore.getState().activeProjectId!;
+      // Hold the pointer, as a person would. Otherwise a slow machine takes the
+      // time between two frames for a pause, and draws everything exactly.
+      window.dispatchEvent(new PointerEvent('pointerdown'));
       for (let i = 1; i <= 20; i++) {
         if (what === 'pan')
           useUiStore.getState().setViewport({ zoom: 0.5, pan: { x: i * 2.3, y: i * 1.7 } }, false);
@@ -269,6 +282,7 @@ test('unchanged layers stay in a bitmap while panning, sliding and brushing', as
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
       }
+      window.dispatchEvent(new PointerEvent('pointerup'));
       useUiStore.getState().setGuides([]);
     }, kind);
   const total = await page.evaluate(

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Konva from 'konva';
 import { describe, expect, it, vi } from 'vitest';
 import { TextEditOverlay } from '@/editor/canvas/TextEditOverlay';
@@ -34,7 +34,7 @@ async function renderOverlay(
     initialValue: 'Ouverte pour les demandes',
     textStyle: textStyle(),
     rotation: 0,
-    node,
+    findNode: () => node,
     stageScale: 1,
     onCommit,
     onCancel,
@@ -64,6 +64,16 @@ describe('TextEditOverlay', () => {
     expect(document.activeElement).toBe(textarea);
     expect(textarea.selectionStart).toBe(0);
     expect(textarea.selectionEnd).toBe('Ouverte pour les demandes'.length);
+  });
+
+  it('opens once a layer that was just added is on the canvas', async () => {
+    let node: Konva.Node | null = null;
+    await renderOverlay({ findNode: () => node });
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    // Nothing renders the overlay again: it has to notice by itself.
+    node = stubNode();
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
   });
 
   it('commits on blur, which is what ends edit mode when another layer is picked', async () => {

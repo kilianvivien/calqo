@@ -2656,7 +2656,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
               ? markerGlyphWidth(editingLayer) + editingLayer.markerGap
               : 0
           }
-          node={nodeRefs.current.get(editingLayer.id) ?? null}
+          findNode={() => nodeRefs.current.get(editingLayer.id) ?? null}
           stageScale={zoom}
           stageX={artboardX}
           stageY={artboardY}
