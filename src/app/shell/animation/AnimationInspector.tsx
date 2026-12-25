@@ -1,6 +1,8 @@
+import { GlassSlider } from '@/components/glass';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Diamond, Trash2 } from 'lucide-react';
+import { Section } from '../inspector/inspectorFields';
 import { cn } from '@/lib/utils/cn';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
@@ -25,6 +27,7 @@ import {
   TEXT_PRESET_KINDS,
   MAX_SCENE_DURATION_MS,
   MIN_SCENE_DURATION_MS,
+  type CalqoLayer,
   type ClipSettings,
   type Easing,
   type LayerAnimation,
@@ -66,6 +69,13 @@ function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  );
+}
+
+function isAnimated(layers: CalqoLayer[]): boolean {
+  return layers.some(
+    (layer) =>
+      layer.animation || (layer.type === 'group' && isAnimated(layer.children)),
   );
 }
 
@@ -129,59 +139,66 @@ export function AnimationInspector() {
   }, [setPreview, stopAndReset]);
 
   if (!project || !artboard) {
-    return <p className="p-1 text-[12px] text-[var(--calqo-text-3)]">{t('animate.errors.no-artboard')}</p>;
+    return (
+      <p className="p-1 text-[12px] text-[var(--calqo-text-3)]">
+        {t('animate.errors.no-artboard')}
+      </p>
+    );
   }
 
   const sceneDuration = artboard.timing?.duration ?? 5000;
   const fps = project.clipSettings?.fps ?? 30;
+  const animated = isAnimated(artboard.layers);
   const editableMotion = isEditableMotion(layer?.animation, sceneDuration);
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Multi-scene clip sequencing (AN-4.2) ------------------------------- */}
-      <ScenesPanel />
-
       {/* Scene timing + fps ------------------------------------------------- */}
-      <section className="flex flex-col gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
-          {t('animate.inspector.sceneTitle')}
-        </h3>
-        <label className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
-          <span>{t('animate.inspector.sceneDuration')}</span>
-          <span className="tabular-nums text-[var(--calqo-text)]">
-            {t('animate.inspector.seconds', { value: (sceneDuration / 1000).toFixed(1) })}
-          </span>
-        </label>
-        <input
-          type="range"
-          aria-label={t('animate.inspector.sceneDuration')}
-          min={MIN_SCENE_DURATION_MS}
-          max={MAX_SCENE_DURATION_MS}
-          step={250}
-          value={sceneDuration}
-          onPointerDown={() => beginHistoryCoalescing()}
-          onPointerUp={() => endHistoryCoalescing()}
-          onChange={(e) => setSceneDuration(project.id, Number(e.target.value))}
-          className="w-full accent-[var(--calqo-accent)]"
-        />
-        <label className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
-          <span>{t('animate.inspector.fps')}</span>
-          <select
-            aria-label={t('animate.inspector.fps')}
-            value={fps}
+      <Section title={t('animate.inspector.sceneTitle')}>
+        <div className="flex flex-col gap-2 px-2 py-1">
+          <label className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
+            <span>{t('animate.inspector.sceneDuration')}</span>
+            <span className="tabular-nums text-[var(--calqo-text)]">
+              {t('animate.inspector.seconds', {
+                value: (sceneDuration / 1000).toFixed(1),
+              })}
+            </span>
+          </label>
+          <GlassSlider
+            aria-label={t('animate.inspector.sceneDuration')}
+            min={MIN_SCENE_DURATION_MS}
+            max={MAX_SCENE_DURATION_MS}
+            step={250}
+            value={sceneDuration}
+            onPointerDown={() => beginHistoryCoalescing()}
+            onPointerUp={() => endHistoryCoalescing()}
             onChange={(e) =>
-              setClipFps(project.id, Number(e.target.value) as ClipSettings['fps'])
+              setSceneDuration(project.id, Number(e.target.value))
             }
-            className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)]"
-          >
-            {FPS_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
+            className="w-full accent-[var(--calqo-accent)]"
+          />
+          <label className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
+            <span>{t('animate.inspector.fps')}</span>
+            <select
+              aria-label={t('animate.inspector.fps')}
+              value={fps}
+              onChange={(e) =>
+                setClipFps(
+                  project.id,
+                  Number(e.target.value) as ClipSettings['fps'],
+                )
+              }
+              className="field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
+            >
+              {FPS_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </Section>
 
       {/* Per-layer slots --------------------------------------------------- */}
       {!layer ? (
@@ -193,7 +210,7 @@ export function AnimationInspector() {
       ) : (
         <>
           <div
-            className="grid grid-cols-2 rounded-[var(--calqo-radius-md)] bg-[var(--calqo-hover)] p-0.5"
+            className="grid grid-cols-2 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-track)] p-0.5"
             role="tablist"
             aria-label={t('animate.keyframes.authoringMode')}
           >
@@ -205,9 +222,9 @@ export function AnimationInspector() {
                 aria-selected={authoringMode === mode}
                 onClick={() => setAuthoringChoice({ layerId: layer.id, mode })}
                 className={cn(
-                  'rounded-[var(--calqo-radius-sm)] px-2 py-1.5 text-[11.5px] font-medium transition-colors',
+                  'h-6 rounded-[8px] px-2 text-[11.5px] font-medium transition-colors',
                   authoringMode === mode
-                    ? 'bg-[var(--calqo-glass)] text-[var(--calqo-text)] shadow-sm'
+                    ? 'bg-[var(--calqo-control)] font-semibold text-[var(--calqo-text)] shadow-[var(--calqo-control-shadow)]'
                     : 'text-[var(--calqo-text-3)] hover:text-[var(--calqo-text-2)]',
                 )}
               >
@@ -236,11 +253,17 @@ export function AnimationInspector() {
                   onParamChange={(patch) => {
                     // Coalescing boundaries are owned by the slider's pointer down/up;
                     // discrete selects (direction/easing) are single undoable edits.
-                    const result = updateLayerPresetParams(project.id, layer.id, slot, patch);
+                    const result = updateLayerPresetParams(
+                      project.id,
+                      layer.id,
+                      slot,
+                      patch,
+                    );
                     // The sliders keep each knob inside the scene, so a rejection
                     // here means a real conflict (an enter/exit overlap) the
                     // author needs to see rather than a silently dropped drag.
-                    if (!result.ok) setToast(t(`animate.errors.${result.code}`));
+                    if (!result.ok)
+                      setToast(t(`animate.errors.${result.code}`));
                   }}
                   onHover={(kind) => previewSlot(slot, kind)}
                   onHoverEnd={endPreview}
@@ -268,44 +291,51 @@ export function AnimationInspector() {
                 <>
                   <p className="rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-hover)] px-2.5 py-2 text-[11.5px] text-[var(--calqo-text-2)]">
                     {t('animate.keyframes.count', {
-                      count: motionKeyframeTimes(layer.animation, sceneDuration).length,
+                      count: motionKeyframeTimes(layer.animation, sceneDuration)
+                        .length,
                     })}
                   </p>
-                  <div className="flex flex-col gap-1.5" aria-label={t('animate.curve.segments')}>
+                  <div
+                    className="flex flex-col gap-1.5"
+                    aria-label={t('animate.curve.segments')}
+                  >
                     <h4 className="text-[11px] font-medium text-[var(--calqo-text-2)]">
                       {t('animate.curve.segments')}
                     </h4>
-                    {motionSegments(layer.animation, sceneDuration).map((segment) => (
-                      <div
-                        key={segment.index}
-                        className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[var(--calqo-text-3)]"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => seek(segment.to)}
-                          className="hover:text-[var(--calqo-text)]"
+                    {motionSegments(layer.animation, sceneDuration).map(
+                      (segment) => (
+                        <div
+                          key={segment.index}
+                          className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[var(--calqo-text-3)]"
                         >
-                          {t('animate.curve.segment', {
-                            from: (segment.from / 1000).toFixed(2),
-                            to: (segment.to / 1000).toFixed(2),
-                          })}
-                        </button>
-                        <EasingPicker
-                          label={t('animate.params.easing')}
-                          value={segment.easing}
-                          defaultValue={DEFAULT_SEGMENT_EASING}
-                          onChange={(easing) => {
-                            const result = setLayerMotionSegmentEasing(
-                              project.id,
-                              layer.id,
-                              segment.index,
-                              easing,
-                            );
-                            if (!result.ok) setToast(t(`animate.errors.${result.code}`));
-                          }}
-                        />
-                      </div>
-                    ))}
+                          <button
+                            type="button"
+                            onClick={() => seek(segment.to)}
+                            className="hover:text-[var(--calqo-text)]"
+                          >
+                            {t('animate.curve.segment', {
+                              from: (segment.from / 1000).toFixed(2),
+                              to: (segment.to / 1000).toFixed(2),
+                            })}
+                          </button>
+                          <EasingPicker
+                            label={t('animate.params.easing')}
+                            value={segment.easing}
+                            defaultValue={DEFAULT_SEGMENT_EASING}
+                            onChange={(easing) => {
+                              const result = setLayerMotionSegmentEasing(
+                                project.id,
+                                layer.id,
+                                segment.index,
+                                easing,
+                              );
+                              if (!result.ok)
+                                setToast(t(`animate.errors.${result.code}`));
+                            }}
+                          />
+                        </div>
+                      ),
+                    )}
                   </div>
                 </>
               ) : (
@@ -319,7 +349,8 @@ export function AnimationInspector() {
                     type="button"
                     onClick={() => {
                       const result = createLayerMotion(project.id, layer.id);
-                      if (!result.ok) setToast(t(`animate.errors.${result.code}`));
+                      if (!result.ok)
+                        setToast(t(`animate.errors.${result.code}`));
                     }}
                     className="inline-flex items-center justify-center gap-1.5 rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-accent)] px-3 py-2 text-[12px] font-medium text-[var(--calqo-text-on-accent)] hover:brightness-110"
                   >
@@ -344,18 +375,26 @@ export function AnimationInspector() {
       )}
 
       {selectedIds.length > 0 && (
-        <MotionReuse project={project} artboard={artboard} selectedIds={selectedIds} />
+        <MotionReuse
+          project={project}
+          artboard={artboard}
+          selectedIds={selectedIds}
+        />
       )}
+
+      <ScenesPanel />
 
       <ThemeButtons only="motion" />
 
-      <button
-        type="button"
-        onClick={() => clearArtboardAnimation(project.id)}
-        className="inline-flex items-center gap-1.5 self-start rounded-[var(--calqo-radius-sm)] px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)] hover:text-[var(--calqo-text-2)]"
-      >
-        {t('animate.inspector.clearArtboard')}
-      </button>
+      {animated && (
+        <button
+          type="button"
+          onClick={() => clearArtboardAnimation(project.id)}
+          className="inline-flex items-center gap-1.5 self-start rounded-[var(--calqo-radius-sm)] px-2 py-1 text-[11.5px] text-[var(--calqo-text-3)] hover:text-[var(--calqo-text-2)]"
+        >
+          {t('animate.inspector.clearArtboard')}
+        </button>
+      )}
     </div>
   );
 }
@@ -409,101 +448,123 @@ function SlotSection({
     if (slot === 'emphasis') return EMPHASIS_PRESET_KINDS;
     if (slot !== 'enter') return ENTER_EXIT_PRESET_KINDS;
     const textReveals = TEXT_PRESET_KINDS.filter(
-      (kind) => isPresetEnabled(kind) && presetSupportsLayerKind(kind, layerKind),
+      (kind) =>
+        isPresetEnabled(kind) && presetSupportsLayerKind(kind, layerKind),
     );
     return [...ENTER_EXIT_PRESET_KINDS, ...textReveals];
   }, [slot, layerKind]);
   const meta = current ? PRESET_CATALOG[current.kind] : null;
 
   return (
-    <section
-      className="flex flex-col gap-2 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-2.5"
-      aria-label={t(`animate.slots.${slot}`)}
-    >
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]">
-        {t(`animate.slots.${slot}`)}
-      </h3>
-      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t(`animate.slots.${slot}`)}>
-        <PresetCard
-          label={t('animate.slots.none')}
-          active={!current}
-          onClick={() => onSelectKind(null)}
-        />
-        {kinds.map((kind) => (
-          <PresetCard
-            key={kind}
-            label={t(`animate.presets.${kind}`)}
-            active={current?.kind === kind}
-            onClick={() => onSelectKind(kind)}
-            onMouseEnter={() => onHover(kind)}
-            onFocus={() => onHover(kind)}
-            onMouseLeave={onHoverEnd}
-            onBlur={onHoverEnd}
-          />
-        ))}
-      </div>
-
-      {current && meta && (
-        <div className="flex flex-col gap-2 pt-1">
-          {meta.directional && (
-            <ParamRow label={t('animate.params.direction')}>
-              <select
-                aria-label={t('animate.params.direction')}
-                value={current.direction ?? 'up'}
-                onChange={(e) =>
-                  onParamChange({ direction: e.target.value as PresetDirection }, false)
-                }
-                className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)]"
-              >
-                {DIRECTIONS.map((dir) => (
-                  <option key={dir} value={dir}>
-                    {t(`animate.directions.${dir}`)}
-                  </option>
-                ))}
-              </select>
-            </ParamRow>
-          )}
-          {meta.usesDistance && (
-            <SliderRow
-              label={t('animate.params.distance')}
-              value={current.distance ?? meta.defaults.distance ?? 0}
-              min={0}
-              max={500}
-              step={4}
-              display={t('animate.params.px', { value: Math.round(current.distance ?? 0) })}
-              onChange={(value, coalesce) => onParamChange({ distance: value }, coalesce)}
+    <div role="region" aria-label={t(`animate.slots.${slot}`)}>
+      <Section
+        title={t(`animate.slots.${slot}`)}
+        defaultOpen={slot === 'enter' || Boolean(current)}
+        summary={t(
+          current ? `animate.presets.${current.kind}` : 'animate.slots.none',
+        )}
+      >
+        <div className="flex flex-col gap-2 p-1.5">
+          <div
+            className="grid grid-cols-3 gap-1.5"
+            role="radiogroup"
+            aria-label={t(`animate.slots.${slot}`)}
+          >
+            <PresetCard
+              label={t('animate.slots.none')}
+              active={!current}
+              onClick={() => onSelectKind(null)}
             />
-          )}
-          <SliderRow
-            label={t('animate.params.duration')}
-            value={current.duration}
-            min={MIN_PRESET_DURATION_MS}
-            max={durationMax}
-            step={timingStep}
-            display={timing(current.duration)}
-            onChange={(value, coalesce) => onParamChange({ duration: value }, coalesce)}
-          />
-          <SliderRow
-            label={t('animate.params.delay')}
-            value={current.delay}
-            min={0}
-            max={delayMax}
-            step={timingStep}
-            display={timing(current.delay)}
-            onChange={(value, coalesce) => onParamChange({ delay: value }, coalesce)}
-          />
-          <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
-            <span>{t('animate.params.easing')}</span>
-            <EasingPicker
-              label={t('animate.params.easing')}
-              value={current.easing ?? meta.defaults.easing}
-              defaultValue={meta.defaults.easing}
-              onChange={(easing: Easing) => onParamChange({ easing }, false)}
-            />
+            {kinds.map((kind) => (
+              <PresetCard
+                key={kind}
+                label={t(`animate.presets.${kind}`)}
+                active={current?.kind === kind}
+                onClick={() => onSelectKind(kind)}
+                onMouseEnter={() => onHover(kind)}
+                onFocus={() => onHover(kind)}
+                onMouseLeave={onHoverEnd}
+                onBlur={onHoverEnd}
+              />
+            ))}
           </div>
+
+          {current && meta && (
+            <div className="flex flex-col gap-2 pt-1">
+              {meta.directional && (
+                <ParamRow label={t('animate.params.direction')}>
+                  <select
+                    aria-label={t('animate.params.direction')}
+                    value={current.direction ?? 'up'}
+                    onChange={(e) =>
+                      onParamChange(
+                        { direction: e.target.value as PresetDirection },
+                        false,
+                      )
+                    }
+                    className="field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
+                  >
+                    {DIRECTIONS.map((dir) => (
+                      <option key={dir} value={dir}>
+                        {t(`animate.directions.${dir}`)}
+                      </option>
+                    ))}
+                  </select>
+                </ParamRow>
+              )}
+              {meta.usesDistance && (
+                <SliderRow
+                  label={t('animate.params.distance')}
+                  value={current.distance ?? meta.defaults.distance ?? 0}
+                  min={0}
+                  max={500}
+                  step={4}
+                  display={t('animate.params.px', {
+                    value: Math.round(current.distance ?? 0),
+                  })}
+                  onChange={(value, coalesce) =>
+                    onParamChange({ distance: value }, coalesce)
+                  }
+                />
+              )}
+              <SliderRow
+                label={t('animate.params.duration')}
+                value={current.duration}
+                min={MIN_PRESET_DURATION_MS}
+                max={durationMax}
+                step={timingStep}
+                display={timing(current.duration)}
+                onChange={(value, coalesce) =>
+                  onParamChange({ duration: value }, coalesce)
+                }
+              />
+              <SliderRow
+                label={t('animate.params.delay')}
+                value={current.delay}
+                min={0}
+                max={delayMax}
+                step={timingStep}
+                display={timing(current.delay)}
+                onChange={(value, coalesce) =>
+                  onParamChange({ delay: value }, coalesce)
+                }
+              />
+              <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
+                <span>{t('animate.params.easing')}</span>
+                <EasingPicker
+                  label={t('animate.params.easing')}
+                  value={current.easing ?? meta.defaults.easing}
+                  defaultValue={meta.defaults.easing}
+                  onChange={(easing: Easing) =>
+                    onParamChange({ easing }, false)
+                  }
+                />
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </section>
+      </Section>
+    </div>
   );
 }
 
@@ -535,10 +596,10 @@ function PresetCard({
       onFocus={onFocus}
       onBlur={onBlur}
       className={cn(
-        'rounded-[var(--calqo-radius-sm)] border px-2 py-1.5 text-[11.5px] font-medium transition-colors',
+        'min-h-7 rounded-[8px] px-1.5 py-1 text-[11.5px] leading-tight transition-colors',
         active
-          ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
-          : 'border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
+          ? 'bg-[var(--calqo-accent-soft)] font-medium text-[var(--calqo-accent)] ring-1 ring-inset ring-[var(--calqo-accent-ring)]'
+          : 'bg-[var(--calqo-track)] text-[var(--calqo-text-2)] hover:text-[var(--calqo-text)]',
       )}
     >
       {label}
@@ -546,7 +607,13 @@ function PresetCard({
   );
 }
 
-function ParamRow({ label, children }: { label: string; children: React.ReactNode }) {
+function ParamRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex items-center justify-between gap-2 text-[12px] text-[var(--calqo-text-2)]">
       <span>{label}</span>
@@ -578,8 +645,7 @@ function SliderRow({
         <span>{label}</span>
         <span className="tabular-nums text-[var(--calqo-text)]">{display}</span>
       </div>
-      <input
-        type="range"
+      <GlassSlider
         aria-label={label}
         min={min}
         max={max}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GlassPanel } from '@/components/glass';
-import { useAiSettingsStore } from '@/editor/ai/aiSettings';
+import { aiSettingsStore, useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { useAppleFmStore } from '@/editor/ai/appleFmStore';
 import { useSavedSvgStore } from '@/editor/assets/savedSvgStore';
 import { useMissingAssetsWatcher } from '@/editor/assets/useMissingAssetsWatcher';
@@ -20,7 +20,6 @@ import { preloadDialogs } from './dialogLoaders';
 import type { NewProjectTab } from './NewProjectModal';
 import {
   AppSettingsModal,
-  EditDesignDialog,
   EmojiPickerDialog,
   ExportDialog,
   ExportEditableDialog,
@@ -37,7 +36,7 @@ import {
   NewProjectModal,
   OptimizeAssetsModal,
   ProjectManagerModal,
-  PromptTemplateDialog,
+  AiDesignDialog,
   ShortcutHelpModal,
   SvgLibraryDialog,
   TranslateDialog,
@@ -67,6 +66,8 @@ export function AppShell() {
   const toolDialog = useUiStore((s) => s.toolDialog?.kind);
   const optimizeOpen = useUiStore((s) => s.optimizeAssetsOpen);
   const showTabs = openTabCount > 1;
+  // With nothing open there is nothing to draw on or inspect.
+  const editing = useWorkspaceStore((s) => s.activeProjectId !== null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -121,6 +122,7 @@ export function AppShell() {
       useWorkspaceStore.subscribe(scheduleNativeMenuRefresh),
       useSelectionStore.subscribe(scheduleNativeMenuRefresh),
       useHistoryStore.subscribe(scheduleNativeMenuRefresh),
+      aiSettingsStore.subscribe(scheduleNativeMenuRefresh),
       useProjectStore.subscribe((state, previous) => {
         if (state.saveState !== previous.saveState) scheduleNativeMenuRefresh();
       }),
@@ -175,12 +177,12 @@ export function AppShell() {
         <TitleBar />
         {showTabs && <TabBar />}
 
-        <div className="grid min-h-0 grid-cols-[auto_1fr_auto]">
-          <ToolRail />
-          <div className="relative min-h-0 min-w-0">
+        <div className="flex min-h-0">
+          {editing && <ToolRail />}
+          <div className="relative min-h-0 min-w-0 flex-1">
             <Workspace />
           </div>
-          <Inspector />
+          {editing && <Inspector />}
         </div>
 
         <StatusBar
@@ -201,8 +203,8 @@ export function AppShell() {
       <LazyDialog open={exportOpen}>
         <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       </LazyDialog>
-      <LazyDialog open={aiDialog === 'template'}>
-        <PromptTemplateDialog
+      <LazyDialog open={aiDialog === 'design'}>
+        <AiDesignDialog
           onOpenAgentSettings={() => {
             setSettingsTab('agent');
             setSettingsOpen(true);
@@ -226,14 +228,6 @@ export function AppShell() {
       </LazyDialog>
       <LazyDialog open={aiDialog === 'generate'}>
         <GenerateImageDialog />
-      </LazyDialog>
-      <LazyDialog open={aiDialog === 'edit'}>
-        <EditDesignDialog
-          onOpenAgentSettings={() => {
-            setSettingsTab('agent');
-            setSettingsOpen(true);
-          }}
-        />
       </LazyDialog>
       <LazyDialog open={newProjectOpen}>
         <NewProjectModal

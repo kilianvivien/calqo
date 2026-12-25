@@ -456,7 +456,7 @@ describe('phase F — settings hardening', () => {
     expect(
       screen.getByRole('dialog', { name: /settings/i }),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: /ai provider/i }));
-    expect(screen.getByText(/ai is turned off/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /^(ai|ia)$/i }));
+    expect(screen.getByText(/choose a provider/i)).toBeInTheDocument();
   });
 });

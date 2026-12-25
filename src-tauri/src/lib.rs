@@ -74,6 +74,7 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.text",
     "insert.list",
     "insert.image",
+    "insert.generateImage",
     "insert.imageFromClipboard",
     "insert.svg",
     "insert.qr",
@@ -106,9 +107,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "view.fit",
     "view.toggleSnap",
     "view.theme",
-    "ai.promptTemplate",
+    "ai.design",
     "ai.translate",
-    "ai.editDesign",
     "ai.toggleAgentDrawing",
     "window.shortcuts",
     "help.welcome",
@@ -245,7 +245,7 @@ fn build_menu<R: Runtime>(
         .item(&item(
             app,
             "file.saveAsStarter",
-            tr(lang, "Save as Model", "Enregistrer comme modèle"),
+            tr(lang, "Save as Template", "Enregistrer comme modèle"),
             None,
         )?)
         .separator()
@@ -258,7 +258,11 @@ fn build_menu<R: Runtime>(
         .item(&item(
             app,
             "file.placeDesign",
-            tr(lang, "Place as Artwork…", "Placer comme illustration…"),
+            tr(
+                lang,
+                "Add Design File to Artboard…",
+                "Ajouter un fichier au plan de travail…",
+            ),
             None,
         )?)
         .item(&item(
@@ -449,8 +453,18 @@ fn build_menu<R: Runtime>(
         )?)
         .item(&item(
             app,
+            "insert.generateImage",
+            tr(lang, "Generate an Image…", "Générer une image…"),
+            None,
+        )?)
+        .item(&item(
+            app,
             "insert.imageFromClipboard",
-            tr(lang, "Image from Clipboard", "Image du presse-papiers"),
+            tr(
+                lang,
+                "Image from Clipboard",
+                "Image depuis le presse-papiers",
+            ),
             None,
         )?)
         .item(&item(app, "insert.svg", tr(lang, "SVG", "SVG"), None)?)
@@ -466,6 +480,84 @@ fn build_menu<R: Runtime>(
             "insert.brushes",
             tr(lang, "My Brushes…", "Mes pinceaux…"),
             None,
+        )?)
+        .build()?;
+
+    let align_menu = SubmenuBuilder::new(app, tr(lang, "Align", "Aligner"))
+        .item(&item(
+            app,
+            "object.alignLeft",
+            tr(lang, "Align Left", "Aligner à gauche"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignCenterH",
+            tr(lang, "Center Horizontally", "Centrer horizontalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignRight",
+            tr(lang, "Align Right", "Aligner à droite"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignTop",
+            tr(lang, "Align Top", "Aligner en haut"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignMiddle",
+            tr(lang, "Center Vertically", "Centrer verticalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.alignBottom",
+            tr(lang, "Align Bottom", "Aligner en bas"),
+            None,
+        )?)
+        .separator()
+        .item(&item(
+            app,
+            "object.distributeH",
+            tr(lang, "Distribute Horizontally", "Répartir horizontalement"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "object.distributeV",
+            tr(lang, "Distribute Vertically", "Répartir verticalement"),
+            None,
+        )?)
+        .build()?;
+    let arrange_menu = SubmenuBuilder::new(app, tr(lang, "Arrange", "Disposition"))
+        .item(&item(
+            app,
+            "object.forward",
+            tr(lang, "Bring Forward", "Avancer"),
+            Some("]"),
+        )?)
+        .item(&item(
+            app,
+            "object.backward",
+            tr(lang, "Send Backward", "Reculer"),
+            Some("["),
+        )?)
+        .item(&item(
+            app,
+            "object.front",
+            tr(lang, "Bring to Front", "Premier plan"),
+            Some("CmdOrCtrl+]"),
+        )?)
+        .item(&item(
+            app,
+            "object.back",
+            tr(lang, "Send to Back", "Arrière-plan"),
+            Some("CmdOrCtrl+["),
         )?)
         .build()?;
 
@@ -508,55 +600,8 @@ fn build_menu<R: Runtime>(
             None,
         )?)
         .separator()
-        .item(&item(
-            app,
-            "object.alignLeft",
-            tr(lang, "Align left", "Aligner à gauche"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.alignCenterH",
-            tr(lang, "Align horizontal centers", "Centrer horizontalement"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.alignRight",
-            tr(lang, "Align right", "Aligner à droite"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.alignTop",
-            tr(lang, "Align top", "Aligner en haut"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.alignMiddle",
-            tr(lang, "Align vertical centers", "Centrer verticalement"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.alignBottom",
-            tr(lang, "Align bottom", "Aligner en bas"),
-            None,
-        )?)
-        .separator()
-        .item(&item(
-            app,
-            "object.distributeH",
-            tr(lang, "Distribute horizontally", "Répartir horizontalement"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "object.distributeV",
-            tr(lang, "Distribute vertically", "Répartir verticalement"),
-            None,
-        )?)
+        .item(&align_menu)
+        .item(&arrange_menu)
         .separator()
         .item(&item(
             app,
@@ -570,44 +615,19 @@ fn build_menu<R: Runtime>(
             tr(lang, "Animation Theme…", "Thème d’animation…"),
             None,
         )?)
-        .separator()
-        .item(&item(
-            app,
-            "object.forward",
-            tr(lang, "Bring Forward", "Avancer"),
-            Some("]"),
-        )?)
-        .item(&item(
-            app,
-            "object.backward",
-            tr(lang, "Send Backward", "Reculer"),
-            Some("["),
-        )?)
-        .item(&item(
-            app,
-            "object.front",
-            tr(lang, "Bring to Front", "Premier plan"),
-            Some("CmdOrCtrl+]"),
-        )?)
-        .item(&item(
-            app,
-            "object.back",
-            tr(lang, "Send to Back", "Arrière-plan"),
-            Some("CmdOrCtrl+["),
-        )?)
         .build()?;
 
     let view_menu = SubmenuBuilder::new(app, tr(lang, "View", "Affichage"))
         .item(&item(
             app,
             "view.zoomIn",
-            tr(lang, "Zoom In", "Zoomer"),
+            tr(lang, "Zoom In", "Zoom avant"),
             Some("CmdOrCtrl+="),
         )?)
         .item(&item(
             app,
             "view.zoomOut",
-            tr(lang, "Zoom Out", "Dézoomer"),
+            tr(lang, "Zoom Out", "Zoom arrière"),
             Some("CmdOrCtrl+-"),
         )?)
         .item(&item(
@@ -626,7 +646,7 @@ fn build_menu<R: Runtime>(
         .item(&item(
             app,
             "view.overview",
-            tr(lang, "All artboards", "Tous les plans de travail"),
+            tr(lang, "All Artboards", "Tous les plans de travail"),
             None,
         )?)
         .item(&item(
@@ -659,17 +679,11 @@ fn build_menu<R: Runtime>(
     let ai_menu = SubmenuBuilder::new(app, tr(lang, "AI", "IA"))
         .item(&item(
             app,
-            "ai.promptTemplate",
-            tr(lang, "Prompt to Template…", "Prompt vers modèle…"),
-            None,
-        )?)
-        .item(&item(
-            app,
-            "ai.editDesign",
+            "ai.design",
             tr(
                 lang,
-                "Edit Design with AI…",
-                "Modifier le design avec l’IA…",
+                "Create or Edit with AI…",
+                "Créer ou modifier avec l’IA…",
             ),
             None,
         )?)
@@ -763,26 +777,32 @@ fn set_menu_locale(
 
 /// Grey out / re-enable menu items by id. The web shell computes each command's
 /// enabled state (project open, selection, history) and pushes the map here so the
-/// native bar matches. Walks the top-level submenus since every custom item lives
-/// one level deep.
+/// native bar matches.
 #[tauri::command]
 fn set_menu_enabled(app: AppHandle, states: HashMap<String, bool>) -> tauri::Result<()> {
     let Some(menu) = app.menu() else {
         return Ok(());
     };
-    for kind in menu.items()? {
-        if let MenuItemKind::Submenu(submenu) = kind {
-            for child in submenu.items()? {
-                let id = child.id().as_ref();
-                let Some(&enabled) = states.get(id) else {
-                    continue;
-                };
-                match child {
-                    MenuItemKind::MenuItem(menu_item) => menu_item.set_enabled(enabled)?,
-                    MenuItemKind::Check(check_item) => check_item.set_enabled(enabled)?,
-                    _ => {}
-                }
-            }
+    enable_items(menu.items()?, &states)
+}
+
+/// Items can sit in a submenu of a menu, such as Object ▸ Align.
+fn enable_items<R: tauri::Runtime>(
+    items: Vec<MenuItemKind<R>>,
+    states: &HashMap<String, bool>,
+) -> tauri::Result<()> {
+    for item in items {
+        if let MenuItemKind::Submenu(submenu) = &item {
+            enable_items(submenu.items()?, states)?;
+            continue;
+        }
+        let Some(&enabled) = states.get(item.id().as_ref()) else {
+            continue;
+        };
+        match item {
+            MenuItemKind::MenuItem(menu_item) => menu_item.set_enabled(enabled)?,
+            MenuItemKind::Check(check_item) => check_item.set_enabled(enabled)?,
+            _ => {}
         }
     }
     Ok(())
@@ -890,7 +910,6 @@ pub fn run() {
             appearance::system_appearance,
             appearance::set_window_material,
             sharing::stage_shared_file,
-            sharing::drag_shared_file,
             sharing::share_file,
             relocate::needs_relocation,
             relocate::move_to_applications,

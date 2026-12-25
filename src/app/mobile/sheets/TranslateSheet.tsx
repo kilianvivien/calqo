@@ -49,7 +49,7 @@ function LocaleSelect({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value as LocaleCode)}
-        className="h-11 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[14px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="h-11 w-full field px-2 text-[14px] text-[var(--calqo-text)]"
       >
         {options.map((code) => (
           <option key={code} value={code}>

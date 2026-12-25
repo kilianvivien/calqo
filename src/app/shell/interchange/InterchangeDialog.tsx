@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileUp, Link2, X } from 'lucide-react';
+import { FileUp, Link2 } from 'lucide-react';
 import {
   GlassButton,
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import { fonts } from '@/lib/adapters';
@@ -377,26 +377,18 @@ function InterchangeDialogInner({
       open
       onClose={close}
       labelledBy="interchange-title"
-      className="glass glass-strong flex max-h-[88vh] w-[min(720px,calc(100vw-3rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[88vh] w-[min(720px,calc(100vw-3rem))] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2
-            id="interchange-title"
-            className="text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            {title}
-          </h2>
-          <p className="mt-0.5 truncate text-[12px] text-[var(--calqo-text-3)]">
-            {source
-              ? `${source.name} · ${APPS[source.figma?.manifest.app ?? source.format] ?? source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
-              : t('interchange.formats')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="interchange-title"
+        title={title}
+        subtitle={
+          source
+            ? `${source.name} · ${APPS[source.figma?.manifest.app ?? source.format] ?? source.format.toUpperCase()} · ${t('interchange.pageCount', { count: source.pages.length })}`
+            : t('interchange.formats')
+        }
+        onClose={close}
+      />
 
       <input
         ref={inputRef}
@@ -411,7 +403,7 @@ function InterchangeDialogInner({
         }}
       />
 
-      <div className="calqo-scroll min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-4 -m-1 overflow-y-auto p-1">
         {error && (
           <p
             role="alert"

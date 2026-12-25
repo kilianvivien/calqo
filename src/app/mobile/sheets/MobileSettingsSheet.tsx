@@ -43,7 +43,7 @@ function Field({
         autoCorrect="off"
         spellCheck={false}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[14px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+        className="h-11 w-full field px-3 text-[14px] text-[var(--calqo-text)]"
       />
     </label>
   );
@@ -98,7 +98,7 @@ export function MobileSettingsSheet({
           onChange={(event) =>
             setProvider(event.target.value as typeof settings.providerId)
           }
-          className="h-11 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[14px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+          className="h-11 w-full field px-3 text-[14px] text-[var(--calqo-text)]"
         >
           {MOBILE_PROVIDER_LIST.map((option) => (
             <option key={option.id} value={option.id}>

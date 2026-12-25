@@ -149,7 +149,7 @@ export default function WelcomeTour({
       open={open}
       onClose={onClose}
       labelledBy="tour-title"
-      className="tour glass glass-strong rounded-[28px]"
+      className="tour"
     >
       <div className="tour-canvas" onKeyDown={onKeyDown}>
         <TourPoster

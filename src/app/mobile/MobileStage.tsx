@@ -27,6 +27,7 @@ import {
   LayerRenderer,
   type NodeRegistry,
 } from '@/editor/canvas/LayerRenderer';
+import { endTextResize, reflowTextBox, textResizePatch } from '@/editor/canvas/liveTextBox';
 import { useStableLayerHandlers } from '@/editor/canvas/useStableLayerHandlers';
 import {
   installContentSurface,
@@ -95,6 +96,13 @@ function touchDistance(a: Touch, b: Touch): number {
  * identically (groups scale children, ellipses are centre-origin, polygons keep
  * their point list proportional). */
 function commitNode(projectId: string, layer: CalqoLayer, node: Konva.Node): void {
+  const textPatch = textResizePatch(layer, node);
+  if (textPatch) {
+    node.scale({ x: 1, y: 1 });
+    updateLayerInActiveArtboard(projectId, layer.id, textPatch);
+    endTextResize(layer.id);
+    return;
+  }
   const scaleX = node.scaleX();
   const scaleY = node.scaleY();
   const width = Math.max(1, layer.w * scaleX);
@@ -536,6 +544,7 @@ export function MobileStage({
       setGuides([]);
     },
     onTransformStart: () => {},
+    onTransform: reflowTextBox,
     onTransformEnd: (target, node) => commitNode(project.id, target, node),
     onTextEdit: (target) => {
       if ((target.type === 'text' || target.type === 'list') && !target.locked) {

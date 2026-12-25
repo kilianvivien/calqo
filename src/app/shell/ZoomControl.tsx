@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minus, Plus } from 'lucide-react';
+import { GlassIconButton } from '@/components/glass';
 import { ZOOM_STEP } from '@/editor/canvas/viewport';
 import { useUiStore } from '@/lib/state/uiStore';
 
-/** Floating zoom pill over the canvas (GeoCarto §canvas chrome): − {pct} + ⤢. */
+/** Zoom in the status bar, so that nothing covers the artwork. */
 export function ZoomControl() {
   const { t } = useTranslation('editor');
   const zoom = useUiStore((s) => s.zoom);
@@ -11,35 +12,44 @@ export function ZoomControl() {
   const requestFit = useUiStore((s) => s.requestFit);
 
   return (
-    <div className="glass pointer-events-auto absolute right-3 top-3 z-30 flex items-center gap-0.5 rounded-[var(--calqo-radius-md)] p-1 text-[var(--calqo-text-2)] shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
-      <button
-        type="button"
-        aria-label={t('status.zoomOut')}
+    <div
+      role="group"
+      aria-label={t('status.zoom')}
+      className="flex items-center gap-0.5"
+    >
+      <GlassIconButton
+        label={t('status.zoomOut')}
+        size={22}
+        tooltipPlacement="top"
         onClick={() => setZoom(zoom / ZOOM_STEP)}
-        className="touch-hitarea flex h-7 w-7 items-center justify-center rounded-[var(--calqo-radius-xs)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
       >
-        <Minus size={15} />
-      </button>
-      <span className="mono w-12 text-center text-[12px] font-semibold text-[var(--calqo-text)]">
+        <Minus size={13} />
+      </GlassIconButton>
+      <button
+        type="button"
+        title={t('status.zoomActual')}
+        aria-label={t('status.zoomActual')}
+        onClick={() => setZoom(1)}
+        className="h-[22px] w-11 rounded-md text-center tabular-nums text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]"
+      >
         {Math.round(zoom * 100)}%
-      </span>
-      <button
-        type="button"
-        aria-label={t('status.zoomIn')}
+      </button>
+      <GlassIconButton
+        label={t('status.zoomIn')}
+        size={22}
+        tooltipPlacement="top"
         onClick={() => setZoom(zoom * ZOOM_STEP)}
-        className="touch-hitarea flex h-7 w-7 items-center justify-center rounded-[var(--calqo-radius-xs)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
       >
-        <Plus size={15} />
-      </button>
-      <span className="mx-0.5 h-4 w-px bg-[var(--calqo-divider)]" />
-      <button
-        type="button"
-        aria-label={t('status.fitToScreen')}
+        <Plus size={13} />
+      </GlassIconButton>
+      <GlassIconButton
+        label={t('status.fitToScreen')}
+        size={22}
+        tooltipPlacement="top"
         onClick={requestFit}
-        className="touch-hitarea flex h-7 w-7 items-center justify-center rounded-[var(--calqo-radius-xs)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
       >
-        <Maximize2 size={14} />
-      </button>
+        <Maximize2 size={12} />
+      </GlassIconButton>
     </div>
   );
 }

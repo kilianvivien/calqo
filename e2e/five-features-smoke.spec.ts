@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enableTestAi } from './helpers/ai';
+import { enableTestAi, openAi } from './helpers/ai';
 
 async function downloadBuffer(download: import('@playwright/test').Download): Promise<Buffer> {
   const stream = await download.createReadStream();
@@ -37,17 +37,17 @@ test('starter gallery: instantiate a bundled starter and edit it', async ({ page
 
   // Open the new-project modal from the title bar and switch to Starters.
   await page.getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('radio', { name: 'Starters' }).click();
+  await page.getByRole('radio', { name: 'Templates' }).click();
 
-  await page.getByRole('searchbox', { name: 'Search starters' }).fill('announcement');
+  await page.getByRole('searchbox', { name: 'Search templates' }).fill('announcement');
   await page.getByRole('combobox', { name: 'Filter by format' }).selectOption('ig-square');
 
   // Previewing does not create a project until the user confirms.
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Choose a starter' })).toBeVisible();
-  await page.getByRole('button', { name: 'Use this starter' }).click();
+  await expect(page.getByRole('dialog', { name: 'Choose a template' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use this template' }).click();
   await expect(
     page.getByRole('button', { name: 'Announcement (IG square)' }),
   ).toBeVisible();
@@ -60,11 +60,11 @@ test('starter gallery: instantiate a bundled starter and edit it', async ({ page
   await page.locator('[data-tool="text"]').click();
   await page.locator('.konvajs-content canvas').first().click({ position: { x: 240, y: 180 }, force: true });
   await page.getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('radio', { name: 'Starters' }).click();
+  await page.getByRole('radio', { name: 'Templates' }).click();
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();
-  await page.getByRole('button', { name: 'Use this starter' }).click();
+  await page.getByRole('button', { name: 'Use this template' }).click();
   await expect(
     page.getByRole('button', { name: 'Announcement (IG square)' }),
   ).toHaveCount(3);
@@ -73,12 +73,12 @@ test('starter gallery: instantiate a bundled starter and edit it', async ({ page
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Projects' }).click();
   const manager = page.getByRole('dialog', { name: 'Projects' });
-  await manager.getByRole('button', { name: 'Save as starter' }).first().click();
+  await manager.getByRole('button', { name: 'Save as template' }).first().click();
   await page.waitForTimeout(800);
   await manager.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('radio', { name: 'Starters' }).click();
-  await expect(page.getByText('My starters', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Templates' }).click();
+  await expect(page.getByText('My templates', { exact: true })).toBeVisible();
 });
 
 test('editable HTML export mode is offered and produces a .html download', async ({ page }) => {
@@ -94,7 +94,7 @@ test('editable HTML export mode is offered and produces a .html download', async
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByRole('radio', { name: 'HTML' }).click();
   // The old raster wrapper is now clearly labelled; pick the editable mode.
-  await expect(page.getByRole('radio', { name: 'Image wrapper' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'As an image' })).toBeVisible();
   await page.getByRole('radio', { name: 'Editable' }).click();
 
   const downloadPromise = page.waitForEvent('download');
@@ -210,7 +210,7 @@ test('missing-asset repair badge and modal appear for a broken import', async ({
   };
 
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import .calqo' }).click();
+  await page.getByRole('button', { name: 'Open a file…' }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: 'broken.calqo',
@@ -233,16 +233,16 @@ test('missing-asset repair badge and modal appear for a broken import', async ({
   await page.getByRole('button', { name: 'Replace 1 file' }).click();
   await expect(page.getByText('No files are missing.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByText(/missing asset/)).toHaveCount(0);
+  await expect(page.getByText(/missing file/)).toHaveCount(0);
 
   // The relink remains exactly one undoable edit and redo restores the repair.
   await page.keyboard.press('Meta+z');
-  await expect(page.getByText(/1 missing asset/)).toBeVisible();
+  await expect(page.getByText(/1 missing file/)).toBeVisible();
   await page.keyboard.press('Meta+Shift+z');
-  await expect(page.getByText(/1 missing asset/)).toHaveCount(0);
+  await expect(page.getByText(/1 missing file/)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Export' }).getByText(/missing asset/)).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Export' }).getByText(/missing file/)).toHaveCount(0);
 });
 
 test('asset health: oversized import previews and applies an undoable optimization', async ({ page }) => {
@@ -252,8 +252,9 @@ test('asset health: oversized import previews and applies an undoable optimizati
   // the same flow as a large phone photo without bloating the repository.
   await page.getByRole('button', { name: 'Open settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await settings.getByLabel('Long edge (px)').fill('50');
-  await settings.getByLabel('Long edge (px)').blur();
+  await settings.getByText('Large file warnings').click();
+  await settings.getByLabel('Longest side (px)').fill('50');
+  await settings.getByLabel('Longest side (px)').blur();
   await settings.getByRole('button', { name: 'Close' }).click();
 
   const dataUrl = await page.evaluate(() => {
@@ -275,15 +276,15 @@ test('asset health: oversized import previews and applies an undoable optimizati
     },
   };
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import .calqo' }).click();
+  await page.getByRole('button', { name: 'Open a file…' }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({ name: 'health.calqo', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(envelope)) });
   await expect(page.getByRole('status')).toContainText('large.png');
-  await page.getByRole('status').getByRole('button', { name: 'Optimize assets…' }).click();
-  const optimize = page.getByRole('dialog', { name: 'Optimize assets' });
+  await page.getByRole('status').getByRole('button', { name: 'Make images smaller…' }).click();
+  const optimize = page.getByRole('dialog', { name: 'Make images smaller' });
   await expect(optimize.getByText(/100×100px.*→.*30×30px/)).toBeVisible();
   await optimize.getByRole('button', { name: 'Apply (1)' }).click();
-  await expect(optimize.getByText(/Optimized 1 asset/)).toBeVisible();
+  await expect(optimize.getByText(/1 image made smaller/)).toBeVisible();
   await optimize.getByRole('button', { name: 'Close' }).first().click();
 
   await page.keyboard.press('Meta+z');
@@ -323,12 +324,13 @@ test('Brand Lite applies a profile to projects, prompt generation, and logo inse
   await page.getByRole('button', { name: 'Open settings' }).click();
   settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByRole('tab', { name: 'Brand' }).click();
-  await settings.getByRole('button', { name: 'Insert into current project' }).click();
+  await settings.getByRole('button', { name: 'Add to the open project' }).click();
   await expect(settings.getByText('Logo inserted into the open project.')).toBeVisible();
   await settings.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByRole('button', { name: 'Prompt a template' }).click();
-  const prompt = page.getByRole('dialog', { name: 'Prompt a template' });
+  await openAi(page, 'Create or edit with AI…');
+  const prompt = page.getByRole('dialog', { name: 'Design with AI' });
+  await prompt.getByRole('radio', { name: 'New design' }).click();
   await prompt.getByLabel('Brand').selectOption({ label: 'Acme' });
   await prompt.getByPlaceholder(/bold sale announcement/i).fill('Acme launch');
   await prompt.getByRole('button', { name: 'Generate' }).click();

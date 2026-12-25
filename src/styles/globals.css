@@ -70,19 +70,22 @@ body {
   }
 }
 
-/* Section eyebrows — all-caps tracked labels for panel headers. */
+/* Panel headers, in sentence case like the rest of the interface. */
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--calqo-text-3);
+  color: var(--calqo-text-2);
 }
 
 /* Visible focus ring for keyboard users on interactive glass surfaces. */
 :focus-visible {
   outline: 2px solid var(--calqo-accent-ring);
   outline-offset: 2px;
+}
+
+/* Focus rests on the dialog when it opens; only its controls show a ring. */
+[role='dialog']:focus-visible {
+  outline: none;
 }
 
 /* Touch ergonomics (iPad / touch screens): taps fire immediately instead of
@@ -155,4 +158,109 @@ canvas {
 /* Selected words keep their own color, so a new one shows at once. */
 .calqo-styled-text ::selection {
   background: color-mix(in srgb, var(--calqo-accent) 35%, transparent);
+}
+
+/* Menus, scrollbars and checkboxes drawn by the browser follow the theme. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* One look for every menu, in place of each browser's own arrow. */
+select:not([multiple], [size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2386868b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+html select:not([multiple], [size]) {
+  padding-right: 26px;
+}
+
+/* One quiet look for every field: a soft fill and no frame until it is used.
+   In a layer, so a utility can still change one of them. */
+@layer components {
+  .field {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background-color: var(--calqo-track);
+    outline: none;
+    transition:
+      border-color var(--calqo-t-fast),
+      background-color var(--calqo-t-fast),
+      box-shadow var(--calqo-t-fast);
+  }
+  .field:hover {
+    background-color: color-mix(in srgb, var(--calqo-text) 9%, transparent);
+  }
+  .field:is(:focus, :focus-within) {
+    border-color: var(--calqo-accent);
+    box-shadow: 0 0 0 3px var(--calqo-accent-ring);
+  }
+  .field[type='number'] {
+    appearance: textfield;
+  }
+  .field[type='number']::-webkit-inner-spin-button,
+  .field input[type='number']::-webkit-inner-spin-button {
+    display: none;
+  }
+}
+html[data-increase-contrast] .field {
+  border-color: var(--calqo-text-3);
+}
+
+/* A thin track that fills as it moves, and a white knob. */
+.glass-slider {
+  --track: color-mix(in srgb, var(--calqo-text) 14%, transparent);
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--track) var(--from),
+      var(--calqo-accent) var(--from) var(--to),
+      var(--track) var(--to)
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.glass-slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  transition: scale var(--calqo-t-fast) var(--calqo-ease-out);
+}
+.glass-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 0 0 0.5px rgba(0, 0, 0, 0.16);
+}
+.glass-slider:active::-webkit-slider-thumb {
+  scale: 1.12;
+}
+.glass-slider:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-slider::-webkit-slider-thumb {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .glass-slider {
+    appearance: auto;
+  }
 }

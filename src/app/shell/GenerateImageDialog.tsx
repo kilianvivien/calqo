@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImagePlus, X } from 'lucide-react';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { ImagePlus } from 'lucide-react';
+import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
 import { addGeneratedImage } from '@/editor/commands/projectCommands';
 import { PROVIDER_PRESETS, useAiSettingsStore } from '@/editor/ai/aiSettings';
 import { GENERATION_ENGINES } from '@/editor/ai/imaging/generationEngines';
@@ -21,8 +21,7 @@ const ASPECTS = {
 } as const;
 type Aspect = 'artboard' | keyof typeof ASPECTS;
 
-const field =
-  'w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 py-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]';
+const field = 'w-full field px-3 py-2 text-[12.5px] text-[var(--calqo-text)]';
 
 /** Text to image, placed as one ordinary image layer (roadmap-1.0 B10). The
  * prompt lives only in this dialog: it never reaches the project. */
@@ -68,6 +67,12 @@ function GenerateImageDialogInner() {
       (e) => e.id === (choice ?? store.apiEngines.imageGeneration),
     ) ??
     GENERATION_ENGINES.find((e) => isReady(e.id)) ??
+    // A custom server without a model: ask for it here.
+    GENERATION_ENGINES.find(
+      (e) =>
+        e.capabilities.provider === 'custom' &&
+        !!providers.custom.baseUrl.trim(),
+    ) ??
     GENERATION_ENGINES[0];
   const custom = engine.capabilities.provider === 'custom';
   const provider = PROVIDER_PRESETS[engine.capabilities.provider!].label;
@@ -121,25 +126,14 @@ function GenerateImageDialogInner() {
       open
       onClose={close}
       labelledBy="generate-image-title"
-      className="tool-dialog tool-controls glass glass-strong calqo-scroll max-h-[88vh] w-[min(520px,100%)] overflow-y-auto rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="tool-dialog tool-controls calqo-scroll max-h-[88vh] w-[min(520px,100%)] overflow-y-auto p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="generate-image-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <ImagePlus size={17} className="text-[var(--calqo-accent)]" />
-            {t('generate.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('generate.subtitle', { artboard: artboard.name })}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="generate-image-title"
+        title={t('generate.title')}
+        subtitle={t('generate.subtitle', { artboard: artboard.name })}
+        onClose={close}
+      />
 
       <fieldset
         disabled={busy}

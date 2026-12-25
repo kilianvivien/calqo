@@ -33,8 +33,7 @@ function toPreview(plan: TransferPlan): Record<string, LayerAnimation> {
   return preview;
 }
 
-const sectionTitle =
-  'text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]';
+const sectionTitle = 'eyebrow';
 const smallButton =
   'inline-flex items-center gap-1.5 rounded-[var(--calqo-radius-sm)] px-2 py-1 text-[11.5px] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)] disabled:opacity-40';
 
@@ -159,6 +158,8 @@ export function MotionReuse({
     const plan = planMotionPreset(preset, artboard, selectedIds);
     if (!commit(plan)) setToast(t('animate.reuse.nothingApplies'));
   };
+
+  if (!source && !clipboard && presets.length === 0) return null;
 
   return (
     <section
@@ -306,7 +307,7 @@ export function MotionReuse({
             placeholder={source.name}
             aria-label={t('animate.reuse.presetName')}
             onChange={(event) => setPresetName(event.target.value)}
-            className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)]"
+            className="field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
           />
           <label className="flex items-center gap-2 text-[11.5px] text-[var(--calqo-text-2)]">
             <input

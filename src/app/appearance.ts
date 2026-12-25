@@ -100,6 +100,12 @@ export function installAppearance(): () => void {
   const followTheme = () =>
     useUiStore.getState().followSystemTheme(!!dark?.matches);
 
+  const focused = () => root.removeAttribute('data-window-inactive');
+  const blurred = () => root.setAttribute('data-window-inactive', '');
+  if (desktop.isMac) {
+    window.addEventListener('focus', focused);
+    window.addEventListener('blur', blurred);
+  }
   dark?.addEventListener('change', followTheme);
   contrast?.addEventListener('change', apply);
   const unsubscribe = useUiStore.subscribe((state, previous) => {
@@ -130,6 +136,8 @@ export function installAppearance(): () => void {
     disposed = true;
     stop?.();
     unsubscribe();
+    window.removeEventListener('focus', focused);
+    window.removeEventListener('blur', blurred);
     dark?.removeEventListener('change', followTheme);
     contrast?.removeEventListener('change', apply);
   };

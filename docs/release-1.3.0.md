@@ -30,8 +30,7 @@ Build a draft with the [Release workflow](releasing.md#cutting-a-release) and us
       from the disk image, and accept the offer to move to Applications.
 - [ ] **Files.** Double-click a `.calqo` file with Calqo closed and open. Use Open Recent.
       Close with <kbd>⌘W</kbd>, the red button and Quit, with unsaved work.
-- [ ] **Drag and paste.** Drop an image at the pointer. Drag a board to Finder, Mail and
-      Messages. Paste from Pages and Figma.
+- [ ] **Drag and paste.** Drop an image at the pointer. Paste from Pages and Figma.
 - [ ] **Appearance.** With Calqo open, change light and dark, the accent color, Reduce
       Transparency, Increase Contrast and Reduce Motion. Look for stale or slow glass.
 - [ ] **Windows and menus.** Full screen, tiling and title bar double-click. Editing

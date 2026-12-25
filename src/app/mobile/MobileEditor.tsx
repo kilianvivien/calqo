@@ -357,7 +357,6 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           id: 'workspace',
           label: t('mobile.toolbar.workspace'),
           icon: LayoutGrid,
-          accent: true,
           onClick: () => setSheet('workspace'),
         },
         {

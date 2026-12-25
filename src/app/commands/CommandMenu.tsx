@@ -48,7 +48,7 @@ export function CommandMenu({
   return (
     <div
       ref={ref}
-      className="glass glass-strong flex max-h-[inherit] overflow-hidden rounded-xl border border-[var(--calqo-divider)] text-[var(--calqo-text)] shadow-xl"
+      className="pop-in glass glass-strong flex max-h-[inherit] overflow-hidden rounded-xl border border-[var(--calqo-divider)] text-[var(--calqo-text)] shadow-xl"
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -101,6 +101,9 @@ export function CommandMenu({
                   disabled={!getAppCommandState(id).enabled}
                   className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] enabled:hover:bg-[var(--calqo-hover)] focus-visible:bg-[var(--calqo-hover)] disabled:opacity-40 ${id === 'edit.delete' ? 'text-red-500' : ''}`}
                   onClick={() => {
+                    // A dialog gives focus back to what had it: the menu's own
+                    // button, as this item is about to go.
+                    trigger?.current?.focus();
                     onClose();
                     invokeAppCommandSync(id);
                   }}

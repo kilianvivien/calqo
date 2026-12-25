@@ -514,6 +514,7 @@ test('the inspector Arc preset fits a starter headline for every locale, in one 
     const l = result.project.artboards[0].layers[1];
     return { id: result.project.id, x: l.x, y: l.y, w: l.w, h: l.h };
   });
+  await page.getByRole('button', { name: 'Effects', exact: true }).click();
   await page.getByRole('button', { name: 'Arc', exact: true }).click();
   const state = () =>
     page.evaluate(async (id) => {

@@ -1,3 +1,4 @@
+import { GlassSlider } from '@/components/glass';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -44,11 +45,12 @@ export function AnimationTransport() {
   const expanded = useTimelineStore((s) => s.expanded);
   const setExpanded = useTimelineStore((s) => s.setExpanded);
   const setDockHeight = useTimelineStore((s) => s.setDockHeight);
+  const visible = !!project && !!artboard;
   const dockRef = useRef<HTMLDivElement>(null);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = dockRef.current;
-    if (!expanded || !node || typeof ResizeObserver === 'undefined') {
+    if (!node || typeof ResizeObserver === 'undefined') {
       setDockHeight(0);
       return undefined;
     }
@@ -59,7 +61,7 @@ export function AnimationTransport() {
       observer.disconnect();
       setDockHeight(0);
     };
-  }, [expanded, setDockHeight]);
+  }, [setDockHeight, visible]);
 
   const hasAnimation =
     !!artboard &&
@@ -188,8 +190,7 @@ export function AnimationTransport() {
         </button>
 
         {!expanded && (
-          <input
-            type="range"
+          <GlassSlider
             aria-label={t('animate.transport.scrub')}
             min={0}
             max={Math.max(1, durationMs)}

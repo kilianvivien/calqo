@@ -10,7 +10,6 @@ import {
   Search,
   Star,
   Trash2,
-  X,
 } from 'lucide-react';
 import { dialog } from '@/lib/adapters';
 import type { ProjectSummary } from '@/lib/adapters';
@@ -24,7 +23,12 @@ import {
 } from '@/editor/commands/projectCommands';
 import { exportProjectFile } from '@/editor/export/calqoFile';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import {
+  GlassButton,
+  GlassIconButton,
+  ModalHeader,
+  ModalOverlay,
+} from '@/components/glass';
 import {
   filterAndSortProjectSummaries,
   type ProjectSort,
@@ -232,30 +236,23 @@ export function ProjectManagerModal({
       open={open}
       onClose={onClose}
       labelledBy="projects-title"
-      className="glass glass-strong flex max-h-[calc(100dvh-48px)] w-[min(680px,100%)] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[calc(100dvh-48px)] w-[min(680px,100%)] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="projects-title"
-            className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            <FolderOpen size={17} className="text-[var(--calqo-accent)]" />
+      <ModalHeader
+        id="projects-title"
+        title={
+          <>
             {t('projects.title')}
             {summaries && summaries.length > 0 && (
               <span className="rounded-full bg-[var(--calqo-glass-thin)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--calqo-text-3)]">
                 {summaries.length}
               </span>
             )}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('projects.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={onClose}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+          </>
+        }
+        subtitle={t('projects.subtitle')}
+        onClose={onClose}
+      />
 
       <div className="mb-3 grid shrink-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="flex h-9 min-w-0 items-center gap-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 focus-within:border-[var(--calqo-accent)] focus-within:ring-2 focus-within:ring-[var(--calqo-accent-ring)]">
@@ -291,7 +288,7 @@ export function ProjectManagerModal({
         </label>
       </div>
 
-      <div className="calqo-scroll min-h-0 max-h-[min(500px,55dvh)] flex-1 overflow-y-auto overscroll-contain pr-1">
+      <div className="calqo-scroll min-h-0 max-h-[min(500px,55dvh)] flex-1 -m-1 overflow-y-auto p-1 overscroll-contain">
         {summaries === null ? (
           <p className="px-1 py-10 text-center text-[13px] text-[var(--calqo-text-3)]">
             {t('projects.loading')}

@@ -34,7 +34,7 @@ export function ReportPanel() {
           <X size={14} />
         </GlassIconButton>
       </header>
-      <div className="calqo-scroll min-h-0 flex-1 space-y-3 overflow-y-auto">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-3 -m-1 overflow-y-auto p-1">
         <ReportCounts entries={report.entries} narrow />
         <ReportList
           entries={report.entries}

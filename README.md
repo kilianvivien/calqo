@@ -56,8 +56,8 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
   <a href="public/starters/reading-list.calqo"><img width="32%" src="public/starters/thumbnails/reading-list.webp" alt="Cream and navy editorial reading list" /></a>
 </p>
 
-Pick a preview to inspect its project file, or [browse all 90 starters](public/starters/).
-In Calqo, open a starter and replace the sample copy, colors and images with your own.
+Pick a preview to inspect its project file, or [browse all 90 templates](public/starters/).
+In Calqo, open a template and replace the sample copy, colors and images with your own.
 
 ## What's new in 1.3.0
 
@@ -184,7 +184,6 @@ open tab’s artboard, zoom, pan and selected layers across restarts.
 | --- | --- |
 | One-click cutouts with Apple Vision (macOS 14 or later), with nothing to install | The downloadable U²-Netp model |
 | New photos are framed around faces or the main subject | New photos are framed around their center |
-| Drag a board or selection to any app | Drag to the desktop in Chrome or Edge, otherwise use Export |
 | System share sheet, export progress in the Dock, Show in Finder | The browser's share sheet or a download |
 | System accent color and window material | Calqo's own accent and glass |
 
@@ -204,8 +203,8 @@ Then try these on your own design:
 ## Work with other design apps
 
 - **File → Open design file** turns an SVG, a PDF, a Photoshop file or a
-  PDF-compatible Illustrator file into a new project. **Place as artwork** adds
-  it to the current artboard as one group. You can also drop a PDF, Photoshop or
+  PDF-compatible Illustrator file into a new project. **Add design file to
+  artboard** adds it to the current artboard as one group. You can also drop a PDF, Photoshop or
   Illustrator file on the canvas.
 - Before anything is added, Calqo compares the result with the original and
   lists what stayed editable, changed, became a picture or was left out.

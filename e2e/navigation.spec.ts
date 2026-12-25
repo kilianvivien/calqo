@@ -10,7 +10,7 @@ async function open(page: Page) {
     .click();
   const stage = page.locator('.konvajs-content').first();
   await expect(stage).toBeVisible();
-  await page.locator('[data-tool="rect"]').click();
+  await page.keyboard.press('r');
   const box = (await stage.boundingBox())!;
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(center.x - 60, center.y - 60);

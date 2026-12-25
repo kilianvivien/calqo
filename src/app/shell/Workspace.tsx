@@ -10,7 +10,8 @@ import { useTimelineStore } from '@/lib/state/timelineStore';
 import { ArtboardDots } from './ArtboardDots';
 import { ArtboardOverview } from './ArtboardOverview';
 import { FormatGrid } from './FormatGrid';
-import { ZoomControl } from './ZoomControl';
+import { invokeAppCommandSync } from '@/app/commands/appCommands';
+import { RecentProjects } from './RecentProjects';
 import { AnimationTransport, ReviewPanel } from './lazyPanes';
 import { LoadingNote } from './ProgressNotice';
 import { readLaunchPreview } from '@/app/launchPreview';
@@ -69,14 +70,28 @@ export function Workspace() {
               </span>
               <span className="starter-fan" aria-hidden="true">
                 {FEATURED_STARTERS.map((id) => (
-                  <img key={id} src={`/starters/thumbnails/${id}.webp`} alt="" />
+                  <img
+                    key={id}
+                    src={`/starters/thumbnails/${id}.webp`}
+                    alt=""
+                  />
                 ))}
               </span>
             </button>
+            <RecentProjects />
             <section>
-              <h2 className="text-[17px] font-semibold tracking-tight text-[var(--calqo-text)]">
-                {t('newProject.title')}
-              </h2>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-[17px] font-semibold tracking-tight text-[var(--calqo-text)]">
+                  {t('newProject.title')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => invokeAppCommandSync('file.open')}
+                  className="text-[12.5px] font-medium text-[var(--calqo-accent)] hover:underline"
+                >
+                  {t('newProject.openFile')}
+                </button>
+              </div>
               <p className="mb-4 mt-1 text-[12.5px] text-[var(--calqo-text-2)]">
                 {t('newProject.subtitle')}
               </p>
@@ -88,7 +103,7 @@ export function Workspace() {
         </div>
       ) : (
         <>
-          {/* The expanded timeline docks below the canvas instead of
+          {/* The timeline docks below the canvas instead of
               covering the artboard. */}
           <div
             className="absolute inset-x-0 top-0"
@@ -96,8 +111,7 @@ export function Workspace() {
           >
             <CalqoStage project={project} artboard={artboard} />
           </div>
-          <ArtboardDots />
-          {!overviewMode && <ZoomControl />}
+          <ArtboardDots bottom={animate && !overviewMode ? dockHeight : 0} />
           <ArtboardOverview />
           <Suspense fallback={<LoadingNote />}>
             {animate && !overviewMode && <AnimationTransport />}

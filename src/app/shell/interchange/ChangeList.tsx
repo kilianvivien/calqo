@@ -57,7 +57,7 @@ export function ChangeList({
                 onChange={(event) =>
                   onChoose(change.key, event.target.value as Choice)
                 }
-                className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-8 field px-2 text-[12px] text-[var(--calqo-text)]"
               >
                 {change.choices.map((choice) => (
                   <option key={choice} value={choice}>

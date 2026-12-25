@@ -58,7 +58,7 @@ const SEVERITY_COLOR = {
   info: 'var(--calqo-text-3)',
 } as const;
 
-const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wide text-[var(--calqo-text-3)]';
+const sectionTitle = 'eyebrow';
 
 /** Review screen (1.2, Phase 5): local checks across every format and
  * language, platform previews, export comparison and an optional AI

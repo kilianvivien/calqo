@@ -220,7 +220,7 @@ test('reads PDF pages and explains files it cannot open', async ({ page }) => {
     .locator('.konvajs-content')
     .first()
     .dispatchEvent('drop', { dataTransfer: data });
-  await expect(dialog(page).getByText('Place as artwork')).toBeVisible();
+  await expect(dialog(page).getByText('Add design file to artboard')).toBeVisible();
   await dialog(page).getByRole('radio', { name: 'Page 2' }).click();
   await dialog(page).getByLabel('Size').selectOption('2');
   await dialog(page).getByRole('button', { name: 'Continue' }).click();

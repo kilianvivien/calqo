@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Download, X } from 'lucide-react';
-import { GlassButton, GlassIconButton, ModalOverlay } from '@/components/glass';
+import { AlertTriangle, Download } from 'lucide-react';
+import { GlassButton, ModalHeader, ModalOverlay } from '@/components/glass';
 import { files } from '@/lib/adapters';
 
 export interface ImportRecovery {
@@ -41,39 +41,33 @@ export function ImportRecoveryModal({
       open={failure !== null}
       onClose={onClose}
       labelledBy="import-recovery-title"
-      className="glass glass-strong w-[min(520px,100%)] rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="w-[min(520px,100%)] p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="import-recovery-title"
-              className="flex items-center gap-2 text-[16px] font-semibold text-[var(--calqo-text)]"
-            >
-              <AlertTriangle size={17} className="text-[#B7791F]" />
-              {t('recovery.title')}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-              {t('recovery.subtitle', { filename: failure.filename })}
-            </p>
-          </div>
-          <GlassIconButton label={t('export.close')} onClick={onClose}>
-            <X size={15} />
-          </GlassIconButton>
-        </header>
+      <ModalHeader
+        id="import-recovery-title"
+        title={
+          <>
+            <AlertTriangle size={17} className="text-[#B7791F]" />
+            {t('recovery.title')}
+          </>
+        }
+        subtitle={t('recovery.subtitle', { filename: failure.filename })}
+        onClose={onClose}
+      />
 
-        <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2">
-          <p className="text-[12px] text-[var(--calqo-text-2)]">
-            {failure.message || t('export.importFailed')}
-          </p>
-        </div>
+      <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2">
+        <p className="text-[12px] text-[var(--calqo-text-2)]">
+          {failure.message || t('export.importFailed')}
+        </p>
+      </div>
 
-        <footer className="mt-5 flex justify-end gap-2">
-          <GlassButton onClick={onClose}>{t('recovery.dismiss')}</GlassButton>
-          <GlassButton variant="primary" onClick={exportRaw}>
-            <Download size={14} />
-            {t('recovery.exportRaw')}
-          </GlassButton>
-        </footer>
+      <footer className="mt-5 flex justify-end gap-2">
+        <GlassButton onClick={onClose}>{t('recovery.dismiss')}</GlassButton>
+        <GlassButton variant="primary" onClick={exportRaw}>
+          <Download size={14} />
+          {t('recovery.exportRaw')}
+        </GlassButton>
+      </footer>
     </ModalOverlay>
   );
 }

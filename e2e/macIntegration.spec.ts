@@ -103,19 +103,3 @@ test('follows the system appearance while open', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });
-
-test('prepares the board as a PNG file to drag', async ({ page }) => {
-  await open(page);
-  const grip = page.getByRole('button', { name: 'Drag the artboard as a PNG' });
-  await grip.hover();
-  await expect(grip.locator('..')).toHaveAttribute('draggable', 'true');
-  const types = await grip.locator('..').evaluate((element) => {
-    const dataTransfer = new DataTransfer();
-    element.dispatchEvent(
-      new DragEvent('dragstart', { dataTransfer, bubbles: true }),
-    );
-    return { files: dataTransfer.files.length, url: dataTransfer.getData('DownloadURL') };
-  });
-  expect(types.files).toBe(1);
-  expect(types.url).toMatch(/^image\/png:.+\.png:blob:/);
-});

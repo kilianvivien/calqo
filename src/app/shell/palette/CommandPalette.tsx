@@ -17,6 +17,7 @@ import {
 import {
   appCommandDefinitions,
   invokeAppCommandSync,
+  type AppCommandId,
   openAppSettings,
 } from '@/app/commands/appCommands';
 import type { SettingsTab } from '@/app/shell/AppSettingsModal';
@@ -24,7 +25,6 @@ import { search, shortcutLabel, type PaletteItem } from './search';
 
 const SETTINGS: [SettingsTab, string][] = [
   ['general', 'common:settings.general'],
-  ['appearance', 'common:settings.appearance'],
   ['brand', 'common:settings.brand.title'],
   ['ai', 'common:settings.ai.title'],
   ['agent', 'common:settings.agentDrawing.title'],
@@ -34,6 +34,16 @@ const SETTINGS: [SettingsTab, string][] = [
   ),
   ['diagnostics', 'common:settings.diagnostics'],
 ];
+
+/** The first things listed, in this order. */
+const COMMON: string[] = [
+  'file.new',
+  'file.manage',
+  'file.export',
+  'ai.design',
+  'file.media',
+  'app.settings',
+] satisfies AppCommandId[];
 
 const mac = /mac|iphone|ipad/i.test(navigator.platform);
 
@@ -164,13 +174,22 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
         id: `settings-${tab}`,
         group: 'settings',
         label: t(key),
-        also: `${other(key)} settings réglages préférences preferences`,
+        also: `${other(key)} ${tab === 'general' ? 'theme thème language langue dark sombre' : ''} settings réglages préférences preferences`,
         run: () => openAppSettings(tab),
       })),
     ];
   }, [active.resolvedLanguage, blocked, project, t, templates]);
 
-  const found = useMemo(() => search(items, query), [items, query]);
+  const found = useMemo(() => {
+    const matches = search(items, query);
+    if (query.trim()) return matches;
+    // Before anything is typed, start with what people do most.
+    const rank = (item: PaletteItem) => {
+      const place = COMMON.indexOf(item.id);
+      return place < 0 ? COMMON.length : place;
+    };
+    return [...matches].sort((a, b) => rank(a) - rank(b));
+  }, [items, query]);
   const index = Math.min(at, found.length - 1);
   useEffect(() => {
     list.current
@@ -190,7 +209,7 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
       open
       onClose={close}
       ariaLabel={t('palette.title')}
-      className="glass glass-strong flex max-h-[70vh] w-[min(600px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--calqo-divider)] shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[70vh] w-[min(600px,calc(100vw-2rem))] flex-col overflow-hidden"
     >
       <div className="flex items-center gap-2.5 border-b border-[var(--calqo-divider)] px-4 py-3">
         <Search size={16} aria-hidden="true" className="shrink-0 opacity-60" />
@@ -204,7 +223,7 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
           }
           aria-label={t('palette.title')}
           placeholder={t('palette.placeholder')}
-          className="w-full bg-transparent text-[14px] text-[var(--calqo-text)] outline-none"
+          className="w-full bg-transparent text-[14px] text-[var(--calqo-text)] !outline-none"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -254,9 +273,11 @@ function Inner({ blocked }: { blocked: Record<string, string | undefined> }) {
                 {item.detail}
               </span>
             )}
-            <span className="w-[74px] shrink-0 text-right text-[11px] text-[var(--calqo-text-3)]">
-              {t(`palette.groups.${item.group}`)}
-            </span>
+            {item.group !== 'commands' && (
+              <span className="shrink-0 rounded-full bg-[var(--calqo-track)] px-2 py-0.5 text-[11px] text-[var(--calqo-text-2)]">
+                {t(`palette.groups.${item.group}`)}
+              </span>
+            )}
           </li>
         ))}
       </ul>

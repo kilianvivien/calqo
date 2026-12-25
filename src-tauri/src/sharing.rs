@@ -1,5 +1,5 @@
-//! Hand finished artwork to other Mac apps: drag it out of the window or open
-//! the system share sheet. Files are written to a private temporary folder.
+//! Hand finished artwork to other Mac apps through the system share sheet.
+//! Files are written to a private temporary folder.
 
 use std::path::{Path, PathBuf};
 use tauri::{ipc::InvokeBody, WebviewWindow};
@@ -36,7 +36,7 @@ fn write_in(root: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
         return Err("Unsupported file size".into());
     }
     // One folder per file keeps the exact name without overwriting an earlier
-    // drag that another app may still be reading.
+    // one that another app may still be reading.
     let dir = root.join(format!("{:016x}", rand::random::<u64>()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join(safe_name(name));
@@ -100,39 +100,12 @@ fn staged(path: &str, root: &Path) -> Result<PathBuf, String> {
 
 #[cfg(target_os = "macos")]
 mod mac {
-    use objc2::{
-        define_class, msg_send, rc::Retained, runtime::ProtocolObject, AnyThread, MainThreadMarker,
-        MainThreadOnly,
-    };
-    use objc2_app_kit::{
-        NSApplication, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
-        NSDraggingSource, NSImage, NSPasteboardWriting, NSSharingServicePicker, NSView, NSWindow,
-    };
+    use objc2::{rc::Retained, AnyThread};
+    use objc2_app_kit::{NSSharingServicePicker, NSView, NSWindow};
     use objc2_foundation::{
-        NSArray, NSObject, NSObjectProtocol, NSPoint, NSRect, NSRectEdge, NSSize, NSString, NSURL,
+        NSArray, NSPoint, NSRect, NSRectEdge, NSSize, NSString, NSURL,
     };
     use std::path::Path;
-
-    define_class!(
-        // SAFETY: NSObject has no subclassing requirements and there is no Drop.
-        #[unsafe(super(NSObject))]
-        #[thread_kind = MainThreadOnly]
-        #[name = "CalqoDragSource"]
-        struct DragSource;
-
-        unsafe impl NSObjectProtocol for DragSource {}
-
-        unsafe impl NSDraggingSource for DragSource {
-            #[unsafe(method(draggingSession:sourceOperationMaskForDraggingContext:))]
-            fn operations(
-                &self,
-                _session: &NSDraggingSession,
-                _context: NSDraggingContext,
-            ) -> NSDragOperation {
-                NSDragOperation::Copy
-            }
-        }
-    );
 
     fn url(path: &Path) -> Retained<NSURL> {
         NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()))
@@ -150,41 +123,6 @@ mod mac {
             view.bounds().size.height - y - height
         };
         NSPoint::new(x, y)
-    }
-
-    pub fn drag(window: &NSWindow, path: &Path, x: f64, y: f64) -> Result<(), String> {
-        let mtm = MainThreadMarker::new().ok_or("Wrong thread")?;
-        let view = content(window).ok_or("No content view")?;
-        // The drag must start from the mouse event AppKit is handling.
-        let event = NSApplication::sharedApplication(mtm)
-            .currentEvent()
-            .ok_or("No pointer event")?;
-        let url = url(path);
-        let writer: &ProtocolObject<dyn NSPasteboardWriting> = ProtocolObject::from_ref(&*url);
-        let item = NSDraggingItem::initWithPasteboardWriter(NSDraggingItem::alloc(), writer);
-        let image =
-            NSImage::initWithContentsOfURL(NSImage::alloc(), &url).ok_or("Unreadable image")?;
-        let size = image.size();
-        let scale = (160.0 / size.width.max(size.height).max(1.0)).min(1.0);
-        let size = NSSize::new(size.width * scale, size.height * scale);
-        let origin = to_view(
-            &view,
-            x - size.width / 2.0,
-            y - size.height / 2.0,
-            size.height,
-        );
-        // SAFETY: an NSImage is a valid dragging frame content.
-        unsafe { item.setDraggingFrame_contents(NSRect::new(origin, size), Some(&image)) };
-        let source: Retained<DragSource> =
-            unsafe { msg_send![DragSource::alloc(mtm), init] };
-        view.beginDraggingSessionWithItems_event_source(
-            &NSArray::from_retained_slice(&[item]),
-            &event,
-            ProtocolObject::from_ref(&*source),
-        );
-        // AppKit keeps the source for the session only by weak reference.
-        std::mem::forget(source);
-        Ok(())
     }
 
     pub fn share(window: &NSWindow, path: &Path, x: f64, y: f64) -> Result<(), String> {
@@ -223,19 +161,6 @@ fn with_window(
         })
         .map_err(|e| e.to_string())?;
     receive.recv().map_err(|e| e.to_string())?
-}
-
-/// Start a system drag of a staged file from a point in the page.
-#[tauri::command(async)]
-pub fn drag_shared_file(window: WebviewWindow, path: String, x: f64, y: f64) -> Result<(), String> {
-    let path = staged(&path, &folder())?;
-    #[cfg(target_os = "macos")]
-    return with_window(window, move |native| mac::drag(native, &path, x, y));
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (window, path, x, y);
-        Err("Unsupported".into())
-    }
 }
 
 /// Open the system share sheet for a staged file next to a point in the page.

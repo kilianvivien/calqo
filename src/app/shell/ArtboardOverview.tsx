@@ -449,7 +449,7 @@ function ArtboardContextMenu({
     <div
       ref={menuRef}
       role="menu"
-      className="glass glass-strong absolute z-50 flex w-48 flex-col gap-0.5 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-1 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
+      className="pop-in glass glass-strong absolute z-50 origin-top-left flex w-48 flex-col gap-0.5 rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-1 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
       style={{ left: pos.left, top: pos.top }}
     >
       <button

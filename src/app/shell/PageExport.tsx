@@ -14,7 +14,12 @@ export function PageExport({
   project,
   artboard,
   mobile,
-}: PageProps & { mobile?: boolean }) {
+  plain,
+}: PageProps & {
+  mobile?: boolean;
+  /** Without its own disclosure, for a dialog that already chose it. */
+  plain?: boolean;
+}) {
   const { t } = useTranslation('editor');
   const group = carouselPages(project, artboard);
   const [selection, setSelection] = useState<string[] | null>(null);
@@ -54,8 +59,8 @@ export function PageExport({
         isAbort(error)
           ? 'export.videoCancelled'
           : error instanceof ExportBudgetError
-          ? 'carousel.budget'
-          : 'mobile.export.failed',
+            ? 'carousel.budget'
+            : 'mobile.export.failed',
       );
     } finally {
       setBusy(false);
@@ -70,12 +75,8 @@ export function PageExport({
         setStatus('mobile.export.failed');
     }
   };
-  return (
-    <GlassDisclosure
-      icon={Files}
-      className="mb-3"
-      title={t('carousel.outputs')}
-    >
+  const content = (
+    <>
       <fieldset
         disabled={busy}
         className="mt-2 grid min-w-0 gap-2"
@@ -177,6 +178,16 @@ export function PageExport({
           {t('export.videoCancel')}
         </GlassButton>
       )}
+    </>
+  );
+  if (plain) return <div className="tool-controls">{content}</div>;
+  return (
+    <GlassDisclosure
+      icon={Files}
+      className="mb-3"
+      title={t('carousel.outputs')}
+    >
+      {content}
     </GlassDisclosure>
   );
 }

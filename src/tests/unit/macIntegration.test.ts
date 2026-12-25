@@ -4,7 +4,6 @@ import { subjectAt } from '@/editor/images/subjects';
 import { getAppCommandState } from '@/app/commands/appCommands';
 import { copyLayers, pasteContent } from '@/editor/clipboard/paste';
 import { parseStyledText } from '@/editor/clipboard/styledText';
-import { selectionBoard } from '@/editor/export/dragOut';
 import {
   artboardPointAt,
   registerStagePoint,
@@ -137,17 +136,6 @@ describe('window helpers', () => {
     expect(artboardPointAt(150, 50)).toEqual({ x: 150, y: 50 });
     stop();
     expect(artboardPointAt(150, 50)).toBeNull();
-  });
-
-  it('crops a dragged selection to its rotated bounds', async () => {
-    const { id, board } = await open();
-    addRect(id, 100, 100);
-    const layer = board().layers[0];
-    updateLayerInActiveArtboard(id, layer.id, { w: 200, h: 100, rotation: 90 });
-    const crop = selectionBoard(board(), [layer.id])!;
-    const pad = crop.width - 100;
-    expect(crop.height - 200).toBe(pad);
-    expect(selectionBoard(board(), ['nested'])).toBeNull();
   });
 
   it('starts new photos from the detected subject', () => {

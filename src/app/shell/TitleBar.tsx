@@ -1,40 +1,35 @@
-import { BrowserMenu } from '../commands/CommandMenu';
-import { GithubIcon } from '@/components/GithubIcon';
-import { useEffect, useRef, useState } from 'react';
+import { BrowserMenu, CommandMenu } from '../commands/CommandMenu';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Clapperboard,
-  Copy,
   Download,
   FilePlus2,
   Files,
-  FolderOpen,
-  ImagePlus,
-  Languages,
-  Moon,
   PenTool,
   Redo2,
-  Save,
   Share,
   Sparkles,
-  Wand2,
-  Sun,
   Undo2,
 } from 'lucide-react';
-import { GlassButton, GlassIconButton, GlassSegmentedControl } from '@/components/glass';
+import {
+  GlassButton,
+  GlassIconButton,
+  GlassSegmentedControl,
+} from '@/components/glass';
 import { isTauri } from '@/lib/platform/runtime';
-import { invokeAppCommandSync } from '@/app/commands/appCommands';
+import {
+  invokeAppCommandSync,
+  openAppSettings,
+} from '@/app/commands/appCommands';
 import { useHistoryStore } from '@/lib/state/historyStore';
 import { useProjectStore } from '@/lib/state/projectStore';
-import { useUiStore } from '@/lib/state/uiStore';
 import {
   useWorkspaceStore,
   type WorkspaceMode,
 } from '@/lib/state/workspaceStore';
 import { isAiEnabled, useAiSettingsStore } from '@/editor/ai/aiSettings';
-import {
-  renameProject,
-} from '@/editor/commands/projectCommands';
+import { renameProject } from '@/editor/commands/projectCommands';
 import { importProjectFile } from '@/editor/export/calqoFile';
 import { isAbort } from '@/lib/state/progressStore';
 import {
@@ -42,22 +37,70 @@ import {
   type ImportRecovery,
 } from './ImportRecoveryModal';
 
-/** Top chrome: Tauri-ready drag region with a centered document title and
- * global action cluster. */
+/** The AI actions under one name, in place of an unlabelled icon for each. */
+function AiMenu() {
+  const { t } = useTranslation('editor');
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const enabled = useAiSettingsStore((s) => isAiEnabled(s.settings));
+  return (
+    <div className="relative">
+      <GlassButton
+        ref={trigger}
+        variant="ghost"
+        className="gap-1.5 px-2.5"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Sparkles size={15} />
+        {t('ai.menu')}
+      </GlassButton>
+      {open && (
+        <div className="absolute right-0 top-full z-[100] mt-2 w-[250px]">
+          <CommandMenu
+            trigger={trigger}
+            sections={[['ai.design', 'ai.translate']]}
+            onClose={close}
+            navigation={
+              !enabled && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="mb-1 w-full rounded-md border-b border-[var(--calqo-divider)] px-2 py-1.5 text-left text-[12.5px] font-medium text-[var(--calqo-accent)] hover:bg-[var(--calqo-hover)]"
+                  onClick={() => {
+                    trigger.current?.focus();
+                    close();
+                    openAppSettings('ai');
+                  }}
+                >
+                  {t('ai.setup')}
+                </button>
+              )
+            }
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The document at the left and centre, what you do with it at the right. The
+ * rest is in the menus, the shortcuts and ⌘K. */
 export function TitleBar() {
   const { t } = useTranslation(['common', 'editor']);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [editingName, setEditingName] = useState(false);
-  const [importFailure, setImportFailure] = useState<ImportRecovery | null>(null);
+  const [importFailure, setImportFailure] = useState<ImportRecovery | null>(
+    null,
+  );
 
-  const theme = useUiStore((s) => s.theme);
   const activeProjectId = useWorkspaceStore((s) => s.activeProjectId);
   const mode = useWorkspaceStore((s) =>
     activeProjectId ? (s.modeByProject[activeProjectId] ?? 'design') : 'design',
   );
   const setMode = useWorkspaceStore((s) => s.setMode);
-  const setAiDialog = useUiStore((s) => s.setAiDialog);
-  const aiEnabled = useAiSettingsStore((s) => isAiEnabled(s.settings));
   const activeProjectName = useProjectStore((s) =>
     activeProjectId ? s.projects[activeProjectId]?.name : null,
   );
@@ -77,11 +120,16 @@ export function TitleBar() {
   return (
     <header
       className="flex h-11 items-center gap-3 border-b border-[var(--calqo-divider)] pr-3"
-      style={{ paddingLeft: isTauri ? 'var(--calqo-titlebar-leading)' : '12px' }}
+      style={{
+        paddingLeft: isTauri ? 'var(--calqo-titlebar-leading)' : '12px',
+      }}
       data-tauri-drag-region
     >
       {!isTauri && (
-        <div className="flex shrink-0 items-center gap-2" data-tauri-drag-region>
+        <div
+          className="flex shrink-0 items-center gap-2"
+          data-tauri-drag-region
+        >
           <BrowserMenu />
           <img
             src="/calqo-icon.png"
@@ -123,7 +171,29 @@ export function TitleBar() {
         />
       )}
 
-      <div className="flex min-w-0 flex-1 justify-center" data-tauri-drag-region>
+      {activeProjectId && (
+        <div className="flex shrink-0 items-center gap-1">
+          <GlassIconButton
+            label={t('actions.undo')}
+            disabled={!activeProjectId || !canUndo}
+            onClick={() => invokeAppCommandSync('edit.undo')}
+          >
+            <Undo2 size={16} />
+          </GlassIconButton>
+          <GlassIconButton
+            label={t('actions.redo')}
+            disabled={!activeProjectId || !canRedo}
+            onClick={() => invokeAppCommandSync('edit.redo')}
+          >
+            <Redo2 size={16} />
+          </GlassIconButton>
+        </div>
+      )}
+
+      <div
+        className="flex min-w-0 flex-1 justify-center"
+        data-tauri-drag-region
+      >
         {editingName && activeProjectId ? (
           <input
             autoFocus
@@ -195,113 +265,27 @@ export function TitleBar() {
             event.currentTarget.value = '';
           }}
         />
-        <GlassIconButton
-          label={t('editor:export.import')}
-          onClick={() => invokeAppCommandSync('file.open')}
-        >
-          <FolderOpen size={16} />
-        </GlassIconButton>
-        <GlassIconButton
-          label={t('editor:title.saveFile')}
-          disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync(isTauri ? 'file.save' : 'file.saveAs')}
-        >
-          <Save size={16} />
-        </GlassIconButton>
         <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
-        <GlassIconButton
-          label={t('actions.undo')}
-          disabled={!activeProjectId || !canUndo}
-          onClick={() => invokeAppCommandSync('edit.undo')}
-        >
-          <Undo2 size={16} />
-        </GlassIconButton>
-        <GlassIconButton
-          label={t('actions.redo')}
-          disabled={!activeProjectId || !canRedo}
-          onClick={() => invokeAppCommandSync('edit.redo')}
-        >
-          <Redo2 size={16} />
-        </GlassIconButton>
-        <GlassIconButton
-          label={t('actions.duplicate')}
-          disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync('edit.duplicate')}
-        >
-          <Copy size={16} />
-        </GlassIconButton>
-        <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
-        <GlassIconButton
-          label={
-            aiEnabled ? t('editor:ai.promptTemplate') : t('editor:ai.setup')
-          }
-          onClick={() =>
-            aiEnabled
-              ? invokeAppCommandSync('ai.promptTemplate')
-              : window.dispatchEvent(new CustomEvent('calqo:open-ai-settings'))
-          }
-        >
-          <Sparkles size={16} />
-        </GlassIconButton>
-        {aiEnabled && (
-          <GlassIconButton
-            label={t('editor:ai.editDesign')}
-            disabled={!activeProjectId}
-            onClick={() => invokeAppCommandSync('ai.editDesign')}
-          >
-            <Wand2 size={16} />
-          </GlassIconButton>
+        <AiMenu />
+        {activeProjectId && (
+          <>
+            <GlassIconButton
+              data-share-anchor
+              label={t('editor:title.share')}
+              onClick={() => invokeAppCommandSync('file.share')}
+            >
+              <Share size={16} />
+            </GlassIconButton>
+            <GlassButton
+              variant="primary"
+              className="ml-1 shadow-none"
+              onClick={() => invokeAppCommandSync('file.export')}
+            >
+              <Download size={15} />
+              {t('actions.export')}
+            </GlassButton>
+          </>
         )}
-        <GlassIconButton
-          label={t('editor:generate.title')}
-          disabled={!activeProjectId}
-          onClick={() => setAiDialog('generate')}
-        >
-          <ImagePlus size={16} />
-        </GlassIconButton>
-        <GlassIconButton
-          label={
-            aiEnabled ? t('editor:ai.translate') : t('editor:ai.setupTranslate')
-          }
-          disabled={aiEnabled && !activeProjectId}
-          onClick={() =>
-            aiEnabled
-              ? invokeAppCommandSync('ai.translate')
-              : window.dispatchEvent(new CustomEvent('calqo:open-ai-settings'))
-          }
-        >
-          <Languages size={16} />
-        </GlassIconButton>
-        <span className="mx-1 h-5 w-px bg-[var(--calqo-divider)]" />
-        <GlassIconButton
-          data-share-anchor
-          label={t('editor:title.share')}
-          disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync('file.share')}
-        >
-          <Share size={16} />
-        </GlassIconButton>
-        <GlassIconButton
-          label={t('theme.toggle')}
-          onClick={() => invokeAppCommandSync('view.theme')}
-        >
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        </GlassIconButton>
-        <GlassButton
-          variant="primary"
-          className="ml-1 shadow-none"
-          disabled={!activeProjectId}
-          onClick={() => invokeAppCommandSync('file.export')}
-        >
-          <Download size={15} />
-          {t('actions.export')}
-        </GlassButton>
-        <GlassIconButton
-          label={t('editor:title.github')}
-          onClick={() => invokeAppCommandSync('help.github')}
-        >
-          <GithubIcon size={16} />
-        </GlassIconButton>
       </div>
       <ImportRecoveryModal
         failure={importFailure}

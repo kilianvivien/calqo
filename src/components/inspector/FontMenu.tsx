@@ -189,7 +189,7 @@ export function FontMenu({
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onKeyDownTrigger}
         className={cn(
-          'flex h-9 w-full items-center justify-between gap-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2.5 text-[13px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)]',
+          'field flex h-8 w-full items-center justify-between gap-2 px-2.5 text-[13px] text-[var(--calqo-text)]',
           className,
         )}
       >

@@ -35,7 +35,7 @@ declare global {
 }
 
 const POPOVER_WIDTH = 240;
-const POPOVER_HEIGHT = 280;
+const POPOVER_HEIGHT = 340;
 const GAP = 6;
 
 function clamp01(value: number): number {
@@ -114,12 +114,15 @@ export function ColorPickerPopover({
   open,
   anchorRef,
   value,
+  swatches = [],
   onChange,
   onClose,
 }: {
   open: boolean;
   anchorRef: React.RefObject<HTMLElement | null>;
   value: string;
+  /** Ready colors to choose from, under the picker. */
+  swatches?: string[];
   onChange: (hex: string) => void;
   onClose: () => void;
 }) {
@@ -240,7 +243,7 @@ export function ColorPickerPopover({
       ref={containerRef}
       role="dialog"
       aria-label={t('color.pick')}
-      className="glass fixed z-[60] rounded-[var(--calqo-radius-md)] bg-[var(--calqo-surface-modal)] p-3 text-[var(--calqo-text)] shadow-[0_24px_60px_rgba(0,0,0,0.38)]"
+      className="pop-in glass fixed origin-top z-[60] rounded-[var(--calqo-radius-md)] bg-[var(--calqo-surface-modal)] p-3 text-[var(--calqo-text)] shadow-[0_24px_60px_rgba(0,0,0,0.38)]"
       style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
       onClick={(event) => event.stopPropagation()}
     >
@@ -296,7 +299,7 @@ export function ColorPickerPopover({
           value={hexDraft}
           onChange={(event) => handleHexChange(event.target.value)}
           spellCheck={false}
-          className="mono min-w-0 flex-1 rounded-[7px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 py-1.5 text-[12px] uppercase tracking-wide text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent-ring)]"
+          className="mono min-w-0 flex-1 field px-2 py-1.5 text-[12px] uppercase tracking-wide text-[var(--calqo-text)]"
         />
         {eyedropperAvailable && (
           <button
@@ -309,6 +312,24 @@ export function ColorPickerPopover({
           </button>
         )}
       </div>
+      {swatches.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--calqo-divider)] pt-3">
+          {swatches.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={color}
+              onClick={() => handleHexChange(color)}
+              className={`h-5 w-5 rounded-full border ${
+                color === previewColor.toUpperCase()
+                  ? 'border-[var(--calqo-accent)] ring-2 ring-[var(--calqo-accent-ring)]'
+                  : 'border-[var(--calqo-divider)]'
+              }`}
+              style={{ background: color }}
+            />
+          ))}
+        </div>
+      )}
     </div>,
     document.body,
   );

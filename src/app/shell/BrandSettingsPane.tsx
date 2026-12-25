@@ -49,7 +49,7 @@ function LogoPreview({ assetId }: { assetId?: string }) {
 type BrandVariables = NonNullable<BrandProfileRecord['variables']>;
 
 const field =
-  'h-8 min-w-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]';
+  'h-8 min-w-0 field px-2 text-[12px] text-[var(--calqo-text)]';
 
 /** Named colour, spacing and typography variables (1.2). Projects take them
  * on by name from the Style pane, with a preview. */
@@ -89,7 +89,7 @@ function BrandVariablesEditor({
             onChange={(event) =>
               set({ colors: colors.map((c, i) => (i === index ? { ...c, value: event.target.value } : c)) })
             }
-            className="h-7 w-9 cursor-pointer rounded border border-[var(--calqo-divider)] bg-transparent"
+            className="h-7 w-9 cursor-pointer field"
           />
           <input
             value={entry.name}
@@ -267,7 +267,7 @@ export function BrandSettingsPane() {
           aria-label={t('settings.brand.profile')}
           value={selectedId ?? ''}
           onChange={(event) => setSelectedId(event.target.value || null)}
-          className="h-9 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+          className="h-9 min-w-0 flex-1 field px-3 text-[13px] text-[var(--calqo-text)]"
         >
           {profiles.length === 0 && (
             <option value="">{t('settings.brand.none')}</option>
@@ -305,7 +305,7 @@ export function BrandSettingsPane() {
             <input
               value={selected.name}
               onChange={(event) => void update({ name: event.target.value })}
-              className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-3 text-[13px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="h-9 w-full field px-3 text-[13px] text-[var(--calqo-text)]"
             />
           </label>
 
@@ -360,7 +360,7 @@ export function BrandSettingsPane() {
                 aria-label={t('settings.brand.pickColor')}
                 value={newColor}
                 onChange={(event) => setNewColor(event.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border border-[var(--calqo-divider)] bg-transparent"
+                className="h-7 w-9 cursor-pointer field"
               />
               <GlassButton
                 onClick={() => void update({ palette: [...selected.palette, newColor] })}
@@ -381,7 +381,7 @@ export function BrandSettingsPane() {
                 onChange={(event) =>
                   void update({ headingFont: event.target.value || undefined })
                 }
-                className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
               >
                 <option value="">{t('settings.brand.fontDefault')}</option>
                 {fontOptions.map((font) => (
@@ -400,7 +400,7 @@ export function BrandSettingsPane() {
                 onChange={(event) =>
                   void update({ bodyFont: event.target.value || undefined })
                 }
-                className="h-9 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12.5px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
               >
                 <option value="">{t('settings.brand.fontDefault')}</option>
                 {fontOptions.map((font) => (
@@ -495,7 +495,7 @@ export function BrandSettingsPane() {
                   onChange={(event) =>
                     updateGlossaryEntry(index, { source: event.target.value })
                   }
-                  className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+                  className="h-8 min-w-0 flex-1 field px-2 text-[12px] text-[var(--calqo-text)]"
                 />
                 <select
                   value={entry.mode}
@@ -505,7 +505,7 @@ export function BrandSettingsPane() {
                       mode: event.target.value as GlossaryEntry['mode'],
                     })
                   }
-                  className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 text-[11.5px] text-[var(--calqo-text)] outline-none"
+                  className="h-8 field px-1.5 text-[11.5px] text-[var(--calqo-text)]"
                 >
                   <option value="do-not-translate">
                     {t('settings.brand.doNotTranslate')}
@@ -521,7 +521,7 @@ export function BrandSettingsPane() {
                     onChange={(event) =>
                       updateGlossaryEntry(index, { target: event.target.value })
                     }
-                    className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none"
+                    className="h-8 min-w-0 flex-1 field px-2 text-[12px] text-[var(--calqo-text)]"
                   />
                 )}
                 <GlassIconButton

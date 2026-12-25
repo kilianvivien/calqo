@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
 import {
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import { rememberAssetHashes } from '@/editor/commands/mediaCommands';
@@ -36,21 +35,14 @@ function Inner() {
       open
       onClose={close}
       labelledBy="media-title"
-      className="glass glass-strong flex max-h-[90vh] w-[min(720px,calc(100vw-2rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[90vh] w-[min(720px,calc(100vw-2rem))] flex-col p-5"
     >
-      <header className="mb-3 flex items-start justify-between gap-4">
-        <div>
-          <h2 id="media-title" className="text-[16px] font-semibold">
-            {t('media.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('media.subtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="media-title"
+        title={t('media.title')}
+        subtitle={t('media.subtitle')}
+        onClose={close}
+      />
       <GlassSegmentedControl
         ariaLabel={t('media.title')}
         value={tab}

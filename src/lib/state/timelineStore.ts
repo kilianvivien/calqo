@@ -25,7 +25,7 @@ export interface MotionClipboard {
 interface TimelineState {
   expanded: boolean;
   height: number;
-  /** Measured height (px) of the whole transport while expanded, so the
+  /** Measured height (px) of the whole transport, so the
    * canvas can sit above it instead of underneath. Transient. */
   dockHeight: number;
   /** px per second; null means zoom to fit the scene. */

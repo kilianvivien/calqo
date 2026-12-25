@@ -108,19 +108,19 @@ describe('custom starter library', () => {
     await waitFor(() =>
       expect(screen.getByText('Campaign base')).toBeInTheDocument(),
     );
-    expect(screen.getByText('My starters')).toBeInTheDocument();
+    expect(screen.getByText('My templates')).toBeInTheDocument();
   });
 
   it('always offers the custom category, with guidance while it is empty', async () => {
     await openStartersTab();
 
-    const chip = await screen.findByRole('button', { name: 'My starters' });
+    const chip = await screen.findByRole('button', { name: 'My templates' });
     await act(async () => {
       await userEvent.click(chip);
     });
 
     expect(
-      screen.getByText(/have not saved any starters yet/i),
+      screen.getByText(/no templates yet/i),
     ).toBeInTheDocument();
   });
 
@@ -131,7 +131,7 @@ describe('custom starter library', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'My starters (2)' }),
+        screen.getByRole('button', { name: 'My templates (2)' }),
       ).toBeInTheDocument(),
     );
   });
@@ -144,10 +144,10 @@ describe('custom starter library', () => {
       expect(screen.getByText('Campaign base')).toBeInTheDocument(),
     );
     for (const label of [
-      'Rename starter',
-      'Duplicate starter',
-      'Export starter as .calqo',
-      'Delete starter',
+      'Rename template',
+      'Duplicate template',
+      'Export template as .calqo',
+      'Delete template',
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
@@ -158,7 +158,7 @@ describe('custom starter library', () => {
     await openStartersTab();
 
     const duplicate = await screen.findByRole('button', {
-      name: 'Duplicate starter',
+      name: 'Duplicate template',
     });
     await act(async () => {
       await userEvent.click(duplicate);

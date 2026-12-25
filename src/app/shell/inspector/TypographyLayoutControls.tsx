@@ -84,11 +84,14 @@ export function TextSpacingControls({
   layer,
   artboard,
   update,
+  children,
 }: {
   projectId: string;
   layer: TextLayer;
   artboard: CalqoArtboard;
   update: Update;
+  /** The spacing every text has, shown first. */
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation('editor');
   const style = layer.style;
@@ -99,6 +102,7 @@ export function TextSpacingControls({
     update({ style: { kerningPairs: next.length ? next : undefined } });
   return (
     <Section title={t('typo.spacing')} defaultOpen={false}>
+      {children}
       <SliderField
         label={t('typo.paragraphSpacing')}
         value={style.paragraphSpacing ?? 0}
@@ -152,7 +156,7 @@ export function TextSpacingControls({
           aria-label={t('typo.pair')}
           placeholder={t('typo.pairPlaceholder')}
           onChange={(event) => setPair(event.target.value)}
-          className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] outline-none focus:border-[var(--calqo-accent)]"
+          className="h-8 min-w-0 flex-1 field px-2 text-[12px]"
         />
         <GlassButton
           disabled={!validPair || pairs.length >= 256}
@@ -228,9 +232,12 @@ export function TextRangeList({
 export function TypographyStyleControls({
   project,
   layer,
+  children,
 }: {
   project: CalqoProject;
   layer: TextLayer;
+  /** Ready-made styles, shown first. */
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation('editor');
   const styles = project.typographyStyles ?? [];
@@ -265,6 +272,7 @@ export function TypographyStyleControls({
   const boards = new Set(impact.map((item) => item.artboardId)).size;
   return (
     <Section title={t('typo.styles')} defaultOpen={Boolean(linked)}>
+      {children}
       <SelectField
         label={t('typo.linkedStyle')}
         value={linked?.id ?? ''}
@@ -361,7 +369,7 @@ export function TypographyStyleControls({
       )}
       <div className="flex gap-1 px-2 py-1">
         <input
-          className="h-8 min-w-0 flex-1 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] outline-none focus:border-[var(--calqo-accent)]"
+          className="h-8 min-w-0 flex-1 field px-2 text-[12px]"
           aria-label={t('typo.newStyleName')}
           placeholder={t('typo.newStyleName')}
           maxLength={64}

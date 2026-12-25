@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enableTestAi } from './helpers/ai';
+import { enableTestAi, openAi } from './helpers/ai';
 
 async function openFreshApp(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -39,7 +39,7 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
   await page.locator('[data-tool="text"]').click();
   await canvas.click({ position: { x: 360, y: 260 }, force: true });
 
-  await page.locator('[data-tool="rect"]').click();
+  await page.keyboard.press('r');
   await canvas.dragTo(canvas, {
     sourcePosition: { x: 380, y: 380 },
     targetPosition: { x: 520, y: 470 },
@@ -66,16 +66,17 @@ test('create-edit-translate-prompt-export-reload smoke path', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Alpha headline' })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Style' }).click();
-  await page.getByLabel('Add a content locale').selectOption('fr');
+  await page.getByLabel('Add a language').selectOption('fr');
   await inspectorPanel.getByRole('button', { name: 'Add', exact: true }).click();
 
-  await page.getByLabel('Translate').click();
-  const translateDialog = page.getByRole('dialog', { name: 'Translate content' });
+  await openAi(page, 'Translate…');
+  const translateDialog = page.getByRole('dialog', { name: 'Translate' });
   await translateDialog.getByRole('button', { name: /^Translate$/ }).click();
-  await expect(translateDialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
-  await translateDialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(translateDialog.getByRole('button', { name: 'Add to design' })).toBeEnabled();
+  await translateDialog.getByRole('button', { name: 'Add to design' }).click();
 
-  await page.getByRole('button', { name: 'Prompt a template' }).click();
+  await openAi(page, 'Create or edit with AI…');
+  await page.getByRole('radio', { name: 'New design' }).click();
   await page.getByPlaceholder(/bold sale announcement/i).fill('Bold coffee launch post');
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await expect(
@@ -107,7 +108,7 @@ test('visual smoke checkpoints', async ({ page }) => {
   await page
     .getByRole('button', { name: /Announcement — Instagram square/i })
     .click();
-  await page.getByRole('button', { name: 'Use this starter' }).click();
+  await page.getByRole('button', { name: 'Use this template' }).click();
   await page.getByRole('tab', { name: 'Layers' }).click();
   await page.getByRole('button', { name: 'Headline', exact: true }).click();
   await page.screenshot({
@@ -115,7 +116,9 @@ test('visual smoke checkpoints', async ({ page }) => {
     fullPage: true,
   });
 
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByRole('combobox').fill('Switch between light and dark');
+  await page.keyboard.press('Enter');
   await page.screenshot({ path: 'test-results/sample-selected-dark.png', fullPage: true });
 
   await page.evaluate(() => {
@@ -127,12 +130,13 @@ test('visual smoke checkpoints', async ({ page }) => {
     fullPage: true,
   });
 
-  await page.getByRole('button', { name: 'Translate' }).click();
+  await openAi(page, 'Translate…');
   await page.screenshot({ path: 'test-results/translate-dialog-en.png', fullPage: true });
   await page.keyboard.press('Escape');
 
   await page.evaluate(() => localStorage.setItem('calqo-language', 'fr'));
   await page.reload();
-  await page.getByRole('button', { name: 'Traduire' }).click();
+  await page.getByRole('button', { name: 'IA', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Traduire…' }).click();
   await page.screenshot({ path: 'test-results/translate-dialog-fr.png', fullPage: true });
 });

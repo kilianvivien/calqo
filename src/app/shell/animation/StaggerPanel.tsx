@@ -88,7 +88,7 @@ export function StaggerPanel({
           onClose();
         }
       }}
-      className="glass glass-strong calqo-scroll absolute bottom-full right-4 z-20 mb-2 flex max-h-[60vh] w-[300px] max-w-[calc(100vw-32px)] flex-col gap-2 overflow-y-auto rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
+      className="pop-in origin-bottom-right glass glass-strong calqo-scroll absolute bottom-full right-4 z-20 mb-2 flex max-h-[60vh] w-[300px] max-w-[calc(100vw-32px)] flex-col gap-2 overflow-y-auto rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] p-3 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
     >
       <header className="flex items-center justify-between">
         <h3 className="text-[12px] font-semibold text-[var(--calqo-text)]">
@@ -110,7 +110,7 @@ export function StaggerPanel({
           onChange={(e) =>
             setSettings({ ...settings, order: e.target.value as StaggerOrder })
           }
-          className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
+          className="field px-2 py-1 text-[11.5px] text-[var(--calqo-text)]"
         >
           {STAGGER_ORDERS.map((order) => (
             <option key={order} value={order}>
@@ -137,7 +137,7 @@ export function StaggerPanel({
                 ),
               })
             }
-            className="w-20 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-right text-[11.5px] tabular-nums text-[var(--calqo-text)]"
+            className="w-20 field px-2 py-1 text-right text-[11.5px] tabular-nums text-[var(--calqo-text)]"
           />
           <span className="text-[var(--calqo-text-3)]">ms</span>
         </span>

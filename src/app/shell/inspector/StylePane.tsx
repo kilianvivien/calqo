@@ -9,8 +9,12 @@ import { useUiStore } from '@/lib/state/uiStore';
 import type { CalqoLayer } from '@/lib/schema';
 import { DocumentControls } from './PropertiesPane';
 import { ColorSwatchButton } from './ColorSwatchButton';
+import { Section } from './inspectorFields';
 import { ContentLocalesSection } from './ContentControls';
-import { BrandVariablesSection, VariablesSection } from './DesignSystemControls';
+import {
+  BrandVariablesSection,
+  VariablesSection,
+} from './DesignSystemControls';
 
 /** Project-level style: artboard setup, background, and brand palette. */
 export function StylePane() {
@@ -22,7 +26,9 @@ export function StylePane() {
 
   if (!project || !artboard) {
     return (
-      <p className="text-[12px] text-[var(--calqo-text-3)]">{t('workspace.empty')}</p>
+      <p className="text-[12px] text-[var(--calqo-text-3)]">
+        {t('workspace.empty')}
+      </p>
     );
   }
 
@@ -48,7 +54,9 @@ export function StylePane() {
     editProject(
       project.id,
       (draft) => {
-        const target = draft.artboards.find((candidate) => candidate.id === artboard.id);
+        const target = draft.artboards.find(
+          (candidate) => candidate.id === artboard.id,
+        );
         if (target) target.background = { type: 'solid', color };
       },
       { undoable: true },
@@ -61,7 +69,9 @@ export function StylePane() {
     editProject(
       project.id,
       (draft) => {
-        const target = draft.artboards.find((candidate) => candidate.id === artboard.id);
+        const target = draft.artboards.find(
+          (candidate) => candidate.id === artboard.id,
+        );
         if (!target) return;
         selectedIds.forEach((id) => {
           updateLayer(target.layers as CalqoLayer[], id, (layer) => {
@@ -81,23 +91,23 @@ export function StylePane() {
     <div className="flex flex-col gap-4">
       <DocumentControls />
 
-      <ThemeButtons />
-
-      <section>
-        <div className="mb-2">
-          <span className="eyebrow">{t('palette.title')}</span>
-        </div>
-        <div className="glass-thin space-y-1.5 rounded-[var(--calqo-radius-sm)] p-2">
+      <Section title={t('palette.name')}>
+        <div className="space-y-1 px-2 py-1">
           {project.palette.map((color, i) => {
             const applyLabel =
-              selectedIds.length > 0 ? t('palette.apply') : t('palette.defaults');
+              selectedIds.length > 0
+                ? t('palette.apply')
+                : t('palette.defaults');
             return (
-              <div key={`${color}-${i}`} className="flex items-center gap-1.5">
+              <div
+                key={`${color}-${i}`}
+                className="group flex items-center gap-1.5"
+              >
                 <ColorSwatchButton
                   value={color}
                   onChange={(next) => updatePaletteColor(i, next)}
-                  label={`${t('palette.title')} ${i + 1}`}
-                  size={26}
+                  label={`${t('palette.name')} ${i + 1}`}
+                  size={22}
                 />
                 <span className="mono min-w-0 flex-1 truncate text-[11px] uppercase tracking-wide text-[var(--calqo-text-2)]">
                   {color}
@@ -107,7 +117,7 @@ export function StylePane() {
                   title={applyLabel}
                   aria-label={applyLabel}
                   onClick={() => applyColor(color)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
                 >
                   <Brush size={13} />
                 </button>
@@ -116,7 +126,7 @@ export function StylePane() {
                   title={t('palette.background')}
                   aria-label={t('palette.background')}
                   onClick={() => setBackground(color)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
                 >
                   <PaintBucket size={13} />
                 </button>
@@ -125,7 +135,7 @@ export function StylePane() {
                   title={t('palette.remove')}
                   aria-label={t('palette.remove')}
                   onClick={() => removePaletteColor(i)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] text-[var(--calqo-text-3)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] text-[var(--calqo-text-3)] opacity-0 focus-visible:opacity-100 group-hover:opacity-100 any-pointer-coarse:opacity-100 hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -141,7 +151,9 @@ export function StylePane() {
             {t('palette.add')}
           </button>
         </div>
-      </section>
+      </Section>
+
+      <ThemeButtons />
 
       <VariablesSection project={project} artboard={artboard} />
       <BrandVariablesSection project={project} artboard={artboard} />

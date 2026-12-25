@@ -4,7 +4,7 @@ import { DESIGN_THEME_IDS } from '@/editor/themes/catalog';
 import type { StarterFilters } from './useStarterFilters';
 
 const field =
-  'h-9 min-w-0 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)]';
+  'h-9 min-w-0 field px-2 text-[12px] text-[var(--calqo-text)]';
 
 export function StarterFilterBar({
   filters,

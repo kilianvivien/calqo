@@ -1,10 +1,10 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 type Variant = 'glass' | 'primary' | 'ghost';
 
-interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface GlassButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: Variant;
   loading?: boolean;
 }
@@ -23,11 +23,12 @@ const loading =
 
 const variants: Record<Variant, string> = {
   glass:
-    'glass text-[var(--calqo-text)] hover:bg-[var(--calqo-glass-strong)]',
+    'glass border-0 bg-[var(--calqo-control)] text-[var(--calqo-text)] ' +
+    'shadow-[var(--calqo-control-shadow)] [backdrop-filter:none] hover:brightness-[0.97]',
   primary:
     'text-[var(--calqo-text-on-accent)] ' +
     'bg-[linear-gradient(180deg,var(--calqo-accent),var(--calqo-accent-strong))] ' +
-    'shadow-[0_4px_14px_var(--calqo-accent-ring)] hover:brightness-105',
+    'shadow-[0_1px_3px_var(--calqo-accent-ring)] hover:brightness-105',
   ghost:
     'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)] hover:text-[var(--calqo-text)]',
 };
@@ -46,7 +47,9 @@ export function GlassButton({
       aria-busy={isLoading || undefined}
       {...rest}
     >
-      {isLoading && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
+      {isLoading && (
+        <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+      )}
       {children}
     </button>
   );

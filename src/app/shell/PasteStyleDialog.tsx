@@ -26,7 +26,7 @@ function Inner({ projectId }: { projectId: string }) {
       open
       onClose={close}
       labelledBy="paste-style-title"
-      className="glass glass-strong w-[min(360px,calc(100vw-2rem))] rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="w-[min(360px,calc(100vw-2rem))] p-5"
     >
       <form
         onSubmit={(event) => {

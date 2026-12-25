@@ -87,7 +87,7 @@ import {
   BoxSelect,
   MoveUpRight,
   PenTool,
-  Pipette,
+  ChevronDown,
   Plus,
   Repeat,
   RotateCcw,
@@ -172,10 +172,6 @@ import {
   type FillType,
 } from '@/editor/canvas/fillHelpers';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
-import {
-  isStageSamplerAvailable,
-  sampleColorFromStage,
-} from '@/editor/canvas/stageSampler';
 import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { MASK_SHAPES } from '@/editor/canvas/maskClip';
 import {
@@ -292,6 +288,9 @@ const COLOR_SWATCHES = [
   '#FFFFFF',
   '#000000',
 ];
+
+/** How many of them sit beside a color. The picker has them all. */
+const QUICK_COLORS = 5;
 
 function polygonDisplayName(kind: PolygonPreset): string {
   return kind === 'badge'
@@ -1344,12 +1343,12 @@ function IdentityCard({
   subtitle: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-[var(--calqo-radius-md)] bg-[var(--calqo-accent-soft)] px-3 py-2.5 outline outline-[0.5px] outline-[var(--calqo-accent-ring)]">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]">
+    <div className="flex items-center gap-3 px-1 pb-1">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--calqo-radius-sm)] bg-[var(--calqo-track)] text-[var(--calqo-text-2)]">
         <Icon size={16} />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[13px] font-semibold text-[var(--calqo-accent)]">
+        <span className="block truncate text-[13px] font-semibold text-[var(--calqo-text)]">
           {title}
         </span>
         <span className="block truncate text-[11px] text-[var(--calqo-text-3)]">
@@ -1792,8 +1791,7 @@ function ArtboardControls({
         <Row label={t('properties.name')} value={artboard.name} />
         <Row
           label={t('properties.size')}
-          value={`${artboard.width} x ${artboard.height}`}
-          mono
+          value={`${artboard.width} × ${artboard.height}`}
         />
       </Section>
       <Section title={t('properties.background')}>
@@ -1832,7 +1830,7 @@ function RoleControl({
   const owner = owningInstance(artboard.layers, layer.id);
   if (owner && owner.id !== layer.id && !owner.component.main) return null;
   return (
-    <Section title={t('themes.role')} collapsible defaultOpen={Boolean(layer.role)}>
+    <Section title={t('themes.role')} collapsible>
       <SelectField
         title={t('themes.roleHint')}
         label={t('themes.role')}
@@ -1882,7 +1880,14 @@ function LayerControls({
   // nothing moves while it is being edited.
   const [used] = useState(() => ({
     mask: Boolean(layer.layerMask),
-    role: Boolean(layer.role),
+    look:
+      (layer.type === 'text' || layer.type === 'list') &&
+      Boolean(
+        layer.style.stroke?.width ||
+          layer.style.shadow ||
+          (layer.type === 'text' && layer.textEffects) ||
+          layer.effects,
+      ),
     sticker: 'sticker' in layer && Boolean(layer.sticker),
     path: layer.type === 'shape' && layer.shape === 'path',
   }));
@@ -2155,9 +2160,33 @@ function LayerControls({
       {layout}
       {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
-      {used.role && role}
       {used.mask && mask}
-      <EffectsControls layer={layer} update={update} />
+      {layer.type === 'text' || layer.type === 'list' ? (
+        <MoreOptions
+          id="looks"
+          label={t('properties.effects')}
+          defaultOpen={used.look}
+        >
+          <TextStrokeControls
+            style={layer.style}
+            onChange={(style) => update({ style })}
+          />
+          <TextShadowControls
+            shadow={layer.style.shadow}
+            onChange={(shadow) => update({ style: { shadow } })}
+          />
+          {layer.type === 'text' && (
+            <TextEffectsControls
+              projectId={projectId}
+              layer={layer}
+              update={update}
+            />
+          )}
+          <EffectsControls layer={layer} update={update} />
+        </MoreOptions>
+      ) : (
+        <EffectsControls layer={layer} update={update} />
+      )}
       {used.sticker && sticker}
 
       <MoreOptions>
@@ -2165,7 +2194,7 @@ function LayerControls({
         {!used.path && paths}
         {plainGroup && component}
         {!used.sticker && sticker}
-        {!used.role && role}
+        {role}
         {project && artboard && (
           <ResizeConstraints projectId={projectId} board={artboard} layer={layer} />
         )}
@@ -2523,7 +2552,7 @@ function BackgroundRemovalControls({
           {t('properties.bgRemoveClose')}
         </button>
       </div>
-      <CompactColorField
+      <ColorField
         label={t('properties.bgRemoveColor')}
         value={color}
         onChange={setColor}
@@ -2641,96 +2670,6 @@ function BackgroundRemovalControls({
   );
 }
 
-function CompactColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation('editor');
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pipetteStatus, setPipetteStatus] = useState<string | null>(null);
-  const pickerRef = useRef<HTMLButtonElement>(null);
-
-  const pickWithEyedropper = async () => {
-    if (window.EyeDropper) {
-      setPipetteStatus(t('color.pickWaiting'));
-      try {
-        const result = await new window.EyeDropper().open();
-        onChange(result.sRGBHex.toUpperCase());
-        setPipetteStatus(t('color.picked'));
-        window.setTimeout(() => setPipetteStatus(null), 1400);
-      } catch {
-        setPipetteStatus(t('color.pickCancelled'));
-      }
-      return;
-    }
-    if (isStageSamplerAvailable()) {
-      setPipetteStatus(t('color.pickWaiting'));
-      const hex = await sampleColorFromStage();
-      if (hex) {
-        onChange(hex.toUpperCase());
-        setPipetteStatus(t('color.picked'));
-        window.setTimeout(() => setPipetteStatus(null), 1400);
-      } else {
-        setPipetteStatus(t('color.pickCancelled'));
-      }
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 py-1.5 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <button
-            ref={pickerRef}
-            type="button"
-            aria-label={`${label} ${value}`}
-            aria-haspopup="dialog"
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((open) => !open)}
-            className="h-7 w-7 shrink-0 rounded-[8px] border border-black/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.08]"
-            style={{ background: value }}
-          />
-          <input
-            aria-label={`${label} value`}
-            value={value.toUpperCase()}
-            onChange={(event) => onChange(event.target.value.toUpperCase())}
-            spellCheck={false}
-            className="mono h-7 min-w-0 flex-1 rounded-[7px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-2 text-[11px] uppercase text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent-ring)]"
-          />
-          {(window.EyeDropper || isStageSamplerAvailable()) && (
-            <button
-              type="button"
-              aria-label={`${label} ${t('color.pickFromScreen')}`}
-              onClick={pickWithEyedropper}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] text-[var(--calqo-text-2)] transition-colors hover:text-[var(--calqo-text)]"
-            >
-              <Pipette size={13} />
-            </button>
-          )}
-        </div>
-        {pipetteStatus && (
-          <p className="mt-1 text-[10.5px] text-[var(--calqo-text-3)]">
-            {pipetteStatus}
-          </p>
-        )}
-        <ColorPickerPopover
-          open={pickerOpen}
-          anchorRef={pickerRef}
-          value={value}
-          onChange={onChange}
-          onClose={() => setPickerOpen(false)}
-        />
-      </div>
-    </div>
-  );
-}
-
 const DEFAULT_EFFECT_SHADOW: ShadowStyle = {
   color: '#000000',
   blur: 16,
@@ -2768,7 +2707,11 @@ function EffectsControls({
 
   return (
     <Section
-      title={t('properties.effects')}
+      title={t(
+        layer.type === 'text' || layer.type === 'list'
+          ? 'properties.layerEffects'
+          : 'properties.effects',
+      )}
       defaultOpen={Boolean(
         effects?.blur ||
           showShadow ||
@@ -3072,7 +3015,6 @@ function TextControls({
   const { t } = useTranslation('editor');
   const project = useActiveProject();
   const artboard = useActiveArtboard();
-  const shadow = layer.style.shadow;
   return (
     <>
       <Section title={t('properties.text')}>
@@ -3085,8 +3027,6 @@ function TextControls({
         <TextRangeList layer={layer} locale={locale} update={update} />
       </Section>
 
-      {project && <TypographyStyleControls project={project} layer={layer} />}
-
       <TypographyControls
         style={layer.style}
         onChange={(style) => update({ style })}
@@ -3098,26 +3038,21 @@ function TextControls({
           layer={layer}
           artboard={artboard}
           update={update}
-        />
+        >
+          <SpacingFields
+            style={layer.style}
+            onChange={(style) => update({ style })}
+          />
+        </TextSpacingControls>
       )}
 
-      <Section title={t('properties.presets')} defaultOpen={false}>
-        <TextPresetRow
-          onApply={(id) => update({ style: textPresetStyle(id) })}
-        />
-      </Section>
-
-      <TextStrokeControls
-        style={layer.style}
-        onChange={(style) => update({ style })}
-      />
-
-      <TextShadowControls
-        shadow={shadow}
-        onChange={(shadow) => update({ style: { shadow } })}
-      />
-
-      <TextEffectsControls projectId={projectId} layer={layer} update={update} />
+      {project && (
+        <TypographyStyleControls project={project} layer={layer}>
+          <TextPresetRow
+            onApply={(id) => update({ style: textPresetStyle(id) })}
+          />
+        </TypographyStyleControls>
+      )}
     </>
   );
 }
@@ -3504,6 +3439,26 @@ function TypographyControls({
         value={style.align}
         onChange={(align) => onChange({ align })}
       />
+      <ColorField
+        label={t('properties.color')}
+        value={style.color}
+        onChange={(color) => onChange({ color })}
+      />
+    </Section>
+  );
+}
+
+/** Line height, letter spacing and where the text sits in its box. */
+function SpacingFields({
+  style,
+  onChange,
+}: {
+  style: TextLayer['style'];
+  onChange: (style: Partial<TextLayer['style']>) => void;
+}) {
+  const { t } = useTranslation('editor');
+  return (
+    <>
       <VerticalAlignField
         value={style.verticalAlign ?? 'top'}
         onChange={(verticalAlign) => onChange({ verticalAlign })}
@@ -3524,12 +3479,7 @@ function TypographyControls({
         step={0.5}
         onChange={(letterSpacing) => onChange({ letterSpacing })}
       />
-      <ColorField
-        label={t('properties.color')}
-        value={style.color}
-        onChange={(color) => onChange({ color })}
-      />
-    </Section>
+    </>
   );
 }
 
@@ -3920,7 +3870,7 @@ function ListItemRow({
             event.target.value,
           )
         }
-        className="min-h-9 w-full resize-y rounded-[var(--calqo-radius-xs)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-1 focus:ring-[var(--calqo-accent-ring)]"
+        className="min-h-9 w-full resize-y rounded-[var(--calqo-radius-xs)] field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
       />
       {otherLocales.length > 0 && (
         <button
@@ -3959,7 +3909,7 @@ function ListItemRow({
                     event.target.value,
                   )
                 }
-                className="min-h-8 w-full resize-y rounded-[var(--calqo-radius-xs)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 py-1 text-[12px] text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-1 focus:ring-[var(--calqo-accent-ring)]"
+                className="min-h-8 w-full resize-y rounded-[var(--calqo-radius-xs)] field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
               />
             </div>
           );
@@ -4055,7 +4005,7 @@ function ListControls({
               onChange={(event) =>
                 update({ marker: { character: event.target.value } })
               }
-              className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="h-8 w-full field px-2 text-[12px] text-[var(--calqo-text)]"
             />
           </div>
         )}
@@ -4095,26 +4045,23 @@ function ListControls({
         )}
       </Section>
 
-      <Section title={t('list.presets')} defaultOpen={false}>
-        <TextPresetRow
-          onApply={(id) => update({ style: textPresetStyle(id) })}
-        />
-      </Section>
-
       <TypographyControls
         style={layer.style}
         onChange={(style) => update({ style })}
       />
 
-      <TextStrokeControls
-        style={layer.style}
-        onChange={(style) => update({ style })}
-      />
+      <Section title={t('typo.spacing')} defaultOpen={false}>
+        <SpacingFields
+          style={layer.style}
+          onChange={(style) => update({ style })}
+        />
+      </Section>
 
-      <TextShadowControls
-        shadow={layer.style.shadow}
-        onChange={(shadow) => update({ style: { shadow } })}
-      />
+      <Section title={t('typo.styles')} defaultOpen={false}>
+        <TextPresetRow
+          onApply={(id) => update({ style: textPresetStyle(id) })}
+        />
+      </Section>
     </>
   );
 }
@@ -4253,7 +4200,7 @@ function CornerRadiusControls({
                     next[i] = Math.max(0, value);
                     update({ cornerRadii: next });
                   }}
-                  className="h-8 w-full rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] pl-7 pr-1.5 text-[12px] tabular-nums text-[var(--calqo-text)] outline-none transition-colors focus:border-[var(--calqo-accent)] focus:ring-2 focus:ring-[var(--calqo-accent-ring)]"
+                  className="h-8 w-full field pl-7 pr-1.5 text-[12px] tabular-nums text-[var(--calqo-text)]"
                 />
               </label>
             ))}
@@ -4377,38 +4324,16 @@ function AlignField({
 }) {
   const { t } = useTranslation('editor');
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1 text-[12px]">
-      <span className="text-[var(--calqo-text-3)]">
-        {t('properties.align')}
-      </span>
-      <div
-        role="radiogroup"
-        aria-label={t('properties.align')}
-        className="glass-thin inline-flex gap-0.5 rounded-[var(--calqo-radius-sm)] p-0.5"
-      >
-        {ALIGN_OPTIONS.map(({ value: option, icon: Icon }) => {
-          const active = option === value;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={option}
-              onClick={() => onChange(option)}
-              className={[
-                'flex h-6 flex-1 items-center justify-center rounded-[6px] transition-colors duration-[var(--calqo-t-fast)]',
-                active
-                  ? 'bg-[var(--calqo-accent)] text-[var(--calqo-text-on-accent)]'
-                  : 'text-[var(--calqo-text-2)] hover:text-[var(--calqo-text)]',
-              ].join(' ')}
-            >
-              <Icon size={13} />
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <IconChoice
+      label={t('properties.align')}
+      value={value}
+      options={ALIGN_OPTIONS.map(({ value: option, icon: Icon }) => ({
+        value: option,
+        label: t(`properties.align_${option}`),
+        icon: <Icon size={13} />,
+      }))}
+      onChange={onChange}
+    />
   );
 }
 
@@ -4465,6 +4390,7 @@ function VerticalAlignField({
   );
 }
 
+/** The color in use, which opens the picker, and a few more at hand. */
 export function ColorField({
   label,
   value,
@@ -4477,114 +4403,53 @@ export function ColorField({
   const { t } = useTranslation('editor');
   const project = useActiveProject();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pipetteStatus, setPipetteStatus] = useState<string | null>(null);
   const pickerRef = useRef<HTMLButtonElement>(null);
-  const nativeColorRef = useRef<HTMLInputElement>(null);
   const normalized = value.toUpperCase();
-  // `<input type="color">` only accepts #rrggbb; fall back to black otherwise.
-  const nativeColorValue = /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000';
-  const baseSwatches = [
+  const swatches = [
     ...(project?.palette.map((color) => color.toUpperCase()) ?? []),
     ...COLOR_SWATCHES,
   ].filter((color, index, colors) => colors.indexOf(color) === index);
-  const swatches = baseSwatches.includes(normalized)
-    ? baseSwatches.slice(0, 10)
-    : [normalized, ...baseSwatches].slice(0, 10);
-  const pickWithEyedropper = async () => {
-    // Chromium: the in-page EyeDropper API samples anywhere on screen.
-    if (window.EyeDropper) {
-      setPipetteStatus(t('color.pickWaiting'));
-      try {
-        const result = await new window.EyeDropper().open();
-        onChange(result.sRGBHex.toUpperCase());
-        setPipetteStatus(t('color.picked'));
-        window.setTimeout(() => setPipetteStatus(null), 1400);
-      } catch {
-        setPipetteStatus(t('color.pickCancelled'));
-      }
-      return;
-    }
-    // Safari/WebKit ships no EyeDropper — sample straight from the design
-    // canvas, which works reliably in every browser.
-    if (isStageSamplerAvailable()) {
-      setPipetteStatus(t('color.pickWaiting'));
-      const hex = await sampleColorFromStage();
-      if (hex) {
-        onChange(hex.toUpperCase());
-        setPipetteStatus(t('color.picked'));
-        window.setTimeout(() => setPipetteStatus(null), 1400);
-      } else {
-        setPipetteStatus(t('color.pickCancelled'));
-      }
-      return;
-    }
-    // Last resort: the native color panel (its macOS magnifier can sample).
-    nativeColorRef.current?.click();
-  };
 
   return (
     <div className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 text-[12px]">
       <span className="text-[var(--calqo-text-3)]">{label}</span>
-      <div className="min-w-0">
-        <div className="grid min-w-0 max-w-[204px] grid-cols-6 items-center gap-1.5">
-          {swatches.map((color) => {
-            const active = color.toLowerCase() === normalized.toLowerCase();
-            return (
-              <button
-                key={color}
-                type="button"
-                aria-label={`${label} ${color}`}
-                onClick={() => onChange(color)}
-                className={[
-                  'aspect-square w-full rounded-[8px] border transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]',
-                  active
-                    ? 'border-[var(--calqo-accent)] ring-2 ring-[var(--calqo-accent-ring)]'
-                    : 'border-black/10',
-                ].join(' ')}
-                style={{ background: color }}
-              />
-            );
-          })}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button
+          ref={pickerRef}
+          type="button"
+          title={t('color.custom')}
+          aria-label={`${label} ${t('color.custom')}`}
+          aria-haspopup="dialog"
+          aria-expanded={pickerOpen}
+          onClick={() => setPickerOpen((open) => !open)}
+          className="flex h-7 min-w-0 flex-1 items-center justify-end rounded-[8px] border border-black/10 pr-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
+          style={{ background: value }}
+        >
+          <span className="grid h-4 w-4 place-items-center rounded-full bg-black/35 text-white">
+            <ChevronDown size={11} aria-hidden="true" />
+          </span>
+        </button>
+        {swatches.slice(0, QUICK_COLORS).map((color) => (
           <button
-            ref={pickerRef}
+            key={color}
             type="button"
-            aria-label={`${label} ${t('color.custom')}`}
-            aria-haspopup="dialog"
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((open) => !open)}
-            className="aspect-square w-full rounded-[8px] border border-[var(--calqo-divider)] shadow-[0_0_0_2px_var(--calqo-glass-thin)_inset] transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-[1.1]"
-            style={{
-              background:
-                'conic-gradient(from 90deg, #ff3b30, #ffcc00, #34c759, #32ade6, #5856d6, #ff2d55, #ff3b30)',
-            }}
+            aria-label={`${label} ${color}`}
+            aria-pressed={color === normalized}
+            onClick={() => onChange(color)}
+            className={[
+              'h-5 w-5 shrink-0 rounded-full border transition-transform duration-[var(--calqo-t-fast)] ease-[var(--calqo-ease-spring)] hover:scale-110',
+              color === normalized
+                ? 'border-[var(--calqo-accent)] ring-2 ring-[var(--calqo-accent-ring)]'
+                : 'border-[var(--calqo-divider)]',
+            ].join(' ')}
+            style={{ background: color }}
           />
-          <button
-            type="button"
-            aria-label={`${label} ${t('color.pickFromScreen')}`}
-            onClick={pickWithEyedropper}
-            className="flex aspect-square w-full items-center justify-center rounded-[8px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] text-[var(--calqo-text-2)] transition-colors hover:text-[var(--calqo-text)]"
-          >
-            <Pipette size={13} />
-          </button>
-          <input
-            ref={nativeColorRef}
-            type="color"
-            aria-hidden
-            tabIndex={-1}
-            value={nativeColorValue}
-            onChange={(event) => onChange(event.target.value.toUpperCase())}
-            className="pointer-events-none absolute h-0 w-0 opacity-0"
-          />
-        </div>
-        {pipetteStatus && (
-          <p className="mt-1 text-[10.5px] text-[var(--calqo-text-3)]">
-            {pipetteStatus}
-          </p>
-        )}
+        ))}
         <ColorPickerPopover
           open={pickerOpen}
           anchorRef={pickerRef}
           value={value}
+          swatches={swatches}
           onChange={onChange}
           onClose={() => setPickerOpen(false)}
         />

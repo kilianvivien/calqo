@@ -205,9 +205,9 @@ right project, in the right tab, whether or not Calqo was running.
 - [ ] Extend `nativeFileDrops.ts`: drop images where the pointer is, and drag a
       board or selection out to Finder, Mail or Messages as a PNG. Paste images,
       SVG and styled text from other apps with predictable results. Written:
-      the status bar has a drag button, and paste always tries copied layers,
-      SVG, styled text or image, then plain text, in that order. **Check on a Mac:** drops,
-      dragging to Finder, Mail and Messages, and pasting from Pages and Figma.
+      the status bar has a drag button (removed in 1.3.1), and paste always tries copied layers,
+      SVG, styled text or image, then plain text, in that order. **Check on a Mac:** drops
+      and pasting from Pages and Figma.
 
 ### 2. Look and behavior
 

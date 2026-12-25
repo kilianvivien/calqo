@@ -25,7 +25,6 @@ import {
   Group as GroupIcon,
   GripVertical,
   Image as ImageIcon,
-  Layers,
   List,
   Lock,
   Shapes,
@@ -79,10 +78,14 @@ export function LayersPane() {
   const topLevel = artboard?.layers ?? [];
   const displayOrder = topLevel.slice().reverse();
 
-  const selectedTop = topLevel.filter((layer) => selectedIds.includes(layer.id));
+  const selectedTop = topLevel.filter((layer) =>
+    selectedIds.includes(layer.id),
+  );
   const canGroup = selectedTop.length >= 2;
   const selectedGroup =
-    selectedTop.length === 1 && isGroupLayer(selectedTop[0]) ? selectedTop[0] : null;
+    selectedTop.length === 1 && isGroupLayer(selectedTop[0])
+      ? selectedTop[0]
+      : null;
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -102,7 +105,6 @@ export function LayersPane() {
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
-            <Layers size={13} className="text-[var(--calqo-text-3)]" />
             <span className="eyebrow">{t('panels.layers')}</span>
           </span>
           {project && (
@@ -146,7 +148,7 @@ export function LayersPane() {
             </span>
           )}
         </div>
-        <div className="glass-thin rounded-[var(--calqo-radius-sm)] p-1">
+        <div className="-mx-1">
           {project && artboard && displayOrder.length > 0 ? (
             <DndContext
               sensors={sensors}
@@ -168,7 +170,9 @@ export function LayersPane() {
               </SortableContext>
             </DndContext>
           ) : (
-            <p className="px-2 py-1 text-[12px] text-[var(--calqo-text-3)]">-</p>
+            <p className="px-2 py-1 text-[12px] text-[var(--calqo-text-3)]">
+              -
+            </p>
           )}
         </div>
       </section>
@@ -186,8 +190,14 @@ function SortableLayerRow({
   layer: CalqoLayer;
   depth: number;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: layer.id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: layer.id });
   return (
     <div
       ref={setNodeRef}
@@ -257,7 +267,9 @@ function LayerRow({
         {group ? (
           <button
             type="button"
-            aria-label={expanded ? t('layersPanel.collapse') : t('layersPanel.expand')}
+            aria-label={
+              expanded ? t('layersPanel.collapse') : t('layersPanel.expand')
+            }
             className="shrink-0 text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
             onClick={() => setGroupExpanded(projectId, group.id, !expanded)}
           >
@@ -312,7 +324,9 @@ function LayerRow({
           className="touch-hitarea text-[var(--calqo-text-3)] opacity-70 hover:text-[var(--calqo-text)]"
           title={layer.visible ? t('layersPanel.hide') : t('layersPanel.show')}
           onClick={() =>
-            updateLayerInActiveArtboard(projectId, layer.id, { visible: !layer.visible })
+            updateLayerInActiveArtboard(projectId, layer.id, {
+              visible: !layer.visible,
+            })
           }
         >
           {layer.visible ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -322,13 +336,16 @@ function LayerRow({
           className="touch-hitarea text-[var(--calqo-text-3)] opacity-70 hover:text-[var(--calqo-text)]"
           title={layer.locked ? t('layersPanel.unlock') : t('layersPanel.lock')}
           onClick={() =>
-            updateLayerInActiveArtboard(projectId, layer.id, { locked: !layer.locked })
+            updateLayerInActiveArtboard(projectId, layer.id, {
+              locked: !layer.locked,
+            })
           }
         >
           {layer.locked ? <Lock size={13} /> : <Unlock size={13} />}
         </button>
       </div>
-      {group && expanded &&
+      {group &&
+        expanded &&
         group.children
           .slice()
           .reverse()

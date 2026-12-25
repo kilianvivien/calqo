@@ -7,11 +7,11 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, X } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   GlassButton,
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
@@ -131,26 +131,16 @@ function ExportEditableDialogInner() {
       open
       onClose={close}
       labelledBy="export-editable-title"
-      className="glass glass-strong flex max-h-[88vh] w-[min(560px,calc(100vw-3rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[88vh] w-[min(560px,calc(100vw-3rem))] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="export-editable-title"
-            className="text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            {t('interchange.exportTitle')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t('interchange.exportSubtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="export-editable-title"
+        title={t('interchange.exportTitle')}
+        subtitle={t('interchange.exportSubtitle')}
+        onClose={close}
+      />
 
-      <div className="calqo-scroll min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="calqo-scroll min-h-0 flex-1 space-y-4 -m-1 overflow-y-auto p-1">
         <div className="flex flex-wrap items-center gap-3">
           <GlassSegmentedControl
             ariaLabel={t('interchange.format')}
@@ -205,7 +195,7 @@ function ExportEditableDialogInner() {
               aria-label={t('interchange.language')}
               value={locale}
               onChange={(event) => setLocale(event.target.value)}
-              className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)]"
+              className="h-8 field px-2 text-[12px] text-[var(--calqo-text)]"
             >
               {project.contentLocales.map((code) => (
                 <option key={code} value={code}>

@@ -290,11 +290,11 @@ test('finds a template by search, style and motion, and previews it', async ({
     window.dispatchEvent(new CustomEvent('calqo:open-starters')),
   );
   const box = dialog(page);
-  await box.getByLabel('Search starters').fill('recrutement');
-  await expect(box.getByText('No starters match')).toBeVisible();
-  await box.getByLabel('Search starters').fill('recruit');
+  await box.getByLabel('Search templates').fill('recrutement');
+  await expect(box.getByText('No templates match')).toBeVisible();
+  await box.getByLabel('Search templates').fill('recruit');
   await expect(box.getByRole('button', { name: /Job opening/ })).toBeVisible();
-  await box.getByLabel('Search starters').fill('');
+  await box.getByLabel('Search templates').fill('');
   await box.getByLabel('Filter by style').selectOption('luxe');
   await box.getByLabel('Filter by animation').selectOption('animated');
   const card = box.getByRole('button', { name: /New Year wishes/ });

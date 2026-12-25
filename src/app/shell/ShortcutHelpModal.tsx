@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { GlassIconButton, ModalOverlay } from '@/components/glass';
+import { ModalHeader, ModalOverlay } from '@/components/glass';
 
 export function ShortcutHelpModal({
   open,
@@ -67,51 +66,44 @@ export function ShortcutHelpModal({
       open={open}
       onClose={onClose}
       labelledBy="shortcut-help-title"
-      className="glass glass-strong w-[min(560px,100%)] rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="w-[min(560px,100%)] p-5"
     >
-      <header className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="shortcut-help-title"
-              className="text-[16px] font-semibold text-[var(--calqo-text)]"
-            >
-              {t('shortcuts.title')}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-              {t('shortcuts.subtitle')}
-            </p>
-          </div>
-          <GlassIconButton label={t('actions.close')} onClick={onClose}>
-            <X size={15} />
-          </GlassIconButton>
-        </header>
+      <ModalHeader
+        id="shortcut-help-title"
+        title={t('shortcuts.title')}
+        subtitle={t('shortcuts.subtitle')}
+        onClose={onClose}
+      />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {groups.map((group) => (
-            <section
-              key={group.title}
-              className="glass-thin rounded-[var(--calqo-radius-md)] p-3"
-            >
-              <h3 className="mb-2 text-[12px] font-semibold text-[var(--calqo-text-2)]">
-                {group.title}
-              </h3>
-              <dl className="space-y-2">
-                {group.items.map(([shortcut, label]) => (
-                  <div key={shortcut} className="flex items-center justify-between gap-3">
-                    <dt className="text-[11.5px] text-[var(--calqo-text-3)]">
-                      {label}
-                    </dt>
-                    <dd>
-                      <kbd className="mono whitespace-nowrap rounded-[6px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--calqo-text-2)]">
-                        {shortcut}
-                      </kbd>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {groups.map((group) => (
+          <section
+            key={group.title}
+            className="glass-thin rounded-[var(--calqo-radius-md)] p-3"
+          >
+            <h3 className="mb-2 text-[12px] font-semibold text-[var(--calqo-text-2)]">
+              {group.title}
+            </h3>
+            <dl className="space-y-2">
+              {group.items.map(([shortcut, label]) => (
+                <div
+                  key={shortcut}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <dt className="text-[11.5px] text-[var(--calqo-text-3)]">
+                    {label}
+                  </dt>
+                  <dd>
+                    <kbd className="mono whitespace-nowrap rounded-[6px] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--calqo-text-2)]">
+                      {shortcut}
+                    </kbd>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
     </ModalOverlay>
   );
 }

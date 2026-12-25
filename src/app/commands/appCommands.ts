@@ -10,7 +10,6 @@ import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import { useProjectStore } from '@/lib/state/projectStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { APP_REPOSITORY_URL } from '@/lib/appInfo';
-import { APP_VERSION } from '@/lib/appInfo';
 import { historyStore } from '@/lib/state/historyStore';
 import {
   addImportedAssetLayer,
@@ -37,7 +36,11 @@ import {
   openNativeProjectFile,
   saveNativeProjectFile,
 } from '@/editor/export/calqoFile';
-import { aiSettingsStore, isAiEnabled } from '@/editor/ai/aiSettings';
+import {
+  aiSettingsStore,
+  canGenerateImages,
+  isAiEnabled,
+} from '@/editor/ai/aiSettings';
 import { saveProjectAsStarter } from '@/editor/starters/starterService';
 import { isAbort, withProgress } from '@/lib/state/progressStore';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
@@ -89,6 +92,7 @@ export type AppCommandId =
   | 'insert.text'
   | 'insert.list'
   | 'insert.image'
+  | 'insert.generateImage'
   | 'insert.imageFromClipboard'
   | 'insert.svg'
   | 'insert.qr'
@@ -121,12 +125,8 @@ export type AppCommandId =
   | 'view.fit'
   | 'view.toggleSnap'
   | 'view.theme'
-  | 'view.transparencyAuto'
-  | 'view.transparencyGlass'
-  | 'view.transparencySolid'
-  | 'ai.promptTemplate'
+  | 'ai.design'
   | 'ai.translate'
-  | 'ai.editDesign'
   | 'ai.toggleAgentDrawing'
   | 'window.shortcuts'
   | 'help.welcome'
@@ -220,7 +220,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
   {
     id: 'file.media',
     labelKey: 'editor:media.open',
-    keywords: 'missing relink replace assets manquant remplacer polices fichiers',
+    keywords:
+      'missing relink replace assets manquant remplacer polices fichiers',
   },
   {
     id: 'edit.undo',
@@ -283,6 +284,11 @@ export const appCommandDefinitions: CommandDefinition[] = [
   { id: 'insert.text', labelKey: 'editor:tools.text', accelerator: 'T' },
   { id: 'insert.list', labelKey: 'editor:tools.list', accelerator: 'Shift+L' },
   { id: 'insert.image', labelKey: 'editor:tools.image', accelerator: 'I' },
+  {
+    id: 'insert.generateImage',
+    labelKey: 'editor:generate.menu',
+    keywords: 'ai ia',
+  },
   {
     id: 'insert.imageFromClipboard',
     labelKey: 'common:menu.insert.imageFromClipboard',
@@ -358,12 +364,12 @@ export const appCommandDefinitions: CommandDefinition[] = [
   },
   { id: 'view.toggleSnap', labelKey: 'editor:status.snap' },
   { id: 'view.theme', labelKey: 'common:theme.toggle' },
-  { id: 'view.transparencyAuto', labelKey: 'common:transparency.auto' },
-  { id: 'view.transparencyGlass', labelKey: 'common:transparency.glass' },
-  { id: 'view.transparencySolid', labelKey: 'common:transparency.solid' },
-  { id: 'ai.promptTemplate', labelKey: 'editor:ai.promptTemplate' },
+  {
+    id: 'ai.design',
+    labelKey: 'editor:aiDesign.menu',
+    keywords: 'prompt template generate edit change modèle générer modifier',
+  },
   { id: 'ai.translate', labelKey: 'editor:ai.translate' },
-  { id: 'ai.editDesign', labelKey: 'editor:ai.editDesign' },
   {
     id: 'ai.toggleAgentDrawing',
     labelKey: 'common:settings.agentDrawing.enable',
@@ -569,9 +575,14 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     ) {
       return { enabled: true };
     }
-    // Prompt-a-template creates its own project, so it needs none open.
-    if (!project && id !== 'ai.promptTemplate') return { enabled: false };
+    // A new AI design makes its own project, so it needs none open.
+    if (!project && id !== 'ai.design') return { enabled: false };
   }
+  if (
+    id === 'insert.generateImage' &&
+    !canGenerateImages(aiSettingsStore.getState().settings)
+  )
+    return { enabled: false };
   if (id.startsWith('insert.'))
     return {
       enabled: Boolean(
@@ -633,9 +644,6 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   ) {
     return { enabled: false };
   }
-  if (id === 'ai.translate' || id === 'ai.editDesign') {
-    return { enabled: Boolean(project) };
-  }
   if (id === 'edit.undo') return { enabled: (history?.past.length ?? 0) > 0 };
   if (id === 'edit.redo') return { enabled: (history?.future.length ?? 0) > 0 };
   return { enabled: true };
@@ -646,6 +654,7 @@ export type CommandReason =
   | 'project'
   | 'design'
   | 'ai'
+  | 'imageAi'
   | 'undo'
   | 'redo'
   | 'copyStyle'
@@ -662,6 +671,11 @@ export function getCommandReason(id: AppCommandId): CommandReason | null {
   if (id.startsWith('ai.') && !isAiEnabled(aiSettingsStore.getState().settings))
     return 'ai';
   if (!activeProject()) return 'project';
+  if (
+    id === 'insert.generateImage' &&
+    !canGenerateImages(aiSettingsStore.getState().settings)
+  )
+    return 'imageAi';
   if (id.startsWith('insert.')) return 'design';
   if (id === 'edit.undo') return 'undo';
   if (id === 'edit.redo') return 'redo';
@@ -758,7 +772,8 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
   const ui = useUiStore.getState();
   switch (id) {
     case 'app.about':
-      window.alert(i18n.t('common:app.versionLabel', { version: APP_VERSION }));
+      // The version is at the foot of the settings.
+      context?.openSettings();
       return;
     case 'app.checkUpdates':
       // Show the result where it can be read: the Updates section reports
@@ -1054,23 +1069,14 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'view.theme':
       ui.toggleTheme();
       return;
-    case 'view.transparencyAuto':
-      ui.setTransparency('auto');
+    case 'ai.design':
+      ui.setAiDialog('design');
       return;
-    case 'view.transparencyGlass':
-      ui.setTransparency('glass');
-      return;
-    case 'view.transparencySolid':
-      ui.setTransparency('solid');
-      return;
-    case 'ai.promptTemplate':
-      ui.setAiDialog('template');
+    case 'insert.generateImage':
+      ui.setAiDialog('generate');
       return;
     case 'ai.translate':
       ui.setAiDialog('translate');
-      return;
-    case 'ai.editDesign':
-      ui.setAiDialog('edit');
       return;
     case 'ai.toggleAgentDrawing': {
       const store = mcpStore.getState();

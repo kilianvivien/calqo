@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Download, Pencil, Trash2, X } from 'lucide-react';
+import { Copy, Download, Pencil, Trash2 } from 'lucide-react';
 import {
   GlassButton,
   GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import type { ArtboardPresetId } from '@/lib/schema/presets';
@@ -238,8 +239,8 @@ export function NewProjectModal({
     matches({
       name: starter.name,
       presets: starter.envelope.project.artboards.map((ab) => ab.preset),
-      motion: starter.envelope.project.artboards.some(
-        (ab) => ab.layers.some((layer) => layer.animation),
+      motion: starter.envelope.project.artboards.some((ab) =>
+        ab.layers.some((layer) => layer.animation),
       )
         ? 'custom'
         : undefined,
@@ -289,26 +290,16 @@ export function NewProjectModal({
       open={open}
       onClose={onClose}
       labelledBy="new-project-title"
-      className="glass glass-strong flex max-h-[84vh] w-[min(680px,100%)] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[84vh] w-[min(680px,100%)] flex-col p-5"
     >
-      <header className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="new-project-title"
-            className="text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            {t(tab === 'starters' ? 'starters.title' : 'newProject.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t(
-              tab === 'starters' ? 'starters.subtitle' : 'newProject.subtitle',
-            )}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={onClose}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="new-project-title"
+        title={t(tab === 'starters' ? 'starters.title' : 'newProject.title')}
+        subtitle={t(
+          tab === 'starters' ? 'starters.subtitle' : 'newProject.subtitle',
+        )}
+        onClose={onClose}
+      />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <GlassSegmentedControl<NewProjectTab>
@@ -326,7 +317,7 @@ export function NewProjectModal({
             <select
               value={profileId}
               onChange={(event) => setProfileId(event.target.value)}
-              className="h-8 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] px-2 text-[12px] text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)]"
+              className="h-8 field px-2 text-[12px] text-[var(--calqo-text)]"
             >
               <option value="">{t('newProject.noBrandProfile')}</option>
               {profiles.map((profile) => (
@@ -351,7 +342,11 @@ export function NewProjectModal({
             onChange={(event) => setInBrand(event.target.checked)}
             className="accent-[var(--calqo-accent)]"
           />
-          {t(profile.palette.length ? 'starters.inBrand' : 'starters.inBrandNone')}
+          {t(
+            profile.palette.length
+              ? 'starters.inBrand'
+              : 'starters.inBrandNone',
+          )}
         </label>
       )}
       {tab === 'starters' && !preview && bundled !== null && (

@@ -465,7 +465,7 @@ export default function RetouchDialog({
       open
       onClose={close}
       labelledBy="retouch-title"
-      className="retouch tool-dialog tool-controls glass glass-strong calqo-scroll w-[min(1120px,100%)] max-h-[94dvh] overflow-auto p-4 text-xs"
+      className="retouch tool-dialog tool-controls calqo-scroll w-[min(1120px,100%)] max-h-[94dvh] overflow-auto p-4 text-xs"
     >
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
         <div className="min-w-0">

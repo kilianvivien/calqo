@@ -34,19 +34,19 @@ function PresetGrid({
     <div className="grid grid-cols-2 gap-2">
       <PresetItems>
         {(preset) => (
-        <button
-          type="button"
-          className="min-h-[68px] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-3 text-left transition-colors active:bg-[var(--calqo-hover)]"
-          onClick={() => onSelect(preset.id as ArtboardPresetId)}
-        >
-          <span className="block truncate text-[13.5px] font-semibold text-[var(--calqo-text)]">
-            {t('presets.' + preset.id, { defaultValue: preset.name })}
-          </span>
-          <span className="mono mt-1 block text-[11px] text-[var(--calqo-text-3)]">
-            {preset.width} x {preset.height}
-          </span>
-        </button>
-      )}
+          <button
+            type="button"
+            className="min-h-[68px] rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-3 text-left transition-colors active:bg-[var(--calqo-hover)]"
+            onClick={() => onSelect(preset.id as ArtboardPresetId)}
+          >
+            <span className="block truncate text-[13.5px] font-semibold text-[var(--calqo-text)]">
+              {t('presets.' + preset.id, { defaultValue: preset.name })}
+            </span>
+            <span className="mono mt-1 block text-[11px] text-[var(--calqo-text-3)]">
+              {preset.width} × {preset.height}
+            </span>
+          </button>
+        )}
       </PresetItems>
     </div>
   );
@@ -92,11 +92,13 @@ function ArtboardRow({
           aria-label={t('mobile.workspace.rename')}
           defaultValue={artboard.name}
           onFocus={() => setActiveArtboard(artboard.id)}
-          onBlur={(event) => renameArtboard(projectId, artboard.id, event.target.value)}
+          onBlur={(event) =>
+            renameArtboard(projectId, artboard.id, event.target.value)
+          }
           className="h-9 w-full rounded-[9px] border border-transparent bg-transparent px-1 text-[14.5px] font-semibold text-[var(--calqo-text)] outline-none focus:border-[var(--calqo-accent)] focus:bg-[var(--calqo-glass-thin)]"
         />
         <span className="mono block px-1 text-[11px] text-[var(--calqo-text-3)]">
-          {artboard.width} x {artboard.height}
+          {artboard.width} × {artboard.height}
         </span>
       </div>
       {canDelete && (
@@ -115,7 +117,11 @@ function ArtboardRow({
 
 /** Mobile workspace controls for artboards/views: switch views, add blank
  * social formats, and duplicate the current view into another format. */
-export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) {
+export function WorkspaceSheet({
+  open,
+  onClose,
+  project,
+}: WorkspaceSheetProps) {
   const { t } = useTranslation('editor');
   const activeArtboardId = useSelectionStore((s) => s.activeArtboardId);
   const activeArtboard =
@@ -125,7 +131,7 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
   const [reviewId, setReviewId] = useState<string | null>(null);
 
   const reviewArtboard = reviewId
-    ? project.artboards.find((artboard) => artboard.id === reviewId) ?? null
+    ? (project.artboards.find((artboard) => artboard.id === reviewId) ?? null)
     : null;
   const reviewOverflow = reviewArtboard
     ? artboardOverflowLayerIds(reviewArtboard).length
@@ -139,7 +145,25 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
       subtitle={t('mobile.workspace.subtitle')}
       bodyClassName="pb-4"
     >
-      {activeArtboard && <MagicResize project={project} source={activeArtboard} />}
+      <section className="mb-5">
+        <p className="mb-2.5 text-[13px] font-semibold text-[var(--calqo-text-2)]">
+          {t('mobile.workspace.views')}
+        </p>
+        <ul className="flex flex-col gap-2">
+          {project.artboards.map((artboard) => (
+            <ArtboardRow
+              key={artboard.id}
+              projectId={project.id}
+              artboard={artboard}
+              active={artboard.id === activeArtboardId}
+              canDelete={project.artboards.length > 1}
+            />
+          ))}
+        </ul>
+      </section>
+      {activeArtboard && (
+        <MagicResize project={project} source={activeArtboard} />
+      )}
       <div className="mb-5">
         <ThemeButtons onOpen={onClose} />
       </div>
@@ -181,7 +205,11 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
               return;
             }
             if (!activeArtboard) return;
-            const newId = duplicateArtboard(project.id, activeArtboard.id, preset);
+            const newId = duplicateArtboard(
+              project.id,
+              activeArtboard.id,
+              preset,
+            );
             setReviewId(newId);
           }}
         />
@@ -202,23 +230,6 @@ export function WorkspaceSheet({ open, onClose, project }: WorkspaceSheetProps) 
           </span>
         </button>
       )}
-
-      <section>
-        <p className="mb-2.5 text-[13px] font-semibold text-[var(--calqo-text-2)]">
-          {t('mobile.workspace.views')}
-        </p>
-        <ul className="flex flex-col gap-2">
-          {project.artboards.map((artboard) => (
-            <ArtboardRow
-              key={artboard.id}
-              projectId={project.id}
-              artboard={artboard}
-              active={artboard.id === activeArtboardId}
-              canDelete={project.artboards.length > 1}
-            />
-          ))}
-        </ul>
-      </section>
     </BottomSheet>
   );
 }

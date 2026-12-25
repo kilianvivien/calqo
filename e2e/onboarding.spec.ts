@@ -109,7 +109,7 @@ test('a new user builds the poster and opens the template gallery', async ({
   }
   await browse.click();
   await expect(
-    page.getByRole('dialog', { name: 'Choose a starter' }),
+    page.getByRole('dialog', { name: 'Choose a template' }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 
@@ -168,9 +168,10 @@ test('someone with saved work is not interrupted', async ({ page }) => {
   await page.waitForTimeout(1500);
   await page.evaluate(() => localStorage.removeItem('calqo-welcome-seen'));
   await page.reload();
-  await page.waitForTimeout(1000);
+  // The app marks the tour as seen once it has found the saved work.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('calqo-welcome-seen')))
+    .toBe('1');
+  await page.waitForTimeout(500);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(
-    await page.evaluate(() => localStorage.getItem('calqo-welcome-seen')),
-  ).toBe('1');
 });

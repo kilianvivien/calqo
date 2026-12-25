@@ -1,11 +1,11 @@
 import { MOTION_PACE } from '@/lib/schema';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Shuffle, X } from 'lucide-react';
-import {
+import { Pencil, Shuffle } from 'lucide-react';
+import { GlassSlider,
   GlassButton,
-  GlassIconButton,
   GlassSegmentedControl,
+  ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
 import { ArtboardThumbnail } from '@/editor/canvas/ArtboardThumbnail';
@@ -86,24 +86,16 @@ function Inner({
       open
       onClose={close}
       labelledBy="themes-title"
-      className="glass glass-strong flex max-h-[90vh] w-[min(860px,calc(100vw-2rem))] flex-col rounded-[28px] border border-[var(--calqo-divider)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.32)]"
+      className="flex max-h-[90vh] w-[min(860px,calc(100vw-2rem))] flex-col p-5"
     >
-      <header className="mb-3 flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="themes-title"
-            className="text-[16px] font-semibold text-[var(--calqo-text)]"
-          >
-            {t('themes.title')}
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--calqo-text-3)]">
-            {t(tab === 'design' ? 'themes.subtitle' : 'themes.motionSubtitle')}
-          </p>
-        </div>
-        <GlassIconButton label={t('export.close')} onClick={close}>
-          <X size={15} />
-        </GlassIconButton>
-      </header>
+      <ModalHeader
+        id="themes-title"
+        title={t('themes.title')}
+        subtitle={t(
+          tab === 'design' ? 'themes.subtitle' : 'themes.motionSubtitle',
+        )}
+        onClose={close}
+      />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <GlassSegmentedControl
           ariaLabel={t('themes.title')}
@@ -223,8 +215,8 @@ function DesignTab({
 
   return (
     <>
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 overflow-y-auto p-0.5 md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden">
-        <div className="space-y-2 md:overflow-y-auto">
+      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 -m-1 overflow-y-auto p-1 md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden">
+        <div className="space-y-2 md:-m-1 md:overflow-y-auto md:p-1">
           <div
             data-testid="theme-preview"
             className="grid min-h-[180px] place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2 md:min-h-[300px]"
@@ -281,7 +273,7 @@ function DesignTab({
             </div>
           )}
         </div>
-        <div className="calqo-scroll min-h-0 md:overflow-y-auto md:pr-1">
+        <div className="calqo-scroll min-h-0 md:-m-1 md:overflow-y-auto md:p-1">
           {editing ? (
             <ThemeEditor
               theme={editing}
@@ -430,7 +422,7 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
 
   return (
     <>
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 overflow-y-auto p-0.5 md:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 -m-1 overflow-y-auto p-1 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className="grid min-h-[180px] place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2 md:min-h-[300px]">
           <MotionThumbnail
             project={next}
@@ -465,8 +457,7 @@ function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
           </div>
           <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--calqo-text)]">
             {t('themes.pace')}
-            <input
-              type="range"
+            <GlassSlider
               min={MOTION_PACE.min}
               max={MOTION_PACE.max}
               step={MOTION_PACE.step}
