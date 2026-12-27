@@ -84,6 +84,9 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
     "NSResponder",
     # Accent colour and accessibility settings.
     "NSColor",
+    # Pick a colour anywhere on screen, and feel layers snap.
+    "NSColorSampler",
+    "NSHapticFeedback",
     "NSColorSpace",
     "NSWorkspace",
     "NSAccessibility",
@@ -106,6 +109,7 @@ objc2-foundation = { version = "0.3", features = [
     "NSIndexSet",
     "NSNotification",
     "NSOperation",
+    "NSProcessInfo",
     "NSString",
     "NSURL",
 ] }

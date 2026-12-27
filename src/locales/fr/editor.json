@@ -898,7 +898,8 @@
       "selectGroup": "Sélectionnez d’abord un groupe.",
       "empty": "Ajoutez d’abord un calque au plan de travail.",
       "done": "Les calques sélectionnés sont déjà dans cet état.",
-      "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA."
+      "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA.",
+      "animation": "Passez d’abord en mode Animer et animez un calque."
     },
     "name": "Palette"
   },
@@ -1775,7 +1776,9 @@
       "ease-out": "Décélération",
       "ease-in-out": "Accél./décél.",
       "overshoot": "Dépassement",
-      "bounce": "Rebond"
+      "bounce": "Rebond",
+      "bezier": "Personnalisé",
+      "spring": "Ressort"
     },
     "transport": {
       "play": "Lecture",
@@ -1786,7 +1789,8 @@
       "empty": "Animez un calque pour voir l’aperçu ici.",
       "timingTitle": "Chronologie",
       "prevFrame": "Image précédente",
-      "nextFrame": "Image suivante"
+      "nextFrame": "Image suivante",
+      "toggle": "Lire ou suspendre l’animation"
     },
     "scenes": {
       "title": "Scènes",
@@ -1859,7 +1863,12 @@
     "curve": {
       "reset": "Rétablir la valeur par défaut",
       "segments": "Accélération entre les poses",
-      "segment": "{{from}} s → {{to}} s"
+      "segment": "{{from}} s → {{to}} s",
+      "editor": "Courbe personnalisée",
+      "handleIn": "Poignée de départ",
+      "handleOut": "Poignée d’arrivée",
+      "handleValue": "x {{x}}, y {{y}}",
+      "bounce": "Rebond"
     },
     "path": {
       "label": "Trajectoire de {{name}}",

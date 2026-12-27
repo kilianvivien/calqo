@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pipette } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { desktop } from '@/lib/adapters';
 import {
   isStageSampling,
   isStageSamplerAvailable,
@@ -135,6 +136,8 @@ export function ColorPickerPopover({
   const containerRef = useRef<HTMLDivElement>(null);
   const svRef = useRef<HTMLDivElement>(null);
   const hueRef = useRef<HTMLDivElement>(null);
+  /** The system picker is open, and Escape or a click belong to it. */
+  const picking = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -160,7 +163,7 @@ export function ColorPickerPopover({
     const onPointerDown = (event: PointerEvent) => {
       // A click on the canvas while sampling is the eyedropper at work, not a
       // dismissal — keep the popover open so the picked colour is visible.
-      if (isStageSampling()) return;
+      if (isStageSampling() || picking.current) return;
       const target = event.target as Node;
       if (containerRef.current?.contains(target)) return;
       if (anchorRef.current?.contains(target)) return;
@@ -215,7 +218,21 @@ export function ColorPickerPopover({
   };
 
   const pickWithEyedropper = async () => {
-    // Prefer the native EyeDropper (Chromium); it samples anywhere on screen.
+    // The system picker (Mac app) and EyeDropper (Chromium) sample anywhere on
+    // screen.
+    if (desktop.isMac) {
+      picking.current = true;
+      try {
+        const hex = await desktop.pickColor();
+        if (hex) handleHexChange(hex);
+        return;
+      } catch (error) {
+        // Fall through to the canvas sampler.
+        console.warn('[Calqo] The system color picker is unavailable.', error);
+      } finally {
+        picking.current = false;
+      }
+    }
     if (window.EyeDropper) {
       try {
         const result = await new window.EyeDropper().open();
@@ -233,7 +250,8 @@ export function ColorPickerPopover({
   if (!open || !position) return null;
 
   const eyedropperAvailable =
-    typeof window !== 'undefined' && (!!window.EyeDropper || isStageSamplerAvailable());
+    typeof window !== 'undefined' &&
+    (desktop.isMac || !!window.EyeDropper || isStageSamplerAvailable());
 
   const hueColor = hexFromHsv({ h: hsv.h, s: 1, v: 1 });
   const previewColor = hexFromHsv(hsv);

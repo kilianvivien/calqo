@@ -69,6 +69,19 @@ export const desktop = {
           },
     );
   },
+  /** Stay awake, and at full speed behind other windows, during long work. */
+  async setBusy(busy: boolean): Promise<void> {
+    if (isMac) await invoke('set_busy', { busy });
+  },
+  /** Read a color anywhere on screen with the system picker. Null when the
+   * user cancels. */
+  async pickColor(): Promise<string | null> {
+    return invoke<string | null>('pick_screen_color');
+  },
+  /** A light tap on trackpads that support it, when something snaps. */
+  async tick(): Promise<void> {
+    if (isMac) await invoke('haptic_tick');
+  },
   async reveal(path: string): Promise<void> {
     if (!isTauri) return;
     const { revealItemInDir } = await import('@tauri-apps/plugin-opener');

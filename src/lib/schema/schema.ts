@@ -11,7 +11,7 @@ import { z } from 'zod';
 /** The project document is the single contract shared by the editor, Dexie
  * persistence, `.calqo` import/export, and AI template/translation output. It is
  * versioned so future shapes can migrate forward. */
-export const CURRENT_SCHEMA_VERSION = 3 as const;
+export const CURRENT_SCHEMA_VERSION = 4 as const;
 
 /** A BCP-47-ish content locale code, e.g. "fr", "tr", "en". */
 export const localeCodeSchema = z.string().min(2).max(10);
@@ -238,13 +238,46 @@ export const animPropSchema = z.enum([
 ]);
 export type AnimProp = z.infer<typeof animPropSchema>;
 
-export const easingSchema = z.enum([
+export const easingNameSchema = z.enum([
   'linear',
   'ease-in',
   'ease-out',
   'ease-in-out',
   'overshoot',
   'bounce',
+]);
+export type EasingName = z.infer<typeof easingNameSchema>;
+
+/** How far the handles of a custom curve can leave the 0–1 range, so that a
+ * move can pull back first or go past its target. */
+export const BEZIER_Y_RANGE = { min: -1, max: 2 } as const;
+/** Above this a spring no longer settles within its own duration. */
+export const MAX_SPRING_BOUNCE = 0.8;
+
+const bezierX = z.number().min(0).max(1);
+const bezierY = z.number().min(BEZIER_Y_RANGE.min).max(BEZIER_Y_RANGE.max);
+
+/** The two handles of a CSS-style `cubic-bezier()` (schema v4). */
+export const bezierEasingSchema = z.object({
+  type: z.literal('bezier'),
+  x1: bezierX,
+  y1: bezierY,
+  x2: bezierX,
+  y2: bezierY,
+});
+export type BezierEasing = z.infer<typeof bezierEasingSchema>;
+
+/** A spring that settles exactly at the end of its keyframe or preset. Zero
+ * bounce never passes the target; more bounce oscillates more (schema v4). */
+export const springEasingSchema = z.object({
+  type: z.literal('spring'),
+  bounce: z.number().min(0).max(MAX_SPRING_BOUNCE),
+});
+export type SpringEasing = z.infer<typeof springEasingSchema>;
+
+export const easingSchema = z.union([
+  easingNameSchema,
+  z.discriminatedUnion('type', [bezierEasingSchema, springEasingSchema]),
 ]);
 export type Easing = z.infer<typeof easingSchema>;
 

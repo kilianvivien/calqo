@@ -1,4 +1,4 @@
-//! Trackpad gestures that WebKit does not hand to web content.
+//! Trackpad features that WebKit does not hand to web content.
 
 use tauri::{AppHandle, Runtime};
 
@@ -27,3 +27,20 @@ pub fn forward_smart_zoom<R: Runtime>(app: &AppHandle<R>) {
 
 #[cfg(not(target_os = "macos"))]
 pub fn forward_smart_zoom<R: Runtime>(_app: &AppHandle<R>) {}
+
+/// A light tap when something snaps into place. macOS ignores it without a
+/// Force Touch trackpad, and when the user turned haptic feedback off.
+#[tauri::command]
+pub fn haptic_tick() {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::{
+            NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,
+            NSHapticFeedbackPerformer,
+        };
+        NSHapticFeedbackManager::defaultPerformer().performFeedbackPattern_performanceTime(
+            NSHapticFeedbackPattern::Alignment,
+            NSHapticFeedbackPerformanceTime::Now,
+        );
+    }
+}

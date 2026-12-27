@@ -21,18 +21,24 @@ fn hex(red: f64, green: f64, blue: f64) -> String {
     format!("#{:02x}{:02x}{:02x}", byte(red), byte(green), byte(blue))
 }
 
+/// A system colour as `#rrggbb` in sRGB, the colour space of a project.
 #[cfg(target_os = "macos")]
-fn read() -> SystemAppearance {
-    use objc2_app_kit::{NSColor, NSColorSpace, NSWorkspace};
-    let accent = NSColor::controlAccentColor()
-        .colorUsingColorSpace(&NSColorSpace::sRGBColorSpace())
+pub fn srgb_hex(color: &objc2_app_kit::NSColor) -> Option<String> {
+    color
+        .colorUsingColorSpace(&objc2_app_kit::NSColorSpace::sRGBColorSpace())
         .map(|color| {
             hex(
                 color.redComponent(),
                 color.greenComponent(),
                 color.blueComponent(),
             )
-        });
+        })
+}
+
+#[cfg(target_os = "macos")]
+fn read() -> SystemAppearance {
+    use objc2_app_kit::{NSColor, NSWorkspace};
+    let accent = srgb_hex(&NSColor::controlAccentColor());
     let workspace = NSWorkspace::sharedWorkspace();
     SystemAppearance {
         accent,

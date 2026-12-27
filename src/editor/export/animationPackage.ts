@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
+import {
+  easingSchema,
+  type CalqoArtboard,
+  type CalqoLayer,
+  type CalqoProject,
+} from '@/lib/schema';
 import { assetStorage } from '@/lib/adapters';
 import { collectAssetIds } from './rasterExport';
 import { exportArtboardHtmlLayout } from './htmlLayoutExport';
@@ -20,19 +25,11 @@ import type { HtmlExportWarning } from './exportWarnings';
  */
 
 /** Bumped independently of the project schema version — a package format change
- * must not require a schema migration and vice-versa. */
-export const ANIMATION_PACKAGE_MANIFEST_VERSION = 1 as const;
+ * must not require a schema migration and vice-versa. Version 2: an easing can
+ * be a `bezier` or `spring` object as well as a name. */
+export const ANIMATION_PACKAGE_MANIFEST_VERSION = 2 as const;
 
 // --- Manifest schema (validated before download) ----------------------------
-
-const easingSchema = z.enum([
-  'linear',
-  'ease-in',
-  'ease-out',
-  'ease-in-out',
-  'overshoot',
-  'bounce',
-]);
 
 const compiledKeyframeSchema = z.object({
   t: z.number().finite(),

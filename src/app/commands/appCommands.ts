@@ -1,5 +1,6 @@
 import { requestTabClose, requestQuit } from './documentClose';
-import { findLayer } from '@/editor/utils/layers';
+import { findLayer, flattenLayers } from '@/editor/utils/layers';
+import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import i18n from '@/lib/i18n';
 import { clipboard, files, type RichClipboard } from '@/lib/adapters';
 import { copyLayers, pasteContent } from '@/editor/clipboard/paste';
@@ -124,6 +125,8 @@ export type AppCommandId =
   | 'view.review'
   | 'view.fit'
   | 'view.toggleSnap'
+  | 'view.animate'
+  | 'view.play'
   | 'view.theme'
   | 'ai.design'
   | 'ai.translate'
@@ -363,6 +366,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
     accelerator: 'CmdOrCtrl+0',
   },
   { id: 'view.toggleSnap', labelKey: 'editor:status.snap' },
+  { id: 'view.animate', labelKey: 'editor:animate.mode.animate' },
+  { id: 'view.play', labelKey: 'editor:animate.transport.toggle' },
   { id: 'view.theme', labelKey: 'common:theme.toggle' },
   {
     id: 'ai.design',
@@ -410,6 +415,11 @@ function activeArtboard() {
         project.artboards[0] ??
         null)
     : null;
+}
+
+export function inAnimateMode(): boolean {
+  const id = activeProjectId();
+  return id !== null && useWorkspaceStore.getState().modeByProject[id] === 'animate';
 }
 
 function modalOpen(): boolean {
@@ -561,6 +571,8 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   if (
     id === 'view.review' ||
     id === 'view.overview' ||
+    id === 'view.animate' ||
+    id === 'view.play' ||
     id.startsWith('file.') ||
     id.startsWith('edit.') ||
     id.startsWith('object.') ||
@@ -589,6 +601,14 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
         project &&
         useWorkspaceStore.getState().modeByProject[project.id] !== 'animate',
       ),
+    };
+  if (id === 'view.play')
+    return {
+      enabled:
+        inAnimateMode() &&
+        flattenLayers(activeArtboard()?.layers ?? []).some(
+          (layer) => layer.animation !== undefined,
+        ),
     };
   if (id === 'edit.paste') return { enabled: true };
   if (id === 'edit.copyStyle') return { enabled: selectedCount === 1 };
@@ -664,6 +684,7 @@ export type CommandReason =
   | 'selectThree'
   | 'selectGroup'
   | 'empty'
+  | 'animation'
   | 'done';
 
 export function getCommandReason(id: AppCommandId): CommandReason | null {
@@ -677,6 +698,7 @@ export function getCommandReason(id: AppCommandId): CommandReason | null {
   )
     return 'imageAi';
   if (id.startsWith('insert.')) return 'design';
+  if (id === 'view.play') return 'animation';
   if (id === 'edit.undo') return 'undo';
   if (id === 'edit.redo') return 'redo';
   if (id === 'edit.copyStyle') return 'selectOne';
@@ -1066,6 +1088,18 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'view.toggleSnap':
       ui.setSnapEnabled(!ui.snapEnabled);
       return;
+    case 'view.animate':
+      if (projectId)
+        useWorkspaceStore
+          .getState()
+          .setMode(projectId, inAnimateMode() ? 'design' : 'animate');
+      return;
+    case 'view.play': {
+      const playback = animationPlaybackStore.getState();
+      if (playback.status === 'playing') playback.pause();
+      else playback.play();
+      return;
+    }
     case 'view.theme':
       ui.toggleTheme();
       return;

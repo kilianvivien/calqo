@@ -13,6 +13,7 @@ import {
 } from '@/editor/commands/projectCommands';
 import { invokeAppCommandSync, pasteIntoProject } from './commands/appCommands';
 import { installDockProgress } from './dockProgress';
+import { installSnapFeedback } from './snapFeedback';
 import { installAppearance } from './appearance';
 import { offerRelocation } from './relocation';
 import { readPasteEvent } from '@/editor/clipboard/paste';
@@ -69,6 +70,7 @@ export function App() {
 
   useEffect(installAppearance, []);
   useEffect(installDockProgress, []);
+  useEffect(installSnapFeedback, []);
   useEffect(installWorkspaceViews, []);
   useEffect(installDocumentSession, []);
   useEffect(installDocumentClose, []);

@@ -14,6 +14,7 @@ import {
 import { MAX_CLIP_DURATION_MS } from '@/lib/schema/schema';
 import { readingMs, textOf } from '@/editor/preflight/preflight';
 import { flattenLayers } from '@/editor/utils/layers';
+import { sameEasing } from '@/editor/animation/easing';
 import type { MOTION_THEME_IDS } from './catalog';
 import { detectRoles } from './roles';
 
@@ -346,7 +347,7 @@ const sameMove = (a: PresetInstance | undefined, b: Move | undefined) =>
     a.kind === b.kind &&
     a.duration === b.duration &&
     a.direction === b.direction &&
-    a.easing === b.easing);
+    sameEasing(a.easing, b.easing));
 
 /** Motion that an animation theme made and nobody edited since. */
 export function isThemeMotion(animation: LayerAnimation): boolean {

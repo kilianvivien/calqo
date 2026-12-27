@@ -866,6 +866,7 @@ pub enum McpOperationParam {
         layer_id: String,
         slot: PresetSlotParam,
         /// `{ kind, duration, delay, easing?, direction?, distance? }`, or `null`.
+        /// `easing` takes the same values as in `setLayerMotionKeyframe`.
         preset: Option<Value>,
     },
     #[serde(rename = "setLayerCustomWindows")]
@@ -881,7 +882,7 @@ pub enum McpOperationParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pose: Option<BTreeMap<String, f64>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        easing: Option<String>,
+        easing: Option<EasingParam>,
     },
     #[serde(rename = "deleteLayerMotionKeyframe")]
     DeleteLayerMotionKeyframe { layer_id: String, time_ms: f64 },
@@ -915,6 +916,24 @@ pub struct CarouselParam {
     pub continuous: bool,
     /// Show the safe margin while editing.
     pub safe: bool,
+}
+
+/// `linear`, `ease-in`, `ease-out`, `ease-in-out`, `overshoot`, `bounce`, or a
+/// custom curve or spring.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum EasingParam {
+    Name(String),
+    Custom(CustomEasingParam),
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum CustomEasingParam {
+    /// The handles of a CSS `cubic-bezier()`: x in 0–1, y in -1–2.
+    Bezier { x1: f64, y1: f64, x2: f64, y2: f64 },
+    /// `bounce` goes from 0 (no overshoot) to 0.8.
+    Spring { bounce: f64 },
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]

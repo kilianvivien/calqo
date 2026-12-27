@@ -7,7 +7,10 @@ import { v2StaticProject } from '../fixtures/animation/fixtures';
 it('preserves the frozen v3 fixture on disk and refuses lossy compatibility export', () => {
   const result = safeImportProject(fixture);
   if (!result.ok) throw Error(String(result.issues));
-  expect(JSON.parse(JSON.stringify(result.project))).toEqual(fixture);
+  expect(JSON.parse(JSON.stringify(result.project))).toEqual({
+    ...fixture,
+    schemaVersion: 4,
+  });
   expect(toV1CompatibleDocument(result.project)).toBeNull();
 });
 

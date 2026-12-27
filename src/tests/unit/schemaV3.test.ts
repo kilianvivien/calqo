@@ -18,9 +18,9 @@ import {
 } from '../fixtures/animation/fixtures';
 
 /** Schema v3 scaffold (roadmap-1.0 §4.6, Batch 0). */
-describe('schema v3', () => {
-  it('is the current version', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(3);
+describe('schema migrations', () => {
+  it('is at version 4', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(4);
   });
 
   it('v2 → v3 only re-stamps the version and never mutates the input', () => {
@@ -34,12 +34,12 @@ describe('schema v3', () => {
     expect(raw.schemaVersion).toBe(2);
   });
 
-  it('round-trips every v2 fixture through v3 unchanged apart from the stamp', () => {
+  it('round-trips every v2 fixture through v4 unchanged apart from the stamp', () => {
     for (const project of allV2Fixtures) {
       const imported = safeImportProject(JSON.parse(JSON.stringify(project)));
       expect(imported.ok, project.name).toBe(true);
       if (!imported.ok) continue;
-      expect(imported.project).toEqual({ ...project, schemaVersion: 3 });
+      expect(imported.project).toEqual({ ...project, schemaVersion: 4 });
       // A second pass through the importer is a stable no-op.
       const again = safeImportProject(
         JSON.parse(JSON.stringify(imported.project)),
@@ -48,25 +48,25 @@ describe('schema v3', () => {
     }
   });
 
-  it('chains v1 → v2 → v3', () => {
+  it('chains v1 → v2 → v3 → v4', () => {
     const migrated = migrateToCurrent(v1StaticDocument) as Record<
       string,
       unknown
     >;
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(safeImportProject(v1StaticDocument).ok).toBe(true);
   });
 
-  it('rejects a v4 document from a newer Calqo with a readable error', () => {
-    expect(() => migrateToCurrent({ schemaVersion: 4 })).toThrow(
+  it('rejects a v5 document from a newer Calqo with a readable error', () => {
+    expect(() => migrateToCurrent({ schemaVersion: 5 })).toThrow(
       MissingMigrationError,
     );
-    const result = safeImportProject({ ...v2StaticProject, schemaVersion: 4 });
+    const result = safeImportProject({ ...v2StaticProject, schemaVersion: 5 });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/newer Calqo/i);
   });
 
-  it('still offers the v1 compatibility export for a static v3 project', () => {
+  it('still offers the v1 compatibility export for a static project', () => {
     const imported = safeImportProject(
       JSON.parse(JSON.stringify(v2StaticProject)),
     );
@@ -75,7 +75,7 @@ describe('schema v3', () => {
     expect(toV1CompatibleDocument(imported.project)?.schemaVersion).toBe(1);
   });
 
-  it('imports every bundled starter (stored at v2) as a v3 project', () => {
+  it('imports every bundled starter (stored at v2) as a v4 project', () => {
     const dir = join(process.cwd(), 'public', 'starters');
     const files = readdirSync(dir).filter((name) => name.endsWith('.calqo'));
     expect(files.length).toBeGreaterThan(0);
@@ -88,7 +88,7 @@ describe('schema v3', () => {
         result.ok,
         `${name}: ${result.ok ? '' : result.issues?.join('; ')}`,
       ).toBe(true);
-      if (result.ok) expect(result.project.schemaVersion).toBe(3);
+      if (result.ok) expect(result.project.schemaVersion).toBe(4);
     }
   });
 });

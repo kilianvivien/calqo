@@ -1,3 +1,4 @@
+mod activity;
 mod agents;
 mod appearance;
 mod apple_fm;
@@ -8,6 +9,7 @@ mod secrets;
 // predefined items, and a native About) and system-font discovery. Menu
 // selections are emitted into the webview so React still owns command behavior.
 mod closing;
+mod color_sampler;
 mod documents;
 mod finder;
 mod gestures;
@@ -106,6 +108,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "view.overview",
     "view.fit",
     "view.toggleSnap",
+    "view.animate",
+    "view.play",
     "view.theme",
     "ai.design",
     "ai.translate",
@@ -662,6 +666,24 @@ fn build_menu<R: Runtime>(
             tr(lang, "Snap to Guides", "Aligner sur les repères"),
             true,
         )?)
+        .separator()
+        .item(&check_item(
+            app,
+            "view.animate",
+            tr(lang, "Animate", "Animer"),
+            false,
+        )?)
+        .item(&item(
+            app,
+            "view.play",
+            tr(
+                lang,
+                "Play or Pause Animation",
+                "Lire ou suspendre l’animation",
+            ),
+            None,
+        )?)
+        .separator()
         .item(&check_item(
             app,
             "view.theme",
@@ -909,6 +931,9 @@ pub fn run() {
             pasteboard::read_pasteboard,
             appearance::system_appearance,
             appearance::set_window_material,
+            activity::set_busy,
+            color_sampler::pick_screen_color,
+            gestures::haptic_tick,
             sharing::stage_shared_file,
             sharing::share_file,
             relocate::needs_relocation,

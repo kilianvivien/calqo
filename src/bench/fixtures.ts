@@ -232,7 +232,7 @@ function fixture(
     id,
     photos,
     project: {
-      schemaVersion: 3,
+      schemaVersion: 4,
       id: `bench_${id}`,
       name: `Benchmark ${id}`,
       createdAt: ISO,

@@ -214,7 +214,8 @@ Preset kinds by slot:
 
 Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 \`delay\` ms from the slot anchor (required), optional \`easing\`
-(\`linear\`|\`ease-in\`|\`ease-out\`|\`ease-in-out\`|\`overshoot\`|\`bounce\`),
+(\`linear\`|\`ease-in\`|\`ease-out\`|\`ease-in-out\`|\`overshoot\`|\`bounce\`, or a
+custom curve or spring, see **Custom easing** below),
 optional \`direction\`/\`distance\` where the kind supports them. An enter window
 (delay + duration) must fit the scene; an exit window must not start before it;
 enter and exit must not overlap.
@@ -282,6 +283,18 @@ cannot express (per-property windows, \`wipe-progress\`, \`blur\`). Every window
 must fit inside the scene and no two may overlap on the same property. Windows
 written this way are *not* editable in the user's keyframe lane, so prefer
 \`setLayerMotionKeyframe\` for ordinary transform motion.
+
+### Custom easing
+
+Wherever an \`easing\` is accepted, it can also be an object:
+
+- \`{ "type": "bezier", "x1": 0.2, "y1": 0, "x2": 0, "y2": 1 }\` — the two
+  handles of a CSS \`cubic-bezier()\`. x stays in 0–1; y can go from -1 to 2 to
+  pull back first or pass the target.
+- \`{ "type": "spring", "bounce": 0.3 }\` — a spring that settles at the end of
+  the move. \`bounce\` goes from 0 (no overshoot) to 0.8 (lively).
+
+Prefer a named easing unless the user asks for a particular feel.
 
 ### Reading existing animation
 

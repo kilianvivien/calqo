@@ -68,7 +68,7 @@ Only when asked for a screen or interface mock-up:
 
 Project fields:
 
-- schemaVersion: 3
+- schemaVersion: 4
 - id, name, createdAt, updatedAt
 - contentLocales: at least one locale code, for example ["en"]
 - activeContentLocale: one of contentLocales
@@ -357,7 +357,7 @@ function rectLayer(name, x, y, w, h, color, cornerRadius = 0) {
 }
 
 const project = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   id: id("proj"),
   name: "AI generated Calqo design",
   createdAt: now,
@@ -430,7 +430,7 @@ Before returning the file:
 
 - JSON parses successfully.
 - Envelope has kind "calqo.project" and formatVersion 1.
-- project.schemaVersion is 1.
+- project.schemaVersion is 4.
 - artboards has at least one item.
 - Each artboard has positive width and height matching its preset.
 - Every layer has id, name, type, x, y, w, h, rotation, opacity, visible, and locked.

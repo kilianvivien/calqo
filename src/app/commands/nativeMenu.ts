@@ -3,6 +3,7 @@ import { platformRuntime } from '@/lib/platform/runtime';
 import {
   appCommandDefinitions,
   getAppCommandState,
+  inAnimateMode,
   invokeAppCommandSync,
   type AppCommandId,
 } from './appCommands';
@@ -43,6 +44,7 @@ async function pushMenuEnabled(): Promise<void> {
       states: {
         'ai.toggleAgentDrawing': mcpStore.getState().settings.enabled,
         'view.toggleSnap': useUiStore.getState().snapEnabled,
+        'view.animate': inAnimateMode(),
         'view.theme': useUiStore.getState().theme === 'dark',
       },
     }),
