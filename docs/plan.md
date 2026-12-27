@@ -120,8 +120,9 @@ preview.
 
 - [ ] Define a renderer interface covering drawing, hit testing, text, blends,
       masks, effects and frame capture. Put today's Konva renderer behind it
-      without visible changes.
-- [ ] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
+      without visible changes. Done for exports. The editing canvas stays on
+      Konva, so it does not need one yet.
+- [x] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
       textures and keep Calqo's existing text and path engines as the source
       of shapes, so line breaks and outlines cannot drift. Start with photo
       adjustments and close the open
@@ -132,10 +133,14 @@ preview.
       reference images within the documented tolerance, recovers from a lost
       GPU, and uses no more than 1.25× the memory. Otherwise keep it for photo
       adjustments and 3D effects only, and stay on Konva for the rest.
+      [Decided](spikes/gpu-renderer.md) on 2026-12-27: Konva stays, because
+      WebGPU needs 2.6× to 5.6× the drawing memory. Whether it draws photo
+      adjustments and 3D waits for speed measurements on a Mac.
 - [ ] *Mac* — Find out whether the app's web view can draw at 120 Hz on a ProMotion
       display. The 8.3 ms pan budget only matters if it can. Do less work in Low
       Power Mode and when the Mac runs hot, and never lower export quality for it.
-- [ ] Keep Konva as the automatic fallback where WebGPU is missing. Never lose
+      Previews now slow to 30 frames per second. **Check on a Mac.**
+- [x] Keep Konva as the automatic fallback where WebGPU is missing. Never lose
       a design or an export because of the graphics hardware.
 
 ### 2. A timeline that can do more · Core

@@ -13,6 +13,7 @@ import {
 } from '@/editor/commands/projectCommands';
 import { invokeAppCommandSync, pasteIntoProject } from './commands/appCommands';
 import { installDockProgress } from './dockProgress';
+import { installPowerSaving } from './powerSaving';
 import { installSnapFeedback } from './snapFeedback';
 import { installAppearance } from './appearance';
 import { offerRelocation } from './relocation';
@@ -70,6 +71,7 @@ export function App() {
 
   useEffect(installAppearance, []);
   useEffect(installDockProgress, []);
+  useEffect(installPowerSaving, []);
   useEffect(installSnapFeedback, []);
   useEffect(installWorkspaceViews, []);
   useEffect(installDocumentSession, []);

@@ -6,6 +6,8 @@ import { assertRasterBudget } from '@/lib/schema/budgets';
 import { Stage } from 'konva/lib/Stage';
 import { Layer } from 'konva/lib/Layer';
 import { Group } from 'konva/lib/Group';
+import type { Node as KonvaNode } from 'konva/lib/Node';
+import type { Rect } from 'konva/lib/shapes/Rect';
 import type { CalqoArtboard, CalqoLayer, LocaleCode } from '@/lib/schema';
 import {
   buildBackgroundNodes,
@@ -79,6 +81,12 @@ export interface OffscreenSceneInput {
   fragments?: CompiledFragmentAnimation[];
 }
 
+/**
+ * The renderer interface. Konva draws every scene today. A second renderer has
+ * to give the same answers for frames, layer moves, blends, masks, effects and
+ * clicks. Text, paths, masks and effects always come from `buildNode`, so line
+ * breaks and outlines cannot drift between renderers.
+ */
 export interface OffscreenScene {
   readonly width: number;
   readonly height: number;
@@ -92,8 +100,11 @@ export interface OffscreenScene {
   ): void;
   /** Reset every wrapper (and fragment sub-wrapper) to identity in one pass. */
   resetToIdentity(): void;
-  /** Draw the current state to the offscreen surface. */
-  render(): void;
+  /** Draw the current state to the offscreen surface. Wait for a returned promise
+   * before capturing: a GPU can fail halfway, and the frame is then drawn again. */
+  render(): void | Promise<void>;
+  /** The top-level layer drawn at a point of the board, if any. */
+  hitTest(x: number, y: number): string | null;
   /** Capture the currently-rendered surface as a frame (stable canvas ref). */
   capture(): CapturedFrame;
   /** Tear down nodes, listeners, and revoke every object URL exactly once. */
@@ -119,11 +130,28 @@ function topLevelBoxes(layers: CalqoLayer[]): Map<string, LayerBox> {
   return boxes;
 }
 
+/** The Konva side of a scene, which a GPU renderer also takes its shapes from. */
+export interface KonvaSceneParts {
+  scene: OffscreenScene;
+  layer: Layer;
+  /** The document after auto layout, in the scene's locale. */
+  artboard: CalqoArtboard;
+  background: (Rect | Group)[];
+  wrappers: ReadonlyMap<string, Group>;
+  boxes: ReadonlyMap<string, LayerBox>;
+  fragments: ReadonlyMap<string, FragmentNodeHandles>;
+}
+
 /**
  * Build a reusable Konva scene for one artboard/locale. The stage is created
  * once; the frame loop drives it many times through {@link OffscreenScene}.
  */
-export const createOffscreenScene: CreateOffscreenScene = async (input) => {
+export const createOffscreenScene: CreateOffscreenScene = async (input) =>
+  (await buildKonvaScene(input)).scene;
+
+export async function buildKonvaScene(
+  input: OffscreenSceneInput,
+): Promise<KonvaSceneParts> {
   const { locale } = input;
   const artboard = artboardForLocale(input.artboard, locale);
   const width = toEven(input.outputWidth ?? artboard.width);
@@ -149,7 +177,8 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
   // to 1: `width`/`height` already carry the requested output resolution.
   layer.getCanvas().setPixelRatio(1);
 
-  buildBackgroundNodes(artboard, images, opaque).forEach((node) => layer.add(node));
+  const background = buildBackgroundNodes(artboard, images, opaque);
+  background.forEach((node) => layer.add(node));
 
   // Content clipped to the artboard bounds so nothing spills past the frame.
   const content = new Group({
@@ -175,7 +204,7 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
       const handles = buildFragmentContainer(l, fragmentAnim, renderMask(l, images, locale));
       if (handles) {
         // Position the fragment container where the base text node would sit.
-        handles.container.setAttrs({ x: l.x, y: l.y, rotation: l.rotation, opacity: l.opacity });
+        handles.container.setAttrs({ x: l.x, y: l.y, rotation: l.rotation, opacity: l.opacity, listening: true });
         fragmentHandles.set(l.id, handles);
         node = handles.container;
       }
@@ -194,7 +223,7 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
 
   let disposed = false;
 
-  return {
+  const scene: OffscreenScene = {
     width,
     height,
     applyOverrides(overrides) {
@@ -226,6 +255,16 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
     render() {
       layer.draw();
     },
+    hitTest(x, y) {
+      // Exports never need the hit graph, so draw it only for a question.
+      layer.listening(true);
+      layer.drawHit();
+      let node: KonvaNode | null = layer.getIntersection({ x, y });
+      layer.listening(false);
+      while (node && node.getParent() !== content) node = node.getParent();
+      for (const [id, wrapper] of wrappers) if (wrapper === node) return id;
+      return null;
+    },
     capture() {
       return { width, height, source: layer.getNativeCanvasElement() };
     },
@@ -237,4 +276,5 @@ export const createOffscreenScene: CreateOffscreenScene = async (input) => {
       revoke();
     },
   };
-};
+  return { scene, layer, artboard, background, wrappers, boxes, fragments: fragmentHandles };
+}

@@ -15,11 +15,24 @@ pnpm bench                   # quick check, about a minute and a half
 pnpm bench --full            # recorded baseline: five cold opens per fixture
 pnpm bench poster vectors    # only these fixtures
 pnpm bench --core            # Rust core against TypeScript, see core.md
+pnpm bench --renderer        # WebGPU prototype against Konva
 ```
 
 Results go to `bench-results/` as JSON, with the browser, machine and commit.
 Run on an otherwise idle machine, on mains power, with no other Chrome windows.
 Do not run benchmarks on shared CI runners.
+
+### Compare renderers
+
+`pnpm bench --renderer` compares the [WebGPU prototype](../spikes/gpu-renderer.md) with
+Konva: same pictures, speed, memory, a lost GPU, 4K photo adjustments and a tilted card.
+It fails when a still board differs, or when Konva had to stand in for the GPU.
+
+For Safari, open `pnpm vite preview --outDir dist-bench`. For the Mac app, build it with
+the benchmark front end as described [below](#record-the-official-baseline). Then press
+**Compare renderers**. Leave the window in front, on mains power.
+
+On Linux, WebGPU runs on the CPU. The pictures and the memory count, the times do not.
 
 ## Fixtures
 

@@ -29,6 +29,8 @@ const api = {
     renderReference(await fixtureFile(id), width),
   pixelDifference,
   core: async () => (await import('./core')).benchmarkCore(),
+  renderer: async () =>
+    (await import('./renderer')).benchmarkRenderer(fixtureFile),
   QUICK,
   FULL,
 };
@@ -83,6 +85,7 @@ if (!new URLSearchParams(location.search).has('bench')) {
     button('Quick run', (id) => api.run(id, QUICK)),
     button('Full run', (id) => api.run(id, FULL)),
     button('Compare core', () => api.core()),
+    button('Compare renderers', () => api.renderer()),
     status,
   );
   document.body.append(panel);

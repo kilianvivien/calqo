@@ -16,6 +16,7 @@ mod gestures;
 mod mcp;
 mod models;
 mod pasteboard;
+mod power;
 mod relocate;
 mod sharing;
 mod video;
@@ -932,6 +933,7 @@ pub fn run() {
             appearance::system_appearance,
             appearance::set_window_material,
             activity::set_busy,
+            power::saving_power,
             color_sampler::pick_screen_color,
             gestures::haptic_tick,
             sharing::stage_shared_file,
@@ -989,6 +991,7 @@ pub fn run() {
             let menu = build_menu(app.handle(), "en", &[], ["Open Recent", "Clear Menu"])?;
             app.set_menu(menu)?;
             appearance::observe(app.handle());
+            power::observe(app.handle());
             sharing::clean();
             agents::init(app.handle());
             mcp::init(app.handle());

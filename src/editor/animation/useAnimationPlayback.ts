@@ -23,6 +23,7 @@ import { applyWrapperOverride, resetWrapper, type LayerBox } from './wrapperNode
 import { buildFragmentContainer, refreshFragmentEffects, type FragmentNodeHandles } from './fragmentNodes';
 import { createCanvasMeasurer } from './textLayout';
 import type { WrapperOverride } from './types';
+import { previewFrameDue } from './previewRate';
 import { playbackTime } from './timeline';
 import type { NodeRegistry } from '@/editor/canvas/LayerRenderer';
 
@@ -274,8 +275,12 @@ export function useAnimationPlayback({
     // settled state for a frame.
     draw(originMs);
     let lastReport = 0;
+    let lastDraw = 0;
     const tick = () => {
+      rafRef.current = requestAnimationFrame(tick);
       const elapsed = performance.now() - originPerf;
+      if (!previewFrameDue(elapsed - lastDraw)) return;
+      lastDraw = elapsed;
       // Loop continuously for live preview, inside the loop range when one is
       // set (exports never loop — §4.5).
       const tMs = playbackTime(originMs, elapsed, sceneDuration, loopRange);
@@ -285,7 +290,6 @@ export function useAnimationPlayback({
         lastReport = elapsed;
         reportTime(tMs);
       }
-      rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
 

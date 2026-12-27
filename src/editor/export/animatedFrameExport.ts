@@ -3,10 +3,8 @@ import { compileClipCached } from '@/editor/animation/compiler';
 import { evaluateClipInto, evaluateFragmentsInto } from '@/editor/animation/evaluator';
 import { createCanvasMeasurer } from '@/editor/animation/textLayout';
 import type { WrapperOverride } from '@/editor/animation/types';
-import {
-  createOffscreenScene,
-  type CreateOffscreenScene,
-} from '@/editor/rendering/offscreenScene';
+import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
+import type { CreateOffscreenScene } from '@/editor/rendering/offscreenScene';
 import { videoExport } from '@/lib/adapters';
 import type {
   VideoCodecId,
@@ -110,7 +108,7 @@ export async function exportAnimatedVideo(
     signal,
     onProgress,
     adapter = videoExport,
-    createScene = createOffscreenScene,
+    createScene = createSceneRenderer,
     sink = { kind: 'buffer' } as VideoSink,
   } = options;
 
@@ -177,7 +175,7 @@ export async function exportAnimatedVideo(
         }
         scene.applyFragmentOverrides(fragmentOverrides);
       }
-      scene.render();
+      await scene.render();
       await session.addFrame(frameTimestampMicros(i, framesPerSecond), frameDurationUs);
       onProgress?.({
         phase: 'rendering',

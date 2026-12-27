@@ -85,13 +85,13 @@ export interface ContentSurface {
   uninstall(): void;
 }
 
-function usesBlendMode(node: Konva.Node): boolean {
+export function usesBlendMode(node: Konva.Node): boolean {
   if (node.globalCompositeOperation() !== 'source-over') return true;
   return node instanceof Konva.Container && node.getChildren().some(usesBlendMode);
 }
 
 /** How far a node may paint outside its Konva bounds, in its own units. */
-function overhang(node: Konva.Node): number {
+export function overhang(node: Konva.Node): number {
   let pad = blurPadding(node);
   if (node instanceof Konva.Text) pad += node.fontSize();
   if (node instanceof Konva.Container)

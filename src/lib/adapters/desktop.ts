@@ -73,6 +73,13 @@ export const desktop = {
   async setBusy(busy: boolean): Promise<void> {
     if (isMac) await invoke('set_busy', { busy });
   },
+  /** Whether the Mac asks for less work: Low Power Mode, or running hot. */
+  async savingPower(): Promise<boolean> {
+    return isMac ? invoke<boolean>('saving_power') : false;
+  },
+  async onSavingPower(run: (saving: boolean) => void): Promise<() => void> {
+    return isMac ? listen('calqo-power', run) : () => {};
+  },
   /** Read a color anywhere on screen with the system picker. Null when the
    * user cancels. */
   async pickColor(): Promise<string | null> {

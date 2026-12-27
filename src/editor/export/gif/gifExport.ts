@@ -2,8 +2,8 @@ import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
 import { evaluateClipInto } from '@/editor/animation/evaluator';
 import type { WrapperOverride } from '@/editor/animation/types';
+import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
 import {
-  createOffscreenScene,
   type CreateOffscreenScene,
   type OffscreenScene,
 } from '@/editor/rendering/offscreenScene';
@@ -211,7 +211,7 @@ export async function exportAnimatedGif(
     locale,
     signal,
     onProgress,
-    createScene = createOffscreenScene,
+    createScene = createSceneRenderer,
     createEncoder = defaultGifEncoder,
     sampleFrame = downscaleSampler(),
   } = options;
@@ -248,7 +248,7 @@ export async function exportAnimatedGif(
       const tMs = (i / plan.fps) * 1000;
       evaluateClipInto(clip, tMs, overrides);
       scene.applyOverrides(overrides);
-      scene.render();
+      await scene.render();
       await encoder.addFrame(sampleFrame(scene, plan));
       onProgress?.({ completedFrames: i + 1, totalFrames: plan.frameCount, locale });
       await yieldToMain();

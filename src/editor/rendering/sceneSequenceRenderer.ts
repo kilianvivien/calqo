@@ -4,8 +4,8 @@ import { compileClipCached } from '@/editor/animation/compiler';
 import { evaluateClipInto, evaluateFragmentsInto } from '@/editor/animation/evaluator';
 import { createCanvasMeasurer } from '@/editor/animation/textLayout';
 import type { CompiledClip, WrapperOverride } from '@/editor/animation/types';
+import { createSceneRenderer } from './createSceneRenderer';
 import {
-  createOffscreenScene,
   type CreateOffscreenScene,
   type FrameSource,
   type OffscreenScene,
@@ -108,7 +108,7 @@ export async function createSceneSequenceRenderer(
     outputWidth,
     outputHeight,
     memoryBudgetScenes = 2,
-    createScene = createOffscreenScene,
+    createScene = createSceneRenderer,
     createCompositor = defaultCompositor,
   } = input;
   const fps = project.clipSettings?.fps ?? 30;
@@ -157,7 +157,10 @@ export async function createSceneSequenceRenderer(
   };
 
   /** Render one loaded scene at a local time to its own surface. */
-  const drawScene = (entry: LoadedScene, localMs: number): FrameSource => {
+  const drawScene = async (
+    entry: LoadedScene,
+    localMs: number,
+  ): Promise<FrameSource> => {
     evaluateClipInto(entry.clip, localMs, entry.overrides);
     entry.scene.applyOverrides(entry.overrides);
     if (entry.clip.fragments) {
@@ -171,7 +174,7 @@ export async function createSceneSequenceRenderer(
       }
       entry.scene.applyFragmentOverrides(entry.fragmentOverrides);
     }
-    entry.scene.render();
+    await entry.scene.render();
     return entry.scene.capture().source;
   };
 
@@ -182,7 +185,7 @@ export async function createSceneSequenceRenderer(
       const sample = sampleSequence(sequence, globalMs);
       if (sample.kind === 'scene') {
         const entry = await ensure(sample.scene);
-        const source = drawScene(entry, sample.localMs);
+        const source = await drawScene(entry, sample.localMs);
         compositor.clear();
         compositor.draw(source, 0, 1);
         return;
@@ -190,8 +193,8 @@ export async function createSceneSequenceRenderer(
       // Transition: outgoing at its final frame, incoming at its first.
       const fromEntry = await ensure(sample.from);
       const toEntry = await ensure(sample.to);
-      const fromSource = drawScene(fromEntry, sample.from.durationMs);
-      const toSource = drawScene(toEntry, 0);
+      const fromSource = await drawScene(fromEntry, sample.from.durationMs);
+      const toSource = await drawScene(toEntry, 0);
       compositor.clear();
       if (sample.transition.kind === 'slide') {
         compositor.draw(fromSource, -outputWidth * sample.progress, 1);
