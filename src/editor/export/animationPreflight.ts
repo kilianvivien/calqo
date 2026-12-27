@@ -1,7 +1,5 @@
-import { isRichText } from '@/editor/typography/richText';
 import type { CalqoArtboard, CalqoLayer } from '@/lib/schema';
 import { compileClip } from '@/editor/animation/compiler';
-import { textRevealEnterPreset } from '@/editor/animation/fragmentCompiler';
 import { GIF_CAPS } from './animationExportReadiness';
 import { rasterReasonForLayer } from './htmlLayoutExport';
 
@@ -19,9 +17,6 @@ export type AnimPreflightCode =
   | 'gifTooLong'
   | 'gifFrameRate'
   | 'htmlMotionFlattened'
-  | 'htmlRevealFlattened'
-  | 'revealAsUnit'
-  | 'nestedReveal'
   | 'timingConflict';
 
 export interface AnimPreflightIssue {
@@ -37,21 +32,18 @@ export interface AnimPreflightIssue {
 
 function walk(
   layers: CalqoLayer[],
-  visit: (
-    layer: CalqoLayer,
-    ctx: { topLevel: boolean; rasterAncestor: boolean },
-  ) => void,
-  ctx = { topLevel: true, rasterAncestor: false },
+  visit: (layer: CalqoLayer, rasterAncestor: boolean) => void,
+  rasterAncestor = false,
 ): void {
   for (const layer of layers) {
     if (!layer.visible) continue;
-    visit(layer, ctx);
+    visit(layer, rasterAncestor);
     if (layer.type === 'group') {
-      walk(layer.children, visit, {
-        topLevel: false,
-        rasterAncestor:
-          ctx.rasterAncestor || rasterReasonForLayer(layer) !== null,
-      });
+      walk(
+        layer.children,
+        visit,
+        rasterAncestor || rasterReasonForLayer(layer) !== null,
+      );
     }
   }
 }
@@ -64,36 +56,12 @@ export function animationPreflight(
   const duration = artboard.timing?.duration ?? 5000;
   let animated = false;
 
-  walk(artboard.layers, (layer, { topLevel, rasterAncestor }) => {
+  walk(artboard.layers, (layer, rasterAncestor) => {
     if (!layer.animation) return;
     animated = true;
-    const reveal = textRevealEnterPreset(layer) !== null;
     if (rasterAncestor) {
       issues.push({
         code: 'htmlMotionFlattened',
-        formats: ['html'],
-        blocking: true,
-        suggest: 'mp4',
-        layerName: layer.name,
-      });
-    }
-    if (reveal && layer.type === 'text' && (layer.textEffects || isRichText(layer))) {
-      issues.push({
-        code: 'revealAsUnit',
-        formats: ['mp4', 'gif', 'html'],
-        blocking: false,
-        layerName: layer.name,
-      });
-    } else if (reveal && !topLevel) {
-      issues.push({
-        code: 'nestedReveal',
-        formats: ['mp4', 'gif', 'html'],
-        blocking: false,
-        layerName: layer.name,
-      });
-    } else if (reveal && rasterReasonForLayer(layer) === 'effects') {
-      issues.push({
-        code: 'htmlRevealFlattened',
         formats: ['html'],
         blocking: true,
         suggest: 'mp4',

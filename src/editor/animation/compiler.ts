@@ -1,4 +1,4 @@
-import { isRichText } from '@/editor/typography/richText';
+import type { TextMetricsProvider } from '@/editor/typography/richText';
 import {
   DEFAULT_SCENE_DURATION_MS,
   type AnimProp,
@@ -22,6 +22,7 @@ import {
   COMPILER_VERSION,
   type CompiledFragmentAnimation,
   type CompiledLayerAnimation,
+  type CompiledPaint,
   type CompiledTrack,
   type CompiledWindow,
   type CompileIssue,
@@ -32,12 +33,7 @@ import {
   compileFragmentAnimation,
   textRevealEnterPreset,
 } from './fragmentCompiler';
-import {
-  fontShorthandFor,
-  layerText,
-  layerTextStyle,
-  type TextMeasurer,
-} from './textLayout';
+import { DEFAULT_PAINT_EASING, paintTrackApplies } from './paint';
 
 /** A text reveal is a text-reveal enter preset kind (`typewriter`/`word-rise`);
  * the fragment compiler owns it, so the layer-level compiler skips its enter
@@ -61,13 +57,11 @@ export interface CompileClipInput {
   /** Bumped when a webfont finishes loading; part of the cache key (§8). */
   fontRevision?: number;
   /**
-   * Text-measurer factory for text-reveal fragment compilation (AN-3.5). Keyed by
-   * the layer's CSS `font` shorthand. Injected (not imported) so the compiler
-   * stays pure and unit-testable with a deterministic measurer; runtime callers
-   * pass `createCanvasMeasurer`. When absent (or the feature flag is off), no
-   * fragments are produced and every existing path is byte-identical.
+   * Text measuring for text reveals (AN-3.5). Injected, so the compiler stays
+   * pure and testable with fixed widths; renderers pass `canvasTextMetrics()`.
+   * Without it a reveal plays no fragments and the text shows whole.
    */
-  measurerFor?: (fontShorthand: string) => TextMeasurer;
+  textMetrics?: TextMetricsProvider;
 }
 
 // ---------------------------------------------------------------------------
@@ -234,19 +228,6 @@ function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack
 // Layer compilation
 // ---------------------------------------------------------------------------
 
-/** Text effects and typographic text (1.2) draw their own glyph stack, which
- * fragments cannot split, so
- * a word or letter reveal on such text fades the whole layer in instead. */
-function revealAsUnit(
-  layer: CalqoLayer,
-  anim: Extract<LayerAnimation, { mode: 'preset' }>,
-): Extract<LayerAnimation, { mode: 'preset' }> {
-  if (layer.type !== 'text' || !(layer.textEffects || isRichText(layer)) || !anim.enter)
-    return anim;
-  if (!isTextRevealKind(anim.enter.kind)) return anim;
-  return { ...anim, enter: { ...anim.enter, kind: 'fade' } };
-}
-
 function compilePresetAnimation(
   layerId: string,
   layerKind: PresetLayerKind,
@@ -362,6 +343,7 @@ function compileLayer(
   layer: CalqoLayer,
   sceneDuration: number,
   out: CompiledLayerAnimation[],
+  paint: CompiledPaint[],
   issues: CompileIssue[],
 ): void {
   if (layer.animation) {
@@ -370,50 +352,63 @@ function compileLayer(
         ? compilePresetAnimation(
             layer.id,
             layer.type,
-            revealAsUnit(layer, layer.animation),
+            layer.animation,
             sceneDuration,
             issues,
           )
         : compileCustomAnimation(layer.animation);
-    if (windows.length > 0) out.push({ layerId: layer.id, windows });
+    const tracks = (layer.animation.paint ?? []).filter((track) =>
+      paintTrackApplies(layer, track),
+    );
+    const blur = tracks.find((track) => track.prop === 'blur');
+    if (windows.length > 0 || blur)
+      out.push({
+        layerId: layer.id,
+        windows,
+        ...(blur
+          ? {
+              blur: {
+                prop: 'blur',
+                keyframes: blur.keyframes.map((k) => ({
+                  t: k.t,
+                  value: k.value as number,
+                  easing: k.easing ?? DEFAULT_PAINT_EASING,
+                })),
+              },
+            }
+          : {}),
+      });
+    const drawn = tracks.filter((track) => track !== blur);
+    if (drawn.length > 0) paint.push({ layerId: layer.id, tracks: drawn });
   }
   if (layer.type === 'group') {
     for (const child of layer.children) {
-      compileLayer(child, sceneDuration, out, issues);
+      compileLayer(child, sceneDuration, out, paint, issues);
     }
   }
 }
 
-/** Compile a top-level layer's text-reveal enter preset into fragment animation.
- * Runs only when the feature flag is on and a measurer factory is supplied.
- *
- * Fragments are supported on **top-level** text/list layers only, so every
- * renderer (live Konva, offscreen MP4, HTML/CSS) draws the same per-fragment
- * nodes — a text layer nested inside a group is not split into fragments (its
- * reveal preset is a no-op there; author it at the top level). */
+/** Compile the text-reveal enter presets of a layer and its children. */
 function compileFragments(
   layer: CalqoLayer,
   sceneDuration: number,
   locale: LocaleCode,
-  measurerFor: (fontShorthand: string) => TextMeasurer,
+  metrics: TextMetricsProvider,
   out: CompiledFragmentAnimation[],
 ): void {
+  if (layer.type === 'group') {
+    for (const child of layer.children)
+      compileFragments(child, sceneDuration, locale, metrics, out);
+    return;
+  }
   const preset = textRevealEnterPreset(layer);
-  if (!preset) return;
-  // Text effects and typographic text draw their own glyph stack, so the
-  // layer reveals as one unit.
-  if (layer.type === 'text' && (layer.textEffects || isRichText(layer))) return;
-  const text = layerText(layer, locale);
-  const style = layerTextStyle(layer);
-  if (text === null || !style) return;
+  if (!preset || !layer.visible) return;
   const fragmentAnim = compileFragmentAnimation({
     layer,
     preset,
-    box: { w: layer.w, h: layer.h },
+    locale,
     sceneDuration,
-    measurer: measurerFor(fontShorthandFor(style)),
-    text,
-    style,
+    metrics,
   });
   if (fragmentAnim) out.push(fragmentAnim);
 }
@@ -423,15 +418,16 @@ function compileFragments(
 export function compileClip(input: CompileClipInput): CompileResult {
   const sceneDuration = input.artboard.timing?.duration ?? DEFAULT_SCENE_DURATION_MS;
   const layers: CompiledLayerAnimation[] = [];
+  const paint: CompiledPaint[] = [];
   const issues: CompileIssue[] = [];
   for (const layer of input.artboard.layers) {
-    compileLayer(layer, sceneDuration, layers, issues);
+    compileLayer(layer, sceneDuration, layers, paint, issues);
   }
 
   const fragments: CompiledFragmentAnimation[] = [];
-  if (TEXT_REVEALS_ENABLED && input.measurerFor) {
+  if (TEXT_REVEALS_ENABLED && input.textMetrics) {
     for (const layer of input.artboard.layers) {
-      compileFragments(layer, sceneDuration, input.locale, input.measurerFor, fragments);
+      compileFragments(layer, sceneDuration, input.locale, input.textMetrics, fragments);
     }
   }
 
@@ -442,6 +438,7 @@ export function compileClip(input: CompileClipInput): CompileResult {
     compilerVersion: COMPILER_VERSION,
   };
   if (fragments.length > 0) clip.fragments = fragments;
+  if (paint.length > 0) clip.paint = paint;
   return { clip, issues };
 }
 
@@ -470,6 +467,10 @@ function layerSignature(layer: CalqoLayer): unknown {
     rotation: layer.rotation,
     visible: layer.visible,
     animation: layer.animation ?? null,
+    // Paint tracks only play while the layer has the property they change.
+    ...(layer.animation?.paint
+      ? { paints: layer.animation.paint.map((t) => paintTrackApplies(layer, t)) }
+      : {}),
   };
   if (layer.type === 'text') {
     return {
@@ -477,10 +478,17 @@ function layerSignature(layer: CalqoLayer): unknown {
       text: layer.text,
       style: layer.style,
       textEffects: layer.textEffects ?? null,
+      runs: layer.runs ?? null,
     };
   }
   if (layer.type === 'list') {
-    return { ...base, items: layer.items, style: layer.style };
+    return {
+      ...base,
+      items: layer.items,
+      style: layer.style,
+      marker: layer.marker,
+      markerGap: layer.markerGap,
+    };
   }
   if (layer.type === 'group') {
     return { ...base, children: layer.children.map(layerSignature) };
@@ -497,7 +505,7 @@ export function clipCacheKey(input: CompileClipInput): string {
     fontRevision: input.fontRevision ?? 0,
     // Whether this compile produces text-reveal fragments (§4.5 gate). Keeps a
     // fragment-producing compile from sharing a cache entry with one that isn't.
-    reveals: TEXT_REVEALS_ENABLED && !!input.measurerFor,
+    reveals: TEXT_REVEALS_ENABLED && !!input.textMetrics,
     timing: input.artboard.timing ?? null,
     layers: input.artboard.layers.map(layerSignature),
   };

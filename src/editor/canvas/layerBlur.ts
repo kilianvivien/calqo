@@ -33,6 +33,11 @@ export function blurCachePadding(blur: number): number {
   return Math.ceil(blur * 2);
 }
 
+/** Give a node room to blur into. */
+export function setBlurPadding(node: Node, blur: number): void {
+  node.setAttr(BLUR_PAD_ATTR, blur > 0 ? blurCachePadding(blur) : undefined);
+}
+
 /** Stage effects on the outer node. Image adjustments remain on the inner
  * bitmap, so a masked/framed photo casts a shadow of its final silhouette. */
 export function applyLayerBlurAttrs(

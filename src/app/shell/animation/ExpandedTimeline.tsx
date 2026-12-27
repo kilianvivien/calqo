@@ -1,22 +1,47 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Lock, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Diamond,
+  Lock,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { cn } from '@/lib/utils/cn';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { TIMELINE_ZOOM, useTimelineStore } from '@/lib/state/timelineStore';
-import { applyLayerAnimations } from '@/editor/commands/projectCommands';
+import {
+  applyLayerAnimations,
+  deleteTimelineKeyframes,
+  setLayerPropertyKeyframe,
+} from '@/editor/commands/projectCommands';
+import { wheelZoomFactor } from '@/editor/canvas/viewport';
+import { propertyValueAt, type TrackProp } from '@/editor/animation/tracks';
+import { findLayerInArtboard } from '@/editor/utils/layers';
+import { tickOnSnap } from '@/app/snapFeedback';
 import {
   buildTimelineRows,
+  itemKey,
   parseItemKey,
   planTimelineMove,
   snapDelta,
   stepFrame,
   type TimelineItem,
   type TimelineRow,
+  type TimelineTrack,
 } from '@/editor/animation/timeline';
 import { StaggerPanel } from './StaggerPanel';
 
@@ -29,6 +54,13 @@ const ROW_HEIGHT = 24;
 const TIMELINE_CHROME = 20 + 2;
 /** Snap distance in screen pixels, converted to ms at the current zoom. */
 const SNAP_PX = 8;
+
+/** One line of the grid: a layer, or a property of an opened layer. */
+interface Line {
+  id: string;
+  row: TimelineRow;
+  track?: TimelineTrack;
+}
 
 interface DragState {
   pointerId: number;
@@ -53,7 +85,7 @@ function formatDelta(ms: number): string {
 /**
  * The optional expanded timeline (roadmap 1.2, Phase 1 §1): every layer as a
  * named row on a shared playhead, with draggable preset bars and pose
- * diamonds, snapping, keyboard nudging, zoom and a loop range. Every drag or
+ * diamonds. A layer opens into one row per animated property. Snapping, keyboard nudging, zoom and a loop range. Every drag or
  * nudge is planned by the pure timeline model and committed once, so a gesture
  * is one undo step and Escape leaves the project untouched.
  */
@@ -84,8 +116,25 @@ export function ExpandedTimeline({
   const selectedKeys = useTimelineStore((s) => s.selectedKeys);
   const setSelectedKeys = useTimelineStore((s) => s.setSelectedKeys);
 
+  const openLayers = useTimelineStore((s) => s.openLayers);
+  const toggleLayer = useTimelineStore((s) => s.toggleLayer);
+
   const fps = project.clipSettings?.fps ?? 30;
   const rows = useMemo(() => buildTimelineRows(artboard), [artboard]);
+  const lines = useMemo<Line[]>(
+    () =>
+      rows.flatMap((row) => [
+        { id: row.layerId, row },
+        ...(openLayers.includes(row.layerId)
+          ? row.tracks.map((track) => ({
+              id: `${row.layerId}|${track.prop}`,
+              row,
+              track,
+            }))
+          : []),
+      ]),
+    [rows, openLayers],
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const [trackWidth, setTrackWidth] = useState(600);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -96,7 +145,11 @@ export function ExpandedTimeline({
   // Drop selected keys that no longer exist (undo, deleted layer, new times).
   useEffect(() => {
     const live = new Set(
-      rows.flatMap((row) => row.items.map((item) => item.key)),
+      rows.flatMap((row) =>
+        [...row.items, ...row.tracks.flatMap((track) => track.items)].map(
+          (item) => item.key,
+        ),
+      ),
     );
     const kept = selectedKeys.filter((key) => live.has(key));
     if (kept.length !== selectedKeys.length) setSelectedKeys(kept);
@@ -131,10 +184,68 @@ export function ExpandedTimeline({
     return Math.max(0, Math.min(durationMs, x / pxPerMs));
   };
 
+  /** Where a time has to stay on screen through the next zoom. */
+  const anchor = useRef<{ ms: number; x: number } | null>(null);
   const zoomBy = useCallback(
-    (factor: number) => setZoom((pxPerSecond ?? fitPxPerSecond) * factor),
-    [pxPerSecond, fitPxPerSecond, setZoom],
+    (factor: number, clientX?: number) => {
+      const el = scrollRef.current;
+      if (el) {
+        // The buttons keep the playhead in place when it is in view.
+        const playhead =
+          TRACK_PAD +
+          useAnimationPlaybackStore.getState().timeMs * pxPerMs -
+          el.scrollLeft;
+        const x =
+          clientX !== undefined
+            ? clientX - el.getBoundingClientRect().left
+            : playhead >= 0 && playhead <= el.clientWidth
+              ? playhead
+              : el.clientWidth / 2;
+        anchor.current = { ms: (x + el.scrollLeft - TRACK_PAD) / pxPerMs, x };
+      }
+      const next = pps * factor;
+      // Zooming out ends with the whole scene in view.
+      setZoom(factor < 1 && next <= fitPxPerSecond ? null : next);
+    },
+    [pps, pxPerMs, fitPxPerSecond, setZoom],
   );
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const held = anchor.current;
+    anchor.current = null;
+    if (el && held) el.scrollLeft = TRACK_PAD + held.ms * pxPerMs - held.x;
+  }, [pxPerMs]);
+
+  // Pinching, on the trackpad or with the wheel. React listens passively, so it
+  // could not keep the page itself from zooming. Two-finger scrolling is the
+  // browser's own.
+  const zoomRef = useRef(zoomBy);
+  zoomRef.current = zoomBy;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      zoomRef.current(wheelZoomFactor(event), event.clientX);
+    };
+    // Safari and the Mac app report a pinch as a gesture of its own.
+    let scale = 1;
+    const onGesture = (event: Event) => {
+      event.preventDefault();
+      const pinch = event as Event & { scale: number; clientX: number };
+      if (event.type === 'gesturechange')
+        zoomRef.current(pinch.scale / scale, pinch.clientX);
+      scale = event.type === 'gesturechange' ? pinch.scale : 1;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const gestures = ['gesturestart', 'gesturechange', 'gestureend'];
+    for (const name of gestures) el.addEventListener(name, onGesture);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      for (const name of gestures) el.removeEventListener(name, onGesture);
+    };
+  }, []);
 
   // ---------------------------------------------------------------------------
   // Selection
@@ -159,7 +270,20 @@ export function ExpandedTimeline({
     }
     setSelectedKeys(next);
     setSelection(layerIdsOf(next).length ? layerIdsOf(next) : [item.layerId]);
-    if (item.kind === 'pose') seek(item.start);
+    if (item.kind === 'pose' || item.kind === 'key') seek(item.start);
+  };
+
+  const report = (result: { ok: true } | { ok: false; code: string }) => {
+    if (!result.ok) setToast(t(`animate.errors.${result.code}`));
+  };
+
+  /** Keep the property's value at this time in a keyframe. */
+  const addKeyframe = (layerId: string, prop: TrackProp, at: number) => {
+    const layer = findLayerInArtboard(artboard, layerId);
+    const value =
+      layer && !layer.locked && propertyValueAt(layer, prop, durationMs, at);
+    if (value !== null && value !== undefined && value !== false)
+      report(setLayerPropertyKeyframe(project.id, layerId, prop, at, value));
   };
 
   const selectRow = (row: TimelineRow, additive: boolean) => {
@@ -238,14 +362,16 @@ export function ExpandedTimeline({
           thresholdMs: SNAP_PX / pxPerMs,
         });
     const plan = planTimelineMove(current.artboard, current.keys, snap.delta);
+    const snapTarget =
+      snap.target !== null && plan.delta === Math.round(snap.delta)
+        ? snap.target
+        : null;
+    if (snapTarget !== null && snapTarget !== current.snapTarget) tickOnSnap();
     setDrag({
       ...current,
       moved: true,
       delta: plan.delta,
-      snapTarget:
-        snap.target !== null && plan.delta === Math.round(snap.delta)
-          ? snap.target
-          : null,
+      snapTarget,
     });
   };
 
@@ -277,11 +403,23 @@ export function ExpandedTimeline({
     // Keys the timeline owns must not also reach the global canvas shortcuts
     // (arrows would nudge the selected layers' positions as well).
     if (
-      ['ArrowLeft', 'ArrowRight', ',', '.', 'Home', 'End', 'Escape'].includes(
-        event.key,
-      )
+      [
+        'ArrowLeft',
+        'ArrowRight',
+        ',',
+        '.',
+        'Home',
+        'End',
+        'Escape',
+        'Delete',
+        'Backspace',
+      ].includes(event.key)
     ) {
-      if (event.key !== 'Escape' || selectedKeys.length > 0)
+      // With nothing selected here, Escape and Delete are about the layer.
+      if (
+        !['Escape', 'Delete', 'Backspace'].includes(event.key) ||
+        selectedKeys.length > 0
+      )
         event.stopPropagation();
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -299,6 +437,12 @@ export function ExpandedTimeline({
       seek(
         stepFrame(timeMs, fps, event.key === ',' ? -step : step, durationMs),
       );
+    } else if (
+      (event.key === 'Delete' || event.key === 'Backspace') &&
+      selectedKeys.length > 0
+    ) {
+      event.preventDefault();
+      report(deleteTimelineKeyframes(project.id, selectedKeys));
     } else if (event.key === 'Home') {
       event.preventDefault();
       seek(0);
@@ -344,12 +488,6 @@ export function ExpandedTimeline({
     resizeStart.current = null;
   };
 
-  const onWheel = (event: React.WheelEvent) => {
-    if (!(event.ctrlKey || event.metaKey)) return;
-    event.preventDefault();
-    zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15);
-  };
-
   // Ruler ticks every 0.1 / 0.5 / 1 / 5 s depending on zoom.
   const tickMs = pps > 400 ? 100 : pps > 120 ? 500 : pps > 40 ? 1000 : 5000;
   const ticks: number[] = [];
@@ -357,7 +495,12 @@ export function ExpandedTimeline({
 
   const dragKeys = new Set(drag?.moved ? drag.keys : []);
   const offsetFor = (item: TimelineItem) =>
-    dragKeys.has(item.key) && item.movable ? (drag?.delta ?? 0) : 0;
+    item.movable &&
+    (dragKeys.has(item.key) ||
+      (item.kind === 'key' &&
+        dragKeys.has(itemKey(item.layerId, 'pose', item.start))))
+      ? (drag?.delta ?? 0)
+      : 0;
   const selectedSet = new Set(selectedKeys);
   const selectedLayerSet = new Set(selectedLayerIds);
   const canStagger = selectedLayerIds.length >= 2;
@@ -365,7 +508,7 @@ export function ExpandedTimeline({
   // grid. Dragging the edge sets the preferred (maximum) height.
   const fittedHeight = Math.min(
     height,
-    TIMELINE_CHROME + ROW_HEIGHT * Math.max(1, rows.length),
+    TIMELINE_CHROME + ROW_HEIGHT * Math.max(1, lines.length),
   );
 
   const toolbar = (
@@ -453,7 +596,7 @@ export function ExpandedTimeline({
       <div
         role="grid"
         aria-label={t('animate.timeline.title')}
-        aria-rowcount={rows.length}
+        aria-rowcount={lines.length}
         tabIndex={0}
         onKeyDown={onTimelineKeyDown}
         className="flex min-h-0 flex-1 overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]"
@@ -465,9 +608,25 @@ export function ExpandedTimeline({
         >
           <div className="h-5 border-b border-[var(--calqo-divider)]" />
           <NameColumn
-            rows={rows}
+            lines={lines}
+            open={openLayers}
+            timeMs={Math.round(timeMs)}
             selected={selectedLayerSet}
             onSelect={selectRow}
+            onToggle={toggleLayer}
+            onSelectTrack={({ row, track }) => {
+              setSelection([row.layerId]);
+              setSelectedKeys(
+                track!.items
+                  .filter((item) => item.movable)
+                  .map((item) => item.key),
+              );
+            }}
+            onKeyframe={({ row, track }, held) =>
+              held
+                ? report(deleteTimelineKeyframes(project.id, [held.key]))
+                : addKeyframe(row.layerId, track!.prop, Math.round(timeMs))
+            }
             scrollSource={scrollRef}
           />
         </div>
@@ -475,8 +634,7 @@ export function ExpandedTimeline({
         {/* Tracks */}
         <div
           ref={scrollRef}
-          onWheel={onWheel}
-          className="calqo-scroll relative min-w-0 flex-1 overflow-auto"
+          className="calqo-scroll relative overscroll-contain min-w-0 flex-1 overflow-auto"
         >
           <div className="relative" style={{ width: contentWidth }}>
             {/* Ruler */}
@@ -505,30 +663,59 @@ export function ExpandedTimeline({
               ))}
             </div>
 
-            {rows.map((row) => (
+            {lines.map(({ id, row, track }) => (
               <div
-                key={row.layerId}
+                key={id}
                 role="row"
                 className={cn(
                   'relative border-b border-[var(--calqo-divider)]/60',
                   selectedLayerSet.has(row.layerId) &&
-                    'bg-[var(--calqo-accent-soft)]/40',
+                    (track
+                      ? 'bg-[var(--calqo-accent-soft)]/20'
+                      : 'bg-[var(--calqo-accent-soft)]/40'),
                 )}
                 style={{ height: ROW_HEIGHT }}
+                title={track ? t('animate.timeline.addHint') : undefined}
                 onPointerDown={(event) => {
                   if (event.target === event.currentTarget) {
                     setSelectedKeys([]);
                     setSelection([row.layerId]);
                   }
                 }}
+                onDoubleClick={(event) => {
+                  if (track && event.target === event.currentTarget)
+                    addKeyframe(
+                      row.layerId,
+                      track.prop,
+                      Math.round(timeAt(event.clientX)),
+                    );
+                }}
               >
-                {row.items.map((item) => (
+                {track && track.items.length > 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 h-px bg-[var(--calqo-text-3)] opacity-40"
+                    style={{
+                      left: xOf(track.items[0].start),
+                      width:
+                        (track.items[track.items.length - 1].start -
+                          track.items[0].start) *
+                        pxPerMs,
+                    }}
+                  />
+                )}
+                {(track ?? row).items.map((item) => (
                   <TimelineItemView
                     key={item.key}
                     item={item}
                     rowName={row.name}
                     locked={row.locked}
-                    selected={selectedSet.has(item.key)}
+                    selected={
+                      selectedSet.has(item.key) ||
+                      // A selected pose holds the keyframes at its time.
+                      (!!track &&
+                        selectedSet.has(itemKey(row.layerId, 'pose', item.start)))
+                    }
                     left={xOf(item.start + offsetFor(item))}
                     width={(item.end - item.start) * pxPerMs}
                     onPointerDown={(event) => onItemPointerDown(event, item)}
@@ -594,14 +781,25 @@ function IconButton({
 
 /** Name column that follows the track area's vertical scroll. */
 function NameColumn({
-  rows,
+  lines,
+  open,
+  timeMs,
   selected,
   onSelect,
+  onToggle,
+  onSelectTrack,
+  onKeyframe,
   scrollSource,
 }: {
-  rows: TimelineRow[];
+  lines: Line[];
+  open: string[];
+  timeMs: number;
   selected: Set<string>;
   onSelect: (row: TimelineRow, additive: boolean) => void;
+  onToggle: (layerId: string) => void;
+  onSelectTrack: (line: Line) => void;
+  /** Add a keyframe at the playhead, or delete the one that is there. */
+  onKeyframe: (line: Line, held: TimelineItem | undefined) => void;
   scrollSource: React.RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useTranslation('editor');
@@ -614,36 +812,102 @@ function NameColumn({
     return () => el.removeEventListener('scroll', onScroll);
   }, [scrollSource]);
   return (
-    <div style={{ transform: `translateY(${-offset}px)` }}>
-      {rows.map((row) => (
-        <button
-          key={row.layerId}
-          type="button"
-          role="rowheader"
-          aria-selected={selected.has(row.layerId)}
-          onClick={(event) =>
-            onSelect(row, event.shiftKey || event.metaKey || event.ctrlKey)
-          }
-          className={cn(
-            'flex w-full items-center gap-1 border-b border-[var(--calqo-divider)]/60 pr-1.5 text-left text-[10.5px]',
-            selected.has(row.layerId)
-              ? 'bg-[var(--calqo-accent-soft)] font-medium text-[var(--calqo-text)]'
-              : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]',
-            !row.visible && 'opacity-50',
-          )}
-          style={{ height: ROW_HEIGHT, paddingLeft: 6 + row.depth * 10 }}
-          title={row.name}
-        >
-          <span className="min-w-0 flex-1 truncate">{row.name}</span>
-          {row.locked && (
-            <Lock
-              size={10}
-              aria-label={t('animate.timeline.locked')}
-              className="shrink-0 opacity-60"
-            />
-          )}
-        </button>
-      ))}
+    <div
+      style={{ transform: `translateY(${-offset}px)` }}
+      onWheel={(event) => {
+        if (scrollSource.current)
+          scrollSource.current.scrollTop += event.deltaY;
+      }}
+    >
+      {lines.map((line) => {
+        const { id, row, track } = line;
+        if (track) {
+          const name = t(`animate.properties.names.${track.prop}`);
+          const held = track.items.find((item) => item.start === timeMs);
+          const label = t('animate.properties.toggle', { name });
+          return (
+            <div
+              key={id}
+              className="flex items-center border-b border-[var(--calqo-divider)]/60 pr-1"
+              style={{ height: ROW_HEIGHT, paddingLeft: 24 + row.depth * 10 }}
+            >
+              <button
+                type="button"
+                role="rowheader"
+                onClick={() => onSelectTrack(line)}
+                className="min-w-0 flex-1 truncate text-left text-[10.5px] text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
+              >
+                {name}
+              </button>
+              <button
+                type="button"
+                aria-label={label}
+                title={label}
+                aria-pressed={!!held}
+                disabled={row.locked}
+                onClick={() => onKeyframe(line, held)}
+                className={cn(
+                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] hover:bg-[var(--calqo-hover)] disabled:opacity-40',
+                  held
+                    ? 'text-[var(--calqo-accent)]'
+                    : 'text-[var(--calqo-text-3)]',
+                )}
+              >
+                <Diamond size={10} fill={held ? 'currentColor' : 'none'} />
+              </button>
+            </div>
+          );
+        }
+        const opened = open.includes(row.layerId);
+        const Chevron = opened ? ChevronDown : ChevronRight;
+        return (
+          <div
+            key={id}
+            className={cn(
+              'flex w-full items-center border-b border-[var(--calqo-divider)]/60 text-[10.5px]',
+              selected.has(row.layerId)
+                ? 'bg-[var(--calqo-accent-soft)] font-medium text-[var(--calqo-text)]'
+                : 'text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]',
+              !row.visible && 'opacity-50',
+            )}
+            style={{ height: ROW_HEIGHT, paddingLeft: 2 + row.depth * 10 }}
+          >
+            {row.tracks.length > 0 ? (
+              <button
+                type="button"
+                aria-expanded={opened}
+                aria-label={t('animate.timeline.properties', { name: row.name })}
+                title={t('animate.timeline.properties', { name: row.name })}
+                onClick={() => onToggle(row.layerId)}
+                className="flex h-5 w-4 shrink-0 items-center justify-center text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
+              >
+                <Chevron size={11} />
+              </button>
+            ) : (
+              <span className="w-4 shrink-0" />
+            )}
+            <button
+              type="button"
+              role="rowheader"
+              aria-selected={selected.has(row.layerId)}
+              onClick={(event) =>
+                onSelect(row, event.shiftKey || event.metaKey || event.ctrlKey)
+              }
+              className="flex h-full min-w-0 flex-1 items-center gap-1 pr-1.5 text-left"
+              title={row.name}
+            >
+              <span className="min-w-0 flex-1 truncate">{row.name}</span>
+              {row.locked && (
+                <Lock
+                  size={10}
+                  aria-label={t('animate.timeline.locked')}
+                  className="shrink-0 opacity-60"
+                />
+              )}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -709,7 +973,13 @@ function TimelineItemView({
 }) {
   const { t } = useTranslation('editor');
   const label =
-    item.kind === 'pose'
+    item.kind === 'key'
+      ? t('animate.timeline.keyItem', {
+          name: rowName,
+          property: t(`animate.properties.names.${item.prop}`),
+          time: formatMs(item.start),
+        })
+      : item.kind === 'pose'
       ? t('animate.timeline.poseItem', {
           name: rowName,
           time: formatMs(item.start),
@@ -742,12 +1012,13 @@ function TimelineItemView({
       }
     },
   };
-  if (item.kind === 'pose') {
+  if (item.kind === 'pose' || item.kind === 'key') {
     return (
       <span
         {...common}
         className={cn(
-          'absolute top-1/2 z-[1] h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 touch-none rounded-[2px] border outline-none focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
+          'absolute top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 rotate-45 touch-none rounded-[2px] border outline-none focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]',
+          item.kind === 'key' ? 'h-2.5 w-2.5' : 'h-3 w-3',
           selected
             ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent)]'
             : 'border-[var(--calqo-text-2)] bg-[var(--calqo-glass)]',

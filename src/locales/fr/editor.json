@@ -1040,9 +1040,6 @@
         "gifTooLong": "Le GIF s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
         "gifFrameRate": "Le GIF est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
         "htmlMotionFlattened": "{{name}} est dessiné dans une image en HTML : son propre mouvement est perdu.",
-        "htmlRevealFlattened": "{{name}} a des effets que le HTML dessine en image : son apparition de texte se joue d’un bloc.",
-        "revealAsUnit": "{{name}} a des effets de texte : son apparition par mot ou par lettre se fait d’un bloc.",
-        "nestedReveal": "{{name}} est dans un groupe : son apparition de texte ne se joue pas. Sortez-le du groupe.",
         "timingConflict": "Le minutage de {{name}} ne tient pas dans la scène et sera raccourci."
       },
       "switchTo": "Exporter plutôt en {{format}}",
@@ -1749,7 +1746,8 @@
       "easing": "Accélération",
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
-      "px": "{{value}} px"
+      "px": "{{value}} px",
+      "split": "Apparition"
     },
     "presets": {
       "fade": "Fondu",
@@ -1816,7 +1814,14 @@
       "window-exceeds-scene": "Cette durée ne tient pas dans la scène.",
       "slot-window-overlap": "L'entrée et la sortie se chevauchent.",
       "no-layer": "Aucun calque sélectionné.",
-      "no-artboard": "Aucun plan de travail ouvert."
+      "no-artboard": "Aucun plan de travail ouvert.",
+      "kind": "Les lignes, les flèches et les coups de pinceau n’ont pas de contour plein : ils ne peuvent pas se transformer.",
+      "open": "L’une de ces formes est une ligne ouverte, l’autre est fermée. Fermez le tracé ou choisissez une autre forme.",
+      "parts": "Ces formes n’ont pas le même nombre de parties, comme des trous. Choisissez des formes qui en ont autant.",
+      "points": "Ensemble, ces formes ont trop de points. Simplifiez d’abord l’un des tracés.",
+      "unsupported": "Ce calque n’a pas cette propriété.",
+      "last": "Une piste garde une image clé au début et à la fin. Pour ne plus animer une propriété, retirez-la dans l’inspecteur.",
+      "missing": "Cette image clé n’existe plus."
     },
     "loop": {
       "mark": "Définir la boucle",
@@ -1834,13 +1839,16 @@
       "zoomOut": "Dézoomer",
       "zoomIn": "Zoomer",
       "zoomFit": "Ajuster à la largeur",
-      "keyboardHint": "Les flèches déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
+      "keyboardHint": "Les flèches déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Suppr retire les images clés sélectionnées. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
       "locked": "Verrouillé",
       "poseItem": "{{name}} : pose à {{time}}",
       "barItem": "{{name}} : {{slot}} de {{start}} à {{end}}",
       "window": "Mouvement personnalisé",
       "expand": "Agrandir la timeline",
-      "collapse": "Réduire la timeline"
+      "collapse": "Réduire la timeline",
+      "keyItem": "{{name}} : {{property}} à {{time}}",
+      "properties": "Propriétés de {{name}}",
+      "addHint": "Double-cliquez pour ajouter une image clé"
     },
     "stagger": {
       "open": "Décaler",
@@ -1903,6 +1911,67 @@
       "applyPreset": "Appliquer aux calques sélectionnés",
       "staggerBadge": "+{{interval}} ms",
       "deletePreset": "Supprimer le préréglage {{name}}"
+    },
+    "properties": {
+      "title": "Propriétés animées",
+      "add": "Ajouter",
+      "choose": "Choisir une propriété…",
+      "hint": "Déplacez la tête de lecture, puis changez une valeur. Calqo y ajoute une image clé.",
+      "component": "Ce calque fait partie d’un composant. Animez-le dans le composant principal : toutes les copies bougeront de la même façon.",
+      "toggle": "Image clé de {{name}} à la tête de lecture",
+      "remove": "Ne plus animer : {{name}}",
+      "easing": "Accélération vers cette image clé",
+      "near": "Image clé la plus proche : {{time}} s",
+      "stop": "{{name}} : couleur {{number}}",
+      "morph": "Transformer en…",
+      "basic": "Formes simples",
+      "layers": "Formes de cette scène",
+      "shapes": {
+        "rect": "Rectangle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "hexagon": "Hexagone",
+        "star": "Étoile"
+      },
+      "names": {
+        "dx": "Déplacement X",
+        "dy": "Déplacement Y",
+        "scaleX": "Largeur %",
+        "scaleY": "Hauteur %",
+        "rotation": "Rotation",
+        "opacity": "Opacité %",
+        "color": "Couleur",
+        "gradient": "Dégradé",
+        "stroke-color": "Couleur du contour",
+        "draw": "Tracé du contour %",
+        "corner-radius": "Coins",
+        "path": "Forme",
+        "letter-spacing": "Interlettrage",
+        "mask-angle": "Angle du masque",
+        "mask-size": "Taille du masque %",
+        "mask-feather": "Douceur du masque",
+        "blur": "Flou",
+        "photo-brightness": "Luminosité",
+        "photo-contrast": "Contraste",
+        "photo-saturation": "Saturation",
+        "photo-exposure": "Exposition",
+        "photo-temperature": "Température",
+        "photo-tint": "Teinte",
+        "photo-highlights": "Hautes lumières",
+        "photo-shadows": "Ombres",
+        "photo-whites": "Blancs",
+        "photo-blacks": "Noirs",
+        "photo-vibrance": "Vibrance",
+        "photo-clarity": "Clarté",
+        "photo-sharpen": "Netteté",
+        "photo-vignette": "Vignettage",
+        "photo-grain": "Grain"
+      }
+    },
+    "splits": {
+      "line": "Par ligne",
+      "word": "Par mot",
+      "letter": "Par lettre"
     }
   },
   "presets": {

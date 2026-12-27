@@ -71,7 +71,7 @@ describe('animation export preflight', () => {
     ]);
   });
 
-  it('notes a text reveal that plays as one unit', () => {
+  it('has nothing to say about a reveal of styled text', () => {
     const project = createDefaultProject();
     const artboard = project.artboards[0];
     const text = createTextLayer(project, 0, 0);
@@ -83,6 +83,6 @@ describe('animation export preflight', () => {
     };
     artboard.layers.push(text);
     const issues = animationPreflight(artboard, 24);
-    expect(issues.map((issue) => issue.code)).toContain('revealAsUnit');
+    expect(preflightForFormat(issues, 'mp4')).toEqual([]);
   });
 });

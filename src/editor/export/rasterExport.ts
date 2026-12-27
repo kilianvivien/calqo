@@ -320,6 +320,14 @@ function arrowHeadShapes(points: number[], arrow: ArrowStyle | undefined, color:
   return heads;
 }
 
+/** Builds the layers inside a group. An animated scene passes its own, to put
+ * each of them in a wrapper. */
+export type BuildChild = (
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+) => Group | Shape | null;
+
 /** Build the Konva node for a layer, mirroring the on-canvas LayerRenderer.
  * Layer blur is staged here and baked by `cacheFilteredNodes` once the scene is
  * assembled. */
@@ -327,8 +335,9 @@ export function buildNode(
   layer: CalqoLayer,
   images: RenderAssets<HTMLImageElement>,
   locale: string,
+  buildChild: BuildChild = buildNode,
 ): Group | Shape | null {
-  const node = buildLayerNode(layer, images, locale);
+  const node = buildLayerNode(layer, images, locale, buildChild);
   if (node) applyLayerBlurAttrs(node, layer, renderMask(layer, images, locale));
   return node;
 }
@@ -337,6 +346,7 @@ function buildLayerNode(
   layer: CalqoLayer,
   images: RenderAssets<HTMLImageElement>,
   locale: string,
+  buildChild: BuildChild,
 ): Group | Shape | null {
   if (!layer.visible) return null;
   const base = commonAttrs(layer);
@@ -344,7 +354,7 @@ function buildLayerNode(
   if (isGroupLayer(layer)) {
     const group = new Group({ ...base, ...blendAttrs(layer) });
     layer.children.forEach((child) => {
-      const node = buildNode(child, images, locale);
+      const node = buildChild(child, images, locale);
       if (node) group.add(node);
     });
     return group;
@@ -715,7 +725,7 @@ function buildListNode(
       : null;
 
   let cursorY = startY;
-  layer.items.forEach((row) => {
+  layer.items.forEach((row, index) => {
     const rowHeight = rowHeights.shift() ?? lineHeightPx;
     const value = row.text[locale] ?? Object.values(row.text)[0] ?? '';
     const rowY = cursorY;
@@ -726,6 +736,7 @@ function buildListNode(
         const imgY = rowY + Math.max(0, (lineHeightPx - markerSize) / 2);
         group.add(
           new KonvaImage({
+            name: `marker-${index}`,
             image: markerImage,
             x: 0,
             y: imgY,
@@ -736,6 +747,7 @@ function buildListNode(
       } else if (layer.marker.kind !== 'asset') {
         group.add(
           new Text({
+            name: `marker-${index}`,
             x: 0,
             y: rowY,
             width: markerWidth,
@@ -758,6 +770,7 @@ function buildListNode(
 
     group.add(
       new Text({
+        name: `row-${index}`,
         x: markerWidth + layer.markerGap,
         y: rowY,
         width: rowTextWidth,

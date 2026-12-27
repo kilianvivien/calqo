@@ -1,11 +1,7 @@
-import type { CalqoLayer, Easing, TextStyle } from '@/lib/schema';
+import type { CalqoLayer, Easing, LocaleCode } from '@/lib/schema';
+import type { TextMetricsProvider } from '@/editor/typography/richText';
 import { resolvePreset, type ResolvedPreset } from './presets';
-import {
-  layoutText,
-  type FragmentUnit,
-  type TextFragment,
-  type TextMeasurer,
-} from './textLayout';
+import { textPieces, type TextPiece } from './textPieces';
 import type {
   CompiledFragment,
   CompiledFragmentAnimation,
@@ -16,8 +12,9 @@ import type {
 /**
  * Fragment compiler for text-reveal presets (AN-3.5). Given a text/list layer's
  * *final* per-locale layout, it produces runtime-only per-fragment reveal
- * tracks: `typewriter` reveals character fragments in reading order; `word-rise`
- * lifts and fades in word fragments with a stagger. Both live in the enter slot.
+ * tracks: `typewriter` shows the pieces one after the other in reading order;
+ * `word-rise` lifts and fades them in with a stagger. A piece is a line, a word or
+ * a letter. Both live in the enter slot.
  *
  * Fragments are never persisted (they depend on line layout, font metrics, and
  * locale — plan §4.3/§8). The compiled output feeds the same evaluator the
@@ -25,8 +22,7 @@ import type {
  *
  * Text reveals ship enabled (AN-3.5): the schema accepts them in the enter slot
  * for text/list layers and `TEXT_REVEALS_ENABLED` gates only the catalog/UI +
- * fragment compilation as a kill-switch. Fragments are supported on top-level
- * layers so live playback, MP4, and animated HTML all draw the same nodes.
+ * fragment compilation as a kill-switch.
  */
 
 /** Per-character crisp reveal cap (ms): a short ramp reads as a typewriter cut
@@ -63,19 +59,19 @@ function trackOf(prop: CompiledTrack['prop'], points: readonly [number, number][
 }
 
 /** Rise travel distance for word-rise, derived from font size and capped. */
-function riseDistance(style: TextStyle): number {
-  return Math.min(Math.max(style.fontSize * 0.9, 12), 120);
+function riseDistance(fontSize: number): number {
+  return Math.min(Math.max(fontSize * 0.9, 12), 120);
 }
 
 /** Compile character fragments into a typewriter reveal. Each glyph holds hidden
  * (opacity 0) until its slice, ramps to 1 over a short step, then holds visible.
  *
  * Two things keep the rhythm right at any duration: the cadence counts the
- * spaces and line breaks between words (`TextFragment.tick`), so words are not
+ * spaces and line breaks between words (`TextPiece.tick`), so words are not
  * typed into each other; and the slice is sized so the *last* glyph lands
  * exactly on the window end, which makes `duration` mean "fully typed by then"
  * whether the text is five characters or five hundred. */
-function compileTypewriter(chars: TextFragment[], preset: ResolvedPreset, sceneDuration: number): CompiledFragment[] {
+function compileTypewriter(chars: TextPiece[], preset: ResolvedPreset, sceneDuration: number): CompiledFragment[] {
   const n = chars.length;
   if (n === 0) return [];
   const start = Math.min(preset.delay, sceneDuration);
@@ -102,7 +98,7 @@ function compileTypewriter(chars: TextFragment[], preset: ResolvedPreset, sceneD
 /** Compile word fragments into a staggered rise+fade. Words start in reading
  * order; the last word finishes exactly at the window end. One word's travel is
  * capped, so a longer duration buys more stagger rather than slower words. */
-function compileWordRise(words: TextFragment[], preset: ResolvedPreset, style: TextStyle, sceneDuration: number): CompiledFragment[] {
+function compileWordRise(words: TextPiece[], preset: ResolvedPreset, fontSize: number, sceneDuration: number): CompiledFragment[] {
   const n = words.length;
   if (n === 0) return [];
   const start = Math.min(preset.delay, sceneDuration);
@@ -112,7 +108,7 @@ function compileWordRise(words: TextFragment[], preset: ResolvedPreset, style: T
     span,
   );
   const perWordDelay = n > 1 ? (span - travel) / (n - 1) : 0;
-  const distance = riseDistance(style);
+  const distance = riseDistance(fontSize);
   const { easing } = preset;
   return words.map((frag) => {
     const wordStart = start + frag.index * perWordDelay;
@@ -133,40 +129,82 @@ function compileWordRise(words: TextFragment[], preset: ResolvedPreset, style: T
   });
 }
 
-function fragmentFrom(frag: TextFragment, windows: CompiledWindow[]): CompiledFragment {
-  return { x: frag.x, y: frag.y, w: frag.w, h: frag.h, text: frag.text, windows };
+function fragmentFrom(frag: TextPiece, windows: CompiledWindow[]): CompiledFragment {
+  return { part: frag.part, x: frag.x, y: frag.y, w: frag.w, h: frag.h, text: frag.text, windows };
+}
+
+/** How long a highlight or a bullet takes to appear next to the first piece of
+ * its line. A letter's own ramp would make a whole box flash. */
+const COMPANION_FADE_MS = 200;
+
+/** A box that appears with the text it belongs to: it moves along when that text
+ * comes in as one piece, and only fades otherwise. */
+function companion(
+  part: CompiledFragment['part'],
+  pieces: readonly CompiledFragment[],
+  sceneDuration: number,
+): CompiledFragment {
+  const [first] = pieces;
+  if (pieces.length === 1) return { ...first, part, text: '' };
+  const { start } = first.windows[0];
+  return {
+    ...first,
+    part,
+    text: '',
+    windows: [
+      {
+        start,
+        duration: Math.max(1, Math.min(COMPANION_FADE_MS, sceneDuration - start)),
+        tracks: [trackOf('opacity', [[0, 0], [1, 1]], 'ease-out')],
+      },
+    ],
+  };
 }
 
 export interface FragmentCompileInput {
   layer: CalqoLayer;
   /** The resolved enter-slot text-reveal preset. */
   preset: ResolvedPreset;
-  /** Layer box (w/h) in layer-local px. */
-  box: { w: number; h: number };
+  locale: LocaleCode;
   sceneDuration: number;
-  measurer: TextMeasurer;
-  text: string;
-  style: TextStyle;
+  metrics: TextMetricsProvider;
 }
 
 /** Compile one text/list layer's text-reveal enter preset into fragment
  * animation. Returns null when the layer carries no reveal-eligible text. */
 export function compileFragmentAnimation(input: FragmentCompileInput): CompiledFragmentAnimation | null {
-  const { layer, preset, box, sceneDuration, measurer, text, style } = input;
-  const layout = layoutText(text, style, box, measurer);
-  let unit: FragmentUnit;
-  let fragments: CompiledFragment[];
-  if (preset.kind === 'typewriter') {
-    unit = 'char';
-    fragments = compileTypewriter(layout.chars, preset, sceneDuration);
-  } else if (preset.kind === 'word-rise') {
-    unit = 'word';
-    fragments = compileWordRise(layout.words, preset, style, sceneDuration);
-  } else {
-    return null;
+  const { layer, preset, locale, sceneDuration, metrics } = input;
+  if (layer.type !== 'text' && layer.type !== 'list') return null;
+  if (preset.kind !== 'typewriter' && preset.kind !== 'word-rise') return null;
+  const pieces = textPieces(layer, locale, preset.split, metrics);
+  if (pieces.length === 0) return null;
+  const glyphs =
+    preset.kind === 'typewriter'
+      ? compileTypewriter(pieces, preset, sceneDuration)
+      : compileWordRise(pieces, preset, layer.style.fontSize, sceneDuration);
+  const behind: CompiledFragment[] = [];
+  const together = (key: (piece: TextPiece) => number) => {
+    const groups = new Map<number, CompiledFragment[]>();
+    pieces.forEach((piece, i) => {
+      const group = groups.get(key(piece));
+      if (group) group.push(glyphs[i]);
+      else groups.set(key(piece), [glyphs[i]]);
+    });
+    return groups;
+  };
+  if (layer.type === 'list') {
+    if (layer.marker.kind !== 'none')
+      for (const [row, group] of together((piece) => piece.part.row))
+        behind.push(companion({ kind: 'marker', row }, group, sceneDuration));
+  } else if (layer.textEffects?.highlight && !layer.textEffects.shape) {
+    for (const [line, group] of together((piece) => piece.line))
+      behind.push(companion({ kind: 'highlight', line }, group, sceneDuration));
   }
-  if (fragments.length === 0) return null;
-  return { layerId: layer.id, unit, fragments };
+  return {
+    layerId: layer.id,
+    unit: preset.split,
+    fragments: [...behind, ...glyphs],
+  };
 }
 
 /** Whether a layer's enter slot is a text-reveal preset that the fragment

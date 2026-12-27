@@ -183,8 +183,16 @@ export function evaluateLayerInto(
   layerAnim: CompiledLayerAnimation | undefined,
   tMs: number,
   out: WrapperOverride,
+  sceneDuration: number,
 ): WrapperOverride {
-  return evaluateWindowsInto(layerAnim?.windows, tMs, out);
+  evaluateWindowsInto(layerAnim?.windows, tMs, out);
+  if (layerAnim?.blur)
+    out.blur = clamp(
+      out.blur + valueAtLocal(layerAnim.blur, tMs / sceneDuration),
+      0,
+      ANIM_CAPS.blur,
+    );
+  return out;
 }
 
 /**
@@ -230,7 +238,12 @@ export function evaluateLayer(
   tMs: number,
 ): WrapperOverride {
   const layerAnim = clip.layers.find((l) => l.layerId === layerId);
-  return evaluateLayerInto(layerAnim, tMs, createIdentityOverride());
+  return evaluateLayerInto(
+    layerAnim,
+    tMs,
+    createIdentityOverride(),
+    clip.sceneDuration,
+  );
 }
 
 function isIdentity(o: WrapperOverride): boolean {
@@ -255,7 +268,12 @@ export function evaluateClip(
 ): Map<string, WrapperOverride> {
   const result = new Map<string, WrapperOverride>();
   for (const layerAnim of clip.layers) {
-    const override = evaluateLayerInto(layerAnim, tMs, createIdentityOverride());
+    const override = evaluateLayerInto(
+    layerAnim,
+    tMs,
+    createIdentityOverride(),
+    clip.sceneDuration,
+  );
     if (!isIdentity(override)) result.set(layerAnim.layerId, override);
   }
   return result;
@@ -275,7 +293,7 @@ export function evaluateClipInto(
       override = createIdentityOverride();
       out.set(layerAnim.layerId, override);
     }
-    evaluateLayerInto(layerAnim, tMs, override);
+    evaluateLayerInto(layerAnim, tMs, override, clip.sceneDuration);
   }
   return out;
 }

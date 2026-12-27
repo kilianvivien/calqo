@@ -3,13 +3,9 @@ import { Group, Layer, Stage } from 'react-konva';
 import type Konva from 'konva';
 import { carouselView } from '@/editor/carousel';
 import { compileClipCached } from '@/editor/animation/compiler';
-import { evaluateClipInto } from '@/editor/animation/evaluator';
-import type { WrapperOverride } from '@/editor/animation/types';
-import {
-  applyWrapperOverride,
-  type LayerBox,
-} from '@/editor/animation/wrapperNode';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
+import { LivePlayer } from '@/editor/rendering/livePlayer';
+import { canvasTextMetrics } from '@/editor/typography/richText';
+import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { ArtboardBackground } from './ArtboardBackground';
 import { useCanvasFontsReady } from './canvasFonts';
 import { resolveMasks } from './layerMask';
@@ -23,8 +19,7 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 /** An artboard's animation playing in a loop, for choosing a template or an
- * animation theme. Text that reveals word by word shows whole. With reduced
- * motion it stays on the finished scene. */
+ * animation theme. With reduced motion it stays on the finished scene. */
 export function MotionThumbnail({
   project,
   artboard,
@@ -49,44 +44,34 @@ export function MotionThumbnail({
 
   useEffect(() => {
     if (!ready || prefersReducedMotion()) return;
-    const boxes = new Map<string, LayerBox>();
-    const collect = (layers: readonly CalqoLayer[]) => {
-      for (const layer of layers) {
-        boxes.set(layer.id, { x: layer.x, y: layer.y, w: layer.w, h: layer.h });
-        if (layer.type === 'group') collect(layer.children);
-      }
-    };
-    collect(artboard.layers);
-    const { clip } = compileClipCached({
-      projectId: project.id,
+    const layer = () => [...wrappers.current.values()][0]?.getLayer();
+    const player = new LivePlayer(() => layer()?.batchDraw());
+    player.load({
       artboard,
+      clip: compileClipCached({
+        projectId: project.id,
+        artboard,
+        locale: project.activeContentLocale,
+        fps: 30,
+        textMetrics: canvasTextMetrics(),
+      }).clip,
       locale: project.activeContentLocale,
-      fps: 30,
+      wrappers: wrappers.current,
+      nodes: nodeRefs.current,
     });
     const length = artboard.timing?.duration ?? 5000;
-    const overrides = new Map<string, WrapperOverride>();
     const start = performance.now();
     let frame = 0;
     const tick = () => {
-      const values = evaluateClipInto(
-        clip,
-        (performance.now() - start) % length,
-        overrides,
-      );
-      let stage: Konva.Layer | null = null;
-      for (const { layerId } of clip.layers) {
-        const node = wrappers.current.get(layerId);
-        const box = boxes.get(layerId);
-        const value = values.get(layerId);
-        if (!node || !box || !value) continue;
-        applyWrapperOverride(node, value, box);
-        stage = node.getLayer();
-      }
-      stage?.batchDraw();
+      player.draw((performance.now() - start) % length);
+      layer()?.batchDraw();
       frame = requestAnimationFrame(tick);
     };
     tick();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      player.reset();
+    };
   }, [artboard, project.id, project.activeContentLocale, ready]);
 
   if (!ready)

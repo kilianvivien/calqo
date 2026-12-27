@@ -209,8 +209,9 @@ Preset kinds by slot:
   \`slide\`, \`rise\`, \`wipe\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
   \`slide\`/\`rise\` also take a \`distance\` in px.
 - emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`.
-- text reveals (enter slot, text layers only): \`typewriter\` reveals character
-  by character, \`word-rise\` lifts words in sequence.
+- text reveals (enter slot, text and list layers): \`typewriter\` shows one piece
+  after another, \`word-rise\` lifts them in sequence. Optional \`split\`:
+  \`line\`|\`word\`|\`letter\`. Styled and curved text keeps its look.
 
 Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 \`delay\` ms from the slot anchor (required), optional \`easing\`
@@ -284,6 +285,31 @@ must fit inside the scene and no two may overlap on the same property. Windows
 written this way are *not* editable in the user's keyframe lane, so prefer
 \`setLayerMotionKeyframe\` for ordinary transform motion.
 
+### Animating other properties
+
+\`setLayerPropertyKeyframe\` animates one property on its own track, beside
+presets or keyframes:
+
+\`\`\`json
+{ "type": "setLayerPropertyKeyframe", "layerId": "layer_badge", "prop": "color",
+  "timeMs": 1500, "value": "#2255FF", "easing": "ease-out" }
+\`\`\`
+
+- \`prop\`: \`color\`, \`stroke-color\` (hex); \`gradient\` (a fill with the layer's
+  gradient type and number of stops); \`draw\` (0–1, share of the outline or line
+  drawn); \`corner-radius\`, \`letter-spacing\`, \`blur\` (px); \`mask-angle\`,
+  \`mask-size\`, \`mask-feather\` on layers with a mask; \`photo-brightness\`,
+  \`photo-contrast\`, \`photo-saturation\` and the other photo adjustments on
+  images; \`path\` (shape morph). The transform props \`dx\`, \`dy\`, \`scaleX\`,
+  \`scaleY\`, \`rotation\`, \`opacity\` get keyframes of their own this way too.
+- The first keyframe makes the track: the layer starts as designed and keeps the
+  new value to the end. A first keyframe at 0 ms returns to the design instead.
+- To morph, use \`"prop": "path"\` with \`"morphTo": {"shape": "star"}\` (rect,
+  ellipse, triangle, hexagon, star) or \`"morphTo": {"layerId": "…"}\`. Lines and
+  brush strokes cannot morph.
+- \`deleteLayerPropertyKeyframe\` removes one keyframe;
+  \`removeLayerPropertyTrack\` stops animating the property.
+
 ### Custom easing
 
 Wherever an \`easing\` is accepted, it can also be an object:
@@ -301,7 +327,8 @@ Prefer a named easing unless the user asks for a particular feel.
 Layer summaries carry an \`animation\` field so you can refine motion instead of
 overwriting it: \`{"mode":"preset", …}\` with the instances,
 \`{"mode":"keyframes","times":[0,1200,4000],"poses":[…]}\` for a compact lane, or
-\`{"mode":"custom","windows":[…]}\` for raw windows. Artboards report
+\`{"mode":"custom","windows":[…]}\` for raw windows. Other animated properties
+are listed in \`properties\`. Artboards report
 \`sceneDurationMs\`, and the project reports \`clip\` (fps and scenes).
 
 Multi-scene clips (an ordered set of artboards joined by transitions):

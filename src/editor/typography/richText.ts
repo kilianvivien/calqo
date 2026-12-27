@@ -1,3 +1,4 @@
+import { trackingOf } from '@/editor/animation/tracking';
 import type { TextLayer, TextRun, TextStyle } from '@/lib/schema';
 
 /** Typographic text layout (1.2): mixed styles, range tracking, per-pair
@@ -35,6 +36,9 @@ export interface RichGlyphRun {
   underline: boolean;
   /** Per-character offsets from `x` when spacing differs from the font's. */
   charX?: number[];
+  /** Where each character starts, from `x`. Set when an animation splits or
+   * spreads the text, whatever the spacing. */
+  offsets?: number[];
   line: number;
   /** CSS-facing style, for SVG and HTML. */
   style: ResolvedRunStyle;
@@ -80,7 +84,8 @@ export function isRichText(
 ): boolean {
   const s = layer.style;
   return Boolean(
-    (s.paragraphSpacing ?? 0) > 0 ||
+    trackingOf(layer) !== undefined ||
+      (s.paragraphSpacing ?? 0) > 0 ||
       s.kerningPairs?.length ||
       s.textWrap === 'balance' ||
       s.opticalAlign ||
@@ -306,6 +311,8 @@ export function layoutRichText(
 ): RichLayout {
   const metrics = options.metrics ?? canvasTextMetrics();
   const style = layer.style;
+  /** Added after wrapping: animated spacing never moves a line break. */
+  const extraSpacing = trackingOf(layer) ?? 0;
   const fontSize = style.fontSize;
   const boxW = options.width ?? layer.w;
   const boxH = options.height === undefined ? layer.h : options.height;
@@ -419,7 +426,10 @@ export function layoutRichText(
     // Trailing spaces never count towards alignment.
     while (to > from && chars[to - 1].ch === ' ') to--;
     const adv = (k: number) =>
-      chars[k].adv + styles[chars[k].style].letterSpacing + kernAfter(chars, k, to);
+      chars[k].adv +
+      styles[chars[k].style].letterSpacing +
+      extraSpacing +
+      kernAfter(chars, k, to);
     let width = 0;
     for (let k = from; k < to; k++) width += adv(k);
     contentWidth = Math.max(contentWidth, width);
@@ -476,10 +486,10 @@ export function layoutRichText(
         const kern = kernAfter(chars, end, to);
         const gap = chars[end].ch === ' ' ? extra : 0;
         if (kern || gap) natural = false;
-        pen += chars[end].adv + resolved.letterSpacing + kern + gap;
+        pen += chars[end].adv + resolved.letterSpacing + extraSpacing + kern + gap;
         end++;
       }
-      if (resolved.letterSpacing) natural = false;
+      if (resolved.letterSpacing + extraSpacing) natural = false;
       glyphRuns.push({
         text,
         x: runX,
@@ -490,8 +500,11 @@ export function layoutRichText(
         ...(resolved.color ? { color: resolved.color } : {}),
         underline: resolved.textDecoration === 'underline',
         ...(natural ? {} : { charX: offsets }),
+        ...(trackingOf(layer) === undefined ? {} : { offsets }),
         line: n,
-        style: resolved,
+        style: extraSpacing
+          ? { ...resolved, letterSpacing: resolved.letterSpacing + extraSpacing }
+          : resolved,
       });
       k = end;
     }

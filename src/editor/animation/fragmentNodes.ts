@@ -1,114 +1,197 @@
-import { applyLayerBlurAttrs, cacheBlurredNode } from '@/editor/canvas/layerBlur';
+import type { Node } from 'konva/lib/Node';
 import { Group } from 'konva/lib/Group';
-import { Text } from 'konva/lib/shapes/Text';
-import type { CalqoLayer, TextStyle } from '@/lib/schema';
-import type { LayerBox } from './wrapperNode';
-import type { CompiledFragmentAnimation } from './types';
+import { Rect } from 'konva/lib/shapes/Rect';
+import type { CalqoLayer, LocaleCode, TextLayer } from '@/lib/schema';
+import {
+  applyLayerBlurAttrs,
+  cacheBlurredNode,
+} from '@/editor/canvas/layerBlur';
+import { RichText, type RichTextConfig } from '@/editor/canvas/richTextNode';
+import { WarpText, type WarpTextConfig } from '@/editor/canvas/warpText';
+import { textNodeSpecs } from '@/editor/typography/textEffectsRender';
+import type { RichGlyphRun } from '@/editor/typography/richText';
+import { buildNode, renderMask } from '@/editor/export/rasterExport';
+import type { RenderAssets } from '@/editor/assets/renderAssets';
+import { textRows } from './textPieces';
+import { applyWrapperOverride, resetWrapper, type LayerBox } from './wrapperNode';
+import type {
+  CompiledFragment,
+  CompiledFragmentAnimation,
+  GlyphRange,
+  WrapperOverride,
+} from './types';
 
 /**
- * Shared text-reveal fragment rendering (AN-3.5). A text/list layer whose enter
- * slot is a reveal preset is drawn as one Konva node per fragment (character for
- * typewriter, word for word-rise), each nested in its own animation sub-wrapper
- * `Group`. Both the live canvas (`useAnimationPlayback`) and the offscreen MP4
- * scene build the exact same nodes from the same {@link CompiledFragmentAnimation}
- * that the HTML/CSS exporter reads, so all three renderers agree.
+ * Text-reveal rendering (AN-3.5). The layer is drawn with the same stack as when
+ * it is still: highlight, sticker, outlines, glyphs. Each part of that stack is
+ * cut into the reveal's pieces, and every piece sits in a wrapper group that the
+ * playback or export loop moves. The settled state is the finished text.
  *
- * The container sits where the layer's base text node would (same layer-local
- * origin), so the settled state (every fragment revealed) reproduces the static
- * layout. Sub-wrapper transforms compose around each fragment's centre, matching
- * `wrapperNode`/the CSS `transform-origin`.
+ * Fills keep the layer's own space, so a gradient runs across the whole text and
+ * not across every letter.
  */
-
-/** One fragment's render inputs, independent of Konva — unit-testable. */
-export interface FragmentNodeSpec {
-  index: number;
-  text: string;
-  /** Fragment box in layer-local coordinates. */
-  box: LayerBox;
-}
-
-/** Pure: the ordered fragment specs a renderer turns into nodes. */
-export function fragmentNodeSpecs(
-  fragmentAnim: CompiledFragmentAnimation,
-): FragmentNodeSpec[] {
-  return fragmentAnim.fragments.map((f, index) => ({
-    index,
-    text: f.text,
-    box: { x: f.x, y: f.y, w: f.w, h: f.h },
-  }));
-}
-
-/** The typography a fragment Text node needs, drawn from the layer style. */
-function textAttrs(style: TextStyle) {
-  return {
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    fontStyle: style.fontStyle,
-    textDecoration: style.textDecoration,
-    // Read by the konvaTextFont patch (Konva has no fontWeight prop).
-    fontWeight: style.fontWeight,
-    letterSpacing: style.letterSpacing,
-    fill: style.color,
-    stroke: style.stroke?.color,
-    strokeWidth: style.stroke?.width ?? 0,
-    shadowColor: style.shadow?.color,
-    shadowBlur: style.shadow?.blur,
-    shadowOffsetX: style.shadow?.offsetX,
-    shadowOffsetY: style.shadow?.offsetY,
-    shadowOpacity: style.shadow?.opacity,
-  };
-}
-
 export interface FragmentNodeHandles {
-  /** Container to place where the layer's base text node would sit. */
+  /** Takes the place of the layer's own node. */
   container: Group;
-  /** Per-fragment sub-wrapper groups, index-aligned with the compiled fragments. */
-  wrappers: Group[];
-  /** Fragment boxes (layer-local) for {@link wrapperNode.applyWrapperOverride}. */
+  /** The wrappers of each fragment, by fragment index. A fragment has one in
+   * every part of the stack it is drawn in. */
+  wrappers: Group[][];
+  /** Fragment boxes relative to the layer. */
   boxes: LayerBox[];
 }
 
-/** The layer's text style, or null when it carries no reveal-eligible text. */
-function revealStyle(layer: CalqoLayer): TextStyle | null {
-  if (layer.type === 'text' || layer.type === 'list') return layer.style;
-  return null;
+/** The characters `from` up to `to` of a laid-out run. */
+export function cutRun(
+  run: RichGlyphRun,
+  { from, to }: Pick<GlyphRange, 'from' | 'to'>,
+): RichGlyphRun {
+  const chars = Array.from(run.text);
+  const offsets = run.offsets ?? run.charX ?? [];
+  const start = offsets[from] ?? 0;
+  const end = to < chars.length ? (offsets[to] ?? run.width) : run.width;
+  const { charX, offsets: _offsets, ...rest } = run;
+  return {
+    ...rest,
+    text: chars.slice(from, to).join(''),
+    x: run.x + start,
+    width: end - start,
+    ...(charX ? { charX: charX.slice(from, to).map((x) => x - start) } : {}),
+  };
 }
 
-/**
- * Build the Konva fragment container for a reveal-animated text/list layer. Each
- * fragment is a `Text` at its layer-local box inside an identity sub-wrapper the
- * playback/export loop drives. Returns null for a non-text layer.
- */
+function glyphNode(
+  kind: 'rich' | 'warp',
+  config: RichTextConfig | WarpTextConfig,
+  ranges: GlyphRange[],
+): Node {
+  if (kind === 'warp') {
+    const { glyphs, ...rest } = config as WarpTextConfig;
+    return new WarpText({
+      ...rest,
+      glyphs: ranges.flatMap(({ from, to }) => glyphs.slice(from, to)),
+    });
+  }
+  const { runs, ...rest } = config as RichTextConfig;
+  return new RichText({
+    ...rest,
+    lines: [],
+    runs: ranges.flatMap((range) =>
+      runs[range.run] ? [cutRun(runs[range.run], range)] : [],
+    ),
+  });
+}
+
+/** Add one text block, back to front, each piece in its own wrapper. */
+function addText(
+  parent: Group,
+  layer: TextLayer,
+  locale: LocaleCode,
+  images: RenderAssets<HTMLImageElement>,
+  fragments: readonly CompiledFragment[],
+  row: number,
+  wrap: (index: number, node: Node, parent: Group) => void,
+) {
+  const fill = layer.textEffects?.fill;
+  const image = fill?.type === 'image' ? images.get(fill.assetId) : null;
+  for (const spec of textNodeSpecs(layer, locale, image)) {
+    if (spec.kind === 'rect') {
+      const index = fragments.findIndex(
+        ({ part }) =>
+          part.kind === 'highlight' && spec.key === `hl${part.line}`,
+      );
+      const node = new Rect(spec.config);
+      if (index < 0) parent.add(node);
+      else wrap(index, node, parent);
+      continue;
+    }
+    if (spec.kind === 'text') continue;
+    fragments.forEach(({ part }, index) => {
+      if (part.kind === 'glyphs' && part.row === row)
+        wrap(index, glyphNode(spec.kind, spec.config, part.ranges), parent);
+    });
+  }
+}
+
+/** Build the pieces of a text or list layer whose text is revealed. Returns null
+ * for any other layer. */
 export function buildFragmentContainer(
   layer: CalqoLayer,
-  fragmentAnim: CompiledFragmentAnimation,
-  mask?: HTMLCanvasElement,
+  { fragments }: CompiledFragmentAnimation,
+  images: RenderAssets<HTMLImageElement>,
+  locale: LocaleCode,
 ): FragmentNodeHandles | null {
-  const style = revealStyle(layer);
-  if (!style) return null;
-
-  const container = new Group({ listening: false });
-  const wrappers: Group[] = [];
-  const boxes: LayerBox[] = [];
-  const attrs = textAttrs(style);
-
-  for (const fragment of fragmentAnim.fragments) {
+  const wrappers: Group[][] = fragments.map(() => []);
+  const wrap = (index: number, node: Node, parent: Group) => {
     const wrapper = new Group();
-    // The Text sits at the fragment box; the sub-wrapper animates around it.
-    wrapper.add(
-      new Text({ x: fragment.x, y: fragment.y, text: fragment.text, ...attrs }),
-    );
-    container.add(wrapper);
-    wrappers.push(wrapper);
-    boxes.push({ x: fragment.x, y: fragment.y, w: fragment.w, h: fragment.h });
-  }
-
-  if (layer.blendMode && layer.blendMode !== 'normal') container.globalCompositeOperation(layer.blendMode);
-  applyLayerBlurAttrs(container, layer, mask);
-  return { container, wrappers, boxes };
+    wrapper.add(node as Rect);
+    parent.add(wrapper);
+    wrappers[index].push(wrapper);
+  };
+  let container: Group;
+  if (layer.type === 'list') {
+    // The list draws itself. Its rows make way for their pieces.
+    const list = buildNode(layer, images, locale);
+    if (!(list instanceof Group)) return null;
+    container = list;
+    textRows(layer, locale).forEach(({ layer: text, x, y }, row) => {
+      list.findOne(`.row-${row}`)?.destroy();
+      const marker = list.findOne(`.marker-${row}`);
+      const index = fragments.findIndex(
+        ({ part }) => part.kind === 'marker' && part.row === row,
+      );
+      if (marker && index >= 0) {
+        marker.remove();
+        wrap(index, marker, list);
+      }
+      const block = new Group({ x, y });
+      list.add(block);
+      addText(block, text, locale, images, fragments, row, wrap);
+    });
+  } else if (layer.type === 'text') {
+    container = new Group({
+      x: layer.x,
+      y: layer.y,
+      rotation: layer.rotation,
+      opacity: layer.opacity,
+    });
+    if (layer.blendMode && layer.blendMode !== 'normal')
+      container.globalCompositeOperation(layer.blendMode);
+    const [text] = textRows(layer, locale);
+    addText(container, text.layer, locale, images, fragments, 0, wrap);
+    applyLayerBlurAttrs(container, layer, renderMask(layer, images, locale));
+  } else return null;
+  return {
+    container,
+    wrappers,
+    // A list row's pieces hang in a group at the row, so their boxes do too.
+    boxes: fragments.map(({ x, y, w, h, part }) => {
+      const block = part.kind === 'glyphs' && layer.type === 'list'
+        ? wrappers[fragments.findIndex((f) => f.part === part)][0]?.getParent()
+        : null;
+      return { x: x - (block?.x() ?? 0), y: y - (block?.y() ?? 0), w, h };
+    }),
+  };
 }
 
-/** Fragment transforms change inside the cached text, unlike layer motion. */
-export function refreshFragmentEffects(handles:FragmentNodeHandles){
-  if(handles.container.filters()?.length)cacheBlurredNode(handles.container);
+export function applyFragmentOverrides(
+  handles: FragmentNodeHandles,
+  overrides: readonly WrapperOverride[],
+): void {
+  handles.wrappers.forEach((wrappers, i) => {
+    const override = overrides[i];
+    if (override)
+      for (const wrapper of wrappers)
+        applyWrapperOverride(wrapper, override, handles.boxes[i]);
+  });
+  refreshEffects(handles);
+}
+
+export function resetFragments(handles: FragmentNodeHandles): void {
+  for (const wrapper of handles.wrappers.flat()) resetWrapper(wrapper);
+  refreshEffects(handles);
+}
+
+/** Pieces move inside the text's own effects and mask, so those are redone. */
+function refreshEffects({ container }: FragmentNodeHandles) {
+  if (container.filters()?.length) cacheBlurredNode(container);
 }

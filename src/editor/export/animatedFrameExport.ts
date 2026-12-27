@@ -1,8 +1,7 @@
 import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
-import { evaluateClipInto, evaluateFragmentsInto } from '@/editor/animation/evaluator';
-import { createCanvasMeasurer } from '@/editor/animation/textLayout';
-import type { WrapperOverride } from '@/editor/animation/types';
+import { canvasTextMetrics } from '@/editor/typography/richText';
+import { createClipFrames } from '@/editor/rendering/clipFrames';
 import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
 import type { CreateOffscreenScene } from '@/editor/rendering/offscreenScene';
 import { videoExport } from '@/lib/adapters';
@@ -21,7 +20,7 @@ import {
  * once per artboard/locale, builds one reusable offscreen scene, and drives it
  * frame-by-frame into the video export session:
  *
- *   compile → scene.create → (evaluate → applyOverrides → render → addFrame)* → finalize
+ *   compile → scene.create → (apply the clip's frame → render → addFrame)* → finalize
  *
  * Frame timestamps derive from **integer frame indices** so there is no
  * cumulative floating-point drift over a 1800-frame clip. One `AbortSignal`
@@ -130,7 +129,7 @@ export async function exportAnimatedVideo(
     artboard,
     locale,
     fps: framesPerSecond,
-    measurerFor: (font) => createCanvasMeasurer(font),
+    textMetrics: canvasTextMetrics(),
   });
 
   const scene = await createScene({
@@ -143,9 +142,7 @@ export async function exportAnimatedVideo(
   });
 
   let session: Awaited<ReturnType<VideoExportAdapter['begin']>> | null = null;
-  const overrides = new Map<string, WrapperOverride>();
-  // Reused per-fragment override buffers (no per-frame allocation, §6.4).
-  const fragmentOverrides = new Map<string, WrapperOverride[]>();
+  const frames = createClipFrames(clip);
 
   try {
     session = await adapter.begin({
@@ -162,19 +159,7 @@ export async function exportAnimatedVideo(
     for (let i = 0; i < totalFrames; i++) {
       throwIfAborted();
       const tMs = (i / framesPerSecond) * 1000;
-      evaluateClipInto(clip, tMs, overrides);
-      scene.applyOverrides(overrides);
-      if (clip.fragments) {
-        for (const fragmentAnim of clip.fragments) {
-          let buffer = fragmentOverrides.get(fragmentAnim.layerId);
-          if (!buffer) {
-            buffer = [];
-            fragmentOverrides.set(fragmentAnim.layerId, buffer);
-          }
-          evaluateFragmentsInto(fragmentAnim, tMs, buffer);
-        }
-        scene.applyFragmentOverrides(fragmentOverrides);
-      }
+      frames.apply(scene, tMs);
       await scene.render();
       await session.addFrame(frameTimestampMicros(i, framesPerSecond), frameDurationUs);
       onProgress?.({

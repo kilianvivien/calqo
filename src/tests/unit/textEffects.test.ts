@@ -418,7 +418,7 @@ describe('text effect editing', () => {
     );
   });
 
-  it('animates effect text as one unit', () => {
+  it('reveals effect text piece by piece', () => {
     const layer = textLayer({
       textEffects: { outlines: [{ color: '#000000', width: 2 }] },
       animation: {
@@ -440,11 +440,10 @@ describe('text effect editing', () => {
       } as never,
       locale: 'en',
       fps: 30,
-      measurerFor: () => ({ measure: (text: string) => text.length * 10 }),
+      textMetrics: { width: (text: string) => text.length * 10 },
     });
-    expect(result.clip.fragments).toBeUndefined();
-    // The reveal falls back to a whole-layer enter window.
-    expect(result.clip.layers).toHaveLength(1);
+    expect(result.clip.fragments).toHaveLength(1);
+    expect(result.clip.layers).toHaveLength(0);
   });
 });
 

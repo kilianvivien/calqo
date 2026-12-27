@@ -1,7 +1,7 @@
 import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
-import { evaluateClipInto } from '@/editor/animation/evaluator';
-import type { WrapperOverride } from '@/editor/animation/types';
+import { canvasTextMetrics } from '@/editor/typography/richText';
+import { createClipFrames } from '@/editor/rendering/clipFrames';
 import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
 import {
   type CreateOffscreenScene,
@@ -235,19 +235,24 @@ export async function exportAnimatedGif(
     artboard,
     locale,
     fps: framesPerSecond,
+    textMetrics: canvasTextMetrics(),
   });
 
-  const scene = await createScene({ artboard, locale, opaqueBackground: true });
+  const scene = await createScene({
+    artboard,
+    locale,
+    opaqueBackground: true,
+    fragments: clip.fragments,
+  });
   const encoder = createEncoder();
-  const overrides = new Map<string, WrapperOverride>();
+  const frames = createClipFrames(clip);
 
   try {
     encoder.init(plan.width, plan.height, plan.frameDelayMs);
     for (let i = 0; i < plan.frameCount; i++) {
       throwIfAborted();
       const tMs = (i / plan.fps) * 1000;
-      evaluateClipInto(clip, tMs, overrides);
-      scene.applyOverrides(overrides);
+      frames.apply(scene, tMs);
       await scene.render();
       await encoder.addFrame(sampleFrame(scene, plan));
       onProgress?.({ completedFrames: i + 1, totalFrames: plan.frameCount, locale });

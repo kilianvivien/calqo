@@ -1040,9 +1040,6 @@
         "gifTooLong": "GIF stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
         "gifFrameRate": "GIF plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
         "htmlMotionFlattened": "{{name}} is drawn as part of an image in HTML, so its own motion is lost.",
-        "htmlRevealFlattened": "{{name}} has effects that HTML draws as an image, so its text reveal plays as a whole.",
-        "revealAsUnit": "{{name}} has text effects, so its word or letter reveal fades in as a whole.",
-        "nestedReveal": "{{name}} is inside a group, so its text reveal does not play. Move it out of the group.",
         "timingConflict": "{{name}} has timing that does not fit the scene and will be trimmed."
       },
       "switchTo": "Export as {{format}} instead",
@@ -1749,7 +1746,8 @@
       "easing": "Easing",
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
-      "px": "{{value}} px"
+      "px": "{{value}} px",
+      "split": "Reveal"
     },
     "presets": {
       "fade": "Fade",
@@ -1816,7 +1814,14 @@
       "window-exceeds-scene": "That timing doesn't fit inside the scene.",
       "slot-window-overlap": "Enter and exit overlap in time.",
       "no-layer": "No layer selected.",
-      "no-artboard": "No artboard open."
+      "no-artboard": "No artboard open.",
+      "kind": "Lines, arrows and brush strokes have no filled outline, so they can't morph.",
+      "open": "One of these shapes is an open line and the other is closed. Close the path, or pick another shape.",
+      "parts": "These shapes have a different number of separate parts, such as holes. Pick shapes with the same number.",
+      "points": "Together these shapes have too many points. Simplify one of the paths first.",
+      "unsupported": "This layer doesn't have that property.",
+      "last": "A track needs a keyframe at its start and end. To stop animating a property, remove it in the inspector.",
+      "missing": "That keyframe no longer exists."
     },
     "loop": {
       "mark": "Set loop",
@@ -1834,13 +1839,16 @@
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
       "zoomFit": "Zoom to fit",
-      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
+      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Delete removes selected keyframes. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
       "locked": "Locked",
       "poseItem": "{{name}}: pose at {{time}}",
       "barItem": "{{name}}: {{slot}} from {{start}} to {{end}}",
       "window": "Custom motion",
       "expand": "Expand timeline",
-      "collapse": "Collapse timeline"
+      "collapse": "Collapse timeline",
+      "keyItem": "{{name}}: {{property}} at {{time}}",
+      "properties": "Properties of {{name}}",
+      "addHint": "Double-click to add a keyframe"
     },
     "stagger": {
       "open": "Stagger",
@@ -1903,6 +1911,67 @@
       "applyPreset": "Apply to the selected layers",
       "staggerBadge": "+{{interval}} ms",
       "deletePreset": "Delete preset {{name}}"
+    },
+    "properties": {
+      "title": "Animated properties",
+      "add": "Add",
+      "choose": "Choose a property…",
+      "hint": "Move the playhead, then change a value. Calqo adds a keyframe there.",
+      "component": "This layer belongs to a component. Animate it in the main component and every copy will move the same way.",
+      "toggle": "Keyframe for {{name}} at the playhead",
+      "remove": "Stop animating {{name}}",
+      "easing": "Easing into this keyframe",
+      "near": "Nearest keyframe: {{time}}s",
+      "stop": "{{name}}: color {{number}}",
+      "morph": "Morph into…",
+      "basic": "Basic shapes",
+      "layers": "Shapes in this scene",
+      "shapes": {
+        "rect": "Rectangle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "hexagon": "Hexagon",
+        "star": "Star"
+      },
+      "names": {
+        "dx": "Move X",
+        "dy": "Move Y",
+        "scaleX": "Width %",
+        "scaleY": "Height %",
+        "rotation": "Rotation",
+        "opacity": "Opacity %",
+        "color": "Color",
+        "gradient": "Gradient",
+        "stroke-color": "Outline color",
+        "draw": "Draw outline %",
+        "corner-radius": "Corners",
+        "path": "Shape",
+        "letter-spacing": "Letter spacing",
+        "mask-angle": "Mask angle",
+        "mask-size": "Mask size %",
+        "mask-feather": "Mask softness",
+        "blur": "Blur",
+        "photo-brightness": "Brightness",
+        "photo-contrast": "Contrast",
+        "photo-saturation": "Saturation",
+        "photo-exposure": "Exposure",
+        "photo-temperature": "Temperature",
+        "photo-tint": "Tint",
+        "photo-highlights": "Highlights",
+        "photo-shadows": "Shadows",
+        "photo-whites": "Whites",
+        "photo-blacks": "Blacks",
+        "photo-vibrance": "Vibrance",
+        "photo-clarity": "Clarity",
+        "photo-sharpen": "Sharpness",
+        "photo-vignette": "Vignette",
+        "photo-grain": "Grain"
+      }
+    },
+    "splits": {
+      "line": "By line",
+      "word": "By word",
+      "letter": "By letter"
     }
   },
   "presets": {

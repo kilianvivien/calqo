@@ -145,24 +145,24 @@ preview.
 
 ### 2. A timeline that can do more · Core
 
-- [ ] Show a track per property when a layer is expanded. The project format
+- [x] Show a track per property when a layer is expanded. The project format
       already stores tracks separately; today a pose diamond moves position,
       scale, rotation and opacity together. Keep that as the simple view.
 - [x] Add custom curves and springs. This needs the schema version, migration
       and MCP changes listed in the [1.2.0 notes](Old/plan-1.2.0.md#2-refine-motion-on-the-canvas).
       Projects are now schema v4, which 1.3 cannot open.
-- [ ] Animate color, gradients, corner radius, stroke drawing, masks, blur,
+- [x] Animate color, gradients, corner radius, stroke drawing, masks, blur,
       photo adjustments and letter spacing. Add shape morphing between paths
       with a compatible structure, and explain when two shapes cannot morph.
-- [ ] Animate a group as a whole while its children keep their own motion.
+- [x] Animate a group as a whole while its children keep their own motion.
       Animate the parts of a component once and reuse the motion in every
       instance.
-- [ ] Remove the current limit where styled text reveals as one block. Split
+- [x] Remove the current limit where styled text reveals as one block. Split
       by line, word or letter and keep emphasis, kerning and curved text.
 - [ ] *Mac* — Put **Animate** and **Play or Pause Animation** in the View menu, with a
       check mark for the mode. Written. **Check on a Mac.**
 - [ ] *Mac* — Pinch the timeline to zoom it, scroll it with two fingers, and feel clips
-      snap to the playhead and to each other.
+      snap to the playhead and to each other. Written. **Check on a Mac.**
 
 ### 3. Animation themes · Core
 

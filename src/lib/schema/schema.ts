@@ -429,8 +429,13 @@ export const presetInstanceSchema = z.object({
   easing: easingSchema.optional(),
   /** ms per child; group/list slots only. */
   stagger: z.number().min(0).max(ANIM_CAPS.stagger).optional(),
+  /** What a text reveal shows at a time (schema v4). A typewriter goes letter
+   * by letter and a word rise word by word unless this says otherwise. */
+  split: z.enum(['line', 'word', 'letter']).optional(),
 });
 export type PresetInstance = z.infer<typeof presetInstanceSchema>;
+
+export type RevealSplit = NonNullable<PresetInstance['split']>;
 
 function refinePresetSlot(
   instance: PresetInstance,
@@ -463,7 +468,195 @@ function refinePresetSlot(
       path: [slot, 'direction'],
     });
   }
+  if (
+    instance.split !== undefined &&
+    !(TEXT_PRESET_KINDS as readonly PresetKind[]).includes(instance.kind)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `preset "${instance.kind}" does not split text`,
+      path: [slot, 'split'],
+    });
+  }
 }
+
+/** Anchors are relative to the layer box. Handle vectors are relative to
+ * their anchor. A move starts a contour and close ends it with a cubic. */
+const pathNumber = z.number().min(-65536).max(65536);
+export const pathSegmentSchema = z.object({
+  x: pathNumber,
+  y: pathNumber,
+  inX: pathNumber.optional(),
+  inY: pathNumber.optional(),
+  outX: pathNumber.optional(),
+  outY: pathNumber.optional(),
+  smooth: z.boolean().optional(),
+  move: z.boolean().optional(),
+  close: z.boolean().optional(),
+});
+export type PathSegment = z.infer<typeof pathSegmentSchema>;
+export const pathSegmentsSchema = z
+  .array(pathSegmentSchema)
+  .min(2)
+  .max(COLLECTION_LIMITS.pathSegments)
+  .refine(
+    (nodes) =>
+      nodes.every((node, i) => {
+        const start = i === 0 || node.move;
+        return (
+          (!start ||
+            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
+          (!i || !nodes[i - 1].close || node.move)
+        );
+      }),
+    'Each contour needs at least two anchors and a move after closing.',
+  );
+
+// --- Paint tracks (schema v4) -----------------------------------------------
+//
+// Transform tracks move a finished picture of the layer. Paint tracks change
+// what is in it, so the layer is drawn again. They run over the whole scene and
+// sit beside presets or keyframes, which they do not replace.
+
+/** Number properties and the range their keyframes accept. Photo adjustments
+ * use the names and ranges of `imageFiltersSchema`. */
+export const PAINT_NUMBER_RANGE = {
+  'corner-radius': { min: 0, max: 5_000 },
+  /** Share of the outline that is drawn. */
+  draw: { min: 0, max: 1 },
+  'letter-spacing': { min: -100, max: 400 },
+  blur: { min: 0, max: ANIM_CAPS.blur },
+  'mask-feather': { min: 0, max: 100 },
+  'mask-angle': { min: -360, max: 360 },
+  'mask-size': { min: 0.01, max: 2 },
+  'photo-brightness': { min: -1, max: 1 },
+  'photo-contrast': { min: -100, max: 100 },
+  'photo-saturation': { min: -2, max: 10 },
+  'photo-exposure': { min: -4, max: 4 },
+  'photo-temperature': { min: -100, max: 100 },
+  'photo-tint': { min: -100, max: 100 },
+  'photo-highlights': { min: -100, max: 100 },
+  'photo-shadows': { min: -100, max: 100 },
+  'photo-whites': { min: -100, max: 100 },
+  'photo-blacks': { min: -100, max: 100 },
+  'photo-vibrance': { min: -100, max: 100 },
+  'photo-clarity': { min: -100, max: 100 },
+  'photo-sharpen': { min: 0, max: 100 },
+  'photo-vignette': { min: 0, max: 100 },
+  'photo-grain': { min: 0, max: 100 },
+} as const;
+export type PaintNumberProp = keyof typeof PAINT_NUMBER_RANGE;
+export const PAINT_NUMBER_PROPS = Object.keys(
+  PAINT_NUMBER_RANGE,
+) as [PaintNumberProp, ...PaintNumberProp[]];
+export const PAINT_COLOR_PROPS = ['color', 'stroke-color'] as const;
+export type PaintColorProp = (typeof PAINT_COLOR_PROPS)[number];
+export type PaintProp = PaintNumberProp | PaintColorProp | 'gradient' | 'path';
+
+/** A paint track holds one property and at most this many keyframes. */
+export const MAX_PAINT_KEYFRAMES = 200 as const;
+
+/** Keyframe times are a share of the scene, so they follow its duration. */
+function paintKeyframes<T extends z.ZodTypeAny>(value: T) {
+  return z
+    .array(
+      z.object({
+        t: z.number().min(0).max(1),
+        value,
+        easing: easingSchema.optional(),
+      }),
+    )
+    .min(2)
+    .max(MAX_PAINT_KEYFRAMES)
+    .refine(
+      (keyframes) => keyframes.every((k, i) => !i || k.t > keyframes[i - 1].t),
+      'keyframe times must strictly increase',
+    );
+}
+
+/** Gradients blend stop by stop, so every keyframe has the same kind and the
+ * same number of stops. */
+export const gradientFillSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('linear'),
+    angle: z.number().default(0),
+    stops: z.array(gradientStopSchema).min(2),
+  }),
+  z.object({
+    type: z.literal('radial'),
+    stops: z.array(gradientStopSchema).min(2),
+  }),
+]);
+export type GradientFill = z.infer<typeof gradientFillSchema>;
+
+/** Whether every point of one path has its partner in the other. */
+export function samePathStructure(
+  a: readonly { move?: boolean; close?: boolean }[],
+  b: readonly { move?: boolean; close?: boolean }[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (node, i) =>
+        (i === 0 || !!node.move === !!b[i].move) && !!node.close === !!b[i].close,
+    )
+  );
+}
+
+export const paintTrackSchema = z.union([
+  z
+    .object({
+      prop: z.enum(PAINT_NUMBER_PROPS),
+      keyframes: paintKeyframes(z.number()),
+    })
+    .superRefine((track, ctx) => {
+      const { min, max } = PAINT_NUMBER_RANGE[track.prop];
+      track.keyframes.forEach((k, i) => {
+        if (k.value < min || k.value > max)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `value ${k.value} out of range for ${track.prop} [${min}, ${max}]`,
+            path: ['keyframes', i, 'value'],
+          });
+      });
+    }),
+  z.object({
+    prop: z.enum(PAINT_COLOR_PROPS),
+    keyframes: paintKeyframes(hexish),
+  }),
+  z.object({
+    prop: z.literal('gradient'),
+    keyframes: paintKeyframes(gradientFillSchema).refine(
+      (keyframes) =>
+        keyframes.every(
+          (k) =>
+            k.value.type === keyframes[0].value.type &&
+            k.value.stops.length === keyframes[0].value.stops.length,
+        ),
+      'every gradient needs the same type and number of stops',
+    ),
+  }),
+  z.object({
+    prop: z.literal('path'),
+    keyframes: paintKeyframes(pathSegmentsSchema).refine(
+      (keyframes) =>
+        keyframes.every((k) => samePathStructure(k.value, keyframes[0].value)),
+      'every path needs the same points and contours',
+    ),
+  }),
+]);
+export type PaintTrack = z.infer<typeof paintTrackSchema>;
+export type PaintKeyframe = PaintTrack['keyframes'][number];
+export type PaintValue = PaintKeyframe['value'];
+
+const paintTracksSchema = z
+  .array(paintTrackSchema)
+  .min(1)
+  .refine(
+    (tracks) => new Set(tracks.map((t) => t.prop)).size === tracks.length,
+    'a property has one track',
+  )
+  .optional();
 
 /** How far the durations of an animation theme can be tuned, in %. */
 export const MOTION_PACE = { min: 40, max: 250, step: 10 } as const;
@@ -476,6 +669,7 @@ export const layerAnimationSchema = z.union([
   z
     .object({
       mode: z.literal('preset'),
+      paint: paintTracksSchema,
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
@@ -499,6 +693,7 @@ export const layerAnimationSchema = z.union([
   z
     .object({
       mode: z.literal('custom'),
+      paint: paintTracksSchema,
       windows: z.array(trackWindowSchema).min(1),
     })
     .superRefine((anim, ctx) => {
@@ -845,37 +1040,6 @@ const baseLayerShape = {
   animation: layerAnimationSchema.optional(),
 };
 
-/** Anchors are relative to the layer box. Handle vectors are relative to
- * their anchor. A move starts a contour and close ends it with a cubic. */
-const pathNumber = z.number().min(-65536).max(65536);
-export const pathSegmentSchema = z.object({
-  x: pathNumber,
-  y: pathNumber,
-  inX: pathNumber.optional(),
-  inY: pathNumber.optional(),
-  outX: pathNumber.optional(),
-  outY: pathNumber.optional(),
-  smooth: z.boolean().optional(),
-  move: z.boolean().optional(),
-  close: z.boolean().optional(),
-});
-export type PathSegment = z.infer<typeof pathSegmentSchema>;
-export const pathSegmentsSchema = z
-  .array(pathSegmentSchema)
-  .min(2)
-  .max(COLLECTION_LIMITS.pathSegments)
-  .refine(
-    (nodes) =>
-      nodes.every((node, i) => {
-        const start = i === 0 || node.move;
-        return (
-          (!start ||
-            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
-          (!i || !nodes[i - 1].close || node.move)
-        );
-      }),
-    'Each contour needs at least two anchors and a move after closing.',
-  );
 
 /** A spacing adjustment between two characters, in thousandths of an em,
  * applied wherever the pair occurs, so it survives edits and translation. */

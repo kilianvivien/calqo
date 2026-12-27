@@ -865,7 +865,7 @@ pub enum McpOperationParam {
     SetLayerPreset {
         layer_id: String,
         slot: PresetSlotParam,
-        /// `{ kind, duration, delay, easing?, direction?, distance? }`, or `null`.
+        /// `{ kind, duration, delay, easing?, direction?, distance?, split? }`, or `null`.
         /// `easing` takes the same values as in `setLayerMotionKeyframe`.
         preset: Option<Value>,
     },
@@ -886,6 +886,30 @@ pub enum McpOperationParam {
     },
     #[serde(rename = "deleteLayerMotionKeyframe")]
     DeleteLayerMotionKeyframe { layer_id: String, time_ms: f64 },
+    #[serde(rename = "setLayerPropertyKeyframe")]
+    SetLayerPropertyKeyframe {
+        layer_id: String,
+        /// Such as color, stroke-color, gradient, draw, corner-radius, path,
+        /// letter-spacing, blur, mask-size or photo-brightness. The guide lists all.
+        prop: String,
+        time_ms: f64,
+        /// A number, a hex color, a gradient fill or path segments. Omit to hold.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Value>,
+        /// For `path`: `{ shape }` (rect, ellipse, triangle, hexagon, star) or `{ layerId }`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        morph_to: Option<BTreeMap<String, String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        easing: Option<EasingParam>,
+    },
+    #[serde(rename = "deleteLayerPropertyKeyframe")]
+    DeleteLayerPropertyKeyframe {
+        layer_id: String,
+        prop: String,
+        time_ms: f64,
+    },
+    #[serde(rename = "removeLayerPropertyTrack")]
+    RemoveLayerPropertyTrack { layer_id: String, prop: String },
     #[serde(rename = "clearLayerAnimation")]
     ClearLayerAnimation { layer_id: String },
     #[serde(rename = "setSceneDuration")]

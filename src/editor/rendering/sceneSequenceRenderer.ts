@@ -1,9 +1,8 @@
 import { assertRasterBudget } from '@/lib/schema/budgets';
 import type { CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
-import { evaluateClipInto, evaluateFragmentsInto } from '@/editor/animation/evaluator';
-import { createCanvasMeasurer } from '@/editor/animation/textLayout';
-import type { CompiledClip, WrapperOverride } from '@/editor/animation/types';
+import { canvasTextMetrics } from '@/editor/typography/richText';
+import { createClipFrames } from './clipFrames';
 import { createSceneRenderer } from './createSceneRenderer';
 import {
   type CreateOffscreenScene,
@@ -67,9 +66,7 @@ export interface SceneSequenceRenderer {
 
 interface LoadedScene {
   scene: OffscreenScene;
-  clip: CompiledClip;
-  overrides: Map<string, WrapperOverride>;
-  fragmentOverrides: Map<string, WrapperOverride[]>;
+  frames: ReturnType<typeof createClipFrames>;
 }
 
 /** Default compositor backed by a real 2D canvas. */
@@ -130,7 +127,7 @@ export async function createSceneSequenceRenderer(
       artboard: scene.artboard,
       locale,
       fps,
-      measurerFor: (font) => createCanvasMeasurer(font),
+      textMetrics: canvasTextMetrics(),
     });
     const offscreen = await createScene({
       artboard: scene.artboard,
@@ -142,9 +139,7 @@ export async function createSceneSequenceRenderer(
     });
     const entry: LoadedScene = {
       scene: offscreen,
-      clip,
-      overrides: new Map(),
-      fragmentOverrides: new Map(),
+      frames: createClipFrames(clip),
     };
     loaded.set(scene.artboardId, entry);
     while (loaded.size > memoryBudgetScenes) {
@@ -161,19 +156,7 @@ export async function createSceneSequenceRenderer(
     entry: LoadedScene,
     localMs: number,
   ): Promise<FrameSource> => {
-    evaluateClipInto(entry.clip, localMs, entry.overrides);
-    entry.scene.applyOverrides(entry.overrides);
-    if (entry.clip.fragments) {
-      for (const fragmentAnim of entry.clip.fragments) {
-        let buffer = entry.fragmentOverrides.get(fragmentAnim.layerId);
-        if (!buffer) {
-          buffer = [];
-          entry.fragmentOverrides.set(fragmentAnim.layerId, buffer);
-        }
-        evaluateFragmentsInto(fragmentAnim, localMs, buffer);
-      }
-      entry.scene.applyFragmentOverrides(entry.fragmentOverrides);
-    }
+    entry.frames.apply(entry.scene, localMs);
     await entry.scene.render();
     return entry.scene.capture().source;
   };

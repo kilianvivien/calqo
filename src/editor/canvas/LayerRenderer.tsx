@@ -28,7 +28,7 @@ import { drawMaskPath } from './maskClip';
 import { useAssetImage, useAssetPreview } from './useAssetImage';
 import type { PreviewImage } from './imagePreviews';
 import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
-import { notifyContentChanged } from './contentSurface';
+import { notifyContentChanged, PART_WRAPPER } from './contentSurface';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
 
@@ -518,14 +518,18 @@ function LayerRendererView(props: LayerRendererProps) {
     return (
       <Group {...groupProps} {...blendProps(layer)}>
         {layer.children.map((child) => (
-          <LayerRenderer
-            key={child.id}
-            {...props}
-            layer={child}
-            // Members stay part of the group unless selected directly
-            // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
-            interactive={interactive && !!props.selectedIds?.includes(child.id)}
-          />
+          // At rest the wrapper does nothing. Playback moves it.
+          <Group key={child.id} name={PART_WRAPPER}>
+            <LayerRenderer
+              {...props}
+              layer={child}
+              // Members stay part of the group unless selected directly
+              // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
+              interactive={
+                interactive && !!props.selectedIds?.includes(child.id)
+              }
+            />
+          </Group>
         ))}
       </Group>
     );

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   easingSchema,
+  paintTrackSchema,
   type CalqoArtboard,
   type CalqoLayer,
   type CalqoProject,
@@ -26,8 +27,10 @@ import type { HtmlExportWarning } from './exportWarnings';
 
 /** Bumped independently of the project schema version — a package format change
  * must not require a schema migration and vice-versa. Version 2: an easing can
- * be a `bezier` or `spring` object as well as a name. */
-export const ANIMATION_PACKAGE_MANIFEST_VERSION = 2 as const;
+ * be a `bezier` or `spring` object as well as a name. Version 3: `ir.paint` holds
+ * the tracks of colors, shapes, masks and photo adjustments, with times as a share
+ * of the scene, and a layer can have a `blur` track over the whole scene. */
+export const ANIMATION_PACKAGE_MANIFEST_VERSION = 3 as const;
 
 // --- Manifest schema (validated before download) ----------------------------
 
@@ -57,8 +60,12 @@ const compiledClipSchema = z.object({
     z.object({
       layerId: z.string(),
       windows: z.array(compiledWindowSchema),
+      blur: compiledTrackSchema.optional(),
     }),
   ),
+  paint: z
+    .array(z.object({ layerId: z.string(), tracks: z.array(paintTrackSchema) }))
+    .optional(),
 });
 
 const manifestWarningSchema = z.object({

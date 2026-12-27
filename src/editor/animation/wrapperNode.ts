@@ -1,5 +1,7 @@
 import type Konva from 'konva';
 import { Blur } from 'konva/lib/filters/Blur';
+import { Konva as KonvaGlobal } from 'konva/lib/Global';
+import { cacheBlurredNode, setBlurPadding } from '@/editor/canvas/layerBlur';
 import type { WrapperOverride } from './types';
 
 /**
@@ -111,6 +113,7 @@ export function resetWrapper(node: Konva.Group): void {
   node.clipFunc(undefined);
   if ((node.filters()?.length ?? 0) > 0) {
     node.filters([]);
+    setBlurPadding(node, 0);
     node.clearCache();
   }
 }
@@ -139,23 +142,15 @@ export function applyWrapperOverride(
   // Blur reveal — filters need an offscreen cache. Kept best-effort so a large
   // cache failure never breaks playback; re-cached each active frame.
   const hadBlur = (node.filters()?.length ?? 0) > 0;
-  try {
-    if (override.blur > 0) {
-      node.filters([Blur]);
-      node.setAttr('blurRadius', override.blur);
-      node.cache();
-    } else if (hadBlur) {
-      node.filters([]);
-      node.clearCache();
-    }
-  } catch {
-    if (hadBlur) {
-      try {
-        node.filters([]);
-        node.clearCache();
-      } catch {
-        /* ignore */
-      }
-    }
+  if (override.blur > 0) {
+    node.filters([Blur]);
+    // The filter counts the pixels of the cache, two to a unit on a Retina screen.
+    node.setAttr('blurRadius', override.blur * KonvaGlobal.pixelRatio);
+    setBlurPadding(node, override.blur);
+    cacheBlurredNode(node);
+  } else if (hadBlur) {
+    node.filters([]);
+    setBlurPadding(node, 0);
+    node.clearCache();
   }
 }

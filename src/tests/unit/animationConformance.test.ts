@@ -7,7 +7,7 @@ import {
 } from '@/editor/export/animationCssCompiler';
 import { compileFragmentAnimation } from '@/editor/animation/fragmentCompiler';
 import { resolvePreset } from '@/editor/animation/presets';
-import type { TextMeasurer } from '@/editor/animation/textLayout';
+import type { TextMetricsProvider } from '@/editor/typography/richText';
 import { wipeClipRect, type LayerBox } from '@/editor/animation/wrapperNode';
 import type { CalqoArtboard, CalqoLayer, CalqoProject, TextStyle } from '@/lib/schema';
 import { textStyleSchema } from '@/lib/schema';
@@ -92,7 +92,8 @@ function parseKeyframes(css: string, name: string, sceneDurationMs: number): Par
       scaleX: scale ? parseFloat(scale[1]) : 1,
       scaleY: scale ? parseFloat(scale[2]) : 1,
       opacity: num(/opacity:([-\d.]+);/, decls, 1),
-      blur: blurM ? parseFloat(blurM[1]) : 0,
+      // The canvas takes a radius, CSS a standard deviation.
+      blur: blurM ? parseFloat(blurM[1]) * Math.sqrt(6) : 0,
       clip,
     });
   }
@@ -213,23 +214,22 @@ describe('AN-3.3 CSS ↔ evaluator conformance', () => {
  */
 describe('AN-3.5 fragment CSS ↔ evaluator conformance', () => {
   const style: TextStyle = textStyleSchema.parse({ fontSize: 40, lineHeight: 1.4 });
-  const fixed: TextMeasurer = { measure: (t) => t.length * 10 };
-  const layer = { id: 'tx', type: 'text', x: 0, y: 0, w: 400, h: 200 } as unknown as CalqoLayer;
+  const metrics: TextMetricsProvider = { width: (t) => t.length * 10 };
+  const textLayer = (text: string) =>
+    ({ id: 'tx', type: 'text', x: 0, y: 0, w: 400, h: 200, text: { en: text }, style }) as unknown as CalqoLayer;
 
   function conform(kind: 'typewriter' | 'word-rise', text: string) {
     const sceneDurationMs = 4000;
     const compiled = compileFragmentAnimation({
-      layer,
+      layer: textLayer(text),
       preset: resolvePreset({ kind, duration: 1200, delay: 0 }),
-      box: { w: layer.w, h: layer.h },
       sceneDuration: sceneDurationMs,
-      measurer: fixed,
-      text,
-      style,
+      locale: 'en',
+      metrics,
     });
     expect(compiled).not.toBeNull();
     const { css, bindings } = compileFragmentCss([compiled!], 30, sceneDurationMs, 's');
-    const binding = bindings.get(layer.id);
+    const binding = bindings.get('tx');
     expect(binding).toBeDefined();
 
     binding!.classes.forEach((name, fi) => {
@@ -255,13 +255,11 @@ describe('AN-3.5 fragment CSS ↔ evaluator conformance', () => {
 
   it('keeps fragment keyframes inside the reduced-motion gate', () => {
     const compiled = compileFragmentAnimation({
-      layer,
+      layer: textLayer('a b c'),
       preset: resolvePreset({ kind: 'word-rise', duration: 1000, delay: 0 }),
-      box: { w: layer.w, h: layer.h },
       sceneDuration: 4000,
-      measurer: fixed,
-      text: 'a b c',
-      style,
+      locale: 'en',
+      metrics,
     })!;
     const { css } = compileFragmentCss([compiled], 30, 4000, 'g');
     const gate = css.indexOf('@media (prefers-reduced-motion: no-preference)');

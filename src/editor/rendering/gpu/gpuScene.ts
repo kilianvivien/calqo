@@ -6,6 +6,7 @@ import {
   resetWrapper,
   wipeClipRect,
 } from '@/editor/animation/wrapperNode';
+import { blurCachePadding } from '@/editor/canvas/layerBlur';
 import { overhang, usesBlendMode } from '@/editor/canvas/contentSurface';
 import {
   buildKonvaScene,
@@ -51,9 +52,9 @@ function rasterize(node: KonvaNode, rect: Rect, detail: number): HTMLCanvasEleme
 
 /** Whole board pixels around everything the node paints. At detail 1 every
  * texture pixel then falls exactly on an output pixel. */
-function paintedRect(node: KonvaNode): Rect {
+function paintedRect(node: KonvaNode, room = 0): Rect {
   const own = node.getClientRect();
-  const pad = overhang(node) + 1;
+  const pad = overhang(node) + 1 + room;
   const x = Math.floor(own.x - pad);
   const y = Math.floor(own.y - pad);
   return {
@@ -79,7 +80,11 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
   const gpu = await getGpu();
   if (!gpu) throw new Error('No usable WebGPU');
   const parts = await buildKonvaScene(input);
-  const { scene, artboard, wrappers, boxes, fragments } = parts;
+  const { scene, artboard, tree, topLevel } = parts;
+  const { boxes, fragments } = tree;
+  const wrappers = new Map(
+    topLevel.map((id) => [id, tree.wrappers.get(id)!] as const),
+  );
   const { width, height } = scene;
   const board = { x: 0, y: 0, width: artboard.width, height: artboard.height };
   const output = (scene.capture().source as HTMLCanvasElement).getContext('2d');
@@ -111,11 +116,14 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
   let failure: string | null = null;
   let disposed = false;
 
+  /** Room a blur needs around each layer. It only grows, like the detail. */
+  const rooms = new Map<string, number>();
+
   const draw = (id: string, detail: number, mips: boolean) => {
     const node = contents.get(id)!;
     const blend = node.globalCompositeOperation();
     // Letters fly in from anywhere, so their picture covers the whole board.
-    const rect = fragments.has(id) ? board : paintedRect(node);
+    const rect = fragments.has(id) ? board : paintedRect(node, rooms.get(id));
     const wrapper = wrappers.get(id)!;
     resetWrapper(wrapper);
     node.globalCompositeOperation('source-over');
@@ -135,6 +143,11 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
   };
 
   try {
+    // Pictures are drawn once, so what changes inside one is Konva's to draw.
+    if (tree.wrappers.size > wrappers.size)
+      throw new Error('A layer moves inside a group');
+    if (artboard.layers.some((own) => own.animation?.paint))
+      throw new Error('A layer changes its look over time');
     for (const [id, wrapper] of wrappers) {
       const node = wrapper.getChildren()[0];
       if (
@@ -187,15 +200,19 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
 
   /** The picture without the padding that keeps its edges smooth, in texture
    * pixels. Konva blurs inside these bounds. */
-  const blurBounds = (id: string, { rect, detail }: LayerPicture): Rect => {
+  const blurBounds = (
+    id: string,
+    { rect, detail }: LayerPicture,
+    pad: number,
+  ): Rect => {
     const own = contents.get(id)!.getClientRect();
-    const x = Math.floor((own.x - rect.x) * detail);
-    const y = Math.floor((own.y - rect.y) * detail);
+    const x = Math.floor((own.x - pad - rect.x) * detail);
+    const y = Math.floor((own.y - pad - rect.y) * detail);
     return {
       x,
       y,
-      width: Math.ceil((own.x + own.width - rect.x) * detail) - x,
-      height: Math.ceil((own.y + own.height - rect.y) * detail) - y,
+      width: Math.ceil((own.x + own.width + pad - rect.x) * detail) - x,
+      height: Math.ceil((own.y + own.height + pad - rect.y) * detail) - y,
     };
   };
 
@@ -209,15 +226,18 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
       grown <= 1.02 ? 1 : Math.min(MAX_DETAIL, 2 ** Math.ceil(Math.log2(grown)));
     const mips = detail > 1 || scale < 0.5;
     // Only ever go up. Redrawing on the way down would cost a frame for nothing.
-    if (detail > known.detail || (mips && !known.mips))
-      draw(id, Math.max(detail, known.detail), true);
+    const pad = override.blur > 0 ? blurCachePadding(override.blur) : 0;
+    const cramped = pad > (rooms.get(id) ?? 0);
+    if (cramped) rooms.set(id, pad);
+    if (detail > known.detail || (mips && !known.mips) || cramped)
+      draw(id, Math.max(detail, known.detail), mips || known.mips);
     const { picture, rect, detail: drawn } = pictures.get(id)!;
     let shown = picture;
     if (override.blur > 0) {
       shown = compositor!.blur(
         picture,
         override.blur * drawn,
-        blurBounds(id, pictures.get(id)!),
+        blurBounds(id, pictures.get(id)!, pad),
         blurred.get(id),
       );
       blurred.set(id, shown);
@@ -291,6 +311,7 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
     get failure() {
       return failure;
     },
+    applyPaint: (values) => scene.applyPaint(values),
     applyOverrides(next) {
       overrides = next;
     },

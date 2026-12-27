@@ -25,9 +25,16 @@ import { describeLayerFeatures } from './layerFeatures';
 /** Read-only context handed to MCP agents. Compact by design: geometry, text,
  * and structure — never asset blobs, provider settings, or anything secret. */
 
+/** Properties with a track of their own, times in ms. */
+interface PropertySummary {
+  prop: string;
+  /** A shape is only named: its points would fill the context. */
+  keyframes: { tMs: number; value: unknown }[];
+}
+
 /** Animation as an agent needs to read it: enough to refine motion in place
  * rather than overwrite it blindly, without dumping the whole track IR. */
-type AnimationSummary =
+type AnimationSummary = { properties?: PropertySummary[] } & (
   | {
       mode: 'preset';
       enter?: PresetInstance;
@@ -52,9 +59,26 @@ type AnimationSummary =
         props: string[];
         keyframeCount: number;
       }>;
-    };
+    }
+);
 
 function summarizeAnimation(
+  animation: LayerAnimation,
+  sceneDurationMs: number,
+): AnimationSummary {
+  const summary = summarizeMotion(animation, sceneDurationMs);
+  if (animation.paint?.length)
+    summary.properties = animation.paint.map(({ prop, keyframes }) => ({
+      prop,
+      keyframes: keyframes.map(({ t, value }) => ({
+        tMs: Math.round(t * sceneDurationMs),
+        value: prop === 'path' ? 'outline' : value,
+      })),
+    }));
+  return summary;
+}
+
+function summarizeMotion(
   animation: LayerAnimation,
   sceneDurationMs: number,
 ): AnimationSummary {

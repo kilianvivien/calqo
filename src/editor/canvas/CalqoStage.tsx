@@ -12,6 +12,7 @@ import { linkedLayerIds, previewTypography } from '@/editor/typography/typograph
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
+import { layerWrapper } from '@/editor/rendering/livePlayer';
 import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
@@ -486,7 +487,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return false;
     }
     if (motionTransformEdit.current?.layerId === layer.id) return true;
-    const wrapper = wrapperRefs.current.get(layer.id);
+    const wrapper = layerWrapper(
+      layer.id,
+      wrapperRefs.current,
+      nodeRefs.current,
+    );
     if (!wrapper) return false;
 
     animationPlaybackStore.getState().pause();
@@ -539,7 +544,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     if (!edit || edit.layerId !== layer.id) return false;
     motionTransformEdit.current = null;
 
-    const wrapper = wrapperRefs.current.get(layer.id);
+    const wrapper = layerWrapper(
+      layer.id,
+      wrapperRefs.current,
+      nodeRefs.current,
+    );
     if (!wrapper) return false;
     const relative = node
       .getTransform()

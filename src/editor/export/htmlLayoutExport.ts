@@ -1,13 +1,23 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { layerCornerRadii } from '@/editor/utils/shapeParams';
 import { isRichText } from '@/editor/typography/richText';
-import { richLayout } from '@/editor/typography/textEffectsRender';
+import { layerTextValue, richLayout } from '@/editor/typography/textEffectsRender';
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { loadMask } from './rasterExport';
 import { resolveMasks } from '../canvas/layerMask';
 import { isGroupLayer } from '@/editor/utils/layers';
 import type { RenderAssets } from '@/editor/assets/renderAssets';
 import { markerGlyph } from '@/editor/i18n-content/translationPipeline';
+import { cutRun } from '@/editor/animation/fragmentNodes';
+import {
+  paintLayer,
+  paintValuesAt,
+  type PaintValues,
+} from '@/editor/animation/paint';
+import { textRows } from '@/editor/animation/textPieces';
+import type { RichGlyphRun } from '@/editor/typography/richText';
+import { frameCountFor } from './animatedFrameExport';
+import { createDataUrlPool, paintMarkup, type PaintFrame } from './paintCss';
 import type {
   BackgroundFill,
   CalqoArtboard,
@@ -15,9 +25,11 @@ import type {
   CalqoProject,
   ImageLayer,
   ListLayer,
+  PaintTrack,
   TextLayer,
+  TextStyle,
 } from '@/lib/schema';
-import { rasterizeEffects } from './effectRaster';
+import { rasterizeEffects, rasterizePieces } from './effectRaster';
 import { exportArtboardRaster } from './rasterExport';
 import { loadAssetDataUrls, serializeLayer } from './svgExport';
 import {
@@ -38,12 +50,13 @@ import { compileClipCached } from '@/editor/animation/compiler';
 import {
   compileAnimationCss,
   compileFragmentCss,
+  sanitizeId,
   type AnimationCssBinding,
   type FragmentCssBinding,
 } from './animationCssCompiler';
 import type { LayerBox } from '@/editor/animation/wrapperNode';
 import type { CompiledFragmentAnimation } from '@/editor/animation/types';
-import { createCanvasMeasurer } from '@/editor/animation/textLayout';
+import { canvasTextMetrics } from '@/editor/typography/richText';
 
 /**
  * Editable HTML/CSS export ("HTML (editable)"): serializes the project
@@ -96,6 +109,16 @@ interface AnimationContext {
   /** Text-reveal fragment animation + CSS bindings by layer id (AN-3.5). A text
    * layer here is rendered as per-fragment spans instead of one text node. */
   fragments?: Map<string, { anim: CompiledFragmentAnimation; binding: FragmentCssBinding }>;
+  /** Layers whose look changes, by id. */
+  paint: Map<string, PaintTrack[]>;
+  /** Their finished markup. A layer inside a changing group is asked for often. */
+  painted: Map<string, Promise<string>>;
+  /** Rules for them, by name. */
+  paintCss: Map<string, string>;
+  pictures: ReturnType<typeof createDataUrlPool>;
+  fps: number;
+  durationMs: number;
+  scopeId: string;
 }
 
 /** Short, stable scope for keyframe/class names, unique per artboard+locale so a
@@ -304,33 +327,142 @@ function commonEffectsCss(layer: CalqoLayer): string {
   return css;
 }
 
+/** Wrap the markup of each piece of a text reveal. The wrapper covers the layer,
+ * so the piece keeps its place in it. */
+function piecesHtml(
+  { anim, binding }: { anim: CompiledFragmentAnimation; binding: FragmentCssBinding },
+  piece: (index: number) => string,
+): string {
+  return anim.fragments
+    .map((_, i) => {
+      const cls = binding.classes[i];
+      return `<span${cls ? ` class="${cls}"` : ''} style="position:absolute;inset:0;display:block">${piece(i)}</span>`;
+    })
+    .join('');
+}
+
 /**
- * Render a text/list layer whose enter slot is a text-reveal preset as
- * absolutely-positioned per-fragment spans, each carrying its fragment animation
- * class (AN-3.5). The container keeps the layer's box and typography; the spans
- * reconstruct the laid-out text from the fragment boxes so the CSS reveal plays
- * per glyph/word. Reduced-motion viewers see every span at identity (its final
- * position/opacity), i.e. the settled text.
+ * Render a text/list layer whose enter slot is a text-reveal preset in pieces,
+ * each carrying its own animation class (AN-3.5). The pieces are the runs that
+ * still text is made of, cut where the reveal needs it, so they keep emphasis and
+ * kerning. Reduced-motion viewers see every piece at rest: the settled text.
  */
 function fragmentTextHtml(
   layer: TextLayer | ListLayer,
-  fragmentAnim: CompiledFragmentAnimation,
-  binding: FragmentCssBinding,
+  reveal: { anim: CompiledFragmentAnimation; binding: FragmentCssBinding },
+  locale: string,
 ): string {
-  const containerCss =
+  const rows = textRows(layer, locale).map((row) => ({
+    ...row,
+    layout: richLayout(row.layer, locale),
+  }));
+  const solid =
+    layer.type === 'text' && layer.textEffects?.fill?.type === 'solid'
+      ? `color:${layer.textEffects.fill.color};`
+      : '';
+  const css =
     boxCss(layer) +
     commonEffectsCss(layer) +
     textStyleToCss(layer.style) +
-    'overflow:hidden;';
-  const spans = fragmentAnim.fragments
-    .map((frag, i) => {
-      const cls = binding.classes[i];
-      const clsAttr = cls ? ` class="${cls}"` : '';
-      const spanCss = `position:absolute;left:${round(frag.x)}px;top:${round(frag.y)}px;white-space:pre;display:inline-block;`;
-      return `<span${clsAttr} style="${spanCss}">${escapeMarkup(frag.text)}</span>`;
-    })
-    .join('');
-  return `<div data-layer="${escapeMarkup(layer.name)}" data-calqo-fragments="${fragmentAnim.unit}" style="${containerCss}">${spans}</div>`;
+    solid +
+    'white-space:pre;overflow:visible;margin:0;';
+  const content = piecesHtml(reveal, (i) => {
+    const { part } = reveal.anim.fragments[i];
+    if (part.kind === 'marker') {
+      if (layer.type !== 'list') return '';
+      const row = rows[part.row];
+      const size = layer.marker.size ?? layer.style.fontSize;
+      return `<span style="position:absolute;left:0;top:${round(row.y)}px;color:${layer.marker.color};font-size:${round(size)}px">${escapeMarkup(markerGlyph(layer.marker))}</span>`;
+    }
+    if (part.kind === 'highlight') {
+      const layout = rows[0].layout;
+      return layout && layer.type === 'text'
+        ? highlightHtml(layer, layout, part.line)
+        : '';
+    }
+    const { layout, layer: text, x, y } = rows[part.row];
+    if (!layout) return '';
+    const runs = part.ranges
+      .flatMap((range) =>
+        layout.runs[range.run]
+          ? [runHtml(text.style, layout, cutRun(layout.runs[range.run], range))]
+          : [],
+      )
+      .join('');
+    return x || y
+      ? `<span style="position:absolute;left:${round(x)}px;top:${round(y)}px">${runs}</span>`
+      : runs;
+  });
+  return `<div data-layer="${escapeMarkup(layer.name)}" data-calqo-fragments="${reveal.anim.unit}" style="${css}">${content}</div>`;
+}
+
+/** More pictures than this for one text would make the file huge. */
+const MAX_PIECE_IMAGES = 200;
+
+/** The same for text that CSS cannot draw: a picture per piece. Null when it does
+ * not work out. */
+async function fragmentImagesHtml(
+  layer: CalqoLayer,
+  reveal: { anim: CompiledFragmentAnimation; binding: FragmentCssBinding },
+  locale: string,
+): Promise<string | null> {
+  if (reveal.anim.fragments.length > MAX_PIECE_IMAGES) return null;
+  const pieces = await rasterizePieces(layer, reveal.anim, locale).catch(
+    () => null,
+  );
+  if (!pieces?.some(Boolean)) return null;
+  const css =
+    boxCss(layer) +
+    rotationToCss(layer) +
+    blendCss(layer) +
+    `opacity:${layer.opacity};`;
+  const content = piecesHtml(reveal, (i) => {
+    const piece = pieces[i];
+    return piece
+      ? `<img alt="" src="${piece.dataUrl}" style="position:absolute;left:${piece.x}px;top:${piece.y}px;width:${piece.width}px;height:${piece.height}px" />`
+      : '';
+  });
+  const label =
+    layer.type === 'text' || layer.type === 'list'
+      ? textRows(layer, locale)
+          .map((row) => layerTextValue(row.layer, locale))
+          .join('\n')
+      : '';
+  return `<div data-layer="${escapeMarkup(layer.name)}" data-rasterized="pieces" role="img" aria-label="${escapeMarkup(label || layer.name)}" style="${css}">${content}</div>`;
+}
+
+type TextLayout = NonNullable<ReturnType<typeof richLayout>>;
+
+function highlightHtml(layer: TextLayer, layout: TextLayout, index: number): string {
+  const highlight = layer.textEffects?.highlight;
+  const line = layout.lines[index];
+  if (!highlight || !line?.text.trim() || line.width <= 0) return '';
+  const color =
+    highlight.opacity < 1
+      ? `color-mix(in srgb, ${highlight.color} ${round(highlight.opacity * 100)}%, transparent)`
+      : highlight.color;
+  return `<span aria-hidden="true" style="position:absolute;left:${round(line.x - highlight.padding)}px;top:${round(line.y)}px;width:${round(line.width + highlight.padding * 2)}px;height:${round(layout.lineHeightPx)}px;background:${color};border-radius:${round(highlight.radius)}px"></span>`;
+}
+
+function runHtml(base: TextStyle, layout: TextLayout, run: RichGlyphRun): string {
+  const lh = layout.lineHeightPx;
+  const s = run.style;
+  let css = `position:absolute;top:${round(run.y - lh / 2)}px;line-height:${round(lh)}px;height:${round(lh)}px;`;
+  if (s.fontFamily !== base.fontFamily)
+    css += `font-family:'${s.fontFamily.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', system-ui, sans-serif;`;
+  if (String(s.fontWeight) !== String(base.fontWeight)) css += `font-weight:${s.fontWeight};`;
+  if (s.fontStyle !== base.fontStyle) css += `font-style:${s.fontStyle};`;
+  if (s.textDecoration !== base.textDecoration) css += `text-decoration:${s.textDecoration};`;
+  if (s.letterSpacing !== base.letterSpacing) css += `letter-spacing:${round(s.letterSpacing)}px;`;
+  if (run.color) css += `color:${run.color};`;
+  if (run.charX && (base.kerningPairs?.length || base.align === 'justify'))
+    return Array.from(run.text)
+      .map(
+        (ch, k) =>
+          `<span style="${css}left:${round(run.x + run.charX![k])}px">${escapeMarkup(ch)}</span>`,
+      )
+      .join('');
+  return `<span style="${css}left:${round(run.x)}px">${escapeMarkup(run.text)}</span>`;
 }
 
 /** Typographic text (1.2) as positioned runs: the same line breaks and
@@ -347,42 +479,10 @@ function richTextHtml(layer: TextLayer, locale: string): string {
     textStyleToCss(base) +
     (solid ? `color:${solid};` : '') +
     'white-space:pre;overflow:visible;margin:0;';
-  const lh = layout.lineHeightPx;
-  let content = '';
-  const highlight = fx?.highlight;
-  if (highlight) {
-    const color =
-      highlight.opacity < 1
-        ? `color-mix(in srgb, ${highlight.color} ${round(highlight.opacity * 100)}%, transparent)`
-        : highlight.color;
-    for (const line of layout.lines) {
-      if (!line.text.trim() || line.width <= 0) continue;
-      content += `<span aria-hidden="true" style="position:absolute;left:${round(line.x - highlight.padding)}px;top:${round(line.y)}px;width:${round(line.width + highlight.padding * 2)}px;height:${round(lh)}px;background:${color};border-radius:${round(highlight.radius)}px"></span>`;
-    }
-  }
-  const perChar = Boolean(base.kerningPairs?.length) || base.align === 'justify';
-  for (const run of layout.runs) {
-    const s = run.style;
-    let runCss = `position:absolute;top:${round(run.y - lh / 2)}px;line-height:${round(lh)}px;height:${round(lh)}px;`;
-    if (s.fontFamily !== base.fontFamily)
-      runCss += `font-family:'${s.fontFamily.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', system-ui, sans-serif;`;
-    if (String(s.fontWeight) !== String(base.fontWeight)) runCss += `font-weight:${s.fontWeight};`;
-    if (s.fontStyle !== base.fontStyle) runCss += `font-style:${s.fontStyle};`;
-    if (s.textDecoration !== base.textDecoration) runCss += `text-decoration:${s.textDecoration};`;
-    if (s.letterSpacing !== base.letterSpacing) runCss += `letter-spacing:${round(s.letterSpacing)}px;`;
-    if (run.color) runCss += `color:${run.color};`;
-    if (run.charX && perChar) {
-      const chars = Array.from(run.text);
-      content += chars
-        .map(
-          (ch, k) =>
-            `<span style="${runCss}left:${round(run.x + run.charX![k])}px">${escapeMarkup(ch)}</span>`,
-        )
-        .join('');
-    } else {
-      content += `<span style="${runCss}left:${round(run.x)}px">${escapeMarkup(run.text)}</span>`;
-    }
-  }
+  const content = [
+    ...layout.lines.map((_, i) => highlightHtml(layer, layout, i)),
+    ...layout.runs.map((run) => runHtml(base, layout, run)),
+  ].join('');
   return `<p data-layer="${escapeMarkup(layer.name)}" style="${css}">${content}</p>`;
 }
 
@@ -512,19 +612,114 @@ function shapeDivHtml(
   return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}"></div>`;
 }
 
-async function layerHtml(
+interface LayerContext {
+  artboard: CalqoArtboard;
+  assets: RenderAssets<string>;
+  locale: string;
+  warnings: HtmlExportWarning[];
+  rasterizeLayer: NonNullable<HtmlLayoutOptions['rasterizeLayer']>;
+  containerW: number;
+  containerH: number;
+  topLevel: boolean;
+  anim?: AnimationContext;
+}
+
+/** A layer in the page, with the changes to its look. */
+function layerHtml(layer: CalqoLayer, context: LayerContext): Promise<string> {
+  const { anim } = context;
+  const tracks = anim?.paint.get(layer.id);
+  if (!anim || !tracks) return stillHtml(layer, context);
+  let done = anim.painted.get(layer.id);
+  if (!done) {
+    done = paintedHtml(layer, tracks, anim, context);
+    anim.painted.set(layer.id, done);
+  }
+  return done;
+}
+
+/** Looks that need a new picture each. */
+const MAX_LOOK_IMAGES = 48;
+/** Markup and rules for one layer, without its pictures. */
+const MAX_LOOK_CHARS = 6_000_000;
+
+async function paintedHtml(
   layer: CalqoLayer,
-  context: {
-    artboard: CalqoArtboard;
-    assets: RenderAssets<string>;
-    locale: string;
-    warnings: HtmlExportWarning[];
-    rasterizeLayer: NonNullable<HtmlLayoutOptions['rasterizeLayer']>;
-    containerW: number;
-    containerH: number;
-    topLevel: boolean;
-    anim?: AnimationContext;
-  },
+  tracks: PaintTrack[],
+  anim: AnimationContext,
+  context: LayerContext,
+): Promise<string> {
+  const { pictures, durationMs, fps } = anim;
+  const own = new Map(anim.paint);
+  own.delete(layer.id);
+  const still = { ...context, anim: { ...anim, paint: own } };
+  const draw = async (at: CalqoLayer, warnings = context.warnings) =>
+    pictures.take(await stillHtml(at, { ...still, warnings }));
+  const rest = await draw(layer);
+  if (!rest) return rest;
+
+  const count = frameCountFor(durationMs, fps);
+  const values: PaintValues[] = [];
+  const frames: PaintFrame[] = [];
+  const known = new Map<string, number>();
+  for (let i = 0; i <= count; i++) {
+    const tMs = Math.min((i / fps) * 1000, durationMs);
+    const value = paintValuesAt(tracks, tMs / durationMs);
+    const key = JSON.stringify(value);
+    let look = known.get(key);
+    if (look === undefined) {
+      look = values.push(value) - 1;
+      known.set(key, look);
+    }
+    frames.push({
+      percent: Math.round((tMs / durationMs) * 1e8) / 1e6,
+      look,
+    });
+  }
+
+  const looks: string[] = [];
+  const failed: HtmlExportWarning[] = [];
+  const before = pictures.count();
+  // The first and the last look tell whether this layer needs pictures.
+  const drawn = new Map<number, string>();
+  for (const at of new Set([0, Math.floor(values.length / 2), values.length - 1]))
+    drawn.set(at, await draw(paintLayer(layer, values[at]), failed));
+  let shown = frames;
+  if (pictures.count() > before && values.length > MAX_LOOK_IMAGES) {
+    const every = Math.ceil(frames.length / MAX_LOOK_IMAGES);
+    shown = frames.filter((_, i) => i % every === 0 || i === frames.length - 1);
+  }
+  const renumbered = new Map<number, number>();
+  let size = 0;
+  for (const { look } of shown) {
+    if (renumbered.has(look)) continue;
+    const markup =
+      drawn.get(look) ?? (await draw(paintLayer(layer, values[look]), failed));
+    renumbered.set(look, looks.push(markup) - 1);
+    size += markup.length;
+    if (size > MAX_LOOK_CHARS || !markup) break;
+  }
+  if (size > MAX_LOOK_CHARS || looks.some((markup) => !markup)) {
+    context.warnings.push({
+      tier: 'approximated',
+      code: 'animationDowngrade',
+      layerName: layer.name,
+    });
+    return pictures.put(rest);
+  }
+  const { html, css } = paintMarkup(
+    rest,
+    looks,
+    shown.map(({ percent, look }) => ({ percent, look: renumbered.get(look)! })),
+    `calqo-p${anim.scopeId}-${sanitizeId(layer.id)}`,
+    durationMs,
+  );
+  anim.paintCss.set(layer.id, pictures.put(css));
+  return pictures.put(html);
+}
+
+async function stillHtml(
+  layer: CalqoLayer,
+  context: LayerContext,
 ): Promise<string> {
   if (!layer.visible) return '';
   const { artboard, assets, locale, warnings } = context;
@@ -570,8 +765,21 @@ async function layerHtml(
     }
   }
   warnIsolation(layer, reason, warnings);
+  const reveal = context.anim?.fragments?.get(layer.id);
+  if (reveal && reason) {
+    const pieces = await fragmentImagesHtml(layer, reveal, locale);
+    if (pieces) {
+      warnings.push({
+        tier: 'rasterized',
+        code: 'rasterized',
+        layerName: layer.name,
+        reason,
+      });
+      return pieces;
+    }
+  }
   if (reason === 'effects') {
-    if (context.anim?.fragments?.has(layer.id))
+    if (reveal)
       warnings.push({
         tier: 'approximated',
         code: 'animationDowngrade',
@@ -605,6 +813,12 @@ async function layerHtml(
     // Rasterized fallback is only positionable at the top level (nested layers
     // are group-relative); groups with raster-needing children rasterize whole.
     if (!context.topLevel) return '';
+    if (reveal)
+      warnings.push({
+        tier: 'approximated',
+        code: 'animationDowngrade',
+        layerName: layer.name,
+      });
     const source =
       layer.blendMode && layer.blendMode !== 'normal'
         ? { ...layer, blendMode: 'normal' as const }
@@ -647,9 +861,8 @@ async function layerHtml(
     return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}">${children.join('')}</div>`;
   }
 
-  const fragment = context.anim?.fragments?.get(layer.id);
-  if (fragment && (layer.type === 'text' || layer.type === 'list')) {
-    return fragmentTextHtml(layer, fragment.anim, fragment.binding);
+  if (reveal && (layer.type === 'text' || layer.type === 'list')) {
+    return fragmentTextHtml(layer, reveal, locale);
   }
   if (layer.type === 'text') return textLayerHtml(layer, locale);
   if (layer.type === 'list') return listLayerHtml(layer, locale);
@@ -739,9 +952,7 @@ export async function exportArtboardHtmlLayout(
         artboard,
         locale,
         fps,
-        // A canvas measurer lets the fragment compiler run when the feature flag
-        // is on; gated off in production, this is a no-op (no fragments emitted).
-        measurerFor: (font) => createCanvasMeasurer(font),
+        textMetrics: canvasTextMetrics(),
       });
       const compiled = compileAnimationCss({
         clip,
@@ -750,7 +961,20 @@ export async function exportArtboardHtmlLayout(
         scopeId,
       });
       animCss = compiled.css;
-      if (compiled.bindings.size > 0) anim = { bindings: compiled.bindings };
+      anim = {
+        bindings: compiled.bindings,
+        paint: new Map(
+          (clip.paint ?? [])
+            .filter(({ layerId }) => boxes.has(layerId))
+            .map(({ layerId, tracks }) => [layerId, tracks]),
+        ),
+        painted: new Map(),
+        paintCss: new Map(),
+        pictures: createDataUrlPool(),
+        fps,
+        durationMs: sceneDurationMs,
+        scopeId,
+      };
 
       // Text-reveal fragments (AN-3.5): one @keyframes per fragment plus a
       // per-fragment binding used to render spans. Present only when a text
@@ -766,7 +990,7 @@ export async function exportArtboardHtmlLayout(
           const binding = fragmentCss.bindings.get(fa.layerId);
           if (binding) fragMap.set(fa.layerId, { anim: fa, binding });
         }
-        anim = { bindings: anim?.bindings ?? new Map(), fragments: fragMap };
+        anim.fragments = fragMap;
       }
     }
   }
@@ -791,6 +1015,9 @@ export async function exportArtboardHtmlLayout(
       ),
     );
   }
+
+  if (anim?.paintCss.size)
+    animCss = [animCss, ...anim.paintCss.values()].filter(Boolean).join('\n');
 
   const background = backgroundHtml(artboard.background, assets);
   const unique = [...new Map(warnings.map((warning) => [warningIdentity(warning), warning])).values()];

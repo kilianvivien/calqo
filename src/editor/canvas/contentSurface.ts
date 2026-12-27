@@ -7,6 +7,8 @@ import { blurPadding } from './layerBlur';
 /** Name of the group that wraps one top-level artwork layer. Everything else in
  * the Konva layer (background, guides, transformer) is drawn as usual. */
 export const LAYER_WRAPPER = 'calqo-layer';
+/** The same around a layer inside a group. */
+export const PART_WRAPPER = 'calqo-part';
 
 /** Fired on a Konva layer when the pixels of one of its nodes changed without
  * the node moving: a re-rendered layer, a loaded photo, a rebuilt filter. */

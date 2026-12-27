@@ -1,14 +1,11 @@
 import { importProjectFile } from '@/editor/export/calqoFile';
 import { compileClipCached } from '@/editor/animation/compiler';
-import {
-  createIdentityOverride,
-  evaluateClipInto,
-  evaluateFragmentsInto,
-} from '@/editor/animation/evaluator';
-import { createCanvasMeasurer } from '@/editor/animation/textLayout';
+import { createIdentityOverride } from '@/editor/animation/evaluator';
+import { canvasTextMetrics } from '@/editor/typography/richText';
 import type { CompiledClip, WrapperOverride } from '@/editor/animation/types';
 import { applyPhotoFilter } from '@/editor/canvas/photoFilter';
 import { closeProject, deleteProject } from '@/editor/commands/projectCommands';
+import { createClipFrames } from '@/editor/rendering/clipFrames';
 import {
   createOffscreenScene,
   type OffscreenScene,
@@ -239,17 +236,7 @@ async function pair(artboard: CalqoArtboard, clip?: CompiledClip, locale = 'en')
 }
 
 async function pose(scene: OffscreenScene, clip: CompiledClip, tMs: number) {
-  scene.applyOverrides(evaluateClipInto(clip, tMs, new Map()));
-  if (clip.fragments)
-    scene.applyFragmentOverrides(
-      new Map(
-        clip.fragments.map((fragment) => {
-          const buffer: WrapperOverride[] = [];
-          evaluateFragmentsInto(fragment, tMs, buffer);
-          return [fragment.layerId, buffer];
-        }),
-      ),
-    );
+  createClipFrames(clip).apply(scene, tMs);
   await scene.render();
 }
 
@@ -322,7 +309,7 @@ async function compareFixture(
       artboard,
       locale,
       fps: 30,
-      measurerFor: (font) => createCanvasMeasurer(font),
+      textMetrics: canvasTextMetrics(),
     });
     const { konva, gpu } = await pair(artboard, clip, locale);
     const duration = artboard.timing?.duration ?? 0;

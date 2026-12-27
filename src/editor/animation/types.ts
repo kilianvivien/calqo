@@ -1,4 +1,4 @@
-import type { AnimProp, Easing } from '@/lib/schema';
+import type { AnimProp, Easing, PaintTrack, RevealSplit } from '@/lib/schema';
 
 /**
  * Runtime-only animation types. None of these are persisted — they are the
@@ -9,7 +9,7 @@ import type { AnimProp, Easing } from '@/lib/schema';
 
 /** Bumped whenever compiled output for the same input could change. Part of the
  * cache key so stale compiled clips are never served across a compiler change. */
-export const COMPILER_VERSION = 1 as const;
+export const COMPILER_VERSION = 2 as const;
 
 /** The wrapper-node identity: transforms compose over this (§4.2). */
 export interface WrapperOverride {
@@ -72,16 +72,43 @@ export interface CompiledWindow {
 export interface CompiledLayerAnimation {
   layerId: string;
   windows: CompiledWindow[];
+  /** Animated blur over the whole scene, on top of any blur in the windows. */
+  blur?: CompiledTrack;
 }
 
-/** The unit a text reveal animates (mirrors `textLayout.FragmentUnit`; kept here
- * so runtime types have no import from the layout module). */
-export type FragmentUnit = 'word' | 'char';
+/** The colors, masks, outlines and so on that a layer animates. Each frame draws
+ * the layer again with their values. */
+export interface CompiledPaint {
+  layerId: string;
+  tracks: PaintTrack[];
+}
 
-/** One laid-out text fragment (a word or a glyph) with its box relative to the
- * layer's top-left and its own reveal windows. Runtime-only, like every other
- * type here — fragments depend on line layout and are never persisted (§4.3). */
+/** What a text reveal shows at a time. */
+export type FragmentUnit = RevealSplit;
+
+/** Characters `from` up to `to` of one run of the laid-out text. For curved text
+ * the run is 0 and the characters are its glyphs. */
+export interface GlyphRange {
+  run: number;
+  from: number;
+  to: number;
+}
+
+/** What a fragment draws. Its place in the layer's text is stored, not its look:
+ * color and spacing may be animating too. */
+export type FragmentPart =
+  | { kind: 'glyphs'; row: number; ranges: GlyphRange[] }
+  /** The highlight box behind a line. */
+  | { kind: 'highlight'; line: number }
+  /** The bullet in front of a list row. */
+  | { kind: 'marker'; row: number };
+
+/** One laid-out piece of text (a line, a word or a letter) with its box relative
+ * to the layer's top-left and its own reveal windows. Runtime-only, like every
+ * other type here — fragments depend on line layout and are never persisted
+ * (§4.3). */
 export interface CompiledFragment {
+  part: FragmentPart;
   /** Box in unrotated layer-local coordinates. */
   x: number;
   y: number;
@@ -110,6 +137,8 @@ export interface CompiledClip {
    * enabled text-reveal enter preset; empty/absent for every static or
    * transform-only clip, so non-text paths are unaffected. */
   fragments?: CompiledFragmentAnimation[];
+  /** Layers that are drawn again for every frame, parents before children. */
+  paint?: CompiledPaint[];
   compilerVersion: number;
 }
 

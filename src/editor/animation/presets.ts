@@ -6,6 +6,7 @@ import {
   type Easing,
   type PresetInstance,
   type PresetKind,
+  type RevealSplit,
 } from '@/lib/schema';
 
 /** Animation slot a preset can occupy. */
@@ -208,6 +209,8 @@ export interface ResolvedPreset {
   distance: number;
   easing: Easing;
   stagger: number;
+  /** What a text reveal shows at a time. */
+  split: RevealSplit;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -229,5 +232,7 @@ export function resolvePreset(instance: PresetInstance): ResolvedPreset {
     ),
     easing: instance.easing ?? meta.defaults.easing,
     stagger: clamp(instance.stagger ?? 0, 0, ANIM_CAPS.stagger),
+    split:
+      instance.split ?? (instance.kind === 'typewriter' ? 'letter' : 'word'),
   };
 }

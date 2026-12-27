@@ -1,5 +1,6 @@
 import { parametricPolygonPoints } from './shapeParams';
 import { createId } from '@/lib/utils/ids';
+import { ANIM_CAPS, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import type {
   ArrowStyle,
   AutoLayout,
@@ -109,6 +110,15 @@ export function findLayer(
     }
   }
   return null;
+}
+
+/** The groups around a layer, outermost first. Empty for a top-level layer. */
+export function parentGroups(layers: CalqoLayer[], layerId: string): GroupLayer[] {
+  for (const layer of layers) {
+    if (layer.type !== 'group' || !findLayer(layer.children, layerId)) continue;
+    return [layer, ...parentGroups(layer.children, layerId)];
+  }
+  return [];
 }
 
 export function findLayerInArtboard(
@@ -389,7 +399,41 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   }
   if (isGroupLayer(layer)) {
     scaleAutoLayout(layer, sx, sy);
-    layer.children.forEach((child) => scaleLayerTree(child, sx, sy));
+    layer.children.forEach((child) => {
+      scaleLayerTree(child, sx, sy);
+      scaleMotion(child, sx, sy);
+    });
+  }
+}
+
+/** Scale how far a part of a group travels, so a smaller copy of the group moves
+ * in proportion. */
+function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
+  const animation = layer.animation;
+  if (!animation) return;
+  const scale = Math.sqrt(sx * sy);
+  const within = (value: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, value));
+  if (animation.mode === 'custom') {
+    for (const window of animation.windows)
+      for (const { prop, keyframes } of window.tracks) {
+        if (prop !== 'dx' && prop !== 'dy') continue;
+        for (const k of keyframes)
+          k.value = within(
+            k.value * (prop === 'dx' ? sx : sy),
+            -ANIM_CAPS.offset,
+            ANIM_CAPS.offset,
+          );
+      }
+  } else {
+    for (const slot of [animation.enter, animation.emphasis, animation.exit])
+      if (slot?.distance !== undefined)
+        slot.distance = within(slot.distance * scale, 0.01, ANIM_CAPS.distance);
+  }
+  for (const track of animation.paint ?? []) {
+    if (track.prop !== 'letter-spacing') continue;
+    const { min, max } = PAINT_NUMBER_RANGE[track.prop];
+    for (const k of track.keyframes) k.value = within(k.value * scale, min, max);
   }
 }
 

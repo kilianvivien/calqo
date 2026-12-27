@@ -641,4 +641,57 @@ describe('AN-5.1 scene duration rescaling', () => {
     );
     expect(imported.ok).toBe(true);
   });
+
+  it('animates one property beside a preset, and stops', () => {
+    const project = openProject();
+    executeApplyOperations({
+      operations: [
+        {
+          type: 'setLayerPreset',
+          layerId: 'layer_headline',
+          slot: 'enter',
+          preset: { kind: 'typewriter', duration: 600, delay: 0, split: 'word' },
+        },
+        {
+          type: 'setLayerPropertyKeyframe',
+          layerId: 'layer_headline',
+          prop: 'letter-spacing',
+          timeMs: 2500,
+          value: 12,
+        },
+      ],
+    });
+    expect(firstLayer(project.id)?.animation).toMatchObject({
+      mode: 'preset',
+      enter: { split: 'word' },
+      paint: [{ prop: 'letter-spacing' }],
+    });
+    executeApplyOperations({
+      operations: [
+        {
+          type: 'removeLayerPropertyTrack',
+          layerId: 'layer_headline',
+          prop: 'letter-spacing',
+        },
+      ],
+    });
+    expect(firstLayer(project.id)?.animation?.paint).toBeUndefined();
+  });
+
+  it('says which properties a layer has when one does not fit', () => {
+    openProject();
+    expect(() =>
+      executeApplyOperations({
+        operations: [
+          {
+            type: 'setLayerPropertyKeyframe',
+            layerId: 'layer_headline',
+            prop: 'path',
+            timeMs: 1000,
+            morphTo: { shape: 'star' },
+          },
+        ],
+      }),
+    ).toThrow(/does not have the property/);
+  });
 });

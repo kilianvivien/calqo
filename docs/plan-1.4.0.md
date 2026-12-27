@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 and 2 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 3 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -13,8 +13,8 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | --- | --- | --- | --- | --- |
 | [1 · Curves and trackpad](#slice-1--curves-and-trackpad) | Your own curves and springs, and a canvas that feels native | 2, 7 | Color picker, haptics, rotation, menus, awake during exports | Written, Mac checks open |
 | [2 · Renderer decision](#slice-2--renderer-decision) | A written decision on WebGPU and a flat 3D card test | 1, 4 | 120 Hz, Low Power Mode, sleep and wake | Konva stays. Mac numbers open |
-| 3 · Timeline depth | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Next |
-| 4 · Animation themes | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Open |
+| [3 · Timeline depth](#slice-3--timeline-depth) | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Written, Mac checks open |
+| 4 · Animation themes | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Next |
 | 5 · Light 3D | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | Needs 2 |
 | 6 · Scenes and data | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Open |
 | 7 · Exports | A resumable queue and more motion formats | 6 | Transparent video, notifications | Open |
@@ -23,9 +23,6 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 
 Slice 2 comes before any other work on 3D or rendering, because its answer decides which
 effects can ship. Slices 3, 4 and 6 do not depend on it.
-
-**Found on the way, for slice 3** — A GIF reveals a headline as one block, while the
-preview and MP4 reveal it word by word or letter by letter.
 
 ## Slice 1 · Curves and trackpad
 
@@ -97,3 +94,55 @@ measurements, the reasons and the list of checks for a Mac.
       layers.
 - [ ] Turn on Low Power Mode while a preview plays. It slows to 30 frames per second, and
       speeds up again when the mode is turned off.
+
+## Slice 3 · Timeline depth
+
+### Properties
+
+- [x] A layer opens into one row per animated property, in the expanded timeline. The
+      closed row stays the simple view, where one diamond holds a whole pose.
+- [x] Animate color, gradient, outline color, outline drawing, corners, letter spacing,
+      masks, blur and photo adjustments. These tracks work beside effects and keyframes.
+- [x] Morph a closed shape into a basic shape or into another shape of the scene. Calqo
+      says why when it cannot: a line has no outline, one path is open, the number of
+      holes differs, or there are too many points.
+- [x] Layers inside a group keep their own motion while the group moves.
+- [x] Animate the main component once and every copy plays it. The inspector says so when
+      you select a part of a copy.
+- [x] Agents can set, delete and remove property keyframes, morph shapes and choose how
+      text splits.
+
+The first keyframe of a property starts from the design and holds the new value to the
+end. A first keyframe at 0 s returns to the design instead.
+
+### Text
+
+- [x] Reveal by line, word or letter, in text and lists. Emphasis, highlights, outlines,
+      kerning and curved text keep their look.
+- [x] GIFs reveal text piece by piece, like the preview and MP4. They showed one block
+      before.
+- [x] Animated web pages reveal styled text too.
+
+### Exports
+
+The preview, MP4, GIF and web page were compared side by side, and match. Two older
+differences are fixed: a blur on a flat box was invisible in the preview and in video, and
+the same blur was more than twice as strong on a web page.
+
+**Limits** — On a web page, a layer that has to be drawn as pictures, such as a photo with
+animated adjustments, plays in at most 48 steps. If its markup would pass 6 MB it stays at
+rest, and the export notes say so. The WebGPU prototype leaves scenes with these tracks to
+Konva.
+
+### On the Mac
+
+- [x] Pinch the timeline to zoom around the pointer, and scroll it with two fingers.
+- [x] A tick when a dragged clip or keyframe snaps to a new target.
+
+**Check on a Mac**
+
+- [ ] Pinch the timeline in the app and in Safari. The time under the pointer stays in
+      place and the page itself does not zoom.
+- [ ] Scroll it sideways to the end. The app does not go back a page.
+- [ ] Drag a clip past the playhead and past another clip. There is one tick for each.
+- [ ] Play a scene with a morph, a blur and a letter reveal on a Retina display.

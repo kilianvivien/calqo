@@ -33,11 +33,13 @@ import {
   type LayerAnimation,
   type PresetInstance,
   type PresetKind,
+  type RevealSplit,
 } from '@/lib/schema';
 import {
   PRESET_CATALOG,
   isPresetEnabled,
   presetSupportsLayerKind,
+  resolvePreset,
   type PresetDirection,
   type PresetLayerKind,
   type PresetSlot,
@@ -52,9 +54,11 @@ import {
 import { ScenesPanel } from './ScenesPanel';
 import { EasingPicker } from './EasingCurve';
 import { ThemeButtons } from '../themes/ThemeButtons';
+import { AnimatedProperties } from './AnimatedProperties';
 import { MotionReuse } from './MotionReuse';
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
+const REVEAL_SPLITS: RevealSplit[] = ['line', 'word', 'letter'];
 const DIRECTIONS: PresetDirection[] = ['up', 'down', 'left', 'right'];
 const FPS_OPTIONS: ClipSettings['fps'][] = [24, 30, 60];
 type AuthoringMode = 'effects' | 'keyframes';
@@ -361,6 +365,13 @@ export function AnimationInspector() {
               )}
             </section>
           )}
+          <AnimatedProperties
+            key={layer.id}
+            project={project}
+            artboard={artboard}
+            layer={layer}
+            sceneDuration={sceneDuration}
+          />
           {layer.animation && (
             <button
               type="button"
@@ -526,6 +537,27 @@ function SlotSection({
                     onParamChange({ distance: value }, coalesce)
                   }
                 />
+              )}
+              {(TEXT_PRESET_KINDS as readonly PresetKind[]).includes(current.kind) && (
+                <ParamRow label={t('animate.params.split')}>
+                  <select
+                    aria-label={t('animate.params.split')}
+                    value={resolvePreset(current).split}
+                    onChange={(e) =>
+                      onParamChange(
+                        { split: e.target.value as RevealSplit },
+                        false,
+                      )
+                    }
+                    className="field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
+                  >
+                    {REVEAL_SPLITS.map((split) => (
+                      <option key={split} value={split}>
+                        {t(`animate.splits.${split}`)}
+                      </option>
+                    ))}
+                  </select>
+                </ParamRow>
               )}
               <SliderRow
                 label={t('animate.params.duration')}

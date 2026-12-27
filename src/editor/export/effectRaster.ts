@@ -1,5 +1,7 @@
 import type { CalqoArtboard, CalqoLayer } from '@/lib/schema';
 import { assertRasterBudget } from '@/lib/schema/budgets';
+import { buildFragmentContainer } from '@/editor/animation/fragmentNodes';
+import type { CompiledFragmentAnimation } from '@/editor/animation/types';
 import { buildNode, cacheFilteredNodes, loadImages } from './rasterExport';
 import { descendantPadding, effectPadding,layerStack } from '@/editor/canvas/layerEffects';
 import { blurCachePadding } from '@/editor/canvas/layerBlur';
@@ -54,6 +56,52 @@ export async function rasterizeEffects(
       return { dataUrl, x, y, width, height };
     } finally {
       node.destroy();
+    }
+  } finally {
+    revoke();
+  }
+}
+
+/** The pictures of a text reveal, one per piece, in the layer's own space. A
+ * piece that paints nothing is null. */
+export async function rasterizePieces(
+  layer: CalqoLayer,
+  reveal: CompiledFragmentAnimation,
+  locale: string,
+  pixelRatio = 2,
+): Promise<(EffectRaster | null)[] | null> {
+  const { images, revoke } = await loadImages({
+    layers: [layer],
+    background: { type: 'solid', color: '#ffffff' },
+  });
+  try {
+    const handles = buildFragmentContainer(
+      { ...layer, x: 0, y: 0, rotation: 0, opacity: 1, blendMode: 'normal' },
+      reveal,
+      images,
+      locale,
+    );
+    if (!handles) return null;
+    const { container, wrappers } = handles;
+    const pad = padding(layer);
+    try {
+      return wrappers.map((own) => {
+        for (const wrapper of wrappers.flat()) wrapper.visible(own.includes(wrapper));
+        const rect = container.getClientRect({ skipTransform: true });
+        if (!(rect.width > 0) || !(rect.height > 0)) return null;
+        const x = Math.floor(rect.x) - pad;
+        const y = Math.floor(rect.y) - pad;
+        const width = Math.ceil(rect.x + rect.width) - x + pad;
+        const height = Math.ceil(rect.y + rect.height) - y + pad;
+        assertRasterBudget(width, height, pixelRatio);
+        cacheFilteredNodes(container);
+        const dataUrl = container.toDataURL({ x, y, width, height, pixelRatio });
+        if (!dataUrl.startsWith('data:image/png'))
+          throw Error('Text raster failed');
+        return { dataUrl, x, y, width, height };
+      });
+    } finally {
+      container.destroy();
     }
   } finally {
     revoke();

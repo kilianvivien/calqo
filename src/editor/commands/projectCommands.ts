@@ -54,6 +54,8 @@ import {
   type ListLayer,
   type ListItem,
   type LocaleCode,
+  type PaintProp,
+  type PaintValue,
   type PresetInstance,
   type SceneEntry,
   type SceneTransitionKind,
@@ -77,6 +79,7 @@ import type { PresetLayerKind, PresetSlot } from '@/editor/animation/presets';
 import { invalidateProjectClips } from '@/editor/animation/compiler';
 import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import {
+  copyPaint,
   createEditableMotion,
   motionPoseAt,
   removeMotionKeyframe,
@@ -86,6 +89,18 @@ import {
   upsertMotionKeyframe,
   type MotionPose,
 } from '@/editor/animation/keyframes';
+import {
+  addPropertyTrack,
+  isEmptyAnimation,
+  propertyTracks,
+  removePropertyKeyframe,
+  removePropertyTrack,
+  setPropertyEasing,
+  setPropertyKeyframe,
+  type TrackEdit,
+  type TrackProp,
+} from '@/editor/animation/tracks';
+import { parseItemKey } from '@/editor/animation/timeline';
 import type { TranslationResult } from '@/editor/ai/AIProvider';
 import {
   decodeListRowId,
@@ -1702,7 +1717,14 @@ export function updateLayersInActiveArtboard(
  * (localized at the UI boundary). */
 export type AnimationCommandResult =
   | { ok: true }
-  | { ok: false; code: AnimationValidationCode | 'no-layer' | 'no-artboard' };
+  | {
+      ok: false;
+      code:
+        | AnimationValidationCode
+        | 'no-layer'
+        | 'no-artboard'
+        | Extract<TrackEdit, { ok: false }>['reason'];
+    };
 
 function activeArtboard(project: CalqoProject, artboardId?: string): CalqoArtboard | undefined {
   const id = artboardId ?? activeArtboardId(project);
@@ -1719,15 +1741,7 @@ function presetAnimationOf(
   layer: CalqoLayer,
 ): Extract<LayerAnimation, { mode: 'preset' }> {
   if (layer.animation?.mode === 'preset') return { ...layer.animation };
-  return { mode: 'preset' };
-}
-
-/** True once a preset animation has no slots left — drop the field entirely so a
- * layer without animation stays byte-identical to a static one. */
-function isEmptyPresetAnimation(
-  anim: Extract<LayerAnimation, { mode: 'preset' }>,
-): boolean {
-  return !anim.enter && !anim.emphasis && !anim.exit;
+  return { mode: 'preset', ...copyPaint(layer.animation) };
 }
 
 /**
@@ -1753,7 +1767,7 @@ export function setLayerPreset(
   if (instance) candidate[slot] = instance;
   else delete candidate[slot];
 
-  const empty = isEmptyPresetAnimation(candidate);
+  const empty = isEmptyAnimation(candidate);
   if (!empty) {
     const validation = validatePresetAnimation(
       candidate,
@@ -1844,7 +1858,10 @@ export function createLayerMotion(
   if (!artboard) return { ok: false, code: 'no-artboard' };
   const layer = findLayerInArtboard(artboard, layerId);
   if (!layer) return { ok: false, code: 'no-layer' };
-  const animation = createEditableMotion(sceneDurationOf(artboard));
+  const animation = {
+    ...createEditableMotion(sceneDurationOf(artboard)),
+    ...copyPaint(layer.animation),
+  };
 
   editProject(
     projectId,
@@ -2083,6 +2100,122 @@ export function setLayerMotionPosePosition(
   );
   if (!animation) return { ok: false, code: 'invalid' };
   return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
+}
+
+/** Apply one change to a layer's property tracks as one undo step. */
+function editLayerTracks(
+  projectId: string,
+  layerId: string,
+  options: EditOptions,
+  edit: (layer: CalqoLayer, sceneDuration: number) => TrackEdit,
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  const artboard = project && activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const result = edit(layer, sceneDurationOf(artboard));
+  if (!result.ok) return { ok: false, code: result.reason };
+  return applyLayerAnimations(
+    projectId,
+    new Map([[layerId, result.animation]]),
+    options,
+  );
+}
+
+/** Set one property at one time, adding its track if there is none. */
+export function setLayerPropertyKeyframe(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+  timeMs: number,
+  value: PaintValue,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  return editLayerTracks(projectId, layerId, options, (layer, duration) =>
+    setPropertyKeyframe(layer, prop, duration, timeMs, value),
+  );
+}
+
+export function addLayerPropertyTrack(
+  projectId: string,
+  layerId: string,
+  prop: PaintProp,
+  timeMs = 0,
+): AnimationCommandResult {
+  return editLayerTracks(
+    projectId,
+    layerId,
+    { undoable: true },
+    (layer, duration) => addPropertyTrack(layer, prop, duration, timeMs),
+  );
+}
+
+export function removeLayerPropertyTrack(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+): AnimationCommandResult {
+  return editLayerTracks(
+    projectId,
+    layerId,
+    { undoable: true },
+    (layer, duration) => removePropertyTrack(layer.animation, prop, duration),
+  );
+}
+
+export function setLayerPropertyEasing(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+  timeMs: number,
+  easing: Easing,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  return editLayerTracks(projectId, layerId, options, (layer, duration) =>
+    setPropertyEasing(layer.animation, prop, duration, timeMs, easing),
+  );
+}
+
+/** Delete the keyframes selected in the timeline. A pose takes every keyframe
+ * at its time. Keyframes that a track cannot do without stay. */
+export function deleteTimelineKeyframes(
+  projectId: string,
+  keys: readonly string[],
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  const artboard = project && activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const duration = sceneDurationOf(artboard);
+  const animations = new Map<string, LayerAnimation | null>();
+  let kept = false;
+  for (const key of keys) {
+    const item = parseItemKey(key);
+    if (item?.timeMs === undefined) continue;
+    const layer = findLayerInArtboard(artboard, item.layerId);
+    if (!layer?.animation || layer.locked) continue;
+    let animation = animations.get(layer.id) ?? layer.animation;
+    const props = propertyTracks(animation, duration)
+      .filter(
+        (track) =>
+          (!item.prop || track.prop === item.prop) &&
+          track.keyframes.some((k) => k.time === item.timeMs),
+      )
+      .map((track) => track.prop);
+    for (const prop of props) {
+      const result = removePropertyKeyframe(
+        animation,
+        prop,
+        duration,
+        item.timeMs,
+      );
+      if (result.ok && result.animation) animation = result.animation;
+      else kept = true;
+    }
+    if (animation !== layer.animation) animations.set(layer.id, animation);
+  }
+  if (!animations.size) return kept ? { ok: false, code: 'last' } : { ok: true };
+  return applyLayerAnimations(projectId, animations);
 }
 
 /** Strip animation from every layer in an artboard (and its groups). */

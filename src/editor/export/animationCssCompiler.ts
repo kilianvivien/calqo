@@ -30,6 +30,10 @@ import { round } from './styleConversions';
  * (plan §9 / AN-3.1).
  */
 
+/** The canvas blurs with a triangle of this radius. CSS wants the standard
+ * deviation, which is the radius over the square root of six. */
+const CSS_BLUR = 1 / Math.sqrt(6);
+
 export interface AnimationCssInput {
   clip: CompiledClip;
   /** Layer box in its own containing-block coordinates (artboard-local for
@@ -65,7 +69,7 @@ function shortHash(input: string): string {
 }
 
 /** CSS-identifier-safe suffix from a layer id (ids are arbitrary strings). */
-function sanitizeId(layerId: string): string {
+export function sanitizeId(layerId: string): string {
   const cleaned = layerId.replace(/[^a-zA-Z0-9_-]/g, '-');
   // Keep it short but collision-resistant by appending a hash of the raw id.
   return `${cleaned.slice(0, 32)}-${shortHash(layerId)}`;
@@ -112,7 +116,7 @@ function overrideDeclarations(override: WrapperOverride, box: LayerBox): string 
   parts.push(`opacity:${factor(override.opacity)};`);
 
   if (override.blur > 0) {
-    parts.push(`filter:blur(${round(override.blur)}px);`);
+    parts.push(`filter:blur(${round(override.blur * CSS_BLUR)}px);`);
   } else {
     parts.push('filter:none;');
   }

@@ -1,3 +1,7 @@
+import { MOTION_PROPS } from '@/editor/animation/keyframes';
+import { BASIC_SHAPES, type BasicShape } from '@/editor/animation/morph';
+import { PAINT_PROPS } from '@/editor/animation/paint';
+import type { TrackProp } from '@/editor/animation/tracks';
 import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
 import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
@@ -30,6 +34,7 @@ import {
   presetInstanceSchema,
   trackWindowSchema,
   easingSchema,
+  gradientFillSchema,
   sceneEntrySchema,
   MIN_SCENE_DURATION_MS,
   MAX_SCENE_DURATION_MS,
@@ -380,6 +385,58 @@ export const deleteLayerMotionKeyframeOperationSchema = z
   })
   .strict();
 
+const trackPropSchema = z.enum([...MOTION_PROPS, ...PAINT_PROPS] as [
+  TrackProp,
+  ...TrackProp[],
+]);
+
+/** Set one property at one time, on its own track. Works beside presets and
+ * keyframe poses: colors, outlines, masks, photo adjustments, letter spacing,
+ * blur and shapes. */
+export const setLayerPropertyKeyframeOperationSchema = z
+  .object({
+    type: z.literal('setLayerPropertyKeyframe'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+    timeMs: z.number().nonnegative(),
+    /** A number, a color, a gradient fill or path segments, as the property
+     * needs. Omit to hold the value the layer shows at that time. */
+    value: z
+      .union([z.number(), z.string(), gradientFillSchema, pathSegmentsSchema])
+      .optional(),
+    /** For `path` only: become a basic shape, or the outline of another layer. */
+    morphTo: z
+      .union([
+        z.object({ shape: z.enum(BASIC_SHAPES as [BasicShape, ...BasicShape[]]) }).strict(),
+        z.object({ layerId: z.string().min(1) }).strict(),
+      ])
+      .optional(),
+    easing: easingSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (op) => !op.morphTo || (op.prop === 'path' && op.value === undefined),
+    'morphTo goes with prop "path" and without a value.',
+  );
+
+export const deleteLayerPropertyKeyframeOperationSchema = z
+  .object({
+    type: z.literal('deleteLayerPropertyKeyframe'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+    timeMs: z.number().nonnegative(),
+  })
+  .strict();
+
+/** Stop animating one property. */
+export const removeLayerPropertyTrackOperationSchema = z
+  .object({
+    type: z.literal('removeLayerPropertyTrack'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+  })
+  .strict();
+
 /** Remove all animation from a layer. */
 export const clearLayerAnimationOperationSchema = z
   .object({
@@ -455,6 +512,9 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   setLayerCustomWindowsOperationSchema,
   setLayerMotionKeyframeOperationSchema,
   deleteLayerMotionKeyframeOperationSchema,
+  setLayerPropertyKeyframeOperationSchema,
+  deleteLayerPropertyKeyframeOperationSchema,
+  removeLayerPropertyTrackOperationSchema,
   clearLayerAnimationOperationSchema,
   setSceneDurationOperationSchema,
   setClipFpsOperationSchema,
