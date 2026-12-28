@@ -81,6 +81,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "insert.imageFromClipboard",
     "insert.svg",
     "insert.qr",
+    "insert.chart",
+    "insert.counter",
     "insert.brushes",
     "object.group",
     "object.ungroup",
@@ -477,6 +479,13 @@ fn build_menu<R: Runtime>(
             app,
             "insert.qr",
             tr(lang, "QR Code…", "QR code…"),
+            None,
+        )?)
+        .item(&item(app, "insert.chart", tr(lang, "Chart", "Graphique"), None)?)
+        .item(&item(
+            app,
+            "insert.counter",
+            tr(lang, "Counter", "Compteur"),
             None,
         )?)
         .separator()

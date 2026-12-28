@@ -642,6 +642,30 @@ pub enum LayerParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_fit: Option<bool>,
     },
+    /// A chart, progress bars, a counter or a countdown over a small table.
+    Chart {
+        #[serde(flatten)]
+        common: LayerCommon,
+        chart: ChartKindParam,
+        data: ChartDataParam,
+        /// {"style":"number"|"percent"|"currency"|"time","currency":"EUR","decimals":0,"compact":true,"prefix":"","suffix":""}
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        format: Option<Value>,
+        /// Hex colors: one per column, or per row for parts of a whole.
+        colors: Vec<String>,
+        style: TextStyleParam,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max: Option<f64>,
+        /// Where a counter starts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_values: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_labels: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_legend: Option<bool>,
+    },
     Group {
         #[serde(flatten)]
         common: LayerCommon,
@@ -678,6 +702,39 @@ pub enum ImageFit {
 pub struct ListItemParam {
     pub id: String,
     pub text: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ChartKindParam {
+    Column,
+    Bar,
+    Line,
+    Pie,
+    Donut,
+    Progress,
+    Counter,
+    Countdown,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartDataParam {
+    pub columns: Vec<ChartColumnParam>,
+    pub rows: Vec<ChartRowParam>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartColumnParam {
+    pub id: String,
+    pub name: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartRowParam {
+    pub id: String,
+    pub label: BTreeMap<String, String>,
+    /// One value for each column.
+    pub values: Vec<Option<f64>>,
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]
@@ -783,6 +840,25 @@ pub struct LayerPatchParam {
     pub marker: Option<ListMarkerParam>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker_gap: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chart: Option<ChartKindParam>,
+    /// The whole table of a chart, with the ids it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<ChartDataParam>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colors: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_values: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_labels: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_legend: Option<bool>,
     /// Nullable advanced effects/sticker objects are detailed in the guide.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effects: Option<Value>,
@@ -1021,4 +1097,5 @@ pub enum SceneTransition {
     Flip,
     Cube,
     Stack,
+    Match,
 }

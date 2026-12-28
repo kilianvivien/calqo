@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import {
   Brush,
+  ChartColumn,
   Circle,
+  Hash,
   Image as ImageIcon,
   List,
   Minus,
@@ -26,6 +28,8 @@ export type AddKind =
   | 'image'
   | 'svg'
   | 'qr'
+  | 'chart'
+  | 'counter'
   | 'brush';
 
 interface AddSheetProps {
@@ -40,6 +44,8 @@ const ITEMS: { kind: AddKind; icon: LucideIcon; labelKey: string }[] = [
   { kind: 'image', icon: ImageIcon, labelKey: 'tools.image' },
   { kind: 'svg', icon: Shapes, labelKey: 'tools.svg' },
   { kind: 'qr', icon: QrCode, labelKey: 'qr.title' },
+  { kind: 'chart', icon: ChartColumn, labelKey: 'chart.title' },
+  { kind: 'counter', icon: Hash, labelKey: 'chart.kinds.counter' },
   { kind: 'brush', icon: Brush, labelKey: 'tools.brush' },
   { kind: 'rect', icon: Square, labelKey: 'tools.rect' },
   { kind: 'ellipse', icon: Circle, labelKey: 'tools.ellipse' },

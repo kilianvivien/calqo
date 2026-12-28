@@ -71,7 +71,7 @@ export function reachOf(layer: CalqoLayer): number {
         shadow.blur +
         Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY));
   }
-  if (layer.type === 'text' || layer.type === 'list')
+  if (layer.type === 'text' || layer.type === 'list' || layer.type === 'chart')
     reach +=
       layer.style.fontSize +
       (layer.style.stroke?.width ?? 0) +

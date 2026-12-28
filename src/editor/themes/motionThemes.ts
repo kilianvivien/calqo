@@ -41,6 +41,7 @@ import {
 } from '@/editor/animation/motionOrigin';
 import { PRESET_CATALOG } from '@/editor/animation/presets';
 import type { MOTION_THEME_IDS } from './catalog';
+import { growthFor } from '@/editor/charts/chartData';
 import { detectRoles } from './roles';
 
 /** Animation themes (1.3): one set of presets, stagger and transition, given
@@ -984,7 +985,10 @@ function entranceOf(
   theme: MotionTheme,
   { layer, role }: MotionUnit,
   locales: readonly string[],
+  sceneDuration: number,
 ): Move {
+  if (layer.type === 'chart')
+    return { kind: 'grow', ...growthFor(layer, sceneDuration) };
   const move = theme.enter[role];
   if (!isReveal(move)) return move;
   if (!isText(layer)) {
@@ -1098,7 +1102,12 @@ export function applyMotionToDraft(
         delay,
       });
       const enter = sized(
-        entranceOf(theme, unit, draft.contentLocales),
+        entranceOf(
+          theme,
+          unit,
+          draft.contentLocales,
+          board.timing?.duration ?? DEFAULT_SCENE_DURATION_MS,
+        ),
         Math.round(delay),
       );
       end = Math.max(end, enter.delay + enter.duration);

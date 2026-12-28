@@ -29,6 +29,7 @@ import { useAssetImage, useAssetPreview } from './useAssetImage';
 import type { PreviewImage } from './imagePreviews';
 import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
 import { notifyContentChanged, PART_WRAPPER } from './contentSurface';
+import { chartGroup } from '@/editor/charts/chartLayers';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
 import { isCard } from '@/editor/animation/space';
@@ -131,7 +132,11 @@ function commonProps(
     ref: (node: Konva.Node | null) => {
       if (node) {
         nodeRefs.current.set(layer.id, node);
-        if (layer.type === 'text' || layer.type === 'list')
+        if (
+          layer.type === 'text' ||
+          layer.type === 'list' ||
+          layer.type === 'chart'
+        )
           measureTextAsBox(layer, node);
       } else nodeRefs.current.delete(layer.id);
     },
@@ -187,7 +192,10 @@ function LocalHitRect({
 }) {
   if (!interactive || layer.locked) return null;
   const outset =
-    layer.type !== 'list' && layer.type !== 'group' && layer.sticker
+    layer.type !== 'list' &&
+    layer.type !== 'group' &&
+    layer.type !== 'chart' &&
+    layer.sticker
       ? layer.sticker.width
       : 0;
   return (
@@ -441,6 +449,7 @@ function selectedMembers(layer: CalqoLayer, ids?: readonly string[]): string {
 function dependsOnZoom(layer: CalqoLayer): boolean {
   return (
     layer.type === 'shape' ||
+    layer.type === 'chart' ||
     (layer.type === 'group' && layer.children.some(dependsOnZoom))
   );
 }
@@ -530,6 +539,34 @@ function LayerRendererView(props: LayerRendererProps) {
   };
 
   if (!layer.visible) return null;
+
+  if (layer.type === 'chart') {
+    const base = commonProps(
+      layer,
+      nodeRefs,
+      onSelect,
+      onDragStart,
+      onDragMove,
+      onDragEnd,
+      onTransformStart,
+      onTransformEnd,
+      interactive,
+      onTransform,
+    );
+    return (
+      <Group {...base} {...blendProps(layer)}>
+        <LocalHitRect layer={layer} interactive={interactive} onSelect={onSelect} />
+        {chartGroup(layer, activeLocale).children.map((part) => (
+          <LayerRenderer
+            {...props}
+            key={part.id}
+            layer={part}
+            interactive={false}
+          />
+        ))}
+      </Group>
+    );
+  }
 
   if (layer.type === 'group') {
     const groupProps = commonProps(

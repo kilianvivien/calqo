@@ -1,4 +1,5 @@
 import { isTilted } from '@/editor/animation/space';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import type {
   CalqoArtboard,
   CalqoLayer,
@@ -974,7 +975,7 @@ class Writer {
 
   async add(source: CalqoArtboard) {
     const { locale } = this;
-    const board = artboardForLocale(source, locale);
+    const board = boardWithoutCharts(artboardForLocale(source, locale), locale);
     this.board = board;
     // A carousel page is sent with its number and shared background filled in,
     // but only an edit to the project counts as a change.

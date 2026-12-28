@@ -61,7 +61,12 @@ export function swapFonts(
 function families(layers: CalqoLayer[]): Set<string> {
   const out = new Set<string>();
   for (const layer of flattenLayers(layers)) {
-    if (layer.type !== 'text' && layer.type !== 'list') continue;
+    if (
+      layer.type !== 'text' &&
+      layer.type !== 'list' &&
+      layer.type !== 'chart'
+    )
+      continue;
     out.add(layer.style.fontFamily);
     if (layer.type === 'text')
       for (const run of Object.values(layer.runs ?? {}).flat())

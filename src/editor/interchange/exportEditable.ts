@@ -4,6 +4,7 @@ import type {
   CalqoProject,
   TextLayer,
 } from '@/lib/schema';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
 import {
   collectCanvasFontFaces,
@@ -65,7 +66,7 @@ async function boardSvg(
   { format, text, locale, signal }: BoardOptions,
   liveInPdf: (layer: TextLayer) => boolean,
 ): Promise<{ svg: string; entries: ReportEntry[] }> {
-  const board = artboardForLocale(source, locale);
+  const board = boardWithoutCharts(artboardForLocale(source, locale), locale);
   const notes = new Map<string, DesignNote[]>();
   const note = (layer: CalqoLayer, ...added: DesignNote[]) =>
     notes.set(layer.id, [...(notes.get(layer.id) ?? []), ...added]);

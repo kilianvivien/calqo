@@ -1,7 +1,7 @@
 import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
 import { canvasTextMetrics } from '@/editor/typography/richText';
-import { createClipFrames } from '@/editor/rendering/clipFrames';
+import { createClipDrawer } from '@/editor/rendering/loopFade';
 import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
 import type { CreateOffscreenScene } from '@/editor/rendering/offscreenScene';
 import { videoExport } from '@/lib/adapters';
@@ -142,7 +142,7 @@ export async function exportAnimatedVideo(
   });
 
   let session: Awaited<ReturnType<VideoExportAdapter['begin']>> | null = null;
-  const frames = createClipFrames(clip);
+  const frames = createClipDrawer(scene, clip, project.clipSettings?.loopFade);
 
   try {
     session = await adapter.begin({
@@ -151,7 +151,7 @@ export async function exportAnimatedVideo(
       height,
       fps: framesPerSecond,
       bitrate,
-      canvas: scene.capture().source,
+      canvas: frames.capture().source,
       sink,
       signal,
     });
@@ -159,8 +159,7 @@ export async function exportAnimatedVideo(
     for (let i = 0; i < totalFrames; i++) {
       throwIfAborted();
       const tMs = (i / framesPerSecond) * 1000;
-      frames.apply(scene, tMs);
-      await scene.render();
+      await frames.draw(tMs);
       await session.addFrame(frameTimestampMicros(i, framesPerSecond), frameDurationUs);
       onProgress?.({
         phase: 'rendering',

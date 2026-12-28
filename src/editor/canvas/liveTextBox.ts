@@ -10,7 +10,7 @@ const useLiveTextBoxes = create<Record<string, { w: number; h: number }>>(
 );
 
 const holdsText = (layer: CalqoLayer) =>
-  layer.type === 'text' || layer.type === 'list';
+  layer.type === 'text' || layer.type === 'list' || layer.type === 'chart';
 
 /** Corner handles keep the proportions, so they scale the text itself. */
 const isProportional = (node: Konva.Node) =>
@@ -29,6 +29,7 @@ export function measureTextAsBox(layer: CalqoLayer, node: Konva.Node): void {
     .getClientRect as Konva.Node['getClientRect'];
   const boxed =
     layer.type === 'list' ||
+    layer.type === 'chart' ||
     (layer.type === 'text' && !layer.textEffects?.shape);
   node.getClientRect = (config) =>
     boxed && config?.skipTransform && config.skipShadow && config.skipStroke

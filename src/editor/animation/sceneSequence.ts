@@ -7,6 +7,8 @@ import {
   type SceneTransitionKind,
 } from '@/lib/schema';
 
+import { matchLayers, withoutBoundaryMotion } from './matchMove';
+
 /**
  * Runtime scene-sequence model (plan §4.1 v2 / AN-4.2). Turns the persisted
  * `clipSettings.scenes` ordering into a resolved timeline the exporter and
@@ -90,6 +92,23 @@ export function resolveSequence(project: CalqoProject): ResolvedSequence | null 
     scenes.push({ index, artboardId: entry.artboardId, artboard, startMs: cursor, durationMs, transitionIn });
     cursor += durationMs;
   });
+
+  // A shared layer moves on to the next scene, so it does not leave first.
+  for (let i = 1; i < scenes.length; i++) {
+    if (scenes[i].transitionIn.kind !== 'match') continue;
+    const [from, to] = [scenes[i - 1], scenes[i]];
+    const pairs = matchLayers(from.artboard.layers, to.artboard.layers);
+    from.artboard = withoutBoundaryMotion(
+      from.artboard,
+      new Set(pairs.map((pair) => pair.from.id)),
+      'exit',
+    );
+    to.artboard = withoutBoundaryMotion(
+      to.artboard,
+      new Set(pairs.map((pair) => pair.to.id)),
+      'enter',
+    );
+  }
 
   return { scenes, totalMs: cursor, width, height };
 }

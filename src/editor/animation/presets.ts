@@ -18,6 +18,7 @@ export type PresetDirection = 'up' | 'down' | 'left' | 'right';
  * (text reveals, which are layout-dependent, are deferred to AN-3). */
 export type PresetLayerKind =
   | 'text'
+  | 'chart'
   | 'shape'
   | 'image'
   | 'svg'
@@ -54,6 +55,17 @@ const ALL_KINDS: readonly PresetLayerKind[] | 'all' = 'all';
 export const MIN_EMPHASIS_PERIOD_MS = 334;
 
 export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
+  // --- charts ---------------------------------------------------------------
+  grow: {
+    kind: 'grow',
+    slots: ['enter'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ['chart'],
+    defaults: { duration: 1200, delay: 0, easing: 'ease-out' },
+  },
   // --- enter / exit ---------------------------------------------------------
   fade: {
     kind: 'fade',
@@ -301,6 +313,7 @@ export const ENABLED_PRESET_KINDS: readonly PresetKind[] = [
   ...new Set<PresetKind>([
     ...ENTER_EXIT_PRESET_KINDS,
     ...EMPHASIS_PRESET_KINDS,
+    'grow',
     ...(TEXT_REVEALS_ENABLED ? TEXT_PRESET_KINDS : []),
   ]),
 ];

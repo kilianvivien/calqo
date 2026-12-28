@@ -515,7 +515,7 @@
     "image": "Image",
     "svg": "Icône / SVG",
     "emoji": "Emoji",
-    "elements": "Icônes, emoji et QR codes",
+    "elements": "Icônes, emoji, QR codes et graphiques",
     "imageFile": "Choisir un fichier…"
   },
   "workspace": {
@@ -1771,7 +1771,8 @@
       "fold": "Pliage",
       "sway": "Balancement",
       "turn": "Tour complet",
-      "letter-turn": "Lettres pivotantes"
+      "letter-turn": "Lettres pivotantes",
+      "grow": "Croissance"
     },
     "directions": {
       "up": "Haut",
@@ -1818,8 +1819,12 @@
         "slide": "Glissement",
         "flip": "Retournement",
         "cube": "Cube",
-        "stack": "Pile"
-      }
+        "stack": "Pile",
+        "match": "Raccord"
+      },
+      "match_one": "{{from}} → {{to}} : 1 calque rejoint sa nouvelle place ({{names}}).",
+      "match_other": "{{from}} → {{to}} : {{count}} calques rejoignent leur nouvelle place ({{names}}).",
+      "matchNone": "{{from}} → {{to}} : ces plans de travail n’ont aucun calque en commun, ils s’enchaînent en fondu. Donnez le même nom à deux calques, ou dupliquez un plan de travail."
     },
     "errors": {
       "invalid": "Cette animation n'est pas valide.",
@@ -1844,7 +1849,20 @@
       "range": "Boucle {{start}}–{{end}} s",
       "clear": "Effacer",
       "seam": "Vérifier la boucle",
-      "seamHint": "Lit la dernière et la première seconde à la suite pour repérer un saut au point de boucle."
+      "seamHint": "Lit la dernière et la première seconde à la suite pour repérer un saut au point de boucle.",
+      "perfect": "Boucle parfaite",
+      "perfectHint": "Termine le clip comme il commence, pour qu’il se répète sans saut.",
+      "close": "Fermer",
+      "way": "Façon de fermer la boucle",
+      "motion": "Retour du mouvement",
+      "fade": "Fondu enchaîné",
+      "camera": "Caméra",
+      "motionChanges": "Reviennent à leur première pose : {{names}}.",
+      "motionNone": "Le mouvement se termine déjà comme il commence.",
+      "length": "Durée",
+      "fadeHint": "Les derniers instants se fondent dans la première image, dans le MP4 et le GIF de chaque plan de travail et du clip entier. Un export HTML se lit une seule fois et ne change pas.",
+      "noFade": "Retirer le fondu",
+      "apply": "Appliquer"
     },
     "timeline": {
       "title": "Timeline",
@@ -1984,13 +2002,24 @@
         "photo-grain": "Grain",
         "tiltX": "Basculer",
         "tiltY": "Pivoter",
-        "depth": "Vers l’avant"
+        "depth": "Vers l’avant",
+        "grow": "Croissance"
       }
     },
     "splits": {
       "line": "Par ligne",
       "word": "Par mot",
       "letter": "Par lettre"
+    },
+    "formats": {
+      "title": "Autres formats",
+      "hint": "Copie ce mouvement sur les mêmes calques des autres plans de travail. Les déplacements suivent le format, et une scène s’allonge quand une langue demande plus de temps de lecture.",
+      "layers_one": "1 calque",
+      "layers_other": "{{count}} calques",
+      "longer": "scène de {{seconds}} s pour tout lire",
+      "copy": "Copier le mouvement",
+      "done_one": "Mouvement copié sur 1 plan de travail",
+      "done_other": "Mouvement copié sur {{count}} plans de travail"
     }
   },
   "presets": {
@@ -3135,5 +3164,54 @@
     "depthTitle": "Profondeur",
     "depth": "Devant",
     "depthHint": "Visible seulement quand la caméra bouge. En dessous de zéro, le calque est derrière le plan."
+  },
+  "chart": {
+    "title": "Graphique",
+    "kind": "Type",
+    "kinds": {
+      "column": "Colonnes",
+      "bar": "Barres",
+      "line": "Courbe",
+      "pie": "Camembert",
+      "donut": "Anneau",
+      "progress": "Barres de progression",
+      "counter": "Compteur",
+      "countdown": "Compte à rebours"
+    },
+    "data": "Données",
+    "pasteHint": "Collez ici une plage de Numbers ou d’Excel pour remplacer le tableau.",
+    "label": "Libellé",
+    "series": "Série",
+    "rowLabel": "Libellé de la ligne {{row}}",
+    "cell": "Ligne {{row}}, série {{column}}",
+    "seriesName": "Nom de la série {{column}}",
+    "addRow": "Ajouter une ligne",
+    "addColumn": "Ajouter une série",
+    "removeRow": "Supprimer la ligne {{row}}",
+    "removeColumn": "Supprimer la série {{column}}",
+    "value": "Valeur",
+    "from": "Compte depuis",
+    "format": "Nombres",
+    "styles": {
+      "number": "Nombre",
+      "percent": "Pourcentage",
+      "currency": "Devise",
+      "time": "Durée"
+    },
+    "currency": "Devise",
+    "decimals": "Décimales",
+    "compact": "Abrégé (12 k)",
+    "prefix": "Avant",
+    "suffix": "Après",
+    "max": "Échelle pleine",
+    "auto": "Auto",
+    "show": "Afficher",
+    "values": "Valeurs",
+    "labels": "Libellés",
+    "legend": "Légende",
+    "colors": "Couleurs",
+    "color": "Couleur {{index}}",
+    "cut": "Le tableau était trop grand. Le graphique montre les premières lignes et colonnes.",
+    "unreadable": "Aucun nombre trouvé dans ce fichier."
   }
 }

@@ -1,5 +1,5 @@
 import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
-import { Scissors } from 'lucide-react';
+import { ChartColumn, Scissors } from 'lucide-react';
 import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
 import { useEffect, useRef, useState } from 'react';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
@@ -66,6 +66,8 @@ import { ExportSheet } from './sheets/ExportSheet';
 import { ImportExportSheet } from './sheets/ImportExportSheet';
 import { MobileSvgSheet } from './sheets/MobileSvgSheet';
 import { WorkspaceSheet } from './sheets/WorkspaceSheet';
+import { addChart } from '@/editor/commands/chartCommands';
+import { ChartControls } from '@/app/shell/inspector/ChartControls';
 import { AddSheet, type AddKind } from './sheets/AddSheet';
 
 type Sheet =
@@ -180,6 +182,11 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
       useUiStore.getState().setToolDialog({ kind: 'qr' });
       return;
     }
+    if (kind === 'chart' || kind === 'counter') {
+      addChart(project.id, kind === 'chart' ? 'column' : 'counter');
+      setSheet('text');
+      return;
+    }
     if (kind === 'brush') {
       setBrush(true);
       return;
@@ -250,6 +257,17 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
                 id: 'text',
                 label: t('mobile.toolbar.text'),
                 icon: Type,
+                accent: true,
+                onClick: () => setSheet('text'),
+              },
+            ]
+          : []),
+        ...(selectedLayer.type === 'chart'
+          ? [
+              {
+                id: 'chart',
+                label: t('chart.data'),
+                icon: ChartColumn,
                 accent: true,
                 onClick: () => setSheet('text'),
               },
@@ -499,6 +517,21 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           project={project}
           layer={selectedLayer}
         />
+      )}
+      {selectedLayer?.type === 'chart' && sheet === 'text' && (
+        <BottomSheet
+          open
+          onClose={() => setSheet('none')}
+          title={t('chart.title')}
+          bodyClassName="max-h-[55dvh]"
+        >
+          <ChartControls
+            key={selectedLayer.id}
+            projectId={project.id}
+            layer={selectedLayer}
+            locale={project.activeContentLocale}
+          />
+        </BottomSheet>
       )}
       {selectedLayer?.type === 'svg' && sheet === 'text' && (
         <BottomSheet open onClose={() => setSheet('none')} title={t('svgText.title')}>

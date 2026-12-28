@@ -1,3 +1,4 @@
+import { addChart } from '@/editor/commands/chartCommands';
 import { requestTabClose, requestQuit } from './documentClose';
 import { findLayer, flattenLayers } from '@/editor/utils/layers';
 import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
@@ -97,6 +98,8 @@ export type AppCommandId =
   | 'insert.imageFromClipboard'
   | 'insert.svg'
   | 'insert.qr'
+  | 'insert.chart'
+  | 'insert.counter'
   | 'insert.brushes'
   | 'object.group'
   | 'object.ungroup'
@@ -298,6 +301,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
   },
   { id: 'insert.svg', labelKey: 'editor:tools.svg' },
   { id: 'insert.qr', labelKey: 'editor:qr.insert' },
+  { id: 'insert.chart', labelKey: 'editor:chart.title' },
+  { id: 'insert.counter', labelKey: 'editor:chart.kinds.counter' },
   { id: 'insert.brushes', labelKey: 'editor:brushes.open' },
   {
     id: 'object.group',
@@ -873,6 +878,11 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     case 'insert.qr':
       ui.setToolDialog({ kind: 'qr' });
+      return;
+    case 'insert.chart':
+    case 'insert.counter':
+      if (projectId)
+        addChart(projectId, id === 'insert.chart' ? 'column' : 'counter');
       return;
     case 'insert.brushes':
       ui.setToolDialog({ kind: 'brushes' });

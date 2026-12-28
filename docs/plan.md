@@ -242,16 +242,16 @@ order, clicking on a tilted layer, and reopening in EN and FR.
 
 ### 5. Scenes, loops and data · Core
 
-- [ ] **Match move** — When two boards share a layer, component or linked
+- [x] **Match move** — When two boards share a layer, component or linked
       variant, move it from one layout to the next instead of cutting.
-- [ ] **Perfect loop** — Adjust the last pose or crossfade so that a clip
+- [x] **Perfect loop** — Adjust the last pose or crossfade so that a clip
       repeats without a jump. Show the change before applying it.
-- [ ] Copy motion to other formats and languages when resizing. Scale travel
+- [x] Copy motion to other formats and languages when resizing. Scale travel
       with the format and time with the reading length.
-- [ ] Add simple charts, progress bars, counters and countdowns as editable
+- [x] Add simple charts, progress bars, counters and countdowns as editable
       layers. They read from a small table, follow the theme and grow or count
       up when animated. Format numbers for each content language.
-- [ ] *Mac* — Paste a range from Numbers or Excel as a chart, or drop a CSV file from
+- [x] *Mac* — Paste a range from Numbers or Excel as a chart, or drop a CSV file from
       Finder on the board.
 
 ### 6. Motion exports · Next

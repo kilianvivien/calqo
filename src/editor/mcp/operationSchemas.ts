@@ -45,6 +45,10 @@ import {
   MAX_TRANSITION_MS,
   SCENE_TRANSITION_KINDS,
   type ArtboardPresetId,
+  CHART_KINDS,
+  chartDataSchema,
+  chartFormatSchema,
+  chartLayerSchema,
 } from '@/lib/schema';
 
 /** Contract between MCP agents and the in-app executor: a batch of
@@ -148,6 +152,16 @@ export const layerPatchSchema = z
     items: z.array(listItemSchema).min(1),
     marker: patchOf(listMarkerSchema),
     markerGap: z.number(),
+    // Chart fields (1.4).
+    chart: z.enum(CHART_KINDS),
+    data: chartDataSchema,
+    format: chartFormatSchema,
+    colors: chartLayerSchema.shape.colors,
+    max: z.number().positive().max(1e15).nullable(),
+    from: z.number().min(-1e15).max(1e15).nullable(),
+    showValues: z.boolean(),
+    showLabels: z.boolean(),
+    showLegend: z.boolean(),
   })
   .partial()
   .strict();

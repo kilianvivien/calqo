@@ -49,7 +49,7 @@ import {
 
 type Update = (patch: LayerPatch) => void;
 
-function Toggle({
+export function Toggle({
   label,
   checked,
   onChange,

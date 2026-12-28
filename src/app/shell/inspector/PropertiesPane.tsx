@@ -107,6 +107,7 @@ import {
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
   ChevronRight,
+  ChartColumn,
 } from 'lucide-react';
 import { assetStorage } from '@/lib/adapters';
 import {
@@ -195,6 +196,7 @@ import { placeTextOnPath } from '@/editor/commands/projectCommands';
 import { FRAME_PRESET_IDS, framePreset } from '@/editor/images/framePresets';
 import { STROKE_LOOK_IDS, strokeLookStyle, type StrokeLookId } from '@/editor/canvas/strokePresets';
 import { ColorPickerPopover } from './ColorPickerPopover';
+import { ChartControls } from './ChartControls';
 import { TextVariants } from './ContentControls';
 import { useFontOptions } from '@/lib/hooks/useFontOptions';
 import { useFontVariants } from '@/lib/hooks/useFontVariants';
@@ -219,6 +221,7 @@ const LAYER_TYPE_ICON: Record<CalqoLayer['type'], LucideIcon> = {
   image: ImageIcon,
   svg: Shapes,
   list: List,
+  chart: ChartColumn,
   group: Folder,
 };
 
@@ -1329,6 +1332,7 @@ function layerSubtitle(
     image: 'properties.image',
     svg: 'properties.svg',
     list: 'properties.list',
+    chart: 'chart.title',
     group: 'panels.layers',
   };
   return t(typeKey[layer.type]);
@@ -2121,6 +2125,21 @@ function LayerControls({
           locales={locales}
           update={update}
         />
+      )}
+
+      {layer.type === 'chart' && (
+        <>
+          <ChartControls
+            key={layer.id}
+            projectId={projectId}
+            layer={layer}
+            locale={locale}
+          />
+          <TypographyControls
+            style={layer.style}
+            onChange={(style) => update({ style })}
+          />
+        </>
       )}
 
       {layer.type === 'list' && (

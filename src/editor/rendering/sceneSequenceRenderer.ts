@@ -1,7 +1,9 @@
 import { assertRasterBudget } from '@/lib/schema/budgets';
-import type { CalqoProject, LocaleCode } from '@/lib/schema';
+import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
 import { canvasTextMetrics } from '@/editor/typography/richText';
+import { matchBoard } from '@/editor/animation/matchMove';
+import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { applyEasing } from '@/editor/animation/easing';
 import {
   affine,
@@ -10,7 +12,9 @@ import {
   type Homography,
 } from '@/editor/animation/space';
 import { paintPlane } from '@/editor/canvas/planePaint';
+import { loopFadeAt } from '@/editor/animation/loopMotion';
 import { createClipFrames } from './clipFrames';
+import { copyFrame } from './loopFade';
 import { createSceneRenderer } from './createSceneRenderer';
 import {
   type CreateOffscreenScene,
@@ -37,7 +41,8 @@ import {
  * Transition composition: `cut` produces no transition frames (0 ms window);
  * `fade` crossfades the incoming scene over the outgoing; `slide` moves the
  * outgoing off one edge while the incoming enters from the other, tiling exactly
- * so no gap shows. `flip`, `cube` and `stack` draw each board as a plane in space.
+ * so no gap shows. `match` plays a board of its own, in which the layers that
+ * both scenes share move. `flip`, `cube` and `stack` draw each board as a plane in space.
  */
 
 /** Injectable 2D compositor so the renderer is unit-testable without a real
@@ -177,7 +182,9 @@ export async function createSceneSequenceRenderer(
   // LRU of loaded scenes keyed by artboard id (Map keeps insertion order).
   const loaded = new Map<string, LoadedScene>();
 
-  const ensure = async (scene: ResolvedScene): Promise<LoadedScene> => {
+  const ensure = async (
+    scene: Pick<ResolvedScene, 'artboardId' | 'artboard'>,
+  ): Promise<LoadedScene> => {
     const existing = loaded.get(scene.artboardId);
     if (existing) {
       // Refresh recency.
@@ -214,6 +221,9 @@ export async function createSceneSequenceRenderer(
     return entry;
   };
 
+  /** The boards of the match moves, by the scene they lead to. */
+  const moves = new Map<number, CalqoArtboard | null>();
+
   /** Render one loaded scene at a local time to its own surface. */
   const drawScene = async (
     entry: LoadedScene,
@@ -224,10 +234,7 @@ export async function createSceneSequenceRenderer(
     return entry.scene.capture().source;
   };
 
-  return {
-    canvas: compositor.canvas,
-    sequence,
-    async renderAt(globalMs) {
+  const paint = async (globalMs: number): Promise<void> => {
       const sample = sampleSequence(sequence, globalMs);
       if (sample.kind === 'scene') {
         const entry = await ensure(sample.scene);
@@ -235,6 +242,26 @@ export async function createSceneSequenceRenderer(
         compositor.clear();
         compositor.draw(source, 0, 1);
         return;
+      }
+      if (sample.transition.kind === 'match') {
+        const { from, to, transition, progress } = sample;
+        let board = moves.get(to.index);
+        if (board === undefined) {
+          board = matchBoard(
+            artboardForLocale(from.artboard, locale),
+            artboardForLocale(to.artboard, locale),
+            transition.durationMs,
+            locale,
+          );
+          moves.set(to.index, board);
+        }
+        if (board) {
+          const entry = await ensure({ artboardId: board.id, artboard: board });
+          const source = await drawScene(entry, progress * transition.durationMs);
+          compositor.clear();
+          compositor.draw(source, 0, 1);
+          return;
+        }
       }
       // Transition: outgoing at its final frame, incoming at its first.
       const fromEntry = await ensure(sample.from);
@@ -261,6 +288,26 @@ export async function createSceneSequenceRenderer(
         compositor.draw(fromSource, 0, 1);
         compositor.draw(toSource, 0, sample.progress);
       }
+  };
+
+  /** The first frame, once the end of the clip fades into it. */
+  let first: HTMLCanvasElement | null = null;
+
+  return {
+    canvas: compositor.canvas,
+    sequence,
+    async renderAt(globalMs) {
+      const alpha = loopFadeAt(
+        globalMs,
+        sequence.totalMs,
+        project.clipSettings?.loopFade,
+      );
+      if (alpha > 0 && !first) {
+        await paint(0);
+        first = copyFrame(compositor.canvas, outputWidth, outputHeight);
+      }
+      await paint(globalMs);
+      if (alpha > 0 && first) compositor.draw(first, 0, alpha);
     },
     liveSceneCount() {
       return loaded.size;

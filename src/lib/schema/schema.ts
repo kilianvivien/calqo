@@ -403,6 +403,8 @@ export const presetKindSchema = z.enum([
   'flicker',
   'flip',
   'fold',
+  // charts and counters
+  'grow',
   // emphasis
   'pulse',
   'wiggle',
@@ -457,9 +459,11 @@ export const TEXT_PRESET_KINDS = [
   'letter-turn',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the enter slot: the enter/exit kinds plus text reveals
- * (whose layer-kind restriction is enforced by the compiler/command layer). */
+ * and the growth of a chart (whose layer-kind restriction is enforced by the
+ * compiler/command layer). */
 export const ENTER_PRESET_KINDS = [
   ...ENTER_EXIT_PRESET_KINDS,
+  'grow',
   ...TEXT_PRESET_KINDS,
 ] as const satisfies readonly PresetKind[];
 /** No preset kind is deferred now that text reveals ship (AN-3.5); kept for
@@ -582,6 +586,8 @@ export const PAINT_NUMBER_RANGE = {
   'corner-radius': { min: 0, max: 5_000 },
   /** Share of the outline that is drawn. */
   draw: { min: 0, max: 1 },
+  /** How far a chart has grown, or a countdown has run. */
+  grow: { min: 0, max: 1 },
   'letter-spacing': { min: -100, max: 400 },
   blur: { min: 0, max: ANIM_CAPS.blur },
   /** The pose in space. These three move the picture, like `blur`. */
@@ -854,10 +860,14 @@ export const SCENE_TRANSITION_KINDS = [
   'flip',
   'cube',
   'stack',
+  'match',
 ] as const;
 export type SceneTransitionKind = (typeof SCENE_TRANSITION_KINDS)[number];
 export const DEFAULT_TRANSITION_MS = 500 as const;
 export const MAX_TRANSITION_MS = 2_000 as const;
+
+/** Length of the fade that closes a loop, in ms. */
+export const LOOP_FADE = { min: 100, max: 2_000, usual: 500 } as const;
 
 /** One ordered entry in a multi-scene clip: an artboard plus the transition that
  * plays *into* it from the previous scene (ignored on the first scene). */
@@ -882,6 +892,9 @@ export const clipSettingsSchema = z.object({
     .union([z.literal(24), z.literal(30), z.literal(60)])
     .default(30),
   scenes: z.array(sceneEntrySchema).optional(),
+  /** The end of the clip fades into its first frame, for this many ms, so that
+   * it repeats without a jump (schema v4). */
+  loopFade: z.number().min(LOOP_FADE.min).max(LOOP_FADE.max).optional(),
 });
 export type ClipSettings = z.infer<typeof clipSettingsSchema>;
 
@@ -1656,6 +1669,83 @@ export const listLayerSchema = z.object({
   overflow: textOverflowSchema.optional(),
 });
 
+export const CHART_KINDS = [
+  'column',
+  'bar',
+  'line',
+  'pie',
+  'donut',
+  'progress',
+  'counter',
+  'countdown',
+] as const;
+export type ChartKind = (typeof CHART_KINDS)[number];
+/** A chart in a post has to be read in a few seconds. */
+export const CHART_LIMITS = { rows: 24, columns: 6, colors: 12 } as const;
+
+const chartTextSchema = z.record(localeCodeSchema, z.string().max(200));
+const chartNumberSchema = z.number().min(-1e15).max(1e15);
+
+/** A small table: each row has a label, and one value in every column. */
+export const chartDataSchema = z
+  .object({
+    columns: z
+      .array(z.object({ id: z.string().min(1).max(128), name: chartTextSchema }))
+      .min(1)
+      .max(CHART_LIMITS.columns),
+    rows: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(128),
+          label: chartTextSchema,
+          /** `null` is a missing value. */
+          values: z.array(chartNumberSchema.nullable()),
+        }),
+      )
+      .min(1)
+      .max(CHART_LIMITS.rows),
+  })
+  .refine(
+    ({ columns, rows }) =>
+      rows.every((row) => row.values.length === columns.length),
+    { message: 'every row needs one value per column', path: ['rows'] },
+  );
+export type ChartData = z.infer<typeof chartDataSchema>;
+
+/** How numbers are written. The content language decides the rest. */
+export const chartFormatSchema = z.object({
+  /** `percent` shows 42 as 42 %. `time` reads seconds. */
+  style: z.enum(['number', 'percent', 'currency', 'time']).default('number'),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  decimals: z.number().int().min(0).max(4).optional(),
+  /** 12 000 as 12 k. */
+  compact: z.boolean().optional(),
+  prefix: z.string().max(12).optional(),
+  suffix: z.string().max(12).optional(),
+});
+export type ChartFormat = z.infer<typeof chartFormatSchema>;
+
+/** A chart, progress bars, a counter or a countdown (schema v4). A counter and a
+ * countdown show the first value of the table. */
+export const chartLayerSchema = z.object({
+  ...baseLayerShape,
+  type: z.literal('chart'),
+  chart: z.enum(CHART_KINDS),
+  data: chartDataSchema,
+  format: chartFormatSchema.default({ style: 'number' }),
+  style: textStyleSchema,
+  colors: z.array(hexish).min(1).max(CHART_LIMITS.colors),
+  /** What a full axis or bar stands for. The largest value by default, and 100
+   * for progress bars. */
+  max: z.number().positive().max(1e15).optional(),
+  /** Where a counter starts. */
+  from: chartNumberSchema.optional(),
+  showValues: z.boolean().optional(),
+  showLabels: z.boolean().optional(),
+  showLegend: z.boolean().optional(),
+});
+export type ChartLayer = z.infer<typeof chartLayerSchema>;
+
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
@@ -1700,6 +1790,7 @@ export type CalqoLayer =
   | z.infer<typeof imageLayerSchema>
   | z.infer<typeof svgLayerSchema>
   | z.infer<typeof listLayerSchema>
+  | ChartLayer
   | GroupLayer;
 
 export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
@@ -1723,6 +1814,7 @@ export const layerSchema: z.ZodType<CalqoLayer> = z.lazy(() =>
     imageLayerSchema,
     svgLayerSchema,
     listLayerSchema,
+    chartLayerSchema,
     groupLayerSchema,
   ]).refine(
     layer => layer.type === 'image' || !layer.effects?.stack?.some(fx => fx.type === 'duotone'),

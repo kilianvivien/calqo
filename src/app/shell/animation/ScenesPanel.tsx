@@ -16,6 +16,7 @@ import {
   resolveSequence,
   validateSceneSequence,
 } from '@/editor/animation/sceneSequence';
+import { sharedNames } from '@/editor/animation/matchMove';
 import { SCENE_TRANSITION_KINDS, type SceneTransitionKind } from '@/lib/schema';
 
 /**
@@ -44,6 +45,18 @@ export function ScenesPanel() {
     () => (project ? validateSceneSequence(project) : []),
     [project],
   );
+
+  // What a match move carries from one scene to the next.
+  const matches = useMemo(() => {
+    const boards = new Map(project?.artboards.map((a) => [a.id, a]));
+    return (project?.clipSettings?.scenes ?? []).flatMap((scene, index, all) => {
+      const from = boards.get(all[index - 1]?.artboardId);
+      const to = boards.get(scene.artboardId);
+      return scene.transition === 'match' && from && to
+        ? [{ index, names: sharedNames(from, to) }]
+        : [];
+    });
+  }, [project]);
 
   if (!project) return null;
 
@@ -152,6 +165,19 @@ export function ScenesPanel() {
             ))}
           </ol>
         )}
+
+        {matches.map(({ index, names }) => (
+          <p key={index} className="text-[11px] text-[var(--calqo-text-3)]">
+            {names.length
+              ? t('animate.scenes.match', {
+                  count: names.length,
+                  from: index,
+                  to: index + 1,
+                  names: names.slice(0, 4).join(', '),
+                })
+              : t('animate.scenes.matchNone', { from: index, to: index + 1 })}
+          </p>
+        ))}
 
         {issues.length > 0 && (
           <ul className="flex flex-col gap-0.5">

@@ -162,6 +162,13 @@ function summarizeLayer(
   if (layer.type === 'list') {
     summary.text = layer.items.map((item) => item.text[activeLocale] ?? '');
   }
+  if (layer.type === 'chart')
+    Object.assign(summary, {
+      chart: layer.chart,
+      data: layer.data,
+      format: layer.format,
+      colors: layer.colors,
+    });
   if (layer.type === 'shape') summary.shape = layer.shape;
   if (layer.type === 'image' || layer.type === 'svg')
     summary.assetId = layer.assetId;

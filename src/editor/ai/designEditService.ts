@@ -1,4 +1,5 @@
 import { BUNDLED_FONTS } from '@/lib/adapters/fonts/browserFontAdapter';
+import { chartTable } from '@/editor/charts/chartLayers';
 import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
 import { resolveLocaleValue } from '@/editor/i18n-content/translationPipeline';
 import { executeApplyOperations, projectRevision } from '@/editor/mcp/executor';
@@ -115,6 +116,10 @@ function describeLayer(
       out.marker = { kind: layer.marker.kind, color: layer.marker.color };
       out.style = layer.style;
     }
+  } else if (layer.type === 'chart') {
+    out.chart = layer.chart;
+    out.table = chartTable(layer, locale);
+    if (detailed) out.style = layer.style;
   } else if (layer.type === 'shape') {
     out.shape = layer.shape;
     if (detailed) {
@@ -267,7 +272,12 @@ export function normalizeDesignEditOperations(
       delete patch.id;
       delete patch.type;
       // Hoist typography written at the top level into `style`.
-      if (target && (target.type === 'text' || target.type === 'list')) {
+      if (
+        target &&
+        (target.type === 'text' ||
+          target.type === 'list' ||
+          target.type === 'chart')
+      ) {
         const style = isRecord(patch.style) ? { ...patch.style } : {};
         for (const key of Object.keys(patch)) {
           if (TEXT_STYLE_KEYS.has(key)) {
@@ -389,7 +399,11 @@ function fontsFor(project: CalqoProject): string[] {
   const fonts = new Set(BUNDLED_FONTS.map((font) => font.family));
   for (const artboard of project.artboards) {
     for (const layer of flattenLayers(artboard.layers)) {
-      if (layer.type === 'text' || layer.type === 'list') {
+      if (
+        layer.type === 'text' ||
+        layer.type === 'list' ||
+        layer.type === 'chart'
+      ) {
         fonts.add(layer.style.fontFamily);
       }
     }

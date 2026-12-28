@@ -1,4 +1,5 @@
 import type { CalqoLayer, LocaleCode } from '@/lib/schema';
+import { chartTable } from '@/editor/charts/chartLayers';
 import { flattenLayers } from '@/editor/utils/layers';
 
 /** What another app receives when layers are copied: their text, or their
@@ -16,7 +17,9 @@ export function collectLayerText(
       ? [read(layer.text)]
       : layer.type === 'list'
         ? layer.items.map((item) => read(item.text))
-        : [],
+        : layer.type === 'chart'
+          ? [chartTable(layer, locale)]
+          : [],
   );
   const text = lines.filter(Boolean).join('\n');
   return text || chosen.map((layer) => layer.name).join('\n');

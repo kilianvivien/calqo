@@ -1,3 +1,5 @@
+import { addChart } from '@/editor/commands/chartCommands';
+import type { ChartKind } from '@/lib/schema';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,6 +25,10 @@ import {
   Shapes,
   Smile,
   type LucideIcon,
+  ChartBarDecreasing,
+  ChartColumn,
+  Hash,
+  Timer,
 } from 'lucide-react';
 import { GlassIconButton } from '@/components/glass';
 import { useUiStore, type EditorTool } from '@/lib/state/uiStore';
@@ -366,6 +372,10 @@ function ImageButton({
 function ElementsButton() {
   const { t } = useTranslation('editor');
   const ui = useUiStore.getState;
+  const add = (kind: ChartKind) => () => {
+    const projectId = useWorkspaceStore.getState().activeProjectId;
+    if (projectId) addChart(projectId, kind);
+  };
   return (
     <RailFlyout
       label={t('tools.elements')}
@@ -392,6 +402,30 @@ function ElementsButton() {
           icon: QrCode,
           label: t('qr.title'),
           choose: () => ui().setToolDialog({ kind: 'qr' }),
+        },
+        {
+          id: 'chart',
+          icon: ChartColumn,
+          label: t('chart.title'),
+          choose: add('column'),
+        },
+        {
+          id: 'progress',
+          icon: ChartBarDecreasing,
+          label: t('chart.kinds.progress'),
+          choose: add('progress'),
+        },
+        {
+          id: 'counter',
+          icon: Hash,
+          label: t('chart.kinds.counter'),
+          choose: add('counter'),
+        },
+        {
+          id: 'countdown',
+          icon: Timer,
+          label: t('chart.kinds.countdown'),
+          choose: add('countdown'),
         },
       ]}
     />

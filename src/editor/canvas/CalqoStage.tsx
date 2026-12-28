@@ -1,3 +1,4 @@
+import { addChartFromFile, isTableFile } from '@/editor/commands/chartCommands';
 import { isDesignFile } from '@/editor/interchange/accept';
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { GuideLines } from './GuideLines';
@@ -1308,6 +1309,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     );
     if (design) {
       useUiStore.getState().setToolDialog({ kind: 'place', file: design });
+      return;
+    }
+    const table = Array.from(files).find(({ name }) => isTableFile(name));
+    if (table) {
+      const bytes = new Uint8Array(await table.arrayBuffer());
+      if (addChartFromFile(project.id, bytes, point)) setActiveTool('select');
       return;
     }
     const file = Array.from(files).find(

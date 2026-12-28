@@ -198,7 +198,8 @@ export function definitionFromMain(
 const json = (value: unknown) => JSON.stringify(value ?? null);
 
 function textColor(layer: CalqoLayer): string | undefined {
-  if (layer.type === 'text' || layer.type === 'list') return layer.style.color;
+  if (layer.type === 'text' || layer.type === 'list' || layer.type === 'chart')
+    return layer.style.color;
   if (layer.type === 'svg') return layer.color;
   return undefined;
 }
@@ -321,7 +322,11 @@ function applyOverride(layer: CalqoLayer, ov: ComponentOverride): void {
     if (layer.runs && !Object.keys(layer.runs).length) delete layer.runs;
   }
   if (ov.color !== undefined) {
-    if (layer.type === 'text' || layer.type === 'list') {
+    if (
+      layer.type === 'text' ||
+      layer.type === 'list' ||
+      layer.type === 'chart'
+    ) {
       layer.style.color = ov.color;
       if (layer.variables) delete layer.variables.text;
     } else if (layer.type === 'svg') {

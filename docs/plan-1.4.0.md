@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 5 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 6 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -16,7 +16,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [3 · Timeline depth](#slice-3--timeline-depth) | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Written, Mac checks open |
 | [4 · Animation themes](#slice-4--animation-themes) | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Written, Mac check open |
 | [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | First group written. Photo depth and extrusion open, Mac checks open |
-| 6 · Scenes and data | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Open |
+| [6 · Scenes and data](#slice-6--scenes-and-data) | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Written, Mac checks open |
 | 7 · Exports | A resumable queue and more motion formats | 6 | Transparent video, notifications | Open |
 | 8 · Windows and versions | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Open |
 | 9 · Release | A tested 1.4.0 | All | Full check on two Macs | Open |
@@ -252,3 +252,66 @@ what is in front. Layers inside a group cannot be tilted on their own.
 - [ ] Two fingers beside the handle still move the canvas.
 - [ ] Play **Showcase** on a design with ten layers. It stays smooth, and text stays sharp.
 - [ ] Export it as MP4 and compare it with the preview.
+
+## Slice 6 · Scenes and data
+
+### Charts
+
+- [x] A chart is a layer with a small table: columns, bars, a line, a pie, a donut,
+      progress bars, a counter or a countdown. At most 24 rows and 6 series.
+- [x] Add one from the elements button, the Insert menu, the command palette or the phone.
+      It takes the font and the colors of the board, and design themes restyle it.
+- [x] Edit the table in the inspector, or paste cells over it. Labels have a text per
+      content language and are part of translation.
+- [x] Numbers are written the way of each language: `€1,250.50` in English, `1 250,50 €`
+      in French. A counter that is too long gets smaller. It never breaks.
+- [x] The **Grow** entrance makes bars grow and numbers count up. A countdown runs for its
+      real seconds when the scene is long enough. Animation themes use it for charts.
+- [x] Preflight checks missing labels, contrast and the edges of the board.
+- [x] Agents can add and edit charts.
+
+A chart is drawn as ordinary shapes and text, so every export has it. SVG, PDF, Photoshop
+and Figma get the separate shapes. A web page shows the growth in steps.
+
+### Scenes and loops
+
+- [x] **Match move** between two scenes. A layer is shared when it is a linked variant,
+      the same component, the same content or the same name, in that order. It moves, turns,
+      scales and changes color. Two different looks crossfade on the way. The scene list
+      says which layers move.
+- [x] **Perfect loop** in the timeline bar, with a preview on the board before anything
+      changes. The motion goes back to its first pose, or the last moments fade into the
+      first frame.
+- [x] A resized board travels in proportion. **Other formats** copies the motion of a board
+      to the same layers on other boards, and gives a scene more time when a language needs
+      it to read.
+
+A browser test compares the frames on both sides of a match move, and the last frame of a
+looping clip with its first.
+
+**Limits**
+
+- A match move becomes a fade when one of the boards has its camera away from rest at the
+  cut. Layers tilted in space fade.
+- Layers inside a group move with the group.
+- The match move is in MP4 and GIF exports. There is no live preview of a clip with several
+  scenes yet, as for the other transitions.
+- A web page plays once, so it has no loop fade.
+- All content languages share one scene time, so the slowest language sets it.
+
+### On the Mac
+
+- [x] Paste a range from Numbers or Excel. A copied range also holds a picture of the
+      cells. Calqo takes the numbers.
+- [x] Drop a CSV or TSV file from Finder on the board. The chart appears where it lands.
+- [x] **Chart** and **Counter** in the Insert menu.
+
+**Check on a Mac**
+
+- [ ] Copy a range with headers in Numbers, then in Excel, and paste it on a board. A chart
+      appears with the right numbers, in English and in French.
+- [ ] Paste a range over the table of a chart in the inspector.
+- [ ] Drop a CSV exported by Numbers and one saved by Excel on the board.
+- [ ] Copy ordinary text and a picture. They still paste as text and as a picture.
+- [ ] Export a clip with a match move and a loop as MP4, and play it on repeat in
+      QuickTime.

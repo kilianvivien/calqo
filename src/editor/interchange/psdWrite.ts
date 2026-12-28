@@ -1,4 +1,5 @@
 import { isTilted } from '@/editor/animation/space';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import type { BlendMode, Layer, LayerEffectsInfo, Psd } from 'ag-psd';
 import type { CalqoArtboard, CalqoLayer, TextLayer } from '@/lib/schema';
 import { INTERCHANGE_LIMITS as LIMITS } from '@/lib/schema/budgets';
@@ -455,7 +456,7 @@ export async function boardPsd(
   source: CalqoArtboard,
   { locale, liveText, signal, note, visit }: PsdOptions,
 ): Promise<Blob> {
-  const board = artboardForLocale(source, locale);
+  const board = boardWithoutCharts(artboardForLocale(source, locale), locale);
   const { width, height } = board;
   const buffers: ArrayBuffer[] = [];
   let total = 0;

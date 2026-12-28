@@ -7,6 +7,7 @@ import {
   type Easing,
   type LayerAnimation,
   type LocaleCode,
+  type PaintTrack,
   type PresetInstance,
   type PresetKind,
 } from '@/lib/schema';
@@ -456,8 +457,11 @@ function compilePresetAnimation(
       });
     }
     enterEnd = Math.min(end, sceneDuration);
-    const played = presetTracks('enter', p, card);
-    windows.push({ start: Math.min(start, sceneDuration), duration: enterEnd - Math.min(start, sceneDuration), ...played });
+    // A chart grows by being drawn again, which `growTrack` does.
+    if (p.kind !== 'grow') {
+      const played = presetTracks('enter', p, card);
+      windows.push({ start: Math.min(start, sceneDuration), duration: enterEnd - Math.min(start, sceneDuration), ...played });
+    }
   }
 
   // Exit window: anchored at scene end.
@@ -542,6 +546,29 @@ export function usesSpace(layer: CalqoLayer): boolean {
 
 const SPACE_KINDS: readonly PresetKind[] = ['flip', 'fold', 'sway', 'turn'];
 
+/** The growth preset of a chart, as the look it has over the scene. */
+function growTrack(layer: CalqoLayer, sceneDuration: number): PaintTrack | null {
+  const { animation } = layer;
+  if (layer.type !== 'chart' || animation?.mode !== 'preset') return null;
+  const enter = animation.enter;
+  if (
+    enter?.kind !== 'grow' ||
+    animation.paint?.some(({ prop }) => prop === 'grow')
+  )
+    return null;
+  const { delay, duration, easing } = resolvePreset(enter);
+  const start = delay / sceneDuration;
+  const end = Math.min(1, (delay + duration) / sceneDuration);
+  if (end <= start) return null;
+  return {
+    prop: 'grow',
+    keyframes: [
+      { t: start, value: 0 },
+      { t: end, value: 1, easing },
+    ],
+  };
+}
+
 function compileLayer(
   layer: CalqoLayer,
   sceneDuration: number,
@@ -597,6 +624,8 @@ function compileLayer(
       });
     }
     const drawn = tracks.filter(({ prop }) => !movesPicture(prop));
+    const grown = growTrack(layer, sceneDuration);
+    if (grown) drawn.push(grown);
     if (drawn.length > 0) paint.push({ layerId: layer.id, tracks: drawn });
   }
   if (layer.type === 'group') {
@@ -709,6 +738,7 @@ function layerSignature(layer: CalqoLayer): unknown {
       runs: layer.runs ?? null,
     };
   }
+  if (layer.type === 'chart') return { ...base, chart: layer.chart };
   if (layer.type === 'list') {
     return {
       ...base,

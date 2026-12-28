@@ -1,4 +1,5 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { chartGroup } from '@/editor/charts/chartLayers';
 import { layerCornerRadii } from '@/editor/utils/shapeParams';
 import { isRichText } from '@/editor/typography/richText';
 import { layerTextValue, richLayout } from '@/editor/typography/textEffectsRender';
@@ -738,6 +739,7 @@ async function stillHtml(
   context: LayerContext,
 ): Promise<string> {
   if (!layer.visible) return '';
+  if (layer.type === 'chart') layer = chartGroup(layer, context.locale);
   const { artboard, assets, locale, warnings } = context;
   if (
     context.anim?.bindings.has(layer.id) &&

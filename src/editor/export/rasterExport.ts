@@ -32,6 +32,7 @@ import type { Shape } from 'konva/lib/Shape';
 import type { ShapeConfig } from 'konva/lib/Shape';
 import type { Context } from 'konva/lib/Context';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
+import { chartGroup } from '@/editor/charts/chartLayers';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { fillProps, imageFillProps } from '@/editor/canvas/shapeStyle';
@@ -371,6 +372,9 @@ function buildLayerNode(
   buildChild: BuildChild,
 ): Group | Shape | null {
   if (!layer.visible) return null;
+  // The parts of a chart are not layers, so nothing moves them on their own.
+  if (layer.type === 'chart')
+    return buildLayerNode(chartGroup(layer, locale), images, locale, buildNode);
   const base = commonAttrs(layer);
 
   if (isGroupLayer(layer)) {

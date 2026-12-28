@@ -194,6 +194,36 @@ List layer (bullet lists / agendas):
 }
 \`\`\`
 
+Chart layer (1.4), an editable chart, progress bars, a counter or a countdown.
+\`chart\` is \`column\`, \`bar\`, \`line\`, \`pie\`, \`donut\`, \`progress\`, \`counter\`
+or \`countdown\`. Every row has one value per column (at most 24 rows and 6
+columns). A counter and a countdown show the first value:
+
+\`\`\`json
+{
+  "id": "layer_sales", "name": "Sales", "type": "chart", "chart": "column",
+  "x": 96, "y": 400, "w": 888, "h": 480,
+  "rotation": 0, "opacity": 1, "visible": true, "locked": false,
+  "data": {
+    "columns": [{ "id": "col_1", "name": { "en": "Sales" } }],
+    "rows": [
+      { "id": "row_1", "label": { "en": "2024" }, "values": [38] },
+      { "id": "row_2", "label": { "en": "2025" }, "values": [61] }
+    ]
+  },
+  "format": { "style": "currency", "currency": "EUR" },
+  "colors": ["#2563EB", "#F59E0B"],
+  "style": { "fontFamily": "Inter", "fontSize": 36, "fontWeight": 600,
+    "color": "#111827", "align": "center", "lineHeight": 1.25, "letterSpacing": 0 }
+}
+\`\`\`
+
+\`format.style\` is \`number\`, \`percent\` (42 is 42 %), \`currency\` or \`time\`
+(seconds), written the way of each content locale, with optional \`decimals\`,
+\`compact\`, \`prefix\` and \`suffix\`. \`max\` sets the full scale and \`from\` where a
+counter starts. \`showValues\`, \`showLabels\` and \`showLegend\` can be false. The
+\`grow\` entrance makes bars grow and numbers count up.
+
 ## Animating a design (Animate mode)
 
 Calqo turns a static design into a short clip (≤ 60 s) by animating layers with
@@ -219,6 +249,8 @@ Preset kinds by slot:
   after another, \`word-rise\` lifts them in sequence, \`letter-turn\` stands
   them up from the base line. Optional \`split\`:
   \`line\`|\`word\`|\`letter\`. Styled and curved text keeps its look.
+- charts (enter slot): \`grow\`. A countdown takes \`linear\` and a duration as
+  long as the time it counts.
 
 Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 \`delay\` ms from the slot anchor (required), optional \`easing\`
@@ -335,7 +367,8 @@ presets or keyframes:
 - \`setLayerDistance\` puts a top-level layer in front of the board (px) or behind it
   (negative), so that it moves more or less than the others. The still design
   never shows the camera or the distance.
-- Between scenes, \`flip\`, \`cube\` and \`stack\` are transitions in space.
+- Between scenes, \`flip\`, \`cube\` and \`stack\` are transitions in space, and
+  \`match\` moves the layers that both boards share (same content or name).
 
 ### Custom easing
 
@@ -363,7 +396,7 @@ Multi-scene clips (an ordered set of artboards joined by transitions):
 
 - \`setClipScenes\` replaces the ordered list:
   \`{ "type": "setClipScenes", "scenes": [ { "artboardId": "ab1" }, { "artboardId": "ab2", "transition": "fade", "transitionDurationMs": 500 } ] }\`.
-  The transition plays *into* a scene from the previous one (\`cut\`|\`fade\`|\`slide\`;
+  The transition plays *into* a scene from the previous one (\`cut\`|\`fade\`|\`slide\`|\`match\`;
   the first scene's is ignored). All scenes share the clip's dimensions and the
   total (scene durations + transitions) must stay ≤ 60 s.
 - \`reorderScene\` moves a scene by index; \`setSceneTransition\` sets the

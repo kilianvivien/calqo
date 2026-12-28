@@ -1,4 +1,5 @@
 import { releaseUnusedPreviews } from '@/editor/canvas/imagePreviews';
+import { chartTexts } from '@/editor/charts/chartLayers';
 import { timeStage } from '@/lib/diagnostics/stageTimings';
 import {
   DEFAULT_STAR_INNER,
@@ -3330,7 +3331,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
       if (target.textEffects) scaleTextEffects(target.textEffects, scale);
       scaleTypography(target, scale);
     }
-    if (target.type === 'list') {
+    if (target.type === 'list' || target.type === 'chart') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
     }
     if (target.type === 'shape' && target.points) {
@@ -3378,6 +3379,18 @@ function forEachListLayer(
   project.artboards.forEach((artboard) => visit(artboard.layers as CalqoLayer[]));
 }
 
+function allChartTexts(project: CalqoProject | Draft<CalqoProject>) {
+  return project.artboards.flatMap((board) =>
+    flattenLayers(board.layers as CalqoLayer[]).flatMap((layer) =>
+      layer.type === 'chart'
+        ? [...layer.data.columns.map((c) => c.name), ...layer.data.rows.map((r) => r.label)].map(
+            (text) => ({ text }),
+          )
+        : [],
+    ),
+  );
+}
+
 /** Switch the active content locale (drives canvas + inspector rendering). Not
  * undoable — it's a view setting, like changing the active artboard. */
 export function setActiveContentLocale(
@@ -3423,6 +3436,10 @@ export function applyAddContentLocale(
       }
     });
   }
+  if (options.copyFrom)
+    for (const { text } of allChartTexts(project))
+      if (text[options.copyFrom] !== undefined && text[locale] === undefined)
+        text[locale] = text[options.copyFrom];
   // Copied words are not a change made by hand on a campaign's posts.
   if (options.copyFrom)
     for (const { campaign } of project.artboards)
@@ -3468,6 +3485,7 @@ export function removeContentLocale(
           delete row.text[locale];
         }
       });
+      for (const { text } of allChartTexts(draft)) delete text[locale];
       for (const { campaign } of draft.artboards)
         for (const { text } of Object.values(campaign?.layers ?? {}))
           delete text?.[locale];
@@ -3790,6 +3808,10 @@ function writeTranslationResult(
     const decoded = decodeListRowId(item.layerId);
     if (decoded) {
       updateLayer(artboard.layers as CalqoLayer[], decoded.layerId, (layer) => {
+        if (layer.type === 'chart') {
+          const found = chartTexts(layer).find(({ id }) => id === decoded.rowId);
+          if (found) found.text[result.targetLocale] = item.translatedText;
+        }
         if (layer.type !== 'list') return;
         const row = layer.items.find((r) => r.id === decoded.rowId);
         if (!row) return;

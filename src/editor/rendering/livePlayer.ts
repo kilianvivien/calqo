@@ -1,5 +1,6 @@
 import { Group } from 'konva/lib/Group';
 import type { Node } from 'konva/lib/Node';
+import { Image as Picture } from 'konva/lib/shapes/Image';
 import type { CalqoArtboard, CalqoLayer, LocaleCode } from '@/lib/schema';
 import {
   renderAssetKey,
@@ -15,7 +16,10 @@ import { PART_WRAPPER } from '@/editor/canvas/contentSurface';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import { cacheFilteredNodes, loadImages } from '@/editor/export/rasterExport';
 import { AnimatedTree, refreshCachedAncestors } from './animatedTree';
+import { loopFadeAt } from '@/editor/animation/loopMotion';
 import { createClipFrames, type ClipTarget } from './clipFrames';
+import { copyFrame } from './loopFade';
+import { createOffscreenScene } from './offscreenScene';
 
 type Nodes = ReadonlyMap<string, Node>;
 type Wrappers = ReadonlyMap<string, Group>;
@@ -202,6 +206,52 @@ export class LivePlayer {
       .catch(() => {});
   }
 
+  private fade: number | undefined;
+  /** The first frame, over the board while the clip fades into its start. */
+  private start: Picture | null = null;
+  private startOf: LiveScene | null = null;
+
+  /** Fade the last moments of the loaded clip into its first frame. */
+  fadeIntoStart(fadeMs: number | undefined): void {
+    this.fade = fadeMs;
+    const { scene } = this;
+    if (!fadeMs || !scene || this.startOf === scene) return;
+    this.startOf = scene;
+    void this.drawStart(scene).catch(() => {});
+  }
+
+  private async drawStart(scene: LiveScene) {
+    const { artboard, locale, clip } = scene;
+    const picture = await createOffscreenScene({
+      artboard,
+      locale,
+      fragments: clip.fragments,
+    });
+    try {
+      createClipFrames(clip).apply(picture, 0);
+      await picture.render();
+      const parent = [...scene.wrappers.values()][0]?.getParent();
+      if (this.scene !== scene || !parent) return;
+      this.start?.destroy();
+      this.start = new Picture({
+        image: copyFrame(
+          picture.capture().source,
+          picture.width,
+          picture.height,
+        ),
+        width: artboard.width,
+        height: artboard.height,
+        listening: false,
+        visible: false,
+      });
+      parent.add(this.start);
+    } finally {
+      picture.dispose();
+    }
+    this.draw(this.time);
+    this.redraw();
+  }
+
   private build(layers: CalqoLayer[], images: RenderAssets<HTMLImageElement>) {
     const { wrappers, nodes, clip, locale } = this.scene!;
     for (const layer of layers) {
@@ -248,6 +298,8 @@ export class LivePlayer {
       },
     };
     this.frames.apply(target, tMs);
+    const alpha = loopFadeAt(tMs, this.scene.clip.sceneDuration, this.fade);
+    this.start?.visible(alpha > 0).opacity(alpha);
   }
 
   private boxes: Map<string, CalqoLayer> | null = null;
@@ -273,6 +325,9 @@ export class LivePlayer {
     for (const wrapper of this.moved) resetWrapper(wrapper);
     refreshCachedAncestors(this.moved);
     this.moved.clear();
+    this.start?.destroy();
+    this.start = null;
+    this.startOf = null;
     this.scene = null;
     this.frames = null;
     this.boxes = null;

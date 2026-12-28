@@ -1,4 +1,5 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import {
   layerCornerRadii,
   roundedRectPath,
@@ -470,7 +471,7 @@ export async function exportArtboardSvg(
   options: SvgExportOptions = {},
 ): Promise<SvgExportResult> {
   const { pixelRatio = 1, embedFonts = true } = options;
-  const artboard = artboardForLocale(source, locale);
+  const artboard = boardWithoutCharts(artboardForLocale(source, locale), locale);
   const warnings: string[] = [];
   const [assets, fontCss] = await Promise.all([
     loadAssetDataUrls(artboard),

@@ -1,4 +1,5 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import { isRichText } from '@/editor/typography/richText';
 import { exportBudget } from './exportBudget';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
@@ -37,7 +38,7 @@ export async function exportPdf(
   signal?: AbortSignal,
 ) {
   if (!sources.length) throw Error('Empty PDF');
-  const boards = sources.map((board) => artboardForLocale(board, locale));
+  const boards = sources.map((board) => boardWithoutCharts(artboardForLocale(board, locale), locale));
   const budget = exportBudget();
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);

@@ -59,6 +59,7 @@ import { ThemeButtons } from '../themes/ThemeButtons';
 import { CameraControls, LayerDepth } from './CameraControls';
 import { AnimatedProperties } from './AnimatedProperties';
 import { MotionReuse } from './MotionReuse';
+import { FormatMotion } from './FormatMotion';
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
 const REVEAL_SPLITS: RevealSplit[] = ['line', 'word', 'letter'];
@@ -212,6 +213,9 @@ export function AnimationInspector() {
           artboard={artboard}
           sceneDuration={sceneDuration}
         />
+      )}
+      {!layer && animated && (
+        <FormatMotion project={project} artboard={artboard} />
       )}
 
       {/* Per-layer slots --------------------------------------------------- */}
@@ -475,7 +479,11 @@ function SlotSection({
       (kind) =>
         isPresetEnabled(kind) && presetSupportsLayerKind(kind, layerKind),
     );
-    return [...ENTER_EXIT_PRESET_KINDS, ...textReveals];
+    return [
+      ...(presetSupportsLayerKind('grow', layerKind) ? ['grow' as const] : []),
+      ...ENTER_EXIT_PRESET_KINDS,
+      ...textReveals,
+    ];
   }, [slot, layerKind]);
   const meta = current ? PRESET_CATALOG[current.kind] : null;
 

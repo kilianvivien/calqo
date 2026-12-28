@@ -1,12 +1,9 @@
 import type { CalqoArtboard, CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
 import { canvasTextMetrics } from '@/editor/typography/richText';
-import { createClipFrames } from '@/editor/rendering/clipFrames';
+import { createClipDrawer, type ClipDrawer } from '@/editor/rendering/loopFade';
 import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
-import {
-  type CreateOffscreenScene,
-  type OffscreenScene,
-} from '@/editor/rendering/offscreenScene';
+import type { CreateOffscreenScene } from '@/editor/rendering/offscreenScene';
 import {
   planGifOutput,
   type AnimExportWarning,
@@ -53,7 +50,7 @@ export interface AnimatedGifExportOptions {
   createScene?: CreateOffscreenScene;
   createEncoder?: () => GifEncoderClient;
   /** Injectable pixel sampler (tests); defaults to a downscale 2D canvas. */
-  sampleFrame?: (scene: OffscreenScene, plan: GifOutputPlan) => Uint8ClampedArray;
+  sampleFrame?: (scene: Pick<ClipDrawer, 'capture'>, plan: GifOutputPlan) => Uint8ClampedArray;
 }
 
 export interface AnimatedGifExportResult {
@@ -180,7 +177,7 @@ export function defaultGifEncoder(): GifEncoderClient {
 
 /** Downscale the scene's current frame into a plan-sized RGBA buffer. */
 function downscaleSampler(): (
-  scene: OffscreenScene,
+  scene: Pick<ClipDrawer, 'capture'>,
   plan: GifOutputPlan,
 ) => Uint8ClampedArray {
   let canvas: HTMLCanvasElement | null = null;
@@ -245,16 +242,15 @@ export async function exportAnimatedGif(
     fragments: clip.fragments,
   });
   const encoder = createEncoder();
-  const frames = createClipFrames(clip);
+  const frames = createClipDrawer(scene, clip, project.clipSettings?.loopFade);
 
   try {
     encoder.init(plan.width, plan.height, plan.frameDelayMs);
     for (let i = 0; i < plan.frameCount; i++) {
       throwIfAborted();
       const tMs = (i / plan.fps) * 1000;
-      frames.apply(scene, tMs);
-      await scene.render();
-      await encoder.addFrame(sampleFrame(scene, plan));
+      await frames.draw(tMs);
+      await encoder.addFrame(sampleFrame(frames, plan));
       onProgress?.({ completedFrames: i + 1, totalFrames: plan.frameCount, locale });
       await yieldToMain();
     }

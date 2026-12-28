@@ -4,6 +4,7 @@ import { createId } from '@/lib/utils/ids';
 import { ANIM_CAPS, LAYER_DISTANCE, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import type {
   ArrowStyle,
+  ChartLayer,
   AutoLayout,
   LayoutItem,
   CalqoArtboard,
@@ -47,6 +48,16 @@ export type LayerPatch = Partial<
   /** Sizing inside an auto-layout parent (1.2). `null` resets it. */
   layoutItem?: LayoutItem | null;
   text?: TextLayer['text'];
+  chart?: ChartLayer['chart'];
+  data?: ChartLayer['data'];
+  format?: ChartLayer['format'];
+  colors?: ChartLayer['colors'];
+  showValues?: boolean;
+  showLabels?: boolean;
+  showLegend?: boolean;
+  /** Chart-only. `null` goes back to the automatic value. */
+  max?: number | null;
+  from?: number | null;
   style?: Partial<TextLayer['style']>;
   /** Text-only effects (1.0 B7). `null` clears them. */
   textEffects?: TextEffects | null;
@@ -326,6 +337,20 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.markerGap !== undefined) layer.markerGap = patch.markerGap;
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
   }
+  if (layer.type === 'chart') {
+    if (patch.style) layer.style = { ...layer.style, ...patch.style };
+    if (patch.chart) layer.chart = patch.chart;
+    if (patch.data) layer.data = patch.data;
+    if (patch.format) layer.format = patch.format;
+    if (patch.colors) layer.colors = patch.colors;
+    for (const key of ['showValues', 'showLabels', 'showLegend'] as const)
+      if (patch[key] !== undefined) layer[key] = patch[key];
+    for (const key of ['max', 'from'] as const) {
+      const value = patch[key];
+      if (value === null) delete layer[key];
+      else if (value !== undefined) layer[key] = value;
+    }
+  }
   if (patch.textScale !== undefined) scaleTextLayer(layer, patch.textScale);
   if (isGroupLayer(layer) && patch.groupScale) {
     const { sx, sy } = patch.groupScale;
@@ -394,13 +419,14 @@ export function boundingBox(layers: CalqoLayer[]): {
 
 /** Scale the type of a text or list, with every size that goes with it. */
 function scaleTextLayer(layer: CalqoLayer, k: number): void {
-  if (layer.type !== 'text' && layer.type !== 'list') return;
+  if (layer.type !== 'text' && layer.type !== 'list' && layer.type !== 'chart')
+    return;
   layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
   layer.style.letterSpacing *= k;
   if (layer.type === 'text') {
     if (layer.textEffects) scaleTextEffects(layer.textEffects, k);
     scaleTypography(layer, k);
-  } else {
+  } else if (layer.type === 'list') {
     layer.markerGap *= k;
     if (layer.marker.size) layer.marker.size *= k;
   }
@@ -428,7 +454,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
 
 /** Scale how far a part of a group travels, so a smaller copy of the group moves
  * in proportion. */
-function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
+export function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
   const animation = layer.animation;
   if (!animation) return;
   const origin = motionOrigin(animation);

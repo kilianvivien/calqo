@@ -4,6 +4,7 @@ import type {
   CalqoArtboard,
   CalqoLayer,
   CalqoProject,
+  Camera,
   LayerAnimation,
 } from '@/lib/schema';
 import {
@@ -25,9 +26,11 @@ function artboardWithPreview(
   artboard: CalqoArtboard,
   preview: PreviewPreset | null,
   previewAnimations: Record<string, LayerAnimation | null> | null = null,
+  previewCamera?: Camera,
 ): CalqoArtboard {
   if (!preview && !previewAnimations) return artboard;
   const clone = structuredClone(artboard);
+  if (previewCamera) clone.camera = previewCamera;
   if (previewAnimations) {
     const replace = (layers: CalqoLayer[]) => {
       for (const layer of layers) {
@@ -98,6 +101,7 @@ export function useAnimationPlayback({
   const seekEpoch = useAnimationPlaybackStore((s) => s.seekEpoch);
   const preview = useAnimationPlaybackStore((s) => s.preview);
   const previewAnimations = useAnimationPlaybackStore((s) => s.previewAnimations);
+  const previewScene = useAnimationPlaybackStore((s) => s.previewScene);
   const loopRange = useAnimationPlaybackStore((s) => s.loopRange);
   const bind = useAnimationPlaybackStore((s) => s.bind);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
@@ -111,13 +115,23 @@ export function useAnimationPlayback({
   useEffect(() => () => player.reset(), [player]);
   // Previews are part of the scene, so scrubbing one does not build it again.
   const shown = useMemo(
-    () => artboardWithPreview(artboard, preview, previewAnimations),
-    [artboard, preview, previewAnimations],
+    () =>
+      artboardWithPreview(
+        artboard,
+        preview,
+        previewAnimations,
+        previewScene?.camera,
+      ),
+    [artboard, preview, previewAnimations, previewScene],
   );
 
   const locale = project.activeContentLocale;
   const fps = project.clipSettings?.fps ?? 30;
   const sceneDuration = artboard.timing?.duration ?? 5000;
+  const loopFade =
+    previewScene?.loopFade === undefined
+      ? project.clipSettings?.loopFade
+      : (previewScene.loopFade ?? undefined);
 
   // Bind the transport to this artboard; a context switch stops & rewinds.
   useEffect(() => {
@@ -153,6 +167,8 @@ export function useAnimationPlayback({
       wrappers: wrapperRefs.current,
       nodes: nodeRefs.current,
     });
+
+    player.fadeIntoStart(loopFade);
 
     const draw = (tMs: number) => {
       player.draw(tMs);
@@ -214,6 +230,7 @@ export function useAnimationPlayback({
     shown,
     player,
     loopRange,
+    loopFade,
     project.id,
     locale,
     fps,

@@ -158,6 +158,9 @@ function collectUsedIds(project: CalqoProject): Set<string> {
       used.add(layer.id);
       if (layer.type === 'list')
         layer.items.forEach((item) => used.add(item.id));
+      if (layer.type === 'chart')
+        for (const { id } of [...layer.data.columns, ...layer.data.rows])
+          used.add(id);
     }
   }
   return used;
@@ -186,6 +189,10 @@ function reassignCollidingIds(
     layer.items.forEach((item) => {
       item.id = claim(item.id, 'item');
     });
+  }
+  if (layer.type === 'chart') {
+    for (const column of layer.data.columns) column.id = claim(column.id, 'col');
+    for (const row of layer.data.rows) row.id = claim(row.id, 'row');
   }
   if (isGroupLayer(layer)) {
     layer.children.forEach((child) => reassignCollidingIds(child, used, idMap));

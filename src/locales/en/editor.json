@@ -515,7 +515,7 @@
     "image": "Image",
     "svg": "Icon / SVG",
     "emoji": "Emoji",
-    "elements": "Icons, emoji and QR codes",
+    "elements": "Icons, emoji, QR codes and charts",
     "imageFile": "Choose a file…"
   },
   "workspace": {
@@ -1771,7 +1771,8 @@
       "fold": "Fold",
       "sway": "Sway",
       "turn": "Turn",
-      "letter-turn": "Letter turn"
+      "letter-turn": "Letter turn",
+      "grow": "Grow"
     },
     "directions": {
       "up": "Up",
@@ -1818,8 +1819,12 @@
         "slide": "Slide",
         "flip": "Flip",
         "cube": "Cube",
-        "stack": "Stack"
-      }
+        "stack": "Stack",
+        "match": "Match move"
+      },
+      "match_one": "{{from}} → {{to}}: 1 layer moves to its new place ({{names}}).",
+      "match_other": "{{from}} → {{to}}: {{count}} layers move to their new place ({{names}}).",
+      "matchNone": "{{from}} → {{to}}: these boards share no layer, so they fade. Give two layers the same name, or duplicate a board."
     },
     "errors": {
       "invalid": "That animation isn't valid.",
@@ -1844,7 +1849,20 @@
       "range": "Loop {{start}}–{{end}}s",
       "clear": "Clear",
       "seam": "Check seamless loop",
-      "seamHint": "Play the last and first second back to back to spot a jump at the loop point."
+      "seamHint": "Play the last and first second back to back to spot a jump at the loop point.",
+      "perfect": "Perfect loop",
+      "perfectHint": "End the clip the way it starts, so that it repeats without a jump.",
+      "close": "Close",
+      "way": "How the loop closes",
+      "motion": "Motion goes back",
+      "fade": "Crossfade",
+      "camera": "Camera",
+      "motionChanges": "These end on their first pose: {{names}}.",
+      "motionNone": "The motion already ends as it starts.",
+      "length": "Length",
+      "fadeHint": "The last moments fade into the first frame, in the MP4 and GIF of every board and of the whole clip. An HTML export plays once and stays the same.",
+      "noFade": "Remove crossfade",
+      "apply": "Apply"
     },
     "timeline": {
       "title": "Timeline",
@@ -1984,13 +2002,24 @@
         "photo-grain": "Grain",
         "tiltX": "Lean",
         "tiltY": "Turn",
-        "depth": "Towards viewer"
+        "depth": "Towards viewer",
+        "grow": "Growth"
       }
     },
     "splits": {
       "line": "By line",
       "word": "By word",
       "letter": "By letter"
+    },
+    "formats": {
+      "title": "Other formats",
+      "hint": "Copy this motion to the same layers on other boards. Travel follows the format, and a scene gets longer when a language needs more time to read.",
+      "layers_one": "1 layer",
+      "layers_other": "{{count}} layers",
+      "longer": "scene of {{seconds}} s to read it all",
+      "copy": "Copy motion",
+      "done_one": "Motion copied to 1 board",
+      "done_other": "Motion copied to {{count}} boards"
     }
   },
   "presets": {
@@ -3135,5 +3164,54 @@
     "depthTitle": "Depth",
     "depth": "In front",
     "depthHint": "Shows only while the camera moves. Below zero is behind the board."
+  },
+  "chart": {
+    "title": "Chart",
+    "kind": "Type",
+    "kinds": {
+      "column": "Columns",
+      "bar": "Bars",
+      "line": "Line",
+      "pie": "Pie",
+      "donut": "Donut",
+      "progress": "Progress bars",
+      "counter": "Counter",
+      "countdown": "Countdown"
+    },
+    "data": "Data",
+    "pasteHint": "Paste a range from Numbers or Excel here to replace the table.",
+    "label": "Label",
+    "series": "Series",
+    "rowLabel": "Label of row {{row}}",
+    "cell": "Row {{row}}, series {{column}}",
+    "seriesName": "Name of series {{column}}",
+    "addRow": "Add row",
+    "addColumn": "Add series",
+    "removeRow": "Delete row {{row}}",
+    "removeColumn": "Delete series {{column}}",
+    "value": "Value",
+    "from": "Counts from",
+    "format": "Numbers",
+    "styles": {
+      "number": "Number",
+      "percent": "Percent",
+      "currency": "Currency",
+      "time": "Time"
+    },
+    "currency": "Currency",
+    "decimals": "Decimals",
+    "compact": "Short (12K)",
+    "prefix": "Before",
+    "suffix": "After",
+    "max": "Full scale",
+    "auto": "Auto",
+    "show": "Show",
+    "values": "Values",
+    "labels": "Labels",
+    "legend": "Legend",
+    "colors": "Colors",
+    "color": "Color {{index}}",
+    "cut": "The table was too large. The chart shows the first rows and columns.",
+    "unreadable": "No numbers found in this file."
   }
 }

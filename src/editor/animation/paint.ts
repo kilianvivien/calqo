@@ -23,6 +23,7 @@ import {
   outlineLength,
   trimLine,
 } from '@/editor/paths/pathLength';
+import { chartAt, restingGrowth } from '@/editor/charts/chartLayers';
 import { applyEasing } from './easing';
 import { shapeOutline } from './morph';
 import { withTracking } from './tracking';
@@ -88,6 +89,8 @@ export function restingPaint(
         (isOpenShape(layer) || (layer.stroke?.width ?? 0) > 0)
         ? 1
         : null;
+    case 'grow':
+      return layer.type === 'chart' ? restingGrowth(layer) : null;
     case 'letter-spacing':
       return layer.type === 'text' ? (layer.style.letterSpacing ?? 0) : null;
     case 'color':
@@ -142,6 +145,7 @@ export const PAINT_PROPS: readonly PaintProp[] = [
   'gradient',
   'stroke-color',
   'draw',
+  'grow',
   'corner-radius',
   'path',
   'letter-spacing',
@@ -355,6 +359,9 @@ export function paintLayer(layer: CalqoLayer, values: PaintValues): CalqoLayer {
       else out = withTracking(out, spacing - style.letterSpacing);
     }
     out = { ...out, style } as CalqoLayer;
+  } else if (out.type === 'chart') {
+    const grow = number('grow');
+    if (grow !== undefined) out = chartAt(out, grow);
   } else if (out.type === 'image') {
     if (radius !== undefined && out.mask) out.mask = { ...out.mask, radius };
     const filters: ImageFilters = { ...out.filters };

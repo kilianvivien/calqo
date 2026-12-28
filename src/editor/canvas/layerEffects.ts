@@ -26,6 +26,7 @@ export function layerStack(layer: CalqoLayer): StackEffect[] {
     (layer.type === 'image' ||
       layer.type === 'group' ||
       layer.type === 'list' ||
+      layer.type === 'chart' ||
       layer.type === 'text' ||
       (layer.type === 'shape' && layer.sticker))
   ) {

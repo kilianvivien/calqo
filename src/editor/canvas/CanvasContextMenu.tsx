@@ -65,6 +65,7 @@ export function CanvasContextMenu({
           'insert.image',
           'insert.svg',
           'insert.qr',
+          'insert.chart',
           'insert.brush',
           'insert.pen',
           'insert.rect',
