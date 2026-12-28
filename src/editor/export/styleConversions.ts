@@ -19,9 +19,9 @@ export function escapeMarkup(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** CSS background for a fill. Solid and linear/radial gradients convert
+/** CSS background for a fill on a `w` × `h` box. Solid and linear/radial gradients convert
  * faithfully; pattern and image fills return null (callers fall back). */
-export function fillToCss(fill: Fill): string | null {
+export function fillToCss(fill: Fill, w: number, h: number): string | null {
   if (fill.type === 'solid') return fill.color;
   if (fill.type === 'linear') {
     const stops = fill.stops
@@ -35,7 +35,8 @@ export function fillToCss(fill: Fill): string | null {
     const stops = fill.stops
       .map((stop) => `${stop.color} ${round(stop.offset * 100)}%`)
       .join(', ');
-    return `radial-gradient(circle, ${stops})`;
+    // As far as `fillProps` paints it. CSS would go on to the corners.
+    return `radial-gradient(circle ${round(Math.max(w, h) / 2)}px, ${stops})`;
   }
   return null;
 }

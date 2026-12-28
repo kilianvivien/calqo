@@ -19,7 +19,6 @@ import type { RichGlyphRun } from '@/editor/typography/richText';
 import { frameCountFor } from './animatedFrameExport';
 import { createDataUrlPool, paintMarkup, type PaintFrame } from './paintCss';
 import type {
-  BackgroundFill,
   CalqoArtboard,
   CalqoLayer,
   CalqoProject,
@@ -500,7 +499,7 @@ function textLayerHtml(layer: TextLayer, locale: string): string {
   let fillCss = '';
   if (fill?.type === 'solid') fillCss = `color:${fill.color};`;
   else if (fill && (fill.type === 'linear' || fill.type === 'radial'))
-    fillCss = `background:${fillToCss(fill)};-webkit-background-clip:text;background-clip:text;color:transparent;`;
+    fillCss = `background:${fillToCss(fill, layer.w, layer.h)};-webkit-background-clip:text;background-clip:text;color:transparent;`;
   const css =
     boxCss(layer) +
     commonEffectsCss(layer) +
@@ -598,13 +597,13 @@ function shapeIsCssNative(layer: CalqoLayer): boolean {
   if (layer.type !== 'shape') return false;
   if (layer.shape !== 'rect' && layer.shape !== 'ellipse') return false;
   if (layer.stroke && layer.stroke.width > 0) return false;
-  return fillToCss(layer.fill) !== null;
+  return fillToCss(layer.fill, layer.w, layer.h) !== null;
 }
 
 function shapeDivHtml(
   layer: Extract<CalqoLayer, { type: 'shape' }>,
 ): string {
-  const background = fillToCss(layer.fill) ?? 'transparent';
+  const background = fillToCss(layer.fill, layer.w, layer.h) ?? 'transparent';
   let css =
     boxCss(layer) + commonEffectsCss(layer) + `background:${background};`;
   if (layer.shape === 'ellipse') css += 'border-radius:50%;';
@@ -886,7 +885,7 @@ async function stillHtml(
 }
 
 function backgroundHtml(
-  background: BackgroundFill,
+  { background, width, height }: CalqoArtboard,
   assets: RenderAssets<string>,
 ): { css: string; node: string } {
   if (background.type === 'image') {
@@ -902,7 +901,10 @@ function backgroundHtml(
       : '';
     return { css: 'background:#FFFFFF;', node };
   }
-  return { css: `background:${fillToCss(background) ?? '#FFFFFF'};`, node: '' };
+  return {
+    css: `background:${fillToCss(background, width, height) ?? '#FFFFFF'};`,
+    node: '',
+  };
 }
 
 export function analyzeHtmlFidelity(artboards: CalqoArtboard[]): HtmlExportWarning[] {
@@ -1022,7 +1024,7 @@ export async function exportArtboardHtmlLayout(
   if (anim?.paintCss.size)
     animCss = [animCss, ...anim.paintCss.values()].filter(Boolean).join('\n');
 
-  const background = backgroundHtml(artboard.background, assets);
+  const background = backgroundHtml(artboard, assets);
   const unique = [...new Map(warnings.map((warning) => [warningIdentity(warning), warning])).values()];
   const title = escapeMarkup(options.title ?? artboard.name);
   const notes = unique.map((warning) => `  - ${warning.tier}:${warning.code}${warning.reason ? `:${warning.reason}` : ''}${warning.layerName ? ` (${warning.layerName})` : ''}`).join('\n');
