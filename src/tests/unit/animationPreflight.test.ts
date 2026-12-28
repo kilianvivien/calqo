@@ -32,11 +32,11 @@ describe('animation export preflight', () => {
     artboard.layers.push(layer);
     const issues = animationPreflight(artboard, 30);
     const gif = preflightForFormat(issues, 'gif');
-    expect(gif.find((issue) => issue.code === 'gifTooLong')).toMatchObject({
+    expect(gif.find((issue) => issue.code === 'imageTooLong')).toMatchObject({
       blocking: true,
       suggest: 'mp4',
     });
-    expect(gif.find((issue) => issue.code === 'gifFrameRate')?.blocking).toBe(
+    expect(gif.find((issue) => issue.code === 'imageFrameRate')?.blocking).toBe(
       false,
     );
     expect(

@@ -15,6 +15,7 @@ mod finder;
 mod gestures;
 mod mcp;
 mod models;
+mod notify;
 mod pasteboard;
 mod power;
 mod relocate;
@@ -942,6 +943,8 @@ pub fn run() {
             appearance::system_appearance,
             appearance::set_window_material,
             activity::set_busy,
+            notify::allow_notifications,
+            notify::notify,
             power::saving_power,
             color_sampler::pick_screen_color,
             gestures::haptic_tick,

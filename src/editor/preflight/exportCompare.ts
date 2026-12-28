@@ -1,6 +1,6 @@
 import type { CalqoArtboard } from '@/lib/schema';
 import { defaultBitrate } from '@/lib/adapters/video/webCodecsVideoExportAdapter';
-import { GIF_CAPS } from '@/editor/export/animationExportReadiness';
+import { IMAGE_CAPS } from '@/editor/export/animationExportReadiness';
 import type { RasterExportOptions } from '@/editor/export/rasterExport';
 
 /** Compare export settings for one artboard (1.2, Phase 5). Still formats
@@ -79,10 +79,10 @@ export function estimateMotionExports(
     height,
     bytes: Math.round((defaultBitrate(codec, width, height) * seconds) / 8),
   });
-  const scale = Math.min(1, GIF_CAPS.maxLongEdge / Math.max(width, height));
+  const scale = Math.min(1, IMAGE_CAPS.gif.maxLongEdge / Math.max(width, height));
   const gw = Math.round(width * scale);
   const gh = Math.round(height * scale);
-  const frames = Math.ceil(seconds * Math.min(fps, GIF_CAPS.maxFps));
+  const frames = Math.ceil(seconds * Math.min(fps, IMAGE_CAPS.gif.maxFps));
   // Palette GIF frames compress to roughly a third of a byte per pixel on
   // typical social graphics; the first frame costs about a full byte.
   const gif = Math.round(gw * gh * (1 + (frames - 1) * 0.35));

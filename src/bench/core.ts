@@ -1,10 +1,6 @@
 import { loadCore, type Core } from '@/lib/core';
 import { packbitsPlanes } from '@/editor/compute/packbits';
-import {
-  createInlineGifEncoder,
-  exportAnimatedGif,
-  type GifEncoderClient,
-} from '@/editor/export/gif/gifExport';
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import { crc32 } from '@/editor/export/zip';
 import {
   blobToImageData,
@@ -20,7 +16,7 @@ import {
 import { operate } from '@/editor/paths/operations';
 import type { RetouchStroke, ShapeLayer } from '@/lib/schema';
 import { RETOUCH_LIMITS as limits } from '@/lib/schema/budgets';
-import { buildFixture, seededRandom } from './fixtures';
+import { seededRandom } from './fixtures';
 
 /**
  * Compares the shared Rust core with the TypeScript it could replace, on the
@@ -278,45 +274,6 @@ export async function benchmarkCore() {
     ),
   };
 
-  const coreEncoder = (): GifEncoderClient => {
-    let size = { width: 0, height: 0, delay: 0 };
-    const parts: Uint8Array[] = [];
-    return {
-      init(w, h, delay) {
-        size = { width: w, height: h, delay };
-      },
-      async addFrame(rgba) {
-        parts.push(
-          core.gifFrame(
-            rgba,
-            size.width,
-            size.height,
-            size.delay,
-            0,
-            !parts.length,
-          ),
-        );
-      },
-      async finish() {
-        return new Uint8Array(
-          await new Blob(parts as BlobPart[]).arrayBuffer(),
-        );
-      },
-      cancel() {},
-    };
-  };
-  const { project } = buildFixture('animation');
-  const artboard = {
-    ...project.artboards[0],
-    timing: { ...project.artboards[0].timing, duration: 1000 },
-  } as (typeof project.artboards)[number];
-  const gif = (createEncoder: () => GifEncoderClient) => () =>
-    exportAnimatedGif({
-      project,
-      artboard,
-      locale: project.activeContentLocale,
-      createEncoder,
-    });
   const frame = await createImageBitmap(image, {
     resizeWidth: 800,
     resizeHeight: 600,
@@ -328,18 +285,15 @@ export async function benchmarkCore() {
   results.gif = {
     input: 'one 800 × 600 photo frame',
     ...(await compare(
-      async () => {
-        const encoder = createInlineGifEncoder();
-        encoder.init(800, 600, 40);
-        await encoder.addFrame(rgba);
+      () => {
+        const palette = quantize(rgba, 256);
+        GIFEncoder().writeFrame(applyPalette(rgba, palette), 800, 600, {
+          palette,
+          delay: 40,
+        });
       },
       () => core.gifFrame(rgba, 800, 600, 40, 0, true),
     )),
-    wholeTask: await compare(
-      gif(createInlineGifEncoder),
-      gif(coreEncoder),
-      3,
-    ),
   };
 
   const archive = new Uint8Array(image.data.buffer);

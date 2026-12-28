@@ -5,7 +5,7 @@ import {
   isArtboardAnimatable,
   isCodecUsable,
   mp4ConfigWarnings,
-  planGifOutput,
+  planImageOutput,
 } from '@/editor/export/animationExportReadiness';
 import { v2AllPresetsProject, v2StaticProject } from '../fixtures/animation/fixtures';
 import type { VideoCapabilities } from '@/lib/adapters/video/VideoExportAdapter';
@@ -40,17 +40,16 @@ describe('animation export readiness', () => {
   });
 
   it('caps GIF duration, long edge, and fps while preserving aspect ratio', () => {
-    const plan = planGifOutput(1080, 1920, 60, 60_000);
+    const plan = planImageOutput('gif', 1080, 1920, 60, 60_000);
     expect(plan).toEqual({
       width: 405,
       height: 720,
       fps: 15,
       durationMs: 15_000,
-      frameDelayMs: 67,
       frameCount: 225,
       adjusted: true,
     });
-    expect(planGifOutput(400, 300, 15, 1_000).adjusted).toBe(false);
+    expect(planImageOutput('gif', 400, 300, 15, 1_000).adjusted).toBe(false);
   });
 
   it('normalizes dimensions and emits structured, localizable MP4 warnings', () => {
@@ -71,8 +70,8 @@ describe('animation export readiness', () => {
   });
 
   it('builds stable warning identities from codes and interpolation parameters', () => {
-    expect(animWarningIdentity({ code: 'gifCaps', params: { fps: 15 } })).toBe(
-      'gifCaps:{"fps":15}',
+    expect(animWarningIdentity({ code: 'imageCaps', params: { fps: 15 } })).toBe(
+      'imageCaps:{"fps":15}',
     );
     expect(animWarningIdentity({ code: 'cancellation' })).toBe('cancellation:{}');
   });

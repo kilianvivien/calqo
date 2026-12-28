@@ -113,6 +113,40 @@ export interface LibraryItemRecord {
   assets: LibraryAsset[];
 }
 
+/** One file of the export queue (1.4). A file being drawn is stored as waiting,
+ * so a restart begins it again. */
+export interface ExportJobRecord {
+  id: string;
+  batchId: string;
+  createdAt: number;
+  format: 'mp4' | 'gif' | 'webp' | 'apng' | 'hevc' | 'prores';
+  transparent: boolean;
+  /** A board, or the whole clip. */
+  artboardId: string | null;
+  locale: string;
+  /** File name with its extension. */
+  name: string;
+  /** What it shows: the board and project names. */
+  title: string;
+  projectName: string;
+  status: 'waiting' | 'done' | 'failed';
+  /** Why it failed (`exportQueue.errors.*`). */
+  error?: 'asset' | 'unavailable' | 'failed';
+  width?: number;
+  height?: number;
+  bytes?: number;
+  savedAt?: number;
+  savedPath?: string;
+}
+
+/** The project as it was when its exports were asked for. */
+export interface ExportBatchRecord {
+  id: string;
+  project: CalqoProject;
+  /** Files that were missing already, so their absence is not an error. */
+  missing: string[];
+}
+
 export class CalqoDatabase extends Dexie {
   agentChats!: Table<AgentChat, string>;
   projects!: Table<ProjectRecord, string>;
@@ -122,6 +156,9 @@ export class CalqoDatabase extends Dexie {
   starters!: Table<StarterRecord, string>;
   brandProfiles!: Table<BrandProfileRecord, string>;
   library!: Table<LibraryItemRecord, string>;
+  exportJobs!: Table<ExportJobRecord, string>;
+  exportBatches!: Table<ExportBatchRecord, string>;
+  exportFiles!: Table<{ id: string; blob: Blob }, string>;
 
   constructor() {
     super('calqo');
@@ -140,6 +177,12 @@ export class CalqoDatabase extends Dexie {
     this.version(4).stores({ library: 'id, kind, name, updatedAt' });
     // v5: artboards in their own records (1.3). Projects move over when saved.
     this.version(5).stores({ boards: '[projectId+id], projectId' });
+    // v6: the export queue (1.4), with its finished files.
+    this.version(6).stores({
+      exportJobs: 'id, batchId',
+      exportBatches: 'id',
+      exportFiles: 'id',
+    });
   }
 }
 

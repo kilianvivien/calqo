@@ -33,6 +33,9 @@
         },
         {
           "path": "$TEMP/calqo-export-*.mp4"
+        },
+        {
+          "path": "$TEMP/calqo-export-*.mov"
         }
       ]
     },

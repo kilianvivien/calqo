@@ -45,7 +45,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 | **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
 | **Localize** | Write several versions of each text layer. Change the content language independently of the editor interface. |
 | **Animate** | Reveal a headline word by word, add a transition between artboards and preview the result on the canvas. |
-| **Export** | Save PNG, JPEG, WebP, SVG, PDF, editable HTML, MP4 or GIF. Group artboards into a carousel and export one PDF per language. [Compare export formats →](docs/export-fidelity.md) |
+| **Export** | Save PNG, JPEG, WebP, SVG, PDF, editable HTML, MP4, GIF, animated WebP or animated PNG. Group artboards into a carousel and export one PDF per language. [Compare export formats →](docs/export-fidelity.md) |
 | **Keep your work** | Store projects on your device, move them as open JSON files with embedded assets, or back up your whole library. |
 
 ## Starter gallery
@@ -353,10 +353,12 @@ each can be undone.
 
 ## Animate mode
 
-On desktop, switch from **Design** to **Animate** and select a layer.
+Switch from **Design** to **Animate** and select a layer.
 Combine an entrance, an emphasis and an exit, or use pose keyframes for
-more control. Scrub the preview, then export locally to MP4, GIF or
-self-contained animated HTML.
+more control. Scrub the preview, then export locally to MP4, GIF,
+animated WebP, animated PNG or self-contained animated HTML. Several boards, languages
+and formats go in one queue, which goes on after a restart. On a phone, the timeline is
+not available.
 
 Expand the timeline to see every layer on one playhead. Drag or nudge
 timing, stagger several layers, loop a range and check the loop seam.
@@ -375,12 +377,11 @@ motion.
 | Exit | Fade, slide, pop, wipe, blur |
 
 Adjust timing, direction, distance and easing without changing the static layout.
-Clips run up to 60 seconds. GIF has additional size, duration and frame-rate
-limits. The export dialog shows any adjustments.
+Clips run up to 60 seconds. Animated images have additional size, duration and
+frame-rate limits. The export dialog shows any adjustments.
 
 On Apple Silicon, Calqo uses VideoToolbox for hardware encoding and falls
 back to WebCodecs when needed. Choose a preference in **Settings → Video encoder**.
-Phone editing is limited to static designs.
 
 </details>
 

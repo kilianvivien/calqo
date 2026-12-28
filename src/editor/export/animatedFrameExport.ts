@@ -5,6 +5,7 @@ import { createClipDrawer } from '@/editor/rendering/loopFade';
 import { createSceneRenderer } from '@/editor/rendering/createSceneRenderer';
 import type { CreateOffscreenScene } from '@/editor/rendering/offscreenScene';
 import { videoExport } from '@/lib/adapters';
+import { isAlphaCodec } from '@/lib/adapters/video/VideoExportAdapter';
 import type {
   VideoCodecId,
   VideoExportAdapter,
@@ -91,7 +92,8 @@ export function frameTimestampMicros(index: number, framesPerSecond: number): nu
 }
 
 /**
- * Render + encode one artboard at one locale to an MP4. Throws `AbortError` if
+ * Render + encode one artboard at one locale to an MP4, or to a QuickTime file
+ * without the background for a codec that keeps transparency. Throws `AbortError` if
  * the signal fires; on any failure the session is cancelled and the scene
  * disposed before rethrowing.
  */
@@ -132,17 +134,23 @@ export async function exportAnimatedVideo(
     textMetrics: canvasTextMetrics(),
   });
 
+  const transparent = isAlphaCodec(codec);
   const scene = await createScene({
     artboard,
     locale,
     outputWidth: width,
     outputHeight: height,
-    opaqueBackground: true,
+    opaqueBackground: !transparent,
     fragments: clip.fragments,
   });
 
   let session: Awaited<ReturnType<VideoExportAdapter['begin']>> | null = null;
-  const frames = createClipDrawer(scene, clip, project.clipSettings?.loopFade);
+  const frames = createClipDrawer(
+    scene,
+    clip,
+    project.clipSettings?.loopFade,
+    transparent,
+  );
 
   try {
     session = await adapter.begin({

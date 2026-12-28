@@ -73,6 +73,14 @@ export const desktop = {
   async setBusy(busy: boolean): Promise<void> {
     if (isMac) await invoke('set_busy', { busy });
   },
+  /** Ask macOS once whether Calqo may show notifications. */
+  async allowNotifications(): Promise<boolean> {
+    return isMac ? invoke<boolean>('allow_notifications') : false;
+  },
+  /** Say that long work ended, while the person is in another app. */
+  async notify(title: string, body: string): Promise<void> {
+    if (isMac) await invoke('notify', { title, body });
+  },
   /** Whether the Mac asks for less work: Low Power Mode, or running hot. */
   async savingPower(): Promise<boolean> {
     return isMac ? invoke<boolean>('saving_power') : false;

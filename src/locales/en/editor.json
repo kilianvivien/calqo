@@ -936,7 +936,7 @@
   "export": {
     "title": "Export",
     "subtitle": "Save your design as an image, a PDF or a web page.",
-    "animationSubtitle": "Save this animation as a video or a GIF.",
+    "animationSubtitle": "Save this animation as a video or an animated image.",
     "close": "Close",
     "import": "Import .calqo",
     "importFailed": "Could not import this file. It may be invalid or corrupted.",
@@ -980,21 +980,15 @@
     "warnEnvelopeSize": "The project file will be about {{size}} MB. Make its images smaller before you share it.",
     "warnEnvelopeContributors": "Largest files: {{names}}.",
     "fidelityNotes": "What changes in the web page",
-    "codecH264": "Plays everywhere",
     "videoUnavailable": "Video export isn't available in this browser. Try GIF, or open Calqo in Chrome or the desktop app.",
     "videoNotAnimated": "Animate a layer first, then export.",
-    "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}}s · ~{{frames}} frames",
     "videoCancel": "Cancel",
-    "videoRendering": "Rendering… ({{done}}/{{total}} frames)",
-    "videoEncoding": "Finalizing video…",
     "videoCancelled": "Export cancelled.",
-    "gifCapsHint": "A GIF can last {{seconds}} s, at {{size}} px and {{fps}} images per second at most.",
-    "animWarningsTitle": "Export notes",
     "animWarnings": {
       "unsupportedCodec": "{{codec}} does not work here. Calqo uses another format.",
       "softwareEncoding": "This device has no fast video encoder, so the export may take longer.",
       "oddDimensionAdjusted": "The video is {{width}}×{{height}}, because video sizes must be even numbers.",
-      "gifCaps": "The GIF is {{width}}×{{height}}, {{fps}} images per second and {{seconds}} s, to keep its size down.",
+      "imageCaps": "The {{format}} is {{width}}×{{height}}, {{fps}} images per second and {{seconds}} s, to keep its size down.",
       "unsupportedEffect": "{{name}}: one effect will look a little different in this format.",
       "missingAsset": "{{name}}: a missing file is left out.",
       "memoryFallback": "This clip is large and needs a lot of memory.",
@@ -1038,15 +1032,13 @@
     "preflight": {
       "title": "Before you export",
       "codes": {
-        "gifTooLong": "GIF stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
-        "gifFrameRate": "GIF plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
+        "imageTooLong": "{{format}} stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
+        "imageFrameRate": "{{format}} plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
         "htmlMotionFlattened": "{{name}} is drawn as part of an image in HTML, so its own motion is lost.",
         "timingConflict": "{{name}} has timing that does not fit the scene and will be trimmed."
       },
       "switchTo": "Export as {{format}} instead",
       "accept": {
-        "mp4": "Export anyway",
-        "gif": "Export anyway with the GIF limits",
         "html": "Export anyway without this motion"
       }
     },
@@ -1054,6 +1046,64 @@
     "reviewIssues_other": "The review found {{count}} issues across all formats and languages.",
     "reveal": "Show in Finder",
     "savePart": "Save part {{part}}"
+  },
+  "exports": {
+    "title": "Exports",
+    "subtitle": "Finished files stay here until you save them.",
+    "empty": "No exports yet.",
+    "formats": "Formats",
+    "sizes": "{{count}} sizes",
+    "output": "{{size}} · {{fps}} images per second · {{seconds}} s",
+    "about": {
+      "mp4": "Plays everywhere.",
+      "gif": "Works in email and chat. Few colors, no sound.",
+      "webp": "Small and in full color, for websites. No sound.",
+      "apng": "Exact colors, in a large file. No sound.",
+      "hevc": "Transparent video for Apple apps.",
+      "prores": "Transparent video for editing, in a very large file."
+    },
+    "wholeClip": "Whole clip",
+    "allAnimated": "All animated ({{count}})",
+    "noWebp": "This browser cannot write animated WebP. APNG also keeps transparency.",
+    "unavailable": "This device cannot write this format.",
+    "clipNotTransparent": "A whole clip has a background. Choose an artboard instead.",
+    "transparentOnly": "MP4 and GIF keep the background.",
+    "acceptLimits": "Export anyway with these limits",
+    "start": "Export {{count}} files",
+    "open_one": "{{count}} export",
+    "open_other": "{{count}} exports",
+    "waiting": "Waiting",
+    "paused": "Paused",
+    "drawing": "Drawing… {{percent}}%",
+    "saved": "Saved",
+    "save": "Save",
+    "saveFile": "Save {{name}}",
+    "saveAll": "Save all ({{count}})",
+    "saveFailed": "The files could not be saved. Try again, or choose another folder.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Try again",
+    "remove": "Remove {{name}}",
+    "clear": "Clear all",
+    "errors": {
+      "asset": "An image was deleted after this export was asked for.",
+      "unavailable": "This device cannot write this format.",
+      "failed": "The export failed. Try again."
+    },
+    "notice": {
+      "running": "Exporting {{done}} of {{total}}…",
+      "waiting_one": "{{count}} export is not finished.",
+      "waiting_other": "{{count}} exports are not finished.",
+      "ready_one": "{{count}} file is ready.",
+      "ready_other": "{{count}} files are ready.",
+      "failed_one": "{{count}} export failed.",
+      "failed_other": "{{count}} exports failed.",
+      "show": "Show",
+      "close": "Hide this message"
+    },
+    "notify": {
+      "title": "Export finished"
+    }
   },
   "recovery": {
     "title": "Import recovery",
@@ -1410,7 +1460,15 @@
       "deleteTitle": "Delete project",
       "deleteMessage": "Delete “{{name}}”? This cannot be undone."
     },
+    "animate": {
+      "done": "Done animating",
+      "title": "Animation",
+      "choose": "Select a layer on the canvas to animate it."
+    },
     "toolbar": {
+      "animate": "Animate",
+      "effects": "Effects",
+      "themes": "Themes",
       "add": "Add",
       "text": "Text",
       "crop": "Crop",
@@ -1512,6 +1570,7 @@
       "alignBottom": "Align bottom"
     },
     "export": {
+      "motion": "Video and animation",
       "title": "Export & share",
       "scale": "Size",
       "transparent": "Transparent background",

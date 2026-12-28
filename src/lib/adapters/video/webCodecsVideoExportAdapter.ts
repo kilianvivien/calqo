@@ -19,7 +19,11 @@ import type {
   VideoExportSession,
   VideoSinkChunk,
 } from './VideoExportAdapter';
-import { unavailableCapabilities } from './VideoExportAdapter';
+import {
+  isAlphaCodec,
+  noAlphaCodecs,
+  unavailableCapabilities,
+} from './VideoExportAdapter';
 
 /**
  * WebCodecs + Mediabunny video export adapter (plan §6.3 / §7, AN-2.2). Browser
@@ -29,7 +33,8 @@ import { unavailableCapabilities } from './VideoExportAdapter';
  * assumed hardware-accelerated (§7).
  */
 
-const CODEC: Record<VideoCodecId, VideoCodec> = { h264: 'avc', h265: 'hevc' };
+type WebCodecId = 'h264' | 'h265';
+const CODEC: Record<WebCodecId, VideoCodec> = { h264: 'avc', h265: 'hevc' };
 
 /** ~2 s GOP (plan §6.3) — frequent enough for scrub/seek, small enough files. */
 const KEY_FRAME_INTERVAL_S = 2;
@@ -47,6 +52,8 @@ export function defaultBitrate(
 }
 
 function encodingConfig(config: VideoExportBeginConfig): VideoEncodingConfig {
+  if (isAlphaCodec(config.codec))
+    throw new Error('Transparent video needs the Mac app.');
   return {
     codec: CODEC[config.codec],
     bitrate: config.bitrate ?? defaultBitrate(config.codec, config.width, config.height),
@@ -58,7 +65,7 @@ function encodingConfig(config: VideoExportBeginConfig): VideoEncodingConfig {
 }
 
 async function probeCodec(
-  codec: VideoCodecId,
+  codec: WebCodecId,
   probe: VideoCapabilityProbe,
 ): Promise<CodecCapability> {
   try {
@@ -170,7 +177,7 @@ export const webCodecsVideoExportAdapter: VideoExportAdapter = {
         probeCodec('h265', probe),
       ]);
       return {
-        codecs: { h264, h265 },
+        codecs: { h264, h265, ...noAlphaCodecs() },
         streamingSupported: streamingSupported(),
         maxTestedWidth: probe.width,
         maxTestedHeight: probe.height,

@@ -48,6 +48,9 @@ import {
 } from '@/editor/canvas/lineGeometry';
 import { findLayerInArtboard, flattenLayers } from '@/editor/utils/layers';
 import { useCanvasFontsReady } from '@/editor/canvas/canvasFonts';
+import { useAnimationPlayback } from '@/editor/animation/useAnimationPlayback';
+import { restWrapper } from '@/editor/animation/wrapperNode';
+import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 
 interface MobileStageProps {
   project: CalqoProject;
@@ -56,6 +59,8 @@ interface MobileStageProps {
   onEditText: (layer: CalqoLayer) => void;
   /** Open the crop & reframe editor (double-tap on an image). */
   onCropImage: (layer: CalqoLayer) => void;
+  /** Play the animation instead of only showing the design. */
+  animate?: boolean;
   /** When true, one-finger drags paint a freehand stroke instead of selecting. */
   brush?: boolean;
 }
@@ -164,6 +169,7 @@ export function MobileStage({
   onEditText,
   onCropImage,
   brush = false,
+  animate = false,
 }: MobileStageProps) {
   const pageView = useMemo(
     () => carouselView(project, artboard),
@@ -183,6 +189,24 @@ export function MobileStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
   const nodeRefs = useRef<NodeRegistry>(new Map());
+  const stageRef = useRef<Konva.Stage>(null);
+  const wrapperRefs = useRef<Map<string, Konva.Group>>(new Map());
+  // Playback moves the wrappers without React, so nothing can be reused.
+  useEffect(() => {
+    surface.current?.setEnabled(!animate);
+  }, [animate, fontsReady]);
+  useAnimationPlayback({
+    project,
+    artboard,
+    enabled: animate,
+    nodeRefs,
+    wrapperRefs,
+    stageRef,
+  });
+  /** An edit starts from the design, not from a moment of the animation. */
+  const rest = () => {
+    if (animate) useAnimationPlaybackStore.getState().stopAndReset();
+  };
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View | null>(null);
   const [pinching, setPinching] = useState(false);
@@ -537,13 +561,13 @@ export function MobileStage({
 
   const layerHandlers = useStableLayerHandlers({
     onSelect: (target) => selectOne(target.id),
-    onDragStart: () => {},
+    onDragStart: rest,
     onDragMove: snapNode,
     onDragEnd: (target, node) => {
       commitNode(project.id, target, node);
       setGuides([]);
     },
-    onTransformStart: () => {},
+    onTransformStart: rest,
     onTransform: reflowTextBox,
     onTransformEnd: (target, node) => commitNode(project.id, target, node),
     onTextEdit: (target) => {
@@ -572,6 +596,7 @@ export function MobileStage({
     >
       {scale > 0 && fontsReady && (
         <Stage
+          ref={stageRef}
           width={size.width}
           height={size.height}
           onMouseDown={onPointerDown}
@@ -600,7 +625,16 @@ export function MobileStage({
               height={artboard.height}
             />
             {renderedLayers.map((layer) => (
-              <Group key={layer.id} name={LAYER_WRAPPER}>
+              <Group
+                key={layer.id}
+                name={LAYER_WRAPPER}
+                ref={(node) => {
+                  if (node) {
+                    wrapperRefs.current.set(layer.id, node);
+                    restWrapper(node, layer);
+                  } else wrapperRefs.current.delete(layer.id);
+                }}
+              >
                 <LayerRenderer
                   layer={layer}
                   interactive={layer.id !== 'carousel-bg-' + artboard.id}

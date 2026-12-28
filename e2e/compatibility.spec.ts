@@ -227,12 +227,12 @@ test('a 1.2.1 clip keeps its size, length and frames', async ({ page }) => {
       import(/* @vite-ignore */ path);
     const { importProjectText } = await load('/src/editor/export/calqoFile.ts');
     const { projectStore } = await load('/src/lib/state/projectStore.ts');
-    const { exportAnimatedSceneGif } = await load(
-      '/src/editor/export/animatedSceneExport.ts',
+    const { exportAnimatedSceneImage } = await load(
+      '/src/editor/export/animatedImageExport.ts',
     );
     const id = await importProjectText(JSON.stringify(file));
     const { width, height, fps, frameCount, sceneCount } =
-      await exportAnimatedSceneGif({
+      await exportAnimatedSceneImage({
         project: projectStore.getState().projects[id],
         locale: 'fr',
       });

@@ -256,22 +256,23 @@ order, clicking on a tilted layer, and reopening in EN and FR.
 
 ### 6. Motion exports · Next
 
-- [ ] Improve GIF color with better palettes and dithering, and show the real
+- [x] Improve GIF color with better palettes and dithering, and show the real
       file size before saving. Add animated WebP and APNG if the encoders pass
       size, license and offline checks.
 - [ ] Export video with transparency from the Mac app, after checking that the
-      result opens in at least two other video apps.
-- [ ] Render several boards, languages and formats in one resumable queue.
+      result opens in at least two other video apps. Written. **Check on a Mac.**
+- [x] Render several boards, languages and formats in one resumable queue.
 - [ ] *Mac* — Keep exporting at full speed behind other windows, and keep an idle Mac
       awake until the export ends. Written. **Check on a Mac.**
 - [ ] *Mac* — Encode transparent video with the system encoder, as HEVC with alpha or
-      ProRes 4444, and show finished files in Finder.
+      ProRes 4444, and show finished files in Finder. Written. **Check on a Mac.**
 - [ ] *Mac* — Notify when a long export ends in the background. Moved up from 1.5.0,
-      because the queue needs it. First check that notifications work in the ad-hoc
-      signed app.
-- [ ] Bring presets, animation themes, playback and MP4 export to the phone
+      because the queue needs it. Written, with a bouncing Dock icon as the fallback.
+      **Check on a Mac** that notifications work in the ad-hoc signed app.
+- [x] Bring presets, animation themes, playback and MP4 export to the phone
       layout. Keep the full timeline on desktop.
-- [ ] **Research** — Lottie export for the subset that survives accurately.
+- [x] **Research** — Lottie export for the subset that survives accurately.
+      [Not in 1.4.0](spikes/lottie.md).
 
 ### 7. Mac · Core
 

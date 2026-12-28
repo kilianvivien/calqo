@@ -11,7 +11,7 @@ import type {
   VideoExportBeginConfig,
   VideoSinkChunk,
 } from '@/lib/adapters/video/VideoExportAdapter';
-import { unavailableCapabilities } from '@/lib/adapters/video/VideoExportAdapter';
+import { noAlphaCodecs, unavailableCapabilities } from '@/lib/adapters/video/VideoExportAdapter';
 
 /** A fake scene canvas whose getImageData returns a fixed-size RGBA buffer. The
  * backing store matches the encode size, as real scenes now guarantee. */
@@ -223,6 +223,7 @@ function fakeAdapter(
         codecs: {
           h264: { supported: true, powerEfficient: true },
           h265: { supported: false, reason: 'codec-unsupported' as const },
+          ...noAlphaCodecs(),
         },
         streamingSupported: true,
         maxTestedWidth: probe.width,
@@ -282,6 +283,23 @@ describe('selectingVideoExportAdapter', () => {
     await adapter.begin(beginConfig());
     expect(native.began).toBe(1);
     expect(webcodecs.began).toBe(1);
+  });
+
+  it('never swaps the encoder of a transparent video', async () => {
+    const native = fakeAdapter(true, async () => {
+      throw new Error('native begin failed');
+    });
+    const webcodecs = fakeAdapter(true, async () => okSession);
+    const adapter = createSelectingVideoExportAdapter(
+      native,
+      webcodecs,
+      () => 'webcodecs',
+    );
+    // Anything else would lose the transparency without a word.
+    await expect(
+      adapter.begin({ ...beginConfig(), codec: 'prores-4444' }),
+    ).rejects.toThrow('native begin failed');
+    expect(webcodecs.began).toBe(0);
   });
 
   it('defaults to WebCodecs when begin is called before capabilities', async () => {

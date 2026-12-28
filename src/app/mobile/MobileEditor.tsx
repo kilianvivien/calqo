@@ -1,12 +1,13 @@
 import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
 import { ChartColumn, Scissors } from 'lucide-react';
 import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useImagingStore } from '@/editor/ai/imaging/imagingStore';
 import { manifestsFor } from '@/editor/ai/imaging/bundledManifests';
 import { useTranslation } from 'react-i18next';
 import {
   Brush,
+  Clapperboard,
   Copy,
   Crop,
   FileUp,
@@ -21,6 +22,7 @@ import {
   Redo2,
   Share2,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   Type,
   Undo2,
@@ -56,6 +58,10 @@ import { BottomSheet, MobileToolbar, type MobileToolItem } from '@/components/mo
 import { SvgTextEditor } from '@/components/inspector/SvgTextEditor';
 import { MobileTopBar } from './MobileTopBar';
 import { MobileStage } from './MobileStage';
+import { MobileTransport } from './MobileTransport';
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
+import { loaders } from '@/app/shell/dialogLoaders';
+import { LoadingNote } from '@/app/shell/ProgressNotice';
 import { MobileCropOverlay } from './MobileCropOverlay';
 import { TextEditSheet } from './sheets/TextEditSheet';
 import { TranslateSheet } from './sheets/TranslateSheet';
@@ -70,6 +76,12 @@ import { addChart } from '@/editor/commands/chartCommands';
 import { ChartControls } from '@/app/shell/inspector/ChartControls';
 import { AddSheet, type AddKind } from './sheets/AddSheet';
 
+const AnimationInspector = lazy(() =>
+  loaders
+    .animationInspector()
+    .then((m) => ({ default: m.AnimationInspector })),
+);
+
 type Sheet =
   | 'cutout'
   | 'adjustments'
@@ -83,6 +95,7 @@ type Sheet =
   | 'workspace'
   | 'files'
   | 'svg'
+  | 'motion'
   | 'export';
 
 interface MobileEditorProps {
@@ -134,6 +147,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
 
   const [sheet, setSheet] = useState<Sheet>('none');
   const [brush, setBrush] = useState(false);
+  const [animate, setAnimate] = useState(false);
   const brushStyle = useUiStore((s) => s.shapeDefaults.brushStyle);
   const setShapeDefaults = useUiStore((s) => s.setShapeDefaults);
   const [cropLayerId, setCropLayerId] = useState<string | null>(null);
@@ -248,6 +262,29 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
     accent: true,
     onClick: () => setSheet('add'),
   };
+
+  const animateItems: MobileToolItem[] = [
+    {
+      id: 'motion',
+      label: t('mobile.toolbar.effects'),
+      icon: SlidersHorizontal,
+      accent: true,
+      onClick: () => setSheet('motion'),
+    },
+    {
+      id: 'motionThemes',
+      label: t('mobile.toolbar.themes'),
+      icon: Sparkles,
+      onClick: () =>
+        useUiStore.getState().setToolDialog({ kind: 'themes', tab: 'motion' }),
+    },
+    {
+      id: 'export',
+      label: t('mobile.toolbar.export'),
+      icon: Share2,
+      onClick: () => setSheet('export'),
+    },
+  ];
 
   const selectionItems: MobileToolItem[] = selectedLayer
     ? [
@@ -400,6 +437,12 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
             ]
           : []),
         {
+          id: 'animate',
+          label: t('mobile.toolbar.animate'),
+          icon: Clapperboard,
+          onClick: () => setAnimate(true),
+        },
+        {
           id: 'export',
           label: t('mobile.toolbar.export'),
           icon: Share2,
@@ -449,9 +492,25 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
             project={project}
             artboard={artboard}
             brush={brush}
+            animate={animate}
             onEditText={() => setSheet('text')}
             onCropImage={(layer) => setCropLayerId(layer.id)}
           />
+          {animate && (
+            <>
+              <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setAnimate(false)}
+                  className="glass glass-strong pointer-events-auto flex min-h-9 items-center gap-2 rounded-full border border-[var(--calqo-divider)] px-4 py-1.5 text-[12.5px] font-medium text-[var(--calqo-accent)] shadow-[0_8px_24px_rgba(0,0,0,0.22)]"
+                >
+                  <Clapperboard size={14} />
+                  {t('mobile.animate.done')}
+                </button>
+              </div>
+              <MobileTransport canPlay={isArtboardAnimatable(artboard)} />
+            </>
+          )}
           {brush && (
             <div className="absolute inset-x-0 top-2 flex flex-col items-center gap-2 px-2">
               <button
@@ -484,7 +543,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
         </div>
 
         <div className={landscape ? 'h-full w-[76px] shrink-0' : undefined}>
-          <MobileToolbar items={[addItem, ...selectionItems]} vertical={landscape} />
+          <MobileToolbar items={animate ? animateItems : [addItem, ...selectionItems]} vertical={landscape} />
         </div>
       </div>
 
@@ -615,6 +674,19 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           )}
         </BottomSheet>
       )}
+      <BottomSheet
+        open={sheet === 'motion'}
+        onClose={() => setSheet('none')}
+        title={t('mobile.animate.title')}
+        subtitle={selectedLayer?.name ?? t('mobile.animate.choose')}
+        bodyClassName="max-h-[45dvh]"
+      >
+        {sheet === 'motion' && (
+          <Suspense fallback={<LoadingNote />}>
+            <AnimationInspector />
+          </Suspense>
+        )}
+      </BottomSheet>
       {cropLayer && cropLayer.type === 'image' && (
         <MobileCropOverlay
           project={project}

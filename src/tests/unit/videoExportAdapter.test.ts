@@ -142,6 +142,8 @@ describe('WebCodecs video export adapter', () => {
       codecs: {
         h264: { supported: false, reason: 'webcodecs-unavailable' },
         h265: { supported: false, reason: 'webcodecs-unavailable' },
+        'hevc-alpha': { supported: false, reason: 'webcodecs-unavailable' },
+        'prores-4444': { supported: false, reason: 'webcodecs-unavailable' },
       },
       streamingSupported: false,
       maxTestedWidth: 640,

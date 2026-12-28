@@ -1,6 +1,7 @@
 import type { CalqoArtboard, CalqoLayer } from '@/lib/schema';
 import { compileClip } from '@/editor/animation/compiler';
-import { GIF_CAPS } from './animationExportReadiness';
+import { IMAGE_CAPS } from './animationExportReadiness';
+import type { ImageFormat } from './frames/frame';
 import { rasterReasonForLayer } from './htmlLayoutExport';
 
 /**
@@ -11,11 +12,11 @@ import { rasterReasonForLayer } from './htmlLayoutExport';
  * accept the named fallback explicitly. Notes are shown but never block.
  */
 
-export type AnimExportFormat = 'mp4' | 'gif' | 'html';
+export type AnimExportFormat = 'mp4' | ImageFormat | 'html';
 
 export type AnimPreflightCode =
-  | 'gifTooLong'
-  | 'gifFrameRate'
+  | 'imageTooLong'
+  | 'imageFrameRate'
   | 'htmlMotionFlattened'
   | 'timingConflict';
 
@@ -48,6 +49,41 @@ function walk(
   }
 }
 
+/** What the limits of animated images change. */
+export function imageLimitIssues(
+  duration: number,
+  fps: number,
+): AnimPreflightIssue[] {
+  const issues: AnimPreflightIssue[] = [];
+  for (const format of ['gif', 'webp', 'apng'] as const) {
+    const caps = IMAGE_CAPS[format];
+    const name = format === 'webp' ? 'WebP' : format.toUpperCase();
+    if (duration > caps.maxDurationMs) {
+      issues.push({
+        code: 'imageTooLong',
+        formats: [format],
+        blocking: true,
+        suggest: 'mp4',
+        params: {
+          format: name,
+          seconds: (duration / 1000).toFixed(1),
+          max: caps.maxDurationMs / 1000,
+        },
+      });
+    }
+    if (fps > caps.maxFps) {
+      issues.push({
+        code: 'imageFrameRate',
+        formats: [format],
+        blocking: false,
+        suggest: 'mp4',
+        params: { format: name, fps, max: caps.maxFps },
+      });
+    }
+  }
+  return issues;
+}
+
 export function animationPreflight(
   artboard: CalqoArtboard,
   fps: number,
@@ -72,27 +108,7 @@ export function animationPreflight(
 
   if (!animated) return issues;
 
-  if (duration > GIF_CAPS.maxDurationMs) {
-    issues.push({
-      code: 'gifTooLong',
-      formats: ['gif'],
-      blocking: true,
-      suggest: 'mp4',
-      params: {
-        seconds: (duration / 1000).toFixed(1),
-        max: GIF_CAPS.maxDurationMs / 1000,
-      },
-    });
-  }
-  if (fps > GIF_CAPS.maxFps) {
-    issues.push({
-      code: 'gifFrameRate',
-      formats: ['gif'],
-      blocking: false,
-      suggest: 'mp4',
-      params: { fps, max: GIF_CAPS.maxFps },
-    });
-  }
+  issues.push(...imageLimitIssues(duration, fps));
 
   const { issues: compileIssues } = compileClip({
     projectId: 'preflight',
@@ -105,7 +121,7 @@ export function animationPreflight(
   for (const issue of compileIssues) {
     issues.push({
       code: 'timingConflict',
-      formats: ['mp4', 'gif', 'html'],
+      formats: ['mp4', 'gif', 'webp', 'apng', 'html'],
       blocking: false,
       layerName: names.get(issue.layerId) ?? issue.layerId,
     });
@@ -113,7 +129,7 @@ export function animationPreflight(
 
   const seen = new Set<string>();
   return issues.filter((issue) => {
-    const id = `${issue.code}:${issue.layerName ?? ''}`;
+    const id = `${issue.code}:${issue.layerName ?? ''}:${issue.params?.format ?? ''}`;
     if (seen.has(id)) return false;
     seen.add(id);
     return true;

@@ -7,6 +7,7 @@ export const loaders = {
   animationTransport: () => import('./animation/AnimationTransport'),
   settings: () => import('./AppSettingsModal'),
   export: () => import('./ExportDialog'),
+  exports: () => import('./exports/ExportQueueDialog'),
   aiDesign: () => import('./ai/AiDesignDialog'),
   svg: () => import('./SvgLibraryDialog'),
   emoji: () => import('./EmojiPickerDialog'),

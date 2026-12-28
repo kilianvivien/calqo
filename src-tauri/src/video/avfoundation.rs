@@ -24,7 +24,7 @@ use objc2::runtime::AnyObject;
 use objc2::{class, msg_send, Encode, Encoding, RefEncode};
 use objc2_foundation::{NSError, NSNumber, NSString, NSURL};
 
-use super::{VtFinalizeResult, VtProbeResult};
+use super::{premultiply, VtFinalizeResult, VtProbeResult};
 
 // --- CoreMedia / CoreVideo FFI --------------------------------------------
 
@@ -79,6 +79,9 @@ unsafe impl RefEncode for __CVBuffer {
 /// `kCVPixelFormatType_32BGRA` (FourCC 'BGRA').
 const K_CV_PIXEL_FORMAT_TYPE_32BGRA: u32 = 0x4247_5241;
 
+/// `kCVAttachmentMode_ShouldPropagate`.
+const K_CV_ATTACHMENT_SHOULD_PROPAGATE: u32 = 1;
+
 /// Opaque `CVPixelBufferPoolRef` (owned by the writer's adaptor).
 type CVPixelBufferPoolRef = *mut c_void;
 
@@ -103,6 +106,15 @@ extern "C" {
     fn CVPixelBufferGetBytesPerRow(buffer: CVPixelBufferRef) -> usize;
     fn CVPixelBufferRelease(buffer: CVPixelBufferRef);
 
+    fn CVBufferSetAttachment(
+        buffer: CVPixelBufferRef,
+        key: *const NSString,
+        value: *const NSString,
+        mode: u32,
+    );
+
+    static kCVImageBufferAlphaChannelModeKey: *const NSString;
+    static kCVImageBufferAlphaChannelMode_PremultipliedAlpha: *const NSString;
     static kCVPixelBufferPixelFormatTypeKey: *const NSString;
     static kCVPixelBufferWidthKey: *const NSString;
     static kCVPixelBufferHeightKey: *const NSString;
@@ -120,8 +132,11 @@ extern "C" {
     static AVVideoMaxKeyFrameIntervalKey: *const NSString;
     static AVVideoCodecTypeH264: *const NSString;
     static AVVideoCodecTypeHEVC: *const NSString;
+    static AVVideoCodecTypeHEVCWithAlpha: *const NSString;
+    static AVVideoCodecTypeAppleProRes4444: *const NSString;
     static AVMediaTypeVideo: *const NSString;
     static AVFileTypeMPEG4: *const NSString;
+    static AVFileTypeQuickTimeMovie: *const NSString;
 }
 
 // --- Encoder --------------------------------------------------------------
@@ -134,6 +149,9 @@ pub struct AvEncoder {
     width: u32,
     height: u32,
     started: bool,
+    /// Keep the alpha channel. Colors are then multiplied by it, which is what
+    /// AVFoundation expects from transparent frames.
+    alpha: bool,
 }
 
 // SAFETY: `Retained<AnyObject>` is `!Send` because Objective-C objects may have
@@ -149,7 +167,12 @@ unsafe impl Send for AvEncoder {}
 /// are comparable across backends.
 fn default_bitrate(codec: &str, width: u32, height: u32) -> u32 {
     let megapixels = (width as f64 * height as f64) / 1_000_000.0;
-    let per_mp = if codec == "h265" { 3_500_000.0 } else { 6_000_000.0 };
+    let per_mp = match codec {
+        "h265" => 3_500_000.0,
+        // Stickers and titles over other footage are edited again, so keep more.
+        "hevc-alpha" => 8_000_000.0,
+        _ => 6_000_000.0,
+    };
     (megapixels * per_mp).max(1_000_000.0) as u32
 }
 
@@ -161,16 +184,25 @@ impl AvEncoder {
         fps: u32,
         bitrate: Option<u32>,
     ) -> Result<AvEncoder, String> {
-        let path = std::env::temp_dir().join(format!("calqo-export-{}.mp4", uid()));
+        let alpha = codec == "hevc-alpha" || codec == "prores-4444";
+        let extension = if alpha { "mov" } else { "mp4" };
+        let path = std::env::temp_dir().join(format!("calqo-export-{}.{extension}", uid()));
         let bitrate = bitrate.unwrap_or_else(|| default_bitrate(codec, width, height));
 
         unsafe {
             let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
 
-            let codec_type: *const NSString = if codec == "h265" {
-                AVVideoCodecTypeHEVC
+            let codec_type: *const NSString = match codec {
+                "h264" => AVVideoCodecTypeH264,
+                "h265" => AVVideoCodecTypeHEVC,
+                "hevc-alpha" => AVVideoCodecTypeHEVCWithAlpha,
+                "prores-4444" => AVVideoCodecTypeAppleProRes4444,
+                _ => return Err(format!("unknown codec \"{codec}\"")),
+            };
+            let file_type = if alpha {
+                AVFileTypeQuickTimeMovie
             } else {
-                AVVideoCodecTypeH264
+                AVFileTypeMPEG4
             };
 
             // Compression properties: target bitrate + ~2 s keyframe interval.
@@ -191,7 +223,10 @@ impl AvEncoder {
                 let h = NSNumber::new_u32(height);
                 let () = msg_send![&*dict, setObject: &*w, forKey: AVVideoWidthKey];
                 let () = msg_send![&*dict, setObject: &*h, forKey: AVVideoHeightKey];
-                let () = msg_send![&*dict, setObject: &*compression, forKey: AVVideoCompressionPropertiesKey];
+                // ProRes has a fixed quality, and raises an exception for a bitrate.
+                if codec != "prores-4444" {
+                    let () = msg_send![&*dict, setObject: &*compression, forKey: AVVideoCompressionPropertiesKey];
+                }
                 dict
             };
 
@@ -202,12 +237,22 @@ impl AvEncoder {
             let writer: Retained<AnyObject> = msg_send![
                 alloc,
                 initWithURL: &*url,
-                fileType: AVFileTypeMPEG4,
+                fileType: file_type,
                 error: _
             ]
             .map_err(|e: Retained<NSError>| {
                 format!("failed to create AVAssetWriter: {}", e.localizedDescription())
             })?;
+
+            // Unsupported settings raise an exception in the input, so ask first.
+            let applicable: bool = msg_send![
+                &*writer,
+                canApplyOutputSettings: &*settings,
+                forMediaType: AVMediaTypeVideo
+            ];
+            if !applicable {
+                return Err(format!("this Mac cannot encode {codec} at this size"));
+            }
 
             // Writer input.
             let input: Retained<AnyObject> = msg_send![
@@ -256,6 +301,7 @@ impl AvEncoder {
                 width,
                 height,
                 started: true,
+                alpha,
             })
         }
     }
@@ -343,13 +389,26 @@ impl AvEncoder {
                 let dst = base.add(row * dst_stride);
                 for (i, px) in src.chunks_exact(4).enumerate() {
                     let d = dst.add(i * 4);
-                    *d = px[2];
-                    *d.add(1) = px[1];
-                    *d.add(2) = px[0];
-                    *d.add(3) = px[3];
+                    let [r, g, b, a] = if self.alpha {
+                        premultiply([px[0], px[1], px[2], px[3]])
+                    } else {
+                        [px[0], px[1], px[2], px[3]]
+                    };
+                    *d = b;
+                    *d.add(1) = g;
+                    *d.add(2) = r;
+                    *d.add(3) = a;
                 }
             }
             CVPixelBufferUnlockBaseAddress(pixel_buffer, 0);
+            if self.alpha {
+                CVBufferSetAttachment(
+                    pixel_buffer,
+                    kCVImageBufferAlphaChannelModeKey,
+                    kCVImageBufferAlphaChannelMode_PremultipliedAlpha,
+                    K_CV_ATTACHMENT_SHOULD_PROPAGATE,
+                );
+            }
 
             let appended: bool = msg_send![
                 &*self.adaptor,
@@ -414,9 +473,15 @@ pub fn probe(_width: u32, _height: u32, _fps: u32) -> VtProbeResult {
         available: true,
         h264: true,
         h265: true,
+        // Apple silicon has both. Intel Macs without the HEVC alpha encoder refuse
+        // it in `begin`.
+        hevc_alpha: true,
+        prores4444: true,
         power_efficient,
     }
 }
+
+
 
 /// Small unique-ish id for the temp filename (avoids pulling in a uuid dep).
 fn uid() -> String {

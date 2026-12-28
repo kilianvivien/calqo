@@ -8,6 +8,8 @@ import {
   exportArtboardRaster,
   rasterFilename,
 } from '@/editor/export/rasterExport';
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
+import { MotionExport } from '@/app/shell/exports/MotionExport';
 import { canShareFiles, shareArtboardPng } from '@/editor/export/share';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { BottomSheet } from '@/components/mobile';
@@ -38,6 +40,8 @@ export function ExportSheet({
   const [transparent, setTransparent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+
+  const canMove = open && project.artboards.some(isArtboardAnimatable);
 
   const renderBlob = () =>
     exportArtboardRaster({
@@ -153,6 +157,20 @@ export function ExportSheet({
           <Check size={13} className="text-[var(--calqo-accent)]" />
           {status}
         </p>
+      )}
+
+      {canMove && (
+        <section className="mt-5 border-t border-[var(--calqo-divider)] pt-4">
+          <p className="mb-3 text-[13px] font-semibold text-[var(--calqo-text)]">
+            {t('mobile.export.motion')}
+          </p>
+          <MotionExport
+            key={artboard.id}
+            project={project}
+            artboard={artboard}
+            onClose={onClose}
+          />
+        </section>
       )}
 
       <div className="mt-4">

@@ -184,7 +184,7 @@ test('turns boards over in a GIF', async ({ page }) => {
   const colors = await page.evaluate(async () => {
     const load = (path: string) => import('/src/' + path + '.ts');
     const { createDefaultProject } = await load('lib/schema/index');
-    const { exportAnimatedSceneGif } = await load('editor/export/animatedSceneExport');
+    const { exportAnimatedSceneImage } = await load('editor/export/animatedImageExport');
     const project = createDefaultProject({ name: 'Cube' });
     const [first] = project.artboards;
     const board = (id: string, color: string) => ({
@@ -198,7 +198,7 @@ test('turns boards over in a GIF', async ({ page }) => {
         fps: 24,
         scenes: [{ artboardId: 'a' }, { artboardId: 'b', transition, transitionDurationMs: 600 }],
       };
-      const { blob } = await exportAnimatedSceneGif({ project, locale: 'en' });
+      const { blob } = await exportAnimatedSceneImage({ project, locale: 'en' });
       const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: 'image/gif' });
       await decoder.tracks.ready;
       const canvas = new OffscreenCanvas(200, 200);

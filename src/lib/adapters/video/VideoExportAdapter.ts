@@ -12,8 +12,13 @@ import type { FrameSource } from '@/editor/rendering/offscreenScene';
  * canvas at an explicit timestamp. Nothing here knows about Konva or presets.
  */
 
-/** v1 codecs. H.264 is the default social deliverable; H.265 is deferred (§2). */
-export type VideoCodecId = 'h264' | 'h265';
+/** H.264 is the default social deliverable; H.265 is deferred (§2). The last two
+ * keep transparency, in a QuickTime file, and need the encoder of macOS. */
+export type VideoCodecId = 'h264' | 'h265' | AlphaCodecId;
+export type AlphaCodecId = 'hevc-alpha' | 'prores-4444';
+
+export const isAlphaCodec = (codec: VideoCodecId): codec is AlphaCodecId =>
+  codec === 'hevc-alpha' || codec === 'prores-4444';
 
 /**
  * Which encoder backend the user wants video export to use.
@@ -127,6 +132,14 @@ export interface VideoExportAdapter {
   begin(config: VideoExportBeginConfig): Promise<VideoExportSession>;
 }
 
+/** For encoders that cannot write transparent video. */
+export const noAlphaCodecs = (
+  reason: VideoCapabilityReason = 'codec-unsupported',
+): Record<AlphaCodecId, CodecCapability> => ({
+  'hevc-alpha': { supported: false, reason },
+  'prores-4444': { supported: false, reason },
+});
+
 /** A capabilities result with every codec unavailable, for runtimes without
  * WebCodecs (Node/jsdom, old WebViews). */
 export function unavailableCapabilities(
@@ -137,6 +150,7 @@ export function unavailableCapabilities(
     codecs: {
       h264: { supported: false, reason },
       h265: { supported: false, reason },
+      ...noAlphaCodecs(reason),
     },
     streamingSupported: false,
     maxTestedWidth: probe.width,

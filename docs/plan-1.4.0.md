@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 6 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 7 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -17,7 +17,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [4 · Animation themes](#slice-4--animation-themes) | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Written, Mac check open |
 | [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | First group written. Photo depth and extrusion open, Mac checks open |
 | [6 · Scenes and data](#slice-6--scenes-and-data) | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Written, Mac checks open |
-| 7 · Exports | A resumable queue and more motion formats | 6 | Transparent video, notifications | Open |
+| [7 · Exports](#slice-7--exports) | A resumable queue and more motion formats | 6 | Transparent video, notifications | Written, Mac checks open |
 | 8 · Windows and versions | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Open |
 | 9 · Release | A tested 1.4.0 | All | Full check on two Macs | Open |
 
@@ -315,3 +315,71 @@ looping clip with its first.
 - [ ] Copy ordinary text and a picture. They still paste as text and as a picture.
 - [ ] Export a clip with a match move and a loop as MP4, and play it on repeat in
       QuickTime.
+
+## Slice 7 · Exports
+
+### The queue
+
+- [x] Choose several formats at once, this board, all animated boards or the whole clip,
+      and one or all languages. Each combination is one file.
+- [x] The files are drawn one after another while you work. Pause, go on, try a failed
+      file again, or remove one.
+- [x] Finished files show their real size before you save them. Save one, or all in a ZIP
+      with a folder per language.
+- [x] Quit in the middle and reopen: finished files are still there, and the queue waits
+      for **Resume**. Only the file that was being drawn starts again.
+- [x] The queue draws the project as it was when you asked. A file fails with a reason
+      when one of its images was deleted since.
+
+Files stay on this device, in the storage of the app, and are not part of a backup. Saved
+files leave at the next start. When the disk is full, the queue goes on in memory and a
+restart loses it.
+
+### Formats
+
+- [x] **GIF** colors are mixed with a fixed pattern where the palette has no close match,
+      and a frame holds only what changed. The length of the clip is now exact.
+- [x] **Animated WebP**, up to 1080 px, 30 images per second and 30 seconds.
+- [x] **Animated PNG** with exact colors, up to 720 px, 20 images per second and 15
+      seconds.
+- [x] WebP and APNG can leave out the background.
+
+The encoders add no dependency and no download: the browser compresses the pictures and
+Calqo writes the files. On a moving title over a gradient (540 px, 15 frames, Chromium on
+Linux), the GIF went from 471 KB to 116 KB and its mean color error from 2.2 to 0.8 out of
+255, and it took no longer. A browser test decodes every format and compares each frame
+with what was drawn.
+
+**Limits**
+
+- Safari and the Mac app cannot write WebP. The button says so and suggests APNG.
+- A whole clip always has a background, because its transitions need one.
+- A paused file starts again from its first frame when you resume.
+- HTML stays in the export of Design mode, outside the queue.
+- [Lottie is not in 1.4.0](spikes/lottie.md).
+
+### On a phone
+
+- [x] **Animate** in the toolbar plays and scrubs the board. Effects, animation themes and
+      all motion formats are there. The timeline stays on larger screens.
+
+### On the Mac
+
+- [x] **HEVC** with transparency and **ProRes 4444**, in a `.mov` file, with the system
+      encoder. Boards only.
+- [x] **Show in Finder** next to each saved file.
+- [x] A notification when an export of more than 15 seconds ends while you are in another
+      app. macOS asks for permission during the first long export. If you refuse, or if
+      macOS does not allow it for this signature, the Dock icon bounces once.
+
+**Check on a Mac**
+
+- [ ] Export a board as HEVC and as ProRes 4444. Put each over a photo in two other apps,
+      such as Final Cut Pro, Keynote or DaVinci Resolve. The edges of text and shadows have
+      no dark or light line.
+- [ ] Try HEVC on an Intel Mac. It exports, or fails with a message.
+- [ ] Start a long export, switch to another app and wait. A notification appears once,
+      from the ad-hoc signed app.
+- [ ] Refuse notifications, and repeat. The Dock icon bounces.
+- [ ] Time an export with Calqo in front, then hidden behind another window.
+- [ ] Quit during an export, reopen and resume. Then save, and show the file in Finder.

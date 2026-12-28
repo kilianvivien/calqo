@@ -72,6 +72,7 @@ export type ToolDialog =
   | { kind: 'pasteStyle' }
   | { kind: 'brushes' }
   | { kind: 'media' }
+  | { kind: 'exports' }
   | { kind: 'campaign'; campaignId?: string };
 
 /** What an import changed, kept while the user checks the layers. */

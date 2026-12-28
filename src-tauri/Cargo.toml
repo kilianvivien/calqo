@@ -102,6 +102,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = [
     "NSArray",
+    "NSBundle",
     "NSData",
     "NSDictionary",
     "NSError",
@@ -114,5 +115,15 @@ objc2-foundation = { version = "0.3", features = [
     "NSURL",
 ] }
 objc2-core-foundation = "0.3"
+# Tell the person that a long export ended.
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+    "std",
+    "bitflags",
+    "block2",
+    "UNNotificationContent",
+    "UNNotificationRequest",
+    "UNNotificationTrigger",
+    "UNUserNotificationCenter",
+] }
 objc2-core-video = { version = "0.3", features = ["CVPixelBuffer"] }
 objc2-vision = { version = "0.3", features = ["objc2-core-video"] }

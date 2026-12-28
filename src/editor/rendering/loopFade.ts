@@ -40,6 +40,8 @@ export function createClipDrawer(
   scene: OffscreenScene,
   clip: CompiledClip,
   loopFade: number | undefined,
+  /** The board has no background, so what fades out must leave. */
+  transparent = false,
 ): ClipDrawer {
   const frames = createClipFrames(clip);
   const render = async (tMs: number) => {
@@ -60,12 +62,15 @@ export function createClipDrawer(
       }
       await render(tMs);
       ctx.clearRect(0, 0, width, height);
+      if (transparent) ctx.globalAlpha = 1 - alpha;
       ctx.drawImage(scene.capture().source, 0, 0, width, height);
       if (alpha > 0 && first) {
         ctx.globalAlpha = alpha;
+        if (transparent) ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(first, 0, 0);
-        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
       }
+      ctx.globalAlpha = 1;
     },
     capture: () => ({ width, height, source: canvas }),
   };

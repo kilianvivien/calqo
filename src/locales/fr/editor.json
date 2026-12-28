@@ -936,7 +936,7 @@
   "export": {
     "title": "Exporter",
     "subtitle": "Enregistrez votre visuel en image, en PDF ou en page web.",
-    "animationSubtitle": "Enregistrez cette animation en vidéo ou en GIF.",
+    "animationSubtitle": "Enregistrez cette animation en vidéo ou en image animée.",
     "close": "Fermer",
     "import": "Importer .calqo",
     "importFailed": "Impossible d'importer ce fichier. Il est peut-être invalide ou corrompu.",
@@ -980,21 +980,15 @@
     "warnEnvelopeSize": "Le fichier du projet pèsera environ {{size}} Mo. Réduisez ses images avant de le partager.",
     "warnEnvelopeContributors": "Fichiers les plus lourds : {{names}}.",
     "fidelityNotes": "Ce qui change dans la page web",
-    "codecH264": "Lisible partout",
     "videoUnavailable": "L'export vidéo n'est pas disponible dans ce navigateur. Essayez le GIF, ou ouvrez Calqo dans Chrome ou l'application de bureau.",
     "videoNotAnimated": "Animez d’abord un calque, puis exportez.",
-    "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}} s · ~{{frames}} images",
     "videoCancel": "Annuler",
-    "videoRendering": "Rendu… ({{done}}/{{total}} images)",
-    "videoEncoding": "Finalisation de la vidéo…",
     "videoCancelled": "Export annulé.",
-    "gifCapsHint": "Un GIF peut durer {{seconds}} s, en {{size}} px et {{fps}} images par seconde au maximum.",
-    "animWarningsTitle": "Notes d'export",
     "animWarnings": {
       "unsupportedCodec": "{{codec}} ne fonctionne pas ici. Calqo utilise un autre format.",
       "softwareEncoding": "Cet appareil n’a pas d’encodeur vidéo rapide : l’export peut être plus long.",
       "oddDimensionAdjusted": "La vidéo fait {{width}}×{{height}}, car ses dimensions doivent être paires.",
-      "gifCaps": "Le GIF fait {{width}}×{{height}}, {{fps}} images par seconde et {{seconds}} s, pour limiter son poids.",
+      "imageCaps": "Le fichier {{format}} fait {{width}}×{{height}}, {{fps}} images par seconde et {{seconds}} s, pour limiter son poids.",
       "unsupportedEffect": "{{name}} : un effet sera un peu différent dans ce format.",
       "missingAsset": "{{name}} : un fichier manquant est ignoré.",
       "memoryFallback": "Ce clip est volumineux et demande beaucoup de mémoire.",
@@ -1038,15 +1032,13 @@
     "preflight": {
       "title": "Avant d’exporter",
       "codes": {
-        "gifTooLong": "Le GIF s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
-        "gifFrameRate": "Le GIF est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
+        "imageTooLong": "Le format {{format}} s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
+        "imageFrameRate": "Le format {{format}} est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
         "htmlMotionFlattened": "{{name}} est dessiné dans une image en HTML : son propre mouvement est perdu.",
         "timingConflict": "Le minutage de {{name}} ne tient pas dans la scène et sera raccourci."
       },
       "switchTo": "Exporter plutôt en {{format}}",
       "accept": {
-        "mp4": "Exporter quand même",
-        "gif": "Exporter quand même avec les limites du GIF",
         "html": "Exporter quand même sans ce mouvement"
       }
     },
@@ -1054,6 +1046,64 @@
     "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues.",
     "reveal": "Afficher dans le Finder",
     "savePart": "Enregistrer la partie {{part}}"
+  },
+  "exports": {
+    "title": "Exports",
+    "subtitle": "Les fichiers terminés restent ici jusqu’à leur enregistrement.",
+    "empty": "Aucun export pour le moment.",
+    "formats": "Formats",
+    "sizes": "{{count}} tailles",
+    "output": "{{size}} · {{fps}} images par seconde · {{seconds}} s",
+    "about": {
+      "mp4": "Lisible partout.",
+      "gif": "Fonctionne dans les e-mails et les messageries. Peu de couleurs, sans son.",
+      "webp": "Léger et en couleurs complètes, pour les sites web. Sans son.",
+      "apng": "Couleurs exactes, dans un fichier lourd. Sans son.",
+      "hevc": "Vidéo transparente pour les apps Apple.",
+      "prores": "Vidéo transparente pour le montage, dans un fichier très lourd."
+    },
+    "wholeClip": "Clip entier",
+    "allAnimated": "Tous les animés ({{count}})",
+    "noWebp": "Ce navigateur ne peut pas créer de WebP animé. Le format APNG garde aussi la transparence.",
+    "unavailable": "Cet appareil ne peut pas créer ce format.",
+    "clipNotTransparent": "Un clip entier a un arrière-plan. Choisissez plutôt un plan de travail.",
+    "transparentOnly": "Le MP4 et le GIF gardent l’arrière-plan.",
+    "acceptLimits": "Exporter quand même avec ces limites",
+    "start": "Exporter {{count}} fichiers",
+    "open_one": "{{count}} export",
+    "open_other": "{{count}} exports",
+    "waiting": "En attente",
+    "paused": "En pause",
+    "drawing": "Rendu… {{percent}} %",
+    "saved": "Enregistré",
+    "save": "Enregistrer",
+    "saveFile": "Enregistrer {{name}}",
+    "saveAll": "Tout enregistrer ({{count}})",
+    "saveFailed": "Impossible d’enregistrer les fichiers. Réessayez ou choisissez un autre dossier.",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "retry": "Réessayer",
+    "remove": "Retirer {{name}}",
+    "clear": "Tout effacer",
+    "errors": {
+      "asset": "Une image a été supprimée après la demande d’export.",
+      "unavailable": "Cet appareil ne peut pas créer ce format.",
+      "failed": "L’export a échoué. Réessayez."
+    },
+    "notice": {
+      "running": "Export {{done}} sur {{total}}…",
+      "waiting_one": "{{count}} export n’est pas terminé.",
+      "waiting_other": "{{count}} exports ne sont pas terminés.",
+      "ready_one": "{{count}} fichier est prêt.",
+      "ready_other": "{{count}} fichiers sont prêts.",
+      "failed_one": "{{count}} export a échoué.",
+      "failed_other": "{{count}} exports ont échoué.",
+      "show": "Afficher",
+      "close": "Masquer ce message"
+    },
+    "notify": {
+      "title": "Export terminé"
+    }
   },
   "recovery": {
     "title": "Récupération d'import",
@@ -1410,7 +1460,15 @@
       "deleteTitle": "Supprimer le projet",
       "deleteMessage": "Supprimer « {{name}} » ? Cette action est irréversible."
     },
+    "animate": {
+      "done": "Terminer l’animation",
+      "title": "Animation",
+      "choose": "Sélectionnez un calque sur le plan de travail pour l’animer."
+    },
     "toolbar": {
+      "animate": "Animer",
+      "effects": "Effets",
+      "themes": "Thèmes",
       "add": "Ajouter",
       "text": "Texte",
       "crop": "Recadrer",
@@ -1512,6 +1570,7 @@
       "alignBottom": "Aligner en bas"
     },
     "export": {
+      "motion": "Vidéo et animation",
       "title": "Exporter et partager",
       "scale": "Taille",
       "transparent": "Fond transparent",

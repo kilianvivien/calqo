@@ -10,18 +10,13 @@ import type {
   VideoExportAdapter,
   VideoSink,
 } from '@/lib/adapters/video/VideoExportAdapter';
-import type { FrameSource } from '@/editor/rendering/offscreenScene';
-import { evenDimensions, planGifOutput, type AnimExportWarning } from './animationExportReadiness';
+import { evenDimensions, type AnimExportWarning } from './animationExportReadiness';
 import { frameCountFor, frameTimestampMicros } from './animatedFrameExport';
-import {
-  defaultGifEncoder,
-  type GifEncoderClient,
-} from './gif/gifExport';
 
 /**
  * Multi-scene ("clip") export (plan AN-4.2). Composes an ordered set of
  * artboards — each compiled independently, joined by cut/fade/slide transitions
- * — into one MP4 or GIF. Frames are sampled from the {@link SceneSequenceRenderer}
+ * — into one MP4. Frames are sampled from the {@link SceneSequenceRenderer}
  * by absolute clip time on integer frame indices (no cumulative float drift).
  * One `AbortSignal` threads through; on cancel/error the session/encoder is
  * cancelled and the renderer disposed, so no partial output or leaked stage
@@ -161,130 +156,5 @@ export async function exportAnimatedSceneVideo(
     throw error;
   } finally {
     scene.dispose();
-  }
-}
-
-// ---------------------------------------------------------------------------
-// GIF
-// ---------------------------------------------------------------------------
-
-export interface SceneGifExportOptions {
-  project: CalqoProject;
-  locale: LocaleCode;
-  signal?: AbortSignal;
-  onProgress?: (progress: SceneExportProgress) => void;
-  createRenderer?: CreateRenderer;
-  createEncoder?: () => GifEncoderClient;
-  /** Injectable downscale sampler (tests); defaults to a 2D-canvas downscale. */
-  sampleFrame?: (source: FrameSource, width: number, height: number) => Uint8ClampedArray;
-}
-
-export interface SceneGifExportResult {
-  blob: Blob;
-  byteLength: number;
-  width: number;
-  height: number;
-  fps: number;
-  frameCount: number;
-  sceneCount: number;
-  warnings: AnimExportWarning[];
-}
-
-/** Downscale a source surface into a width×height RGBA buffer. */
-function downscaleSampler(): (source: FrameSource, width: number, height: number) => Uint8ClampedArray {
-  let canvas: HTMLCanvasElement | null = null;
-  let ctx: CanvasRenderingContext2D | null = null;
-  return (source, width, height) => {
-    if (!canvas || canvas.width !== width || canvas.height !== height) {
-      canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      ctx = canvas.getContext('2d');
-    }
-    if (!ctx) throw new Error('2D canvas context unavailable for GIF downscale');
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(source as CanvasImageSource, 0, 0, width, height);
-    return ctx.getImageData(0, 0, width, height).data;
-  };
-}
-
-/** Render + encode a multi-scene clip at one locale to a (capped) GIF. */
-export async function exportAnimatedSceneGif(
-  options: SceneGifExportOptions,
-): Promise<SceneGifExportResult> {
-  const {
-    project,
-    locale,
-    signal,
-    onProgress,
-    createRenderer = createSceneSequenceRenderer,
-    createEncoder = defaultGifEncoder,
-    sampleFrame = downscaleSampler(),
-  } = options;
-
-  const fps = fpsOf(project);
-  const throwIfAborted = () => {
-    if (signal?.aborted) throw new DOMException('Export aborted', 'AbortError');
-  };
-  throwIfAborted();
-
-  const sequence = resolveSequence(project);
-  if (!sequence) throw new Error('project has no multi-scene clip to export');
-  const sceneCount = sequence.scenes.length;
-  const plan = planGifOutput(sequence.width, sequence.height, fps, sequence.totalMs);
-  const renderer = await createRenderer({
-    project,
-    locale,
-    outputWidth: sequence.width,
-    outputHeight: sequence.height,
-  });
-  const encoder = createEncoder();
-
-  try {
-    encoder.init(plan.width, plan.height, plan.frameDelayMs);
-    for (let i = 0; i < plan.frameCount; i++) {
-      throwIfAborted();
-      const globalMs = (i / plan.fps) * 1000;
-      await renderer.renderAt(globalMs);
-      await encoder.addFrame(sampleFrame(renderer.canvas, plan.width, plan.height));
-      onProgress?.({
-        phase: 'rendering',
-        completedFrames: i + 1,
-        totalFrames: plan.frameCount,
-        sceneIndex: activeSceneIndex(renderer, globalMs),
-        sceneCount,
-        locale,
-      });
-      await yieldToMain();
-    }
-    const bytes = await encoder.finish();
-    const blob = new Blob([bytes.slice()], { type: 'image/gif' });
-    const warnings: AnimExportWarning[] = [];
-    if (plan.adjusted) {
-      warnings.push({
-        code: 'gifCaps',
-        params: {
-          width: plan.width,
-          height: plan.height,
-          fps: plan.fps,
-          seconds: (plan.durationMs / 1000).toFixed(1),
-        },
-      });
-    }
-    return {
-      blob,
-      byteLength: bytes.byteLength,
-      width: plan.width,
-      height: plan.height,
-      fps: plan.fps,
-      frameCount: plan.frameCount,
-      sceneCount,
-      warnings,
-    };
-  } catch (error) {
-    encoder.cancel();
-    throw error;
-  } finally {
-    renderer.dispose();
   }
 }

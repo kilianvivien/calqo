@@ -22,6 +22,7 @@ import {
   AppSettingsModal,
   EmojiPickerDialog,
   ExportDialog,
+  ExportQueueDialog,
   ExportEditableDialog,
   ThemesDialog,
   GenerateImageDialog,
@@ -259,6 +260,9 @@ export function AppShell() {
       </LazyDialog>
       <LazyDialog open={toolDialog === 'brushes'}>
         <BrushLibraryDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'exports'}>
+        <ExportQueueDialog />
       </LazyDialog>
       <LazyDialog open={toolDialog === 'media'}>
         <MediaDialog />
