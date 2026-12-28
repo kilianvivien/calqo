@@ -99,6 +99,18 @@ export function withPaint(
   return isEmptyAnimation(next) ? null : next;
 }
 
+/** The same animation, standing `distance` px in front of the board. Null when
+ * nothing is left. */
+export function withDistance(
+  animation: LayerAnimation | undefined,
+  distance: number,
+): LayerAnimation | null {
+  const next: LayerAnimation = { ...(animation ?? { mode: 'preset' }) };
+  if (distance) next.distance = distance;
+  else delete next.distance;
+  return isEmptyAnimation(next) ? null : next;
+}
+
 /** An effects animation with nothing left in it. Such a layer stores no
  * animation at all, like one that never moved. */
 export function isEmptyAnimation(animation: LayerAnimation): boolean {
@@ -107,6 +119,7 @@ export function isEmptyAnimation(animation: LayerAnimation): boolean {
     !animation.enter &&
     !animation.emphasis &&
     !animation.exit &&
+    !animation.distance &&
     !animation.paint?.length
   );
 }

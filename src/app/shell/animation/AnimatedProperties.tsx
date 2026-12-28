@@ -56,6 +56,11 @@ function sliderRange(prop: PaintNumberProp, layer: CalqoLayer) {
       return { min: -20, max: 100, step: 0.5 };
     case 'blur':
       return { min: 0, max: 80, step: 1 };
+    case 'tiltX':
+    case 'tiltY':
+      return { min: -180, max: 180, step: 1 };
+    case 'depth':
+      return { min: -1000, max: 1000, step: 10 };
     case 'mask-angle':
       return { min: -180, max: 180, step: 1 };
     case 'mask-size':

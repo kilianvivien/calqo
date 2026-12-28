@@ -1,4 +1,5 @@
 import { applyEasing } from './easing';
+import { cameraPoseAt, composePlane, compiledSpace } from './space';
 import {
   IDENTITY_OVERRIDE,
   type CompiledClip,
@@ -8,10 +9,9 @@ import {
   type CompiledLayerAnimation,
   type CompiledTrack,
   type CompiledWindow,
-  type WipeDirection,
   type WrapperOverride,
 } from './types';
-import { ANIM_CAPS, type AnimProp } from '@/lib/schema';
+import { ANIM_CAPS, type AnimProp, type CameraPose } from '@/lib/schema';
 
 /**
  * Pure evaluator: `(compiledClip, tMs) → per-layer wrapper overrides`. It is the
@@ -62,7 +62,7 @@ interface Segment {
   start: number;
   end: number;
   track: CompiledTrack;
-  wipeDirection?: WipeDirection;
+  window: CompiledWindow;
 }
 
 /** Evaluate one property's piecewise-hold timeline at absolute time `tMs`. */
@@ -85,6 +85,14 @@ function evalPropAt(segments: Segment[], tMs: number): number {
   return lastEnd ?? 0;
 }
 
+/** The window that decides about a time: the one playing, or else the one that
+ * holds. An entrance and an exit can come from different edges. */
+function windowAt(segments: Segment[], tMs: number): CompiledWindow {
+  let found = segments[0];
+  for (const segment of segments) if (segment.start <= tMs) found = segment;
+  return found.window;
+}
+
 /** Build per-property segment lists for a set of windows, sorted by start. */
 function segmentsByProp(windows: CompiledWindow[]): Map<AnimProp, Segment[]> {
   const byProp = new Map<AnimProp, Segment[]>();
@@ -95,7 +103,7 @@ function segmentsByProp(windows: CompiledWindow[]): Map<AnimProp, Segment[]> {
         start: window.start,
         end,
         track,
-        wipeDirection: window.wipeDirection,
+        window,
       };
       const list = byProp.get(track.prop);
       if (list) list.push(seg);
@@ -117,8 +125,9 @@ function applyProp(
   out: WrapperOverride,
   prop: AnimProp,
   value: number,
-  wipeDirection: WipeDirection | undefined,
+  window?: CompiledWindow,
 ): void {
+  const wipeDirection = window?.wipeDirection;
   switch (prop) {
     case 'dx':
       out.dx += value;
@@ -148,6 +157,17 @@ function applyProp(
     case 'shine':
       out.shine = clamp(value, 0, 1);
       break;
+    case 'tiltX':
+    case 'tiltY':
+      out[prop] += value;
+      if (window?.pivot && value !== 0) {
+        out.pivotX = window.pivot.x;
+        out.pivotY = window.pivot.y;
+      }
+      break;
+    case 'depth':
+      out.depth += value;
+      break;
   }
 }
 
@@ -162,6 +182,15 @@ function resetOverride(out: WrapperOverride): void {
   out.wipeProgress = 1;
   out.blur = 0;
   out.shine = 0;
+  out.tiltX = 0;
+  out.tiltY = 0;
+  out.depth = 0;
+  out.pivotX = undefined;
+  out.pivotY = undefined;
+  out.plane = undefined;
+  out.pose = undefined;
+  out.back = undefined;
+  out.upsideDown = undefined;
   out.wipeDirection = undefined;
 }
 
@@ -176,26 +205,45 @@ export function evaluateWindowsInto(
   if (!windows || windows.length === 0) return out;
   const byProp = segmentsByProp(windows);
   for (const [prop, segments] of byProp) {
-    applyProp(out, prop, evalPropAt(segments, tMs), segments[0]?.wipeDirection);
+    applyProp(out, prop, evalPropAt(segments, tMs), windowAt(segments, tMs));
   }
   return out;
+}
+
+/** What the layers of one frame share. */
+export interface ClipMoment {
+  clip: Pick<CompiledClip, 'sceneDuration' | 'camera'>;
+  tMs: number;
+  camera: CameraPose | null;
+}
+
+export function momentOf(
+  clip: ClipMoment['clip'],
+  tMs: number,
+): ClipMoment {
+  return {
+    clip,
+    tMs,
+    camera: cameraPoseAt(clip.camera, tMs / clip.sceneDuration, applyEasing),
+  };
 }
 
 /** Evaluate one compiled layer into a caller-owned override object, which is
  * reset to identity first. Deleted/absent layers leave the object at identity. */
 export function evaluateLayerInto(
   layerAnim: CompiledLayerAnimation | undefined,
-  tMs: number,
+  { clip, tMs, camera }: ClipMoment,
   out: WrapperOverride,
-  sceneDuration: number,
 ): WrapperOverride {
   evaluateWindowsInto(layerAnim?.windows, tMs, out);
-  if (layerAnim?.blur)
-    out.blur = clamp(
-      out.blur + valueAtLocal(layerAnim.blur, tMs / sceneDuration),
-      0,
-      ANIM_CAPS.blur,
-    );
+  for (const track of layerAnim?.tracks ?? []) {
+    const value = valueAtLocal(track, tMs / clip.sceneDuration);
+    if (track.prop === 'blur')
+      out.blur = clamp(out.blur + value, 0, ANIM_CAPS.blur);
+    else applyProp(out, track.prop, value);
+  }
+  if (layerAnim?.space)
+    composePlane(out, layerAnim.space, clip.camera, camera);
   return out;
 }
 
@@ -221,8 +269,24 @@ export function evaluateFragmentsInto(
       override = createIdentityOverride();
       out[i] = override;
     }
-    evaluateWindowsInto(fragments[i].windows, tMs, override);
+    evaluateFragmentInto(fragments[i], tMs, override);
   }
+  return out;
+}
+
+function evaluateFragmentInto(
+  fragment: CompiledFragment,
+  tMs: number,
+  out: WrapperOverride,
+): WrapperOverride {
+  evaluateWindowsInto(fragment.windows, tMs, out);
+  if (out.tiltX || out.tiltY)
+    composePlane(
+      out,
+      compiledSpace({ ...fragment, rotation: 0 }, null),
+      undefined,
+      null,
+    );
   return out;
 }
 
@@ -231,7 +295,7 @@ export function evaluateFragment(
   fragment: CompiledFragment,
   tMs: number,
 ): WrapperOverride {
-  return evaluateWindowsInto(fragment.windows, tMs, createIdentityOverride());
+  return evaluateFragmentInto(fragment, tMs, createIdentityOverride());
 }
 
 /** Allocation-friendly single-layer evaluation (tests / one-off reads). Returns
@@ -244,9 +308,8 @@ export function evaluateLayer(
   const layerAnim = clip.layers.find((l) => l.layerId === layerId);
   return evaluateLayerInto(
     layerAnim,
-    tMs,
+    momentOf(clip, tMs),
     createIdentityOverride(),
-    clip.sceneDuration,
   );
 }
 
@@ -260,7 +323,8 @@ function isIdentity(o: WrapperOverride): boolean {
     o.opacity === 1 &&
     o.wipeProgress === 1 &&
     o.blur === 0 &&
-    !(o.shine > 0 && o.shine < 1)
+    !(o.shine > 0 && o.shine < 1) &&
+    !o.plane
   );
 }
 
@@ -272,12 +336,12 @@ export function evaluateClip(
   tMs: number,
 ): Map<string, WrapperOverride> {
   const result = new Map<string, WrapperOverride>();
+  const moment = momentOf(clip, tMs);
   for (const layerAnim of clip.layers) {
     const override = evaluateLayerInto(
       layerAnim,
-      tMs,
+      moment,
       createIdentityOverride(),
-      clip.sceneDuration,
     );
     if (!isIdentity(override)) result.set(layerAnim.layerId, override);
   }
@@ -292,13 +356,14 @@ export function evaluateClipInto(
   tMs: number,
   out: Map<string, WrapperOverride>,
 ): Map<string, WrapperOverride> {
+  const moment = momentOf(clip, tMs);
   for (const layerAnim of clip.layers) {
     let override = out.get(layerAnim.layerId);
     if (!override) {
       override = createIdentityOverride();
       out.set(layerAnim.layerId, override);
     }
-    evaluateLayerInto(layerAnim, tMs, override, clip.sceneDuration);
+    evaluateLayerInto(layerAnim, moment, override);
   }
   return out;
 }

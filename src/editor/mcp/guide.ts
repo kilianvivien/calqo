@@ -209,12 +209,15 @@ Preset kinds by slot:
 
 - enter / exit: \`fade\`, \`slide\`, \`pop\`, \`rise\`, \`wipe\`, \`blur-in\`,
   \`toss\` (lands leaning, then settles), \`zoom\` (from very large),
-  \`flicker\`. \`slide\`, \`rise\`, \`wipe\`, \`toss\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
+  \`flicker\`, \`flip\` (turns in space, a card from its back), \`fold\` (opens
+  like a flap). \`slide\`, \`rise\`, \`wipe\`, \`toss\`, \`flip\`, \`fold\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
   \`slide\`/\`rise\`/\`toss\` also take a \`distance\` in px.
 - emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`,
-  \`flicker\`, \`shine\` (a band of light crosses the layer).
+  \`flicker\`, \`shine\` (a band of light crosses the layer), \`sway\` (a gentle
+  tilt), \`turn\` (a full turn that rests on each side).
 - text reveals (enter slot, text and list layers): \`typewriter\` shows one piece
-  after another, \`word-rise\` lifts them in sequence. Optional \`split\`:
+  after another, \`word-rise\` lifts them in sequence, \`letter-turn\` stands
+  them up from the base line. Optional \`split\`:
   \`line\`|\`word\`|\`letter\`. Styled and curved text keeps its look.
 
 Preset instance fields: \`kind\` (required), \`duration\` ms (required),
@@ -223,7 +226,7 @@ Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 custom curve or spring, see **Custom easing** below),
 optional \`direction\`/\`distance\` where the kind supports them, optional
 \`strength\` (10-200 %) for \`pop\`, \`blur-in\`, \`toss\`, \`zoom\`, \`flicker\`,
-\`pulse\` and \`wiggle\`. An enter window
+\`pulse\`, \`wiggle\`, \`fold\` and \`sway\`. An enter window
 (delay + duration) must fit the scene; an exit window must not start before it;
 enter and exit must not overlap.
 
@@ -306,7 +309,8 @@ presets or keyframes:
   drawn); \`corner-radius\`, \`letter-spacing\`, \`blur\` (px); \`mask-angle\`,
   \`mask-size\`, \`mask-feather\` on layers with a mask; \`photo-brightness\`,
   \`photo-contrast\`, \`photo-saturation\` and the other photo adjustments on
-  images; \`path\` (shape morph). The transform props \`dx\`, \`dy\`, \`scaleX\`,
+  images; \`path\` (shape morph); \`tiltX\`, \`tiltY\` (degrees) and \`depth\` (px
+  towards the viewer) in space. The transform props \`dx\`, \`dy\`, \`scaleX\`,
   \`scaleY\`, \`rotation\`, \`opacity\` get keyframes of their own this way too.
 - The first keyframe makes the track: the layer starts as designed and keeps the
   new value to the end. A first keyframe at 0 ms returns to the design instead.
@@ -315,6 +319,23 @@ presets or keyframes:
   brush strokes cannot morph.
 - \`deleteLayerPropertyKeyframe\` removes one keyframe;
   \`removeLayerPropertyTrack\` stops animating the property.
+
+### Layers in space
+
+- Patch \`space\` to tilt a layer in the design itself: \`{ "tiltX": 0, "tiltY": 25 }\`
+  in degrees, optional \`pivotX\`/\`pivotY\` (0-1), \`perspective\` (0.6-10, smaller
+  is stronger), \`backface\` ("visible"|"hidden"). \`null\` lays it flat. Keep text
+  under about 30 degrees.
+- A card is a group in which some children have \`"back": true\`. It shows one side
+  at a time; \`flip\` and \`turn\` show both. Give each side its own background.
+- \`setCamera\` moves the camera during the scene: \`{ "type": "setCamera", "camera":
+  { "from": { "z": 0 }, "to": { "z": 200, "tiltY": 10 }, "back": true } }\`. Poses take
+  \`x\`, \`y\`, \`z\` (px, positive z is closer) and \`tiltX\`, \`tiltY\` (-60 to 60).
+  \`back\` returns to the start, for loops. \`null\` keeps it still.
+- \`setLayerDistance\` puts a top-level layer in front of the board (px) or behind it
+  (negative), so that it moves more or less than the others. The still design
+  never shows the camera or the distance.
+- Between scenes, \`flip\`, \`cube\` and \`stack\` are transitions in space.
 
 ### Custom easing
 

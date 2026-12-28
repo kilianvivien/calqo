@@ -3,8 +3,11 @@ import { Blur } from 'konva/lib/filters/Blur';
 import { Konva as KonvaGlobal } from 'konva/lib/Global';
 import { cacheBlurredNode, setBlurPadding } from '@/editor/canvas/layerBlur';
 import type { SceneCanvas } from 'konva/lib/Canvas';
+import { CARD_ATTR, setPlane, type PlaneState } from '@/editor/canvas/planeNode';
+import type { CalqoLayer } from '@/lib/schema';
 import { isShining, paintShine } from './shine';
-import type { WrapperOverride } from './types';
+import { composePlane, compiledSpace, isCard, isTilted } from './space';
+import { IDENTITY_OVERRIDE, type WrapperOverride } from './types';
 
 /**
  * The transient wrapper-node contract (docs/calqo-animation-extension-plan.md
@@ -108,8 +111,42 @@ function isAtIdentity(node: Konva.Group): boolean {
   );
 }
 
+const REST_ATTR = 'calqoRestPlane';
+const LAYER_ATTR = 'calqoLayer';
+/** Playback has the wrapper at some moment of the clip. */
+const MOVED_ATTR = 'calqoMoved';
+
+/** Where a layer stands in space when nothing animates. Null on the board. */
+export function restingOverride(layer: CalqoLayer): WrapperOverride | null {
+  if (!isTilted(layer.space)) return null;
+  const out: WrapperOverride = { ...IDENTITY_OVERRIDE };
+  composePlane(out, compiledSpace(layer, null), undefined, null);
+  return out;
+}
+
+/** Give a wrapper the resting pose of its layer. Playback comes back to it. */
+export function restWrapper(node: Konva.Group, layer: CalqoLayer): void {
+  // React calls this on every render, also in the middle of a drag.
+  if (node.getAttr(LAYER_ATTR) === layer) return;
+  node.setAttr(LAYER_ATTR, layer);
+  node.setAttr(CARD_ATTR, isCard(layer) ? layer.id : undefined);
+  const own = restingOverride(layer);
+  const inside = node.getChildren()[0];
+  const rest: PlaneState | null = own && {
+    ...(own as PlaneState),
+    ...(inside ? { from: { node: inside, x: inside.x(), y: inside.y() } } : {}),
+    // A back that cannot be seen takes no room at all.
+    ...(own.opacity === 0 ? { plane: [0, 0, 0, 0, 0, 0, 0, 0, 1] } : {}),
+  };
+  node.setAttr(REST_ATTR, rest ?? undefined);
+  // React renders at any time, also while a moment of the clip is shown.
+  if (!node.getAttr(MOVED_ATTR)) setPlane(node, rest);
+}
+
 /** Reset a wrapper group to the identity (document-geometry) transform. */
 export function resetWrapper(node: Konva.Group): void {
+  node.setAttr(MOVED_ATTR, undefined);
+  setPlane(node, (node.getAttr(REST_ATTR) as PlaneState | undefined) ?? null);
   if (isAtIdentity(node)) return;
   node.setAttrs(IDENTITY_ATTRS);
   node.clipFunc(undefined);
@@ -130,6 +167,8 @@ export function applyWrapperOverride(
   box: LayerBox,
 ): void {
   node.setAttrs(wrapperAttrs(override, box));
+  node.setAttr(MOVED_ATTR, true);
+  setPlane(node, override.plane ? (override as PlaneState) : null);
 
   // Wipe reveal via a clip rectangle in the group's local (== artboard) coords.
   const clip = wipeClipRect(box, override.wipeProgress, override.wipeDirection);

@@ -35,6 +35,12 @@ pub struct LayerCommon {
     /// Non-destructive mask. Keep it separate from an image's own `mask`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer_mask: Option<LayerMaskParam>,
+    /// Pose in space: `{ tiltX, tiltY, pivotX?, pivotY?, perspective?, backface? }`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<Value>,
+    /// Inside a group: on its back, which makes the group a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<bool>,
     /// How the layer reflows when its artboard is resized.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resize_hints: Option<ResizeHintsParam>,
@@ -711,6 +717,12 @@ pub struct LayerPatchParam {
     /// Animation themes leave the layer still.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub still: Option<bool>,
+    /// Pose in space: `{ tiltX, tiltY, pivotX?, pivotY?, perspective?, backface? }`. `null` lays it flat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<Value>,
+    /// Inside a group: on its back, which makes the group a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -899,7 +911,7 @@ pub enum McpOperationParam {
     SetLayerPropertyKeyframe {
         layer_id: String,
         /// Such as color, stroke-color, gradient, draw, corner-radius, path,
-        /// letter-spacing, blur, mask-size or photo-brightness. The guide lists all.
+        /// letter-spacing, blur, tiltX, tiltY, depth, mask-size or photo-brightness. The guide lists all.
         prop: String,
         time_ms: f64,
         /// A number, a hex color, a gradient fill or path segments. Omit to hold.
@@ -921,6 +933,17 @@ pub enum McpOperationParam {
     RemoveLayerPropertyTrack { layer_id: String, prop: String },
     #[serde(rename = "clearLayerAnimation")]
     ClearLayerAnimation { layer_id: String },
+    /// Moves the camera during the scene, or keeps it still with `null`.
+    #[serde(rename = "setCamera")]
+    SetCamera {
+        /// `{ from, to, easing?, back?, lens? }`. Poses take x, y, z, tiltX and tiltY.
+        camera: Option<Value>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_id: Option<String>,
+    },
+    /// px in front of the board, or behind it when negative.
+    #[serde(rename = "setLayerDistance")]
+    SetLayerDistance { layer_id: String, distance: f64 },
     #[serde(rename = "setSceneDuration")]
     SetSceneDuration {
         duration_ms: f64,
@@ -995,4 +1018,7 @@ pub enum SceneTransition {
     Cut,
     Fade,
     Slide,
+    Flip,
+    Cube,
+    Stack,
 }

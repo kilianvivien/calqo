@@ -222,11 +222,17 @@ export const ANIM_CAPS = {
   blur: 200,
   /** Per-child stagger in ms. */
   stagger: 10_000,
+  /** Turns in space, in degrees. */
+  tilt: 3_600,
+  /** Movement towards the viewer and away, in px. */
+  depth: 10_000,
 } as const;
 
 /** Animatable wrapper properties. Transform props compose over document
  * geometry (§4.2); `wipe-progress`/`blur` are dedicated reveal props and
- * `shine` is a band of light on its way across the layer. */
+ * `shine` is a band of light on its way across the layer. `tiltX`, `tiltY` and
+ * `depth` leave the flat board: turns around the horizontal and the vertical
+ * axis, and px towards the viewer. */
 export const animPropSchema = z.enum([
   'dx',
   'dy',
@@ -237,6 +243,9 @@ export const animPropSchema = z.enum([
   'wipe-progress',
   'blur',
   'shine',
+  'tiltX',
+  'tiltY',
+  'depth',
 ]);
 export type AnimProp = z.infer<typeof animPropSchema>;
 
@@ -307,6 +316,9 @@ const ANIM_PROP_RANGE: Record<AnimProp, { min: number; max: number }> = {
   'wipe-progress': { min: 0, max: 1 },
   blur: { min: 0, max: ANIM_CAPS.blur },
   shine: { min: 0, max: 1 },
+  tiltX: { min: -ANIM_CAPS.tilt, max: ANIM_CAPS.tilt },
+  tiltY: { min: -ANIM_CAPS.tilt, max: ANIM_CAPS.tilt },
+  depth: { min: -ANIM_CAPS.depth, max: ANIM_CAPS.depth },
 };
 
 export const keyframeSchema = z.object({
@@ -389,14 +401,19 @@ export const presetKindSchema = z.enum([
   'toss',
   'zoom',
   'flicker',
+  'flip',
+  'fold',
   // emphasis
   'pulse',
   'wiggle',
   'float',
   'shine',
+  'sway',
+  'turn',
   // text (reserved, not yet enabled)
   'typewriter',
   'word-rise',
+  'letter-turn',
 ]);
 export type PresetKind = z.infer<typeof presetKindSchema>;
 
@@ -411,6 +428,8 @@ export const ENTER_EXIT_PRESET_KINDS = [
   'toss',
   'zoom',
   'flicker',
+  'flip',
+  'fold',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the emphasis slot. */
 export const EMPHASIS_PRESET_KINDS = [
@@ -419,6 +438,8 @@ export const EMPHASIS_PRESET_KINDS = [
   'float',
   'flicker',
   'shine',
+  'sway',
+  'turn',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds that read a `direction`. */
 export const DIRECTIONAL_PRESET_KINDS = [
@@ -426,11 +447,14 @@ export const DIRECTIONAL_PRESET_KINDS = [
   'wipe',
   'rise',
   'toss',
+  'flip',
+  'fold',
 ] as const satisfies readonly PresetKind[];
 /** Text-reveal preset kinds (enter slot, text/list layers only) — AN-3.5. */
 export const TEXT_PRESET_KINDS = [
   'typewriter',
   'word-rise',
+  'letter-turn',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the enter slot: the enter/exit kinds plus text reveals
  * (whose layer-kind restriction is enforced by the compiler/command layer). */
@@ -560,6 +584,10 @@ export const PAINT_NUMBER_RANGE = {
   draw: { min: 0, max: 1 },
   'letter-spacing': { min: -100, max: 400 },
   blur: { min: 0, max: ANIM_CAPS.blur },
+  /** The pose in space. These three move the picture, like `blur`. */
+  tiltX: { min: -720, max: 720 },
+  tiltY: { min: -720, max: 720 },
+  depth: { min: -5_000, max: 5_000 },
   'mask-feather': { min: 0, max: 100 },
   'mask-angle': { min: -360, max: 360 },
   'mask-size': { min: 0.01, max: 2 },
@@ -707,6 +735,45 @@ export const motionOriginSchema = z.object({
 });
 export type MotionOrigin = z.infer<typeof motionOriginSchema>;
 
+/** How far a layer stands in front of the board, in px, or behind it when
+ * negative (schema v4). Layers that stand apart slide past each other when the
+ * camera moves. Without a moving camera nothing changes. */
+export const LAYER_DISTANCE = { min: -2_000, max: 1_000 } as const;
+const layerDistanceSchema = z
+  .number()
+  .min(LAYER_DISTANCE.min)
+  .max(LAYER_DISTANCE.max)
+  .optional();
+
+const cameraShift = z.number().min(-10_000).max(10_000);
+export const CAMERA_TILT = { min: -60, max: 60 } as const;
+const cameraTilt = z.number().min(CAMERA_TILT.min).max(CAMERA_TILT.max);
+/** Where the camera is, seen from its resting place in front of the board. */
+export const cameraPoseSchema = z.object({
+  /** px to the right and down. */
+  x: cameraShift.default(0),
+  y: cameraShift.default(0),
+  /** px towards the board. */
+  z: z.number().min(-5_000).max(5_000).default(0),
+  /** Degrees that the board turns away from the camera. */
+  tiltX: cameraTilt.default(0),
+  tiltY: cameraTilt.default(0),
+});
+export type CameraPose = z.infer<typeof cameraPoseSchema>;
+
+/** One camera move over a scene (schema v4). The still design never shows it. */
+export const cameraSchema = z.object({
+  from: cameraPoseSchema,
+  to: cameraPoseSchema,
+  easing: easingSchema.optional(),
+  /** Go there and back, so that a loop has no seam. */
+  back: z.boolean().optional(),
+  /** Viewing distance in longer sides of the board. Smaller is more dramatic. */
+  lens: z.number().min(0.6).max(6).optional(),
+  theme: motionOriginSchema.optional(),
+});
+export type Camera = z.infer<typeof cameraSchema>;
+
 /** Per-layer animation: preset-authored (enter/emphasis/exit) or custom raw
  * tracks — a `mode`-tagged union so a layer is one or the other, never both.
  * `z.union` (not `discriminatedUnion`) because each arm carries a `superRefine`;
@@ -716,6 +783,7 @@ export const layerAnimationSchema = z.union([
     .object({
       mode: z.literal('preset'),
       paint: paintTracksSchema,
+      distance: layerDistanceSchema,
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
@@ -740,6 +808,7 @@ export const layerAnimationSchema = z.union([
     .object({
       mode: z.literal('custom'),
       paint: paintTracksSchema,
+      distance: layerDistanceSchema,
       windows: z.array(trackWindowSchema).min(1),
     })
     .superRefine((anim, ctx) => {
@@ -778,7 +847,14 @@ export type SceneTiming = z.infer<typeof sceneTimingSchema>;
 /** A clip is at most 60 s including transitions (AN-4.2). */
 export const MAX_CLIP_DURATION_MS = 60_000 as const;
 /** Scene transition kinds and their timing bounds (AN-4.2). `cut` is instant. */
-export const SCENE_TRANSITION_KINDS = ['cut', 'fade', 'slide'] as const;
+export const SCENE_TRANSITION_KINDS = [
+  'cut',
+  'fade',
+  'slide',
+  'flip',
+  'cube',
+  'stack',
+] as const;
 export type SceneTransitionKind = (typeof SCENE_TRANSITION_KINDS)[number];
 export const DEFAULT_TRANSITION_MS = 500 as const;
 export const MAX_TRANSITION_MS = 2_000 as const;
@@ -1056,10 +1132,31 @@ export const LAYER_ROLES = [
 export const layerRoleSchema = z.enum(LAYER_ROLES);
 export type LayerRole = z.infer<typeof layerRoleSchema>;
 
+const layerTilt = z.number().min(-360).max(360);
+/** How a flat layer stands in space when nothing animates (schema v4). It is a
+ * turned picture: layers do not cut through each other, and keep their order. */
+export const layerSpaceSchema = z.object({
+  /** Degrees around the horizontal and the vertical axis. */
+  tiltX: layerTilt.optional(),
+  tiltY: layerTilt.optional(),
+  /** The point it turns around, as a share of its box. The middle by default. */
+  pivotX: z.number().min(0).max(1).optional(),
+  pivotY: z.number().min(0).max(1).optional(),
+  /** Viewing distance in longer sides of the layer. Smaller is more dramatic. */
+  perspective: z.number().min(0.6).max(10).optional(),
+  /** Whether its back can be seen, mirrored. It can by default. */
+  backface: z.enum(['visible', 'hidden']).optional(),
+});
+export type LayerSpace = z.infer<typeof layerSpaceSchema>;
+
 const baseLayerShape = {
   role: layerRoleSchema.optional(),
   /** Animation themes leave this layer still (schema v4). */
   still: z.boolean().optional(),
+  space: layerSpaceSchema.optional(),
+  /** Inside a group: this layer is on the back of it. A group with a back is a
+   * card, and shows one side at a time (schema v4). */
+  back: z.boolean().optional(),
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
@@ -1564,6 +1661,8 @@ export const listLayerSchema = z.object({
 export interface GroupLayer {
   role?: LayerRole;
   still?: boolean;
+  space?: LayerSpace;
+  back?: boolean;
   resizeHints?: ResizeHints;
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */
@@ -1870,6 +1969,8 @@ export const artboardSchema = z
     layoutGrid: layoutGridSchema.optional(),
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
+    /** Camera move of the scene (schema v4). */
+    camera: cameraSchema.optional(),
     transfer: boardTransferSchema.optional(),
     campaign: boardCampaignSchema.optional(),
   })

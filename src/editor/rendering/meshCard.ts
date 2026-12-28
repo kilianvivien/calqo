@@ -1,4 +1,4 @@
-import { project, type Homography } from './plane';
+import { project, type Homography } from '@/editor/animation/space';
 
 /**
  * A tilted card without a GPU renderer: cut the picture into a grid and draw

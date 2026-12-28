@@ -1030,6 +1030,7 @@
       }
     },
     "warnTextFit": "{{name}} — {{layer}} ({{locale}}): text may not fit. Review before exporting.",
+    "warnSvgTilt": "“{{layer}}” on “{{name}}” is tilted, so it becomes a picture in the SVG.",
     "warnSvgEffects": "{{layer}} on {{name}} becomes an image in the SVG, to keep its effects.",
     "warnSvgLayer": "{{name}} — {{layer}}: the SVG may look slightly different. PNG is exact.",
     "showLayer": "Show layer",
@@ -1765,7 +1766,12 @@
       "toss": "Toss",
       "zoom": "Zoom",
       "flicker": "Flicker",
-      "shine": "Light sweep"
+      "shine": "Light sweep",
+      "flip": "Flip",
+      "fold": "Fold",
+      "sway": "Sway",
+      "turn": "Turn",
+      "letter-turn": "Letter turn"
     },
     "directions": {
       "up": "Up",
@@ -1809,7 +1815,10 @@
       "transitions": {
         "cut": "Cut",
         "fade": "Fade",
-        "slide": "Slide"
+        "slide": "Slide",
+        "flip": "Flip",
+        "cube": "Cube",
+        "stack": "Stack"
       }
     },
     "errors": {
@@ -1972,7 +1981,10 @@
         "photo-clarity": "Clarity",
         "photo-sharpen": "Sharpness",
         "photo-vignette": "Vignette",
-        "photo-grain": "Grain"
+        "photo-grain": "Grain",
+        "tiltX": "Lean",
+        "tiltY": "Turn",
+        "depth": "Towards viewer"
       }
     },
     "splits": {
@@ -2723,7 +2735,10 @@
       "paper": "Paper",
       "kinetic": "Kinetic",
       "retro": "Retro",
-      "launch": "Launch"
+      "launch": "Launch",
+      "parallax": "Parallax",
+      "card-deck": "Card deck",
+      "showcase": "Showcase"
     },
     "motionHints": {
       "calm": "Slow fades and a gentle rise",
@@ -2738,7 +2753,10 @@
       "paper": "Cutouts that drop, tilt and settle",
       "kinetic": "Large type that leads, the rest follows",
       "retro": "Stepped frames and hard cuts",
-      "launch": "A product reveal with a light sweep"
+      "launch": "A product reveal with a light sweep",
+      "parallax": "Layers at different depths and a drifting camera",
+      "card-deck": "Cards that flip and boards that stack",
+      "showcase": "A slow orbit around a tilting picture"
     },
     "intensity": "Intensity",
     "intensityHint": "{{percent}}% of how far things move",
@@ -3068,5 +3086,53 @@
     "edit": "Edit this artboard",
     "newHint": "Describe a post and get a project you can edit.",
     "editHint": "Describe a change. Every layer stays editable."
+  },
+  "space": {
+    "title": "3D",
+    "warnRaster": "A tilted layer becomes a picture in SVG.",
+    "tilt": "Tilt",
+    "tiltHint": "Drag, or swipe with two fingers. Double-click to lay it flat.",
+    "tiltY": "Turn",
+    "tiltX": "Lean",
+    "perspective": "Distance",
+    "pivot": "Turns around",
+    "pivots": {
+      "center": "Center",
+      "left": "Left edge",
+      "right": "Right edge",
+      "top": "Top edge",
+      "bottom": "Bottom edge",
+      "custom": "Another point"
+    },
+    "backface": "Visible from behind",
+    "onBack": "On the back of its group",
+    "turnOver": "Turn over",
+    "reset": "Lay flat",
+    "handle": "Tilt the layer",
+    "handleHint": "Drag to tilt. Double-click to lay it flat.",
+    "makeCard": "Make a card",
+    "makeCardHint": "The upper layer becomes the front, the other one the back.",
+    "cardName": "Card"
+  },
+  "camera": {
+    "title": "Camera",
+    "moves": {
+      "none": "Still",
+      "push": "Push in",
+      "pull": "Pull out",
+      "pan": "Pan",
+      "orbit": "Orbit",
+      "custom": "Custom"
+    },
+    "back": "There and back",
+    "hint": "Select a layer to set its depth. Near layers move more than far ones.",
+    "path": "Camera path",
+    "from": "Start",
+    "to": "End",
+    "angle": "Camera angle",
+    "near": "Closer %",
+    "depthTitle": "Depth",
+    "depth": "In front",
+    "depthHint": "Shows only while the camera moves. Below zero is behind the board."
   }
 }

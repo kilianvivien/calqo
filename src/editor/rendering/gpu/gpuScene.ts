@@ -1,7 +1,11 @@
 import { Container } from 'konva/lib/Container';
 import type { Node as KonvaNode } from 'konva/lib/Node';
 import type { CalqoLayer } from '@/lib/schema';
-import type { WrapperOverride } from '@/editor/animation/types';
+import {
+  IDENTITY_OVERRIDE,
+  type WrapperOverride,
+} from '@/editor/animation/types';
+import { usesSpace } from '@/editor/animation/compiler';
 import {
   applyWrapperOverride,
   resetWrapper,
@@ -85,6 +89,9 @@ const sweeps = ({ animation }: CalqoLayer): boolean =>
 export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuScene> {
   const gpu = await getGpu();
   if (!gpu) throw new Error('No usable WebGPU');
+  // Konva draws layers in space with WebGL. The tilts here are for comparisons.
+  if (input.artboard.camera || input.artboard.layers.some(usesSpace))
+    throw new Error('A layer in space');
   const parts = await buildKonvaScene(input);
   const { scene, artboard, tree, topLevel } = parts;
   const { boxes, fragments } = tree;
@@ -189,20 +196,9 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
     throw error;
   }
 
-  const identity: WrapperOverride = {
-    dx: 0,
-    dy: 0,
-    scaleX: 1,
-    scaleY: 1,
-    rotation: 0,
-    opacity: 1,
-    wipeProgress: 1,
-    blur: 0,
-    shine: 0,
-  };
   const poseOf = (id: string) => {
     const box = boxes.get(id)!;
-    const override = overrides.get(id) ?? identity;
+    const override = overrides.get(id) ?? IDENTITY_OVERRIDE;
     const tilt = tilts.get(id);
     return { box, override, tilt, matrix: layerHomography(box, override, tilt) };
   };

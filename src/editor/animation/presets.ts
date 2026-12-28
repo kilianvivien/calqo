@@ -163,6 +163,36 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 1000, delay: 0, easing: 'linear' },
   },
+  flip: {
+    kind: 'flip',
+    slots: ['enter', 'exit'],
+    directional: true,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: {
+      duration: 800,
+      delay: 0,
+      direction: 'left',
+      easing: { type: 'spring', bounce: 0.15 },
+    },
+  },
+  fold: {
+    kind: 'fold',
+    slots: ['enter', 'exit'],
+    directional: true,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: {
+      duration: 900,
+      delay: 0,
+      direction: 'down',
+      easing: { type: 'spring', bounce: 0.3 },
+    },
+  },
   // --- emphasis -------------------------------------------------------------
   pulse: {
     kind: 'pulse',
@@ -204,6 +234,26 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 2600, delay: 0, easing: 'ease-in-out' },
   },
+  sway: {
+    kind: 'sway',
+    slots: ['emphasis'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 3200, delay: 0, easing: 'ease-in-out' },
+  },
+  turn: {
+    kind: 'turn',
+    slots: ['emphasis'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 4000, delay: 0, easing: 'ease-in-out' },
+  },
   // --- text (reserved, not enabled in v1) -----------------------------------
   typewriter: {
     kind: 'typewriter',
@@ -224,6 +274,16 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     repeats: false,
     allowedLayerKinds: ['text', 'list'],
     defaults: { duration: 1200, delay: 0, easing: 'ease-out' },
+  },
+  'letter-turn': {
+    kind: 'letter-turn',
+    slots: ['enter'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ['text', 'list'],
+    defaults: { duration: 1400, delay: 0, easing: 'ease-out' },
   },
 };
 
@@ -297,7 +357,7 @@ export function resolvePreset(instance: PresetInstance): ResolvedPreset {
     easing: instance.easing ?? meta.defaults.easing,
     stagger: clamp(instance.stagger ?? 0, 0, ANIM_CAPS.stagger),
     split:
-      instance.split ?? (instance.kind === 'typewriter' ? 'letter' : 'word'),
+      instance.split ?? (instance.kind === 'word-rise' ? 'word' : 'letter'),
     strength:
       clamp(
         instance.strength ?? 100,

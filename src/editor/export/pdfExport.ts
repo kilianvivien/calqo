@@ -9,6 +9,7 @@ import type { CalqoArtboard, CalqoLayer, TextLayer } from '@/lib/schema';
 import { assertRasterBudget } from '@/lib/schema/budgets';
 import { placeTextLines } from '@/editor/typography/textLines';
 import { resolveLocaleValue } from '@/editor/i18n-content/translationPipeline';
+import { isTilted } from '@/editor/animation/space';
 import { exportArtboardRaster } from './rasterExport';
 
 function color(hex: string) {
@@ -20,6 +21,7 @@ function color(hex: string) {
 function plain(layer: CalqoLayer) {
   return (
     !layer.rotation &&
+    !isTilted(layer.space) &&
     !layer.layerMask &&
     !layer.sticker &&
     !layer.effects &&

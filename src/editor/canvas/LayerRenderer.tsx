@@ -31,6 +31,9 @@ import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
 import { notifyContentChanged, PART_WRAPPER } from './contentSurface';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
+import { isCard } from '@/editor/animation/space';
+import { restWrapper } from '@/editor/animation/wrapperNode';
+import { CARD_BACK, CARD_FRONT, cardBackAttrs } from './planeNode';
 
 export type NodeRegistry = Map<string, Konva.Node>;
 
@@ -464,6 +467,31 @@ function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
  * Project edits keep the identity of every layer they do not touch. */
 export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
 
+/** The children of a group. A card has a group for each side, and shows the one
+ * that faces the viewer. */
+function sides(
+  layer: Extract<CalqoLayer, { type: 'group' }>,
+  child: (layer: CalqoLayer) => ReactNode,
+): ReactNode {
+  if (!isCard(layer)) return layer.children.map(child);
+  const card = { id: layer.id, w: layer.w, h: layer.h };
+  return (
+    <>
+      <Group name={CARD_FRONT} card={card}>
+        {layer.children.filter((own) => !own.back).map(child)}
+      </Group>
+      <Group
+        name={CARD_BACK}
+        card={card}
+        visible={false}
+        {...cardBackAttrs(layer.w, layer.h)}
+      >
+        {layer.children.filter((own) => own.back).map(child)}
+      </Group>
+    </>
+  );
+}
+
 function LayerRendererView(props: LayerRendererProps) {
   const layer = useLiveTextLayer(props.layer);
   const {
@@ -517,9 +545,15 @@ function LayerRendererView(props: LayerRendererProps) {
     );
     return (
       <Group {...groupProps} {...blendProps(layer)}>
-        {layer.children.map((child) => (
-          // At rest the wrapper does nothing. Playback moves it.
-          <Group key={child.id} name={PART_WRAPPER}>
+        {sides(layer, (child) => (
+          // At rest the wrapper only turns a tilted layer. Playback moves it.
+          <Group
+            key={child.id}
+            name={PART_WRAPPER}
+            ref={(node) => {
+              if (node) restWrapper(node, child);
+            }}
+          >
             <LayerRenderer
               {...props}
               layer={child}

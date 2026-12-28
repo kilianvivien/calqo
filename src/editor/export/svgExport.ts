@@ -19,7 +19,8 @@ import { strokePathData } from '@/editor/paths/strokePath';
 import { pressureOutlinePoints } from '@/editor/canvas/freehandGeometry';
 import { frameRender, type FrameNodeSpec } from '@/editor/canvas/frameNodes';
 import { exportArtboardRaster } from './rasterExport';
-import { rasterizeEffects, type EffectRaster } from './effectRaster';
+import { isTilted } from '@/editor/animation/space';
+import { rasterizeEffects, rasterizeTilted, type EffectRaster } from './effectRaster';
 import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { EXPORT_WARNINGS } from './exportWarnings';
 import { embeddedFontCss } from './portableFonts';
@@ -179,9 +180,13 @@ export function serializeLayer(
   const close = '</g>';
   const bakedLayer = baked?.get(layer);
   if (bakedLayer) {
-    const { dataUrl, x, y, width, height } = bakedLayer;
-    return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
+    const { dataUrl, x, y, width, height, placed } = bakedLayer;
+    const start = placed
+      ? `<g${masks?.get(layer) ?? ''}${css ? ` style="${css}"` : ''}>`
+      : open;
+    return `${start}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
   }
+  if (isTilted(layer.space)) warnings.push(EXPORT_WARNINGS.tilt);
   if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
   if (layer.type === 'text' && needsTextSpecs(layer)) {
     // Typographic text (1.2) shares this path. Image and pattern fills are baked before this in the SVG export. Mask
@@ -490,6 +495,17 @@ export async function exportArtboardSvg(
   async function bake(layers: CalqoLayer[]) {
     for (const layer of layers) {
       if (!layer.visible) continue;
+      if (isTilted(layer.space)) {
+        const raster = await rasterizeTilted(layer, locale, pixelRatio);
+        if (raster) {
+          options.onRaster?.(layer);
+          baked.set(layer, raster);
+          warnings.push(
+            `Layer "${layer.name}" was embedded as a PNG because it is tilted.`,
+          );
+        }
+        continue;
+      }
       const effects = layer.effects;
       const hasEffects =
         effects?.stack?.length || effects?.shadow || effects?.blur;

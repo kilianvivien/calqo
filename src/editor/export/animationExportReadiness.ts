@@ -37,10 +37,13 @@ export function animWarningIdentity(warning: AnimExportWarning): string {
 // Eligibility
 // ---------------------------------------------------------------------------
 
-/** True when any layer in the artboard carries an animation block — the gate for
- * offering MP4/GIF for this artboard. */
+/** True when any layer in the artboard carries an animation block, or the camera
+ * moves — the gate for offering MP4/GIF for this artboard. */
 export function isArtboardAnimatable(artboard: CalqoArtboard): boolean {
-  return flattenLayers(artboard.layers).some((l) => l.animation !== undefined);
+  return (
+    !!artboard.camera ||
+    flattenLayers(artboard.layers).some((l) => l.animation !== undefined)
+  );
 }
 
 // ---------------------------------------------------------------------------

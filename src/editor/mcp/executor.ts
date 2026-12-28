@@ -36,6 +36,7 @@ import { basicOutline, outlineOfLayer } from '@/editor/animation/morph';
 import { paintPropsFor } from '@/editor/animation/paint';
 import {
   isEmptyAnimation,
+  withDistance,
   isMotionProp,
   propertyValueAt,
   removePropertyKeyframe,
@@ -954,6 +955,29 @@ export function applyBatchToProject(
         if (!updated) {
           opFail('LAYER_NOT_FOUND', `Layer "${layerId}" not found on this artboard.`);
         }
+        outcome.changedLayerIds.push(layerId);
+        break;
+      }
+      case 'setCamera': {
+        const abId = operation.artboardId ?? artboard.id;
+        const target = project.artboards.find((a) => a.id === abId);
+        if (!target)
+          opFail('ARTBOARD_NOT_FOUND', `Artboard "${abId}" does not exist.`);
+        if (operation.camera) target.camera = operation.camera;
+        else delete target.camera;
+        break;
+      }
+      case 'setLayerDistance': {
+        const layerId = mappedId(operation.layerId, batch.idMap);
+        const layer = layers().find((own) => own.id === layerId);
+        if (!layer)
+          opFail(
+            'LAYER_NOT_FOUND',
+            `Layer "${layerId}" is not a top-level layer of this artboard.`,
+          );
+        const next = withDistance(layer.animation, operation.distance);
+        if (next) layer.animation = next;
+        else delete layer.animation;
         outcome.changedLayerIds.push(layerId);
         break;
       }

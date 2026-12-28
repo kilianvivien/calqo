@@ -18,6 +18,9 @@ import {
   autoLayoutSchema,
   layoutItemSchema,
   resizeHintsSchema,
+  cameraSchema,
+  layerSpaceSchema,
+  LAYER_DISTANCE,
   imageFiltersSchema,
   layerMaskSchema,
   blendModeSchema,
@@ -93,6 +96,10 @@ export const layerPatchSchema = z
     role: layerRoleSchema.nullable(),
     /** Animation themes leave the layer still (1.4). */
     still: z.boolean(),
+    /** Its pose in space (1.4); null lays it flat. */
+    space: layerSpaceSchema.strict().nullable(),
+    /** Inside a group: on its back, which makes the group a card (1.4). */
+    back: z.boolean(),
     x: z.number(),
     y: z.number(),
     w: z.number(),
@@ -454,6 +461,24 @@ export const clearLayerAnimationOperationSchema = z
   })
   .strict();
 
+/** Move the camera during a scene (1.4); null keeps it still. */
+export const setCameraOperationSchema = z
+  .object({
+    type: z.literal('setCamera'),
+    camera: cameraSchema.omit({ theme: true }).strict().nullable(),
+    artboardId: z.string().min(1).optional(),
+  })
+  .strict();
+
+/** px in front of the board, or behind it when negative (1.4). */
+export const setLayerDistanceOperationSchema = z
+  .object({
+    type: z.literal('setLayerDistance'),
+    layerId: z.string().min(1),
+    distance: z.number().min(LAYER_DISTANCE.min).max(LAYER_DISTANCE.max),
+  })
+  .strict();
+
 /** Set the scene (artboard) duration in ms. Defaults to the batch artboard. */
 export const setSceneDurationOperationSchema = z
   .object({
@@ -525,6 +550,8 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   deleteLayerPropertyKeyframeOperationSchema,
   removeLayerPropertyTrackOperationSchema,
   clearLayerAnimationOperationSchema,
+  setCameraOperationSchema,
+  setLayerDistanceOperationSchema,
   setSceneDurationOperationSchema,
   setClipFpsOperationSchema,
   setClipScenesOperationSchema,

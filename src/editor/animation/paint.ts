@@ -64,7 +64,11 @@ export function restingPaint(
   const mask = layer.layerMask;
   switch (prop) {
     case 'blur':
+    case 'depth':
       return 0;
+    case 'tiltX':
+    case 'tiltY':
+      return layer.space?.[prop] ?? 0;
     case 'mask-feather':
       return mask ? (mask.feather ?? 0) : null;
     case 'mask-angle':
@@ -128,6 +132,11 @@ export function restingPaint(
   }
 }
 
+/** These act on the finished picture of the layer, so the compiler adds them to
+ * its motion. */
+export const movesPicture = (prop: PaintProp): boolean =>
+  prop === 'blur' || prop === 'tiltX' || prop === 'tiltY' || prop === 'depth';
+
 export const PAINT_PROPS: readonly PaintProp[] = [
   'color',
   'gradient',
@@ -140,6 +149,9 @@ export const PAINT_PROPS: readonly PaintProp[] = [
   'mask-size',
   'mask-feather',
   'blur',
+  'tiltX',
+  'tiltY',
+  'depth',
   ...PHOTO_PROPS,
 ];
 
@@ -292,8 +304,8 @@ function paintDraw(layer: ShapeLayer, share: number): ShapeLayer {
   };
 }
 
-/** A copy of the layer that shows the given values. `blur` is not here: it acts
- * on the finished picture, so the compiler adds it to the layer's motion. */
+/** A copy of the layer that shows the given values. Those that move the
+ * finished picture are not here. */
 export function paintLayer(layer: CalqoLayer, values: PaintValues): CalqoLayer {
   let out: CalqoLayer = { ...layer };
   const number = (prop: PaintNumberProp) => values[prop] as number | undefined;

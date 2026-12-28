@@ -3,7 +3,9 @@ import type { Node } from 'konva/lib/Node';
 import type { Shape } from 'konva/lib/Shape';
 import type { CalqoLayer, LocaleCode } from '@/lib/schema';
 import type { RenderAssets } from '@/editor/assets/renderAssets';
+import { isTilted } from '@/editor/animation/space';
 import {
+  buildFlatNode,
   buildNode,
   cacheFilteredNodes,
   type BuildChild,
@@ -23,6 +25,7 @@ import {
 import {
   applyWrapperOverride,
   resetWrapper,
+  restWrapper,
   type LayerBox,
 } from '@/editor/animation/wrapperNode';
 import type {
@@ -64,7 +67,7 @@ export class AnimatedTree {
   }
 
   private readonly child: BuildChild = (layer, images, locale) =>
-    layer.animation
+    layer.animation || isTilted(layer.space)
       ? this.place(layer)
       : buildNode(layer, images, locale, this.child);
 
@@ -79,6 +82,7 @@ export class AnimatedTree {
     this.boxes.set(layer.id, layer);
     this.layers.set(layer.id, layer);
     this.painted.delete(layer.id);
+    restWrapper(wrapper, layer);
     return wrapper;
   }
 
@@ -97,7 +101,8 @@ export class AnimatedTree {
         return handles.container;
       }
     }
-    return buildNode(layer, this.images, this.locale, this.child);
+    // The wrapper has the place in space.
+    return buildFlatNode(layer, this.images, this.locale, this.child);
   }
 
   /** Draw layers with these values. Call before the overrides of the frame:

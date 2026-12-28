@@ -10,6 +10,7 @@ import {
   resetWrapper,
 } from '@/editor/animation/wrapperNode';
 import type { CompiledClip } from '@/editor/animation/types';
+import { setPlane } from '@/editor/canvas/planeNode';
 import { PART_WRAPPER } from '@/editor/canvas/contentSurface';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import { cacheFilteredNodes, loadImages } from '@/editor/export/rasterExport';
@@ -67,7 +68,11 @@ class Stand {
     this.rest = base.getTransform().copy().invert();
     this.restOpacity = base.opacity();
     const own = this.tree.place(layer);
-    if (own) this.holder.add(own);
+    if (own) {
+      // The wrapper around both already stands in space.
+      setPlane(own, null);
+      this.holder.add(own);
+    }
     wrapper.add(this.holder);
     cacheFilteredNodes(this.holder);
     base.drawScene = () => {

@@ -8,6 +8,7 @@ import {
   type LayerAnimation,
   type LocaleCode,
   type PresetInstance,
+  type PresetKind,
 } from '@/lib/schema';
 import {
   MIN_EMPHASIS_PERIOD_MS,
@@ -20,6 +21,7 @@ import {
 } from './presets';
 import {
   COMPILER_VERSION,
+  type CompiledClip,
   type CompiledFragmentAnimation,
   type CompiledLayerAnimation,
   type CompiledPaint,
@@ -31,16 +33,17 @@ import {
 } from './types';
 import {
   compileFragmentAnimation,
+  isTextReveal,
   textRevealEnterPreset,
 } from './fragmentCompiler';
-import { DEFAULT_PAINT_EASING, paintTrackApplies } from './paint';
-
-/** A text reveal is a text-reveal enter preset kind (`typewriter`/`word-rise`);
- * the fragment compiler owns it, so the layer-level compiler skips its enter
- * window (fragments carry the reveal instead). */
-function isTextRevealKind(kind: string): boolean {
-  return kind === 'typewriter' || kind === 'word-rise';
-}
+import { DEFAULT_PAINT_EASING, movesPicture, paintTrackApplies } from './paint';
+import {
+  DEFAULT_LENS,
+  compiledSpace,
+  isCard,
+  isTilted,
+  type CompiledCamera,
+} from './space';
 
 /** Fixed blur radius applied by the `blur-in` preset (px). */
 const BLUR_IN_PX = 16;
@@ -52,6 +55,8 @@ const ZOOM_BY = 1.2;
 const PULSE_SCALE = 1.1;
 /** Wiggle peak rotation (deg). */
 const WIGGLE_DEG = 6;
+/** Sway peak turn to each side (deg). */
+const SWAY_DEG = 14;
 
 export interface CompileClipInput {
   projectId: string;
@@ -139,7 +144,8 @@ const flickerLow = (strength: number) => Math.max(0, 1 - 0.75 * strength);
 function presetTracks(
   slot: 'enter' | 'exit',
   preset: ResolvedPreset,
-): { tracks: CompiledTrack[]; wipeDirection?: WipeDirection } {
+  card: boolean,
+): Pick<CompiledWindow, 'tracks' | 'wipeDirection' | 'pivot'> {
   const { easing } = preset;
   const fadeIn: Point[] = [[0, 0], [1, 1]];
   const fadeOut: Point[] = [[0, 1], [1, 0]];
@@ -225,6 +231,55 @@ function presetTracks(
           track('opacity', played(light), easing),
           track('blur', played(haze), easing),
         ],
+      };
+    }
+    case 'flip': {
+      // A card shows its back first. Anything else starts edge-on.
+      const { direction } = preset;
+      const upright = direction === 'left' || direction === 'right';
+      const side = direction === 'left' || direction === 'down' ? 1 : -1;
+      const away = side * (card ? 180 : 90);
+      return {
+        tracks: [
+          track(
+            upright ? 'tiltY' : 'tiltX',
+            slot === 'enter' ? [[0, away], [1, 0]] : [[0, 0], [1, -away]],
+            easing,
+          ),
+          card
+            ? quickFade(slot)
+            : track(
+                'opacity',
+                slot === 'enter'
+                  ? [[0, 0], [0.08, 1], [1, 1]]
+                  : [[0, 1], [0.92, 1], [1, 0]],
+                'linear',
+              ),
+        ],
+      };
+    }
+    case 'fold': {
+      // Opens like a flap, away from the edge it hangs on.
+      const { direction } = preset;
+      const upright = direction === 'left' || direction === 'right';
+      const side = direction === 'down' || direction === 'left' ? -1 : 1;
+      const away = side * Math.min(90, 90 * preset.strength);
+      const pivot = {
+        left: { x: 1, y: 0.5 },
+        right: { x: 0, y: 0.5 },
+        up: { x: 0.5, y: 1 },
+        down: { x: 0.5, y: 0 },
+      }[direction];
+      return {
+        tracks: [
+          track(
+            upright ? 'tiltY' : 'tiltX',
+            slot === 'enter' ? [[0, away], [1, 0]] : [[0, 0], [1, away]],
+            easing,
+          ),
+          quickFade(slot),
+        ],
+        pivot,
       };
     }
     case 'blur-in': {
@@ -316,6 +371,34 @@ function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack
       const loop: Point[] = [[0, 0], [0.5, 1], [0.5001, 0], [1, 0]];
       return [tileLoop('shine', loop, n, easing)];
     }
+    case 'sway': {
+      const turn = SWAY_DEG * preset.strength;
+      return [
+        tileLoop('tiltY', [[0, 0], [0.25, turn], [0.75, -turn], [1, 0]], n, easing),
+        tileLoop(
+          'tiltX',
+          [[0, 0], [0.5, -turn / 3], [1, 0]],
+          n,
+          easing,
+        ),
+      ];
+    }
+    case 'turn': {
+      // Rests on each side long enough to be read.
+      const loop: Point[] = [[0, 0], [0.32, 0], [0.5, 180], [0.82, 180], [1, 360]];
+      const turns = tileLoop('tiltY', loop, n, easing);
+      let i = 0;
+      // The next loop starts at 0, which looks the same as 360.
+      return [
+        {
+          ...turns,
+          keyframes: turns.keyframes.map((k, at) => {
+            if (at && (at - 1) % 4 === 0 && at > 1) i++;
+            return { ...k, value: k.value + 360 * i };
+          }),
+        },
+      ];
+    }
     default:
       return [];
   }
@@ -328,6 +411,7 @@ function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack
 function compilePresetAnimation(
   layerId: string,
   layerKind: PresetLayerKind,
+  card: boolean,
   anim: Extract<LayerAnimation, { mode: 'preset' }>,
   sceneDuration: number,
   issues: CompileIssue[],
@@ -359,7 +443,7 @@ function compilePresetAnimation(
   // Enter window: anchored at scene start. Text-reveal kinds are owned by the
   // fragment compiler, so they contribute no layer-level enter window here.
   let enterEnd = 0;
-  if (anim.enter && !isTextRevealKind(anim.enter.kind) && guard('enter', anim.enter)) {
+  if (anim.enter && !isTextReveal(anim.enter.kind) && guard('enter', anim.enter)) {
     const p = resolvePreset(anim.enter);
     const start = p.delay;
     const end = start + p.duration;
@@ -372,8 +456,8 @@ function compilePresetAnimation(
       });
     }
     enterEnd = Math.min(end, sceneDuration);
-    const { tracks, wipeDirection } = presetTracks('enter', p);
-    windows.push({ start: Math.min(start, sceneDuration), duration: enterEnd - Math.min(start, sceneDuration), tracks, wipeDirection });
+    const played = presetTracks('enter', p, card);
+    windows.push({ start: Math.min(start, sceneDuration), duration: enterEnd - Math.min(start, sceneDuration), ...played });
   }
 
   // Exit window: anchored at scene end.
@@ -391,8 +475,8 @@ function compilePresetAnimation(
       });
     }
     exitStart = Math.max(start, 0);
-    const { tracks, wipeDirection } = presetTracks('exit', p);
-    windows.push({ start: exitStart, duration: Math.max(end, exitStart) - exitStart, tracks, wipeDirection });
+    const played = presetTracks('exit', p, card);
+    windows.push({ start: exitStart, duration: Math.max(end, exitStart) - exitStart, ...played });
   }
 
   // Enter/exit share props (opacity, translate …); overlapping in time is
@@ -436,51 +520,88 @@ function compileCustomAnimation(
   }));
 }
 
+const SPACE_PROPS: readonly AnimProp[] = ['tiltX', 'tiltY', 'depth'];
+
+/** Whether some layer stands or moves in space. */
+export function usesSpace(layer: CalqoLayer): boolean {
+  const { animation } = layer;
+  return (
+    isTilted(layer.space) ||
+    !!animation?.paint?.some(({ prop }) =>
+      (SPACE_PROPS as readonly string[]).includes(prop),
+    ) ||
+    (animation?.mode === 'custom'
+      ? animation.windows.some((w) =>
+          w.tracks.some(({ prop }) => SPACE_PROPS.includes(prop)),
+        )
+      : [animation?.enter, animation?.emphasis, animation?.exit].some(
+          (preset) => preset && SPACE_KINDS.includes(preset.kind),
+        ))
+  );
+}
+
+const SPACE_KINDS: readonly PresetKind[] = ['flip', 'fold', 'sway', 'turn'];
+
 function compileLayer(
   layer: CalqoLayer,
   sceneDuration: number,
   out: CompiledLayerAnimation[],
   paint: CompiledPaint[],
   issues: CompileIssue[],
+  /** Null inside a group, which the camera sees as one picture. */
+  board: CompiledCamera | null,
 ): void {
-  if (layer.animation) {
-    const windows =
-      layer.animation.mode === 'preset'
+  const { animation } = layer;
+  const inSpace = usesSpace(layer) || !!board?.move;
+  if (animation || inSpace) {
+    const windows = !animation
+      ? []
+      : animation.mode === 'preset'
         ? compilePresetAnimation(
             layer.id,
             layer.type,
-            layer.animation,
+            isCard(layer),
+            animation,
             sceneDuration,
             issues,
           )
-        : compileCustomAnimation(layer.animation);
-    const tracks = (layer.animation.paint ?? []).filter((track) =>
+        : compileCustomAnimation(animation);
+    const tracks = (animation?.paint ?? []).filter((track) =>
       paintTrackApplies(layer, track),
     );
-    const blur = tracks.find((track) => track.prop === 'blur');
-    if (windows.length > 0 || blur)
+    const moving = tracks.filter(({ prop }) => movesPicture(prop));
+    if (windows.length > 0 || moving.length > 0 || inSpace) {
+      const space = inSpace
+        ? compiledSpace(layer, board, animation?.distance)
+        : null;
+      // A track holds the angle itself, not a change to it.
+      if (space)
+        for (const { prop } of moving)
+          if (prop === 'tiltX' || prop === 'tiltY') space[prop] = 0;
       out.push({
         layerId: layer.id,
         windows,
-        ...(blur
+        ...(moving.length > 0
           ? {
-              blur: {
-                prop: 'blur',
-                keyframes: blur.keyframes.map((k) => ({
+              tracks: moving.map(({ prop, keyframes }) => ({
+                prop: prop as AnimProp,
+                keyframes: keyframes.map((k) => ({
                   t: k.t,
                   value: k.value as number,
                   easing: k.easing ?? DEFAULT_PAINT_EASING,
                 })),
-              },
+              })),
             }
           : {}),
+        ...(space ? { space } : {}),
       });
-    const drawn = tracks.filter((track) => track !== blur);
+    }
+    const drawn = tracks.filter(({ prop }) => !movesPicture(prop));
     if (drawn.length > 0) paint.push({ layerId: layer.id, tracks: drawn });
   }
   if (layer.type === 'group') {
     for (const child of layer.children) {
-      compileLayer(child, sceneDuration, out, paint, issues);
+      compileLayer(child, sceneDuration, out, paint, issues, null);
     }
   }
 }
@@ -517,8 +638,15 @@ export function compileClip(input: CompileClipInput): CompileResult {
   const layers: CompiledLayerAnimation[] = [];
   const paint: CompiledPaint[] = [];
   const issues: CompileIssue[] = [];
+  const { width, height, camera: move } = input.artboard;
+  const camera: CompiledCamera = {
+    width,
+    height,
+    lens: Math.max(width, height) * (move?.lens ?? DEFAULT_LENS),
+    move: move ?? null,
+  };
   for (const layer of input.artboard.layers) {
-    compileLayer(layer, sceneDuration, layers, paint, issues);
+    compileLayer(layer, sceneDuration, layers, paint, issues, camera);
   }
 
   const fragments: CompiledFragmentAnimation[] = [];
@@ -528,7 +656,7 @@ export function compileClip(input: CompileClipInput): CompileResult {
     }
   }
 
-  const clip: CompileResult['clip'] = {
+  const clip: CompiledClip = {
     sceneDuration,
     fps: input.fps,
     layers,
@@ -536,6 +664,7 @@ export function compileClip(input: CompileClipInput): CompileResult {
   };
   if (fragments.length > 0) clip.fragments = fragments;
   if (paint.length > 0) clip.paint = paint;
+  if (layers.some((layer) => layer.space)) clip.camera = camera;
   return { clip, issues };
 }
 
@@ -564,6 +693,8 @@ function layerSignature(layer: CalqoLayer): unknown {
     rotation: layer.rotation,
     visible: layer.visible,
     animation: layer.animation ?? null,
+    space: layer.space ?? null,
+    card: isCard(layer),
     // Paint tracks only play while the layer has the property they change.
     ...(layer.animation?.paint
       ? { paints: layer.animation.paint.map((t) => paintTrackApplies(layer, t)) }
@@ -604,6 +735,8 @@ export function clipCacheKey(input: CompileClipInput): string {
     // fragment-producing compile from sharing a cache entry with one that isn't.
     reveals: TEXT_REVEALS_ENABLED && !!input.textMetrics,
     timing: input.artboard.timing ?? null,
+    board: [input.artboard.width, input.artboard.height],
+    camera: input.artboard.camera ?? null,
     layers: input.artboard.layers.map(layerSignature),
   };
   return `${input.projectId}::${JSON.stringify(signature)}`;

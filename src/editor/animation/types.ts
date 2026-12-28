@@ -1,3 +1,4 @@
+import type { CompiledCamera, CompiledSpace, Homography, LayerPose } from './space';
 import type { AnimProp, Easing, PaintTrack, RevealSplit } from '@/lib/schema';
 
 /**
@@ -9,7 +10,7 @@ import type { AnimProp, Easing, PaintTrack, RevealSplit } from '@/lib/schema';
 
 /** Bumped whenever compiled output for the same input could change. Part of the
  * cache key so stale compiled clips are never served across a compiler change. */
-export const COMPILER_VERSION = 3 as const;
+export const COMPILER_VERSION = 4 as const;
 
 /** The wrapper-node identity: transforms compose over this (§4.2). */
 export interface WrapperOverride {
@@ -30,6 +31,22 @@ export interface WrapperOverride {
   blur: number;
   /** A band of light crossing the layer, 0–1. It is outside at both ends. */
   shine: number;
+  /** Added degrees around the horizontal and the vertical axis. */
+  tiltX: number;
+  tiltY: number;
+  /** px towards the viewer. */
+  depth: number;
+  /** The point to turn around, when an effect brings its own. */
+  pivotX?: number;
+  pivotY?: number;
+  /** Where the flat layer lands when it is not flat on the board. It holds the
+   * whole movement, and replaces the transform of the wrapper. */
+  plane?: Homography;
+  /** The same as `plane`, in steps. */
+  pose?: LayerPose;
+  /** The viewer sees the back, and it got there over the top. */
+  back?: boolean;
+  upsideDown?: boolean;
   /** Reveal edge for a wipe, when `wipeProgress < 1`. */
   wipeDirection?: WipeDirection;
 }
@@ -47,6 +64,9 @@ export const IDENTITY_OVERRIDE: Readonly<WrapperOverride> = Object.freeze({
   wipeProgress: 1,
   blur: 0,
   shine: 0,
+  tiltX: 0,
+  tiltY: 0,
+  depth: 0,
 });
 
 export interface CompiledKeyframe {
@@ -70,13 +90,17 @@ export interface CompiledWindow {
   tracks: CompiledTrack[];
   /** Reveal edge carried for wipe tracks (renderer hint). */
   wipeDirection?: WipeDirection;
+  /** The hinge of an effect that turns, as a share of the box. */
+  pivot?: { x: number; y: number };
 }
 
 export interface CompiledLayerAnimation {
   layerId: string;
   windows: CompiledWindow[];
-  /** Animated blur over the whole scene, on top of any blur in the windows. */
-  blur?: CompiledTrack;
+  /** Properties animated over the whole scene, on top of the windows. */
+  tracks?: CompiledTrack[];
+  /** Set when the layer can leave the board. */
+  space?: CompiledSpace;
 }
 
 /** The colors, masks, outlines and so on that a layer animates. Each frame draws
@@ -142,6 +166,8 @@ export interface CompiledClip {
   fragments?: CompiledFragmentAnimation[];
   /** Layers that are drawn again for every frame, parents before children. */
   paint?: CompiledPaint[];
+  /** The board as the camera sees it, when something is in space. */
+  camera?: CompiledCamera;
   compilerVersion: number;
 }
 

@@ -1,3 +1,4 @@
+import { isTilted } from '@/editor/animation/space';
 import type { BlendMode, Layer, LayerEffectsInfo, Psd } from 'ag-psd';
 import type { CalqoArtboard, CalqoLayer, TextLayer } from '@/lib/schema';
 import { INTERCHANGE_LIMITS as LIMITS } from '@/lib/schema/budgets';
@@ -51,7 +52,9 @@ const px = (value: number) => ({ units: 'Pixels' as const, value });
 const toTurn = (m: Matrix) => (Math.atan2(m[1], m[0]) * 180) / Math.PI;
 /** A group that is drawn on its own and then faded, masked or blended. */
 const drawnAlone = (layer: CalqoLayer) =>
-  isolatedGroup(layer) || (!!layer.layerMask && !layer.layerMask.disabled);
+  isTilted(layer.space) ||
+  isolatedGroup(layer) ||
+  (!!layer.layerMask && !layer.layerMask.disabled);
 
 /** Where the layers that a group fades one by one are painted. */
 function painted(layers: CalqoLayer[], above: Matrix): Box[] {
@@ -486,7 +489,7 @@ export async function boardPsd(
             opacity: 1,
             visible: true,
             blendMode: undefined,
-            layerMask: undefined,
+            layerMask: isTilted(layer.space) ? layer.layerMask : undefined,
           },
         ],
       },
@@ -553,6 +556,7 @@ export async function boardPsd(
       if (!layer) continue;
       signal.throwIfAborted();
       visit(layer);
+      const tilted = isTilted(layer.space);
       const blendMode = (layer.blendMode ?? 'normal').replace(
         '-',
         ' ',
@@ -564,11 +568,12 @@ export async function boardPsd(
         blendMode,
       };
       const mask =
-        layer.layerMask && !layer.layerMask.disabled
+        layer.layerMask && !layer.layerMask.disabled && !tilted
           ? await maskOf(layer, above)
           : undefined;
       if (mask) shared.mask = mask;
-      const effects = stylesOf(layer);
+      // A tilted layer is a picture with everything in it.
+      const effects = tilted ? null : stylesOf(layer);
 
       if (layer.type === 'group' && effects !== null && !layer.sticker) {
         const m = multiply(above, matrixOf(layer));

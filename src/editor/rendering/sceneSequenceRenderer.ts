@@ -2,6 +2,14 @@ import { assertRasterBudget } from '@/lib/schema/budgets';
 import type { CalqoProject, LocaleCode } from '@/lib/schema';
 import { compileClipCached } from '@/editor/animation/compiler';
 import { canvasTextMetrics } from '@/editor/typography/richText';
+import { applyEasing } from '@/editor/animation/easing';
+import {
+  affine,
+  boardPlane,
+  multiply,
+  type Homography,
+} from '@/editor/animation/space';
+import { paintPlane } from '@/editor/canvas/planePaint';
 import { createClipFrames } from './clipFrames';
 import { createSceneRenderer } from './createSceneRenderer';
 import {
@@ -29,7 +37,7 @@ import {
  * Transition composition: `cut` produces no transition frames (0 ms window);
  * `fade` crossfades the incoming scene over the outgoing; `slide` moves the
  * outgoing off one edge while the incoming enters from the other, tiling exactly
- * so no gap shows.
+ * so no gap shows. `flip`, `cube` and `stack` draw each board as a plane in space.
  */
 
 /** Injectable 2D compositor so the renderer is unit-testable without a real
@@ -40,6 +48,9 @@ export interface SceneCompositor {
   clear(): void;
   /** Draw a scene surface at a horizontal pixel offset and alpha. */
   draw(source: FrameSource, offsetX: number, alpha: number): void;
+  /** Draw a scene surface as a plane in space. `plane` places a board of the
+   * size of the frame. */
+  plane(source: FrameSource, plane: Homography, alpha: number): void;
 }
 
 export interface SceneSequenceRendererInput {
@@ -90,7 +101,59 @@ function defaultCompositor(width: number, height: number): SceneCompositor {
       ctx.drawImage(source as CanvasImageSource, offsetX, 0, width, height);
       ctx.restore();
     },
+    plane(source, plane, alpha) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      const picture = {
+        canvas: source as HTMLCanvasElement,
+        width: source.width,
+        height: source.height,
+      };
+      const fit = affine([width / source.width, 0, 0, height / source.height, 0, 0]);
+      paintPlane(ctx, picture, multiply(plane, fit));
+      ctx.restore();
+    },
   };
+}
+
+/** Draws one moment of a transition in space. */
+function drawInSpace(
+  compositor: SceneCompositor,
+  kind: 'flip' | 'cube' | 'stack',
+  from: FrameSource,
+  to: FrameSource,
+  progress: number,
+  width: number,
+  height: number,
+): void {
+  const at = applyEasing('ease-in-out', progress);
+  const plane = (pose: Parameters<typeof boardPlane>[2]) =>
+    boardPlane(width, height, pose);
+  if (kind === 'flip') {
+    const angle = 180 * at;
+    // It steps back while it turns, so no edge comes too close.
+    const z = -(width / 2) * Math.sin((angle * Math.PI) / 180);
+    if (angle < 90) compositor.plane(from, plane({ tiltY: -angle, z }), 1);
+    else compositor.plane(to, plane({ tiltY: 180 - angle, z }), 1);
+  } else if (kind === 'cube') {
+    const depth = width / 2;
+    const face = (tiltY: number) => plane({ tiltY, depth, z: -depth });
+    // The face that points at the viewer comes last.
+    const faces = [
+      { source: from, tiltY: -90 * at },
+      { source: to, tiltY: 90 * (1 - at) },
+    ].sort((a, b) => Math.abs(b.tiltY) - Math.abs(a.tiltY));
+    for (const { source, tiltY } of faces)
+      compositor.plane(source, face(tiltY), 1);
+  } else {
+    // The next board lands on the one before, which sinks away.
+    compositor.plane(from, plane({ z: -0.35 * width * at }), 1 - 0.7 * at);
+    compositor.plane(
+      to,
+      plane({ y: height * 1.25 * (1 - at), tiltX: -35 * (1 - at) }),
+      1,
+    );
+  }
 }
 
 export async function createSceneSequenceRenderer(
@@ -179,7 +242,18 @@ export async function createSceneSequenceRenderer(
       const fromSource = await drawScene(fromEntry, sample.from.durationMs);
       const toSource = await drawScene(toEntry, 0);
       compositor.clear();
-      if (sample.transition.kind === 'slide') {
+      const { kind } = sample.transition;
+      if (kind === 'flip' || kind === 'cube' || kind === 'stack') {
+        drawInSpace(
+          compositor,
+          kind,
+          fromSource,
+          toSource,
+          sample.progress,
+          outputWidth,
+          outputHeight,
+        );
+      } else if (kind === 'slide') {
         compositor.draw(fromSource, -outputWidth * sample.progress, 1);
         compositor.draw(toSource, outputWidth * (1 - sample.progress), 1);
       } else {

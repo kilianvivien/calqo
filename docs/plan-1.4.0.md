@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 4 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 5 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -15,7 +15,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [2 · Renderer decision](#slice-2--renderer-decision) | A written decision on WebGPU and a flat 3D card test | 1, 4 | 120 Hz, Low Power Mode, sleep and wake | Konva stays. Mac numbers open |
 | [3 · Timeline depth](#slice-3--timeline-depth) | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Written, Mac checks open |
 | [4 · Animation themes](#slice-4--animation-themes) | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Written, Mac check open |
-| 5 · Light 3D | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | Needs 2 |
+| [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | First group written. Photo depth and extrusion open, Mac checks open |
 | 6 · Scenes and data | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Open |
 | 7 · Exports | A resumable queue and more motion formats | 6 | Transparent video, notifications | Open |
 | 8 · Windows and versions | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Open |
@@ -152,7 +152,7 @@ Konva.
 ### Themes
 
 - [x] Neon, Paper, Kinetic, Retro and Launch join the eight of 1.3.0. The three 3D themes
-      come with slice 5.
+      came with slice 5.
 - [x] They bring effects that also work alone in Animate mode: **Toss**, **Zoom**,
       **Flicker** and **Light sweep**, an easing that moves in steps, and a **Strength**
       for the effects that scale, tilt, dim or blur.
@@ -187,3 +187,68 @@ with a light sweep to Konva.
 
 - [ ] Open the animation themes, then turn on Reduce Motion in System Settings. The preview
       stops without a restart, and starts again when the setting is turned off.
+
+## Slice 5 · Light 3D
+
+### In the editor
+
+- [x] A **3D** section for every top-level layer: a pad to drag, **Turn**, **Lean**, the
+      distance of the viewer, the edge it turns around, and **Lay flat**.
+- [x] A handle in the middle of a tilted layer on the canvas does the same. Double-click
+      it to lay the layer flat. One gesture is one undo.
+- [x] Two layers become a card with **Make a card**. The lower one is the back.
+      **Turn over** shows it.
+- [x] New effects in Animate mode: **Flip**, **Fold**, **Sway**, **Turn** and **Letter
+      turn**. Turn, Lean and Depth also have tracks of their own in the timeline.
+- [x] One **Camera** per board: Push in, Pull out, Pan and Orbit, or your own start and
+      end. Each layer has a **Depth**, and near layers move more than far ones.
+- [x] Boards change with **Flip**, **Cube** and **Stack**.
+- [x] **Parallax**, **Card deck** and **Showcase** complete the 16 animation themes. A
+      theme replaces its own camera and asks before it replaces yours.
+- [x] Agents can tilt layers, make cards, and set the camera and the depth.
+
+A camera at rest shows the design exactly as it was drawn, whatever the depths. A layer
+that covers the board also covers it while the camera moves.
+
+### Drawing and exports
+
+Konva stays. Each tilted layer is one picture on a WebGL plane, or on a mesh when WebGL is
+missing. The [renderer note](spikes/gpu-renderer.md#the-webgl-plane-of-slice-5) has the
+measurements.
+
+| Export | Tilted layers |
+| --- | --- |
+| MP4, GIF, PNG | Same drawing as the canvas |
+| Web page | CSS 3D. With reduced motion, the page shows the design at rest |
+| SVG | A picture. The export dialog and the inspector say so |
+| PDF, Photoshop, Figma | A picture |
+
+A browser test compares video frames with the web page at the start, at 45°, edge-on, at
+135°, on the back and at the end of the loop, in English and French. It uses a price card,
+a tilted photo stack and a camera moving through three depths. Another test decodes the
+GIF of each transition, and a third clicks a tilted card where it is seen.
+
+**Limits** — Layers do not cut through each other: the order of the layers panel decides
+what is in front. Layers inside a group cannot be tilted on their own.
+
+**Still open**
+
+- [ ] Photo depth.
+- [ ] Extruded text.
+- [ ] The effects that need the GPU: page curl, waves, moving light, depth of field and
+      device mockups.
+- [ ] Compare with the frames of a decoded MP4. The test reads the frames that are given
+      to the encoder.
+
+### On the Mac
+
+- [x] Two fingers on the tilt handle, on the pad or on the camera pads turn the layer or
+      the camera. There is a tick when it lies flat.
+
+**Check on a Mac**
+
+- [ ] Tilt a card with two fingers on the trackpad, on the canvas handle and on the pad.
+      It follows the fingers and ticks once when it lies flat.
+- [ ] Two fingers beside the handle still move the canvas.
+- [ ] Play **Showcase** on a design with ten layers. It stays smooth, and text stays sharp.
+- [ ] Export it as MP4 and compare it with the preview.

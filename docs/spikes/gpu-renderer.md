@@ -87,8 +87,26 @@ drawn at twice their size.
 
 A click finds the card where it is drawn, and misses it beside its tilted edge.
 
-Slice 5 should also try a WebGL plane as the fallback. It would draw the same textured
-plane, and photo adjustments already need WebGL. This was not measured.
+### The WebGL plane of slice 5
+
+Slice 5 draws tilted layers on a WebGL plane inside the Konva canvas. It is sharp
+at every angle, and photo adjustments already need WebGL. So WebGPU is not needed for
+tilted layers. The mesh stays for a machine without WebGL.
+
+Mean difference from an exact reference, for an 800 px picture with a price and eight
+lines of small print. These pictures are drawn at their own size, so the numbers do not
+compare with the table above.
+
+| Angle | WebGL plane | Mesh, 24 × 24 |
+| --- | --- | --- |
+| 20° | 0.67 | 0.88 |
+| 45° | 0.91 | 1.37 |
+| 80° | 0.46 | 6.54 |
+| 135° | 0.91 | 1.37 |
+
+With a **software** WebGL driver on Linux, a 1080 px frame with six turning layers takes
+33 ms, and one with a camera over six layers 29 ms. The same board without tilt takes
+1 ms. A real GPU has not been measured.
 
 ### A canvas copy can be empty
 

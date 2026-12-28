@@ -56,6 +56,7 @@ import {
 import { ScenesPanel } from './ScenesPanel';
 import { EasingPicker } from './EasingCurve';
 import { ThemeButtons } from '../themes/ThemeButtons';
+import { CameraControls, LayerDepth } from './CameraControls';
 import { AnimatedProperties } from './AnimatedProperties';
 import { MotionReuse } from './MotionReuse';
 
@@ -153,7 +154,7 @@ export function AnimationInspector() {
 
   const sceneDuration = artboard.timing?.duration ?? 5000;
   const fps = project.clipSettings?.fps ?? 30;
-  const animated = isAnimated(artboard.layers);
+  const animated = !!artboard.camera || isAnimated(artboard.layers);
   const editableMotion = isEditableMotion(layer?.animation, sceneDuration);
 
   return (
@@ -204,6 +205,14 @@ export function AnimationInspector() {
           </label>
         </div>
       </Section>
+
+      {!layer && (
+        <CameraControls
+          projectId={project.id}
+          artboard={artboard}
+          sceneDuration={sceneDuration}
+        />
+      )}
 
       {/* Per-layer slots --------------------------------------------------- */}
       {!layer ? (
@@ -373,6 +382,9 @@ export function AnimationInspector() {
             layer={layer}
             sceneDuration={sceneDuration}
           />
+          {artboard.layers.some(({ id }) => id === layer.id) && (
+            <LayerDepth projectId={project.id} layer={layer} />
+          )}
           {layer.animation && (
             <button
               type="button"

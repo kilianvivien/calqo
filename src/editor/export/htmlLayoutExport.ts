@@ -5,7 +5,7 @@ import { layerTextValue, richLayout } from '@/editor/typography/textEffectsRende
 import { isolatedGroup } from '@/editor/canvas/layerEffects';
 import { loadMask } from './rasterExport';
 import { resolveMasks } from '../canvas/layerMask';
-import { isGroupLayer } from '@/editor/utils/layers';
+import { flattenLayers, isGroupLayer } from '@/editor/utils/layers';
 import type { RenderAssets } from '@/editor/assets/renderAssets';
 import { markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { cutRun } from '@/editor/animation/fragmentNodes';
@@ -22,6 +22,7 @@ import type {
   CalqoArtboard,
   CalqoLayer,
   CalqoProject,
+  GroupLayer,
   ImageLayer,
   ListLayer,
   PaintTrack,
@@ -49,12 +50,17 @@ import { compileClipCached } from '@/editor/animation/compiler';
 import {
   compileAnimationCss,
   compileFragmentCss,
+  restCss,
   sanitizeId,
   type AnimationCssBinding,
   type FragmentCssBinding,
 } from './animationCssCompiler';
-import type { LayerBox } from '@/editor/animation/wrapperNode';
-import type { CompiledFragmentAnimation } from '@/editor/animation/types';
+import { restingOverride, type LayerBox } from '@/editor/animation/wrapperNode';
+import { isCard, isTilted } from '@/editor/animation/space';
+import type {
+  CompiledFragmentAnimation,
+  WrapperOverride,
+} from '@/editor/animation/types';
 import { canvasTextMetrics } from '@/editor/typography/richText';
 
 /**
@@ -143,8 +149,10 @@ function collectAnimation(
   warnings: HtmlExportWarning[],
   rasterizedAncestor: boolean,
   topLevel: boolean,
+  camera: boolean,
 ): void {
   if (!layer.visible) return;
+  const moves = !!layer.animation || isTilted(layer.space) || camera;
   const box: LayerBox = { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
 
   if (rasterizedAncestor) {
@@ -153,7 +161,7 @@ function collectAnimation(
       warnings.push({ tier: 'approximated', code: 'animationDowngrade', layerName: layer.name });
     }
     if (isGroupLayer(layer)) {
-      layer.children.forEach((c) => collectAnimation(c, boxes, warnings, true, false));
+      layer.children.forEach((c) => collectAnimation(c, boxes, warnings, true, false, false));
     }
     return;
   }
@@ -163,16 +171,16 @@ function collectAnimation(
     // Rasterizes to a single image. Only positionable (and thus animatable as a
     // unit) at the top level; nested raster-needing layers are not rendered.
     if (!topLevel && reason !== 'effects') return;
-    if (layer.animation) boxes.set(layer.id, box);
+    if (moves) boxes.set(layer.id, box);
     if (isGroupLayer(layer)) {
-      layer.children.forEach((c) => collectAnimation(c, boxes, warnings, true, false));
+      layer.children.forEach((c) => collectAnimation(c, boxes, warnings, true, false, false));
     }
     return;
   }
 
-  if (layer.animation) boxes.set(layer.id, box);
+  if (moves) boxes.set(layer.id, box);
   if (isGroupLayer(layer)) {
-    layer.children.forEach((c) => collectAnimation(c, boxes, warnings, false, false));
+    layer.children.forEach((c) => collectAnimation(c, boxes, warnings, false, false, false));
   }
 }
 
@@ -187,8 +195,14 @@ function wrapAnimated(
 ): string {
   if (!markup) return markup;
   const binding = anim?.bindings.get(layer.id);
-  if (!binding) return markup;
   const css = blendCss(layer);
+  if (!binding) {
+    const rest = restingOverride(layer);
+    if (!rest) return markup;
+    const x = round(layer.x + layer.w / 2);
+    const y = round(layer.y + layer.h / 2);
+    return `<div style="position:absolute;inset:0;pointer-events:none;transform-origin:${x}px ${y}px;${restCss(rest, layer)}${css}">${markup}</div>`;
+  }
   // Blend on the animated wrapper so the transformed element can still
   // sample its backdrop. The inner layer has already been rendered normally.
   const shine = binding.shineClass
@@ -821,12 +835,26 @@ async function stillHtml(
         code: 'animationDowngrade',
         layerName: layer.name,
       });
-    const source =
-      layer.blendMode && layer.blendMode !== 'normal'
-        ? { ...layer, blendMode: 'normal' as const }
+    const source: CalqoLayer =
+      (layer.blendMode && layer.blendMode !== 'normal') || layer.space
+        ? // The element around the picture stands in space.
+          { ...layer, blendMode: 'normal', space: undefined }
         : layer;
-    const dataUrl = await context.rasterizeLayer(source, artboard, locale);
-    if (!dataUrl) {
+    const card = source.type === 'group' && isCard(source) ? source : null;
+    const sides = card
+      ? [false, true].map((back) => ({
+          ...card,
+          children: card.children
+            .filter((child) => !!child.back === back)
+            .map((child) => ({ ...child, back: undefined })),
+        }))
+      : [source];
+    const pictures: string[] = [];
+    for (const side of sides) {
+      const dataUrl = await context.rasterizeLayer(side, artboard, locale);
+      if (dataUrl) pictures.push(dataUrl);
+    }
+    if (pictures.length < sides.length) {
       warnings.push({
         tier: 'error',
         code: 'renderFailed',
@@ -841,7 +869,13 @@ async function stillHtml(
       layerName: layer.name,
       reason,
     });
-    return `<img data-layer="${escapeMarkup(layer.name)}" data-rasterized="${escapeMarkup(reason)}" alt="${escapeMarkup(layer.name)}" src="${dataUrl}" style="position:absolute;left:0;top:0;width:${round(artboard.width)}px;height:${round(artboard.height)}px;display:block;${blendCss(layer)}" />`;
+    const images = pictures.map(
+      (dataUrl) =>
+        `<img data-layer="${escapeMarkup(layer.name)}" data-rasterized="${escapeMarkup(reason)}" alt="${escapeMarkup(layer.name)}" src="${dataUrl}" style="position:absolute;left:0;top:0;width:${round(artboard.width)}px;height:${round(artboard.height)}px;display:block;${blendCss(layer)}" />`,
+    );
+    return layer.type === 'group' && card
+      ? cardHtml(layer, { front: images[0], back: images[1] }, context.anim, true)
+      : images[0];
   }
 
   if (isGroupLayer(layer)) {
@@ -860,7 +894,18 @@ async function stillHtml(
       ),
     );
     const css = boxCss(layer) + commonEffectsCss(layer);
-    return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}">${children.join('')}</div>`;
+    return `<div data-layer="${escapeMarkup(layer.name)}" style="${css}">${
+      isCard(layer)
+        ? cardHtml(
+            layer,
+            {
+              front: children.filter((_, i) => !layer.children[i].back).join(''),
+              back: children.filter((_, i) => layer.children[i].back).join(''),
+            },
+            context.anim,
+          )
+        : children.join('')
+    }</div>`;
   }
 
   if (reveal && (layer.type === 'text' || layer.type === 'list')) {
@@ -882,6 +927,34 @@ async function stillHtml(
     locale,
     warnings,
   );
+}
+
+/** A card has one element for each side. The turned layer around them shows its
+ * back mirrored, so the back is mirrored once more. */
+function cardHtml(
+  layer: GroupLayer,
+  content: { front: string; back: string },
+  anim: AnimationContext | undefined,
+  /** The content lies on the whole board, not in the box of the card. */
+  onBoard = false,
+): string {
+  const rest = restingOverride(layer);
+  const sides = anim?.bindings.get(layer.id)?.sides;
+  const over = sides?.upsideDown ?? rest?.upsideDown;
+  const middle = onBoard
+    ? `transform-origin:${round(layer.x)}px ${round(layer.y)}px;`
+    : '';
+  const mirror = `scale${over ? 'Y' : 'X'}(-1)`;
+  const shift = `translate(${over ? 0 : round(layer.w)}px, ${over ? round(layer.h) : 0}px)`;
+  const turn = round(layer.rotation);
+  const flipped = onBoard
+    ? `rotate(${turn}deg) ${shift} ${mirror} rotate(${-turn}deg)`
+    : mirror;
+  const side = (back: boolean) =>
+    `<div${sides ? ` class="${back ? sides.back : sides.front}"` : ''} style="position:absolute;inset:0;${
+      !!rest?.back === back ? '' : 'visibility:hidden;'
+    }${back ? `${middle}transform:${flipped};` : ''}">${back ? content.back : content.front}</div>`;
+  return side(false) + side(true);
 }
 
 function backgroundHtml(
@@ -946,12 +1019,17 @@ export async function exportArtboardHtmlLayout(
   if (options.project && includeAnimation) {
     const boxes = new Map<string, LayerBox>();
     for (const layer of resolved) {
-      collectAnimation(layer, boxes, warnings, false, true);
+      collectAnimation(layer, boxes, warnings, false, true, !!artboard.camera);
     }
     if (boxes.size > 0) {
       const fps = options.project.clipSettings?.fps ?? 30;
       const sceneDurationMs = artboard.timing?.duration ?? 5000;
       const scopeId = animationScope(artboard.id, locale);
+      const rests = new Map<string, WrapperOverride>();
+      for (const layer of flattenLayers(resolved)) {
+        const rest = restingOverride(layer);
+        if (rest) rests.set(layer.id, rest);
+      }
       const { clip } = compileClipCached({
         projectId: options.project.id,
         artboard,
@@ -962,6 +1040,7 @@ export async function exportArtboardHtmlLayout(
       const compiled = compileAnimationCss({
         clip,
         boxes,
+        rests,
         sceneDurationMs,
         scopeId,
       });

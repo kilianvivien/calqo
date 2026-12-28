@@ -7,11 +7,14 @@ import {
 } from './choiceIcons';
 import { BrushSample } from './BrushSample';
 import { CampaignLocks } from './CampaignLocks';
+import { isTilted } from '@/editor/animation/space';
 import { qrLabel } from '@/editor/qr/qr';
 import { carouselBackground } from '@/editor/carousel';
 import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
 import { CutoutPanel } from './CutoutPanel';
+import { canMakeCard } from '@/editor/commands/spaceCommands';
+import { MakeCardButton, SpaceControls } from '../space/SpaceControls';
 import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
 import { BLEND_MODES, type StackEffect } from '@/lib/schema';
@@ -1529,6 +1532,7 @@ function MultiControls({
     targets = ids,
   ) => updateLayersInActiveArtboard(projectId, targets, patch);
 
+  const boardLayers = useActiveArtboard()?.layers ?? [];
   const allVisible = layers.every((l) => l.visible);
   const allLocked = layers.every((l) => l.locked);
   // Arrange acts on the unlocked, visible subset — distribute needs ≥3.
@@ -1559,6 +1563,9 @@ function MultiControls({
       />
 
       {onlyPhotos && photoTools}
+      {canMakeCard(boardLayers, ids) && (
+        <MakeCardButton projectId={projectId} layerIds={ids} />
+      )}
       {arrangeableCount >= 2 && (
         <Section title={t('properties.arrange')}>
           <div className="grid grid-cols-6 gap-1 p-1">
@@ -1953,6 +1960,9 @@ function LayerControls({
         />
       </Section>
   );
+  const inSpace = (
+    <SpaceControls projectId={projectId} layer={layer} inGroup={!!parent} />
+  );
   return (
     <>
       {!plainGroup && component}
@@ -2169,6 +2179,7 @@ function LayerControls({
       )}
 
       {layout}
+      {inSpace}
       {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
       {used.mask && mask}
@@ -2226,6 +2237,7 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
     warnings.push(t('properties.warnBlend'));
   if (layer.effects?.stack?.length || layer.effects?.blur || layer.effects?.shadow)
     warnings.push(t('fx.warnRaster'));
+  if (isTilted(layer.space)) warnings.push(t('space.warnRaster'));
   if (layer.type === 'image') {
     if (layer.mask) warnings.push(t('properties.warnMask'));
     if (hasActiveFilters(layer.filters))

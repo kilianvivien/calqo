@@ -1,7 +1,7 @@
 import { parametricPolygonPoints } from './shapeParams';
 import { motionOrigin, stampMotion } from '@/editor/animation/motionOrigin';
 import { createId } from '@/lib/utils/ids';
-import { ANIM_CAPS, PAINT_NUMBER_RANGE } from '@/lib/schema';
+import { ANIM_CAPS, LAYER_DISTANCE, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import type {
   ArrowStyle,
   AutoLayout,
@@ -9,6 +9,7 @@ import type {
   CalqoArtboard,
   CalqoLayer,
   LayerRole,
+  LayerSpace,
   Fill,
   GroupLayer,
   ImageLayer,
@@ -25,13 +26,17 @@ import type {
 export type LayerPatch = Partial<
   Omit<
     CalqoLayer,
-    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role' | 'still'
+    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role' | 'still' | 'space' | 'back'
   >
 > & {
   /** `null` goes back to the detected role. */
   role?: LayerRole | null;
   /** Animation themes leave the layer still. */
   still?: boolean;
+  /** Its pose in space. `null` lays it flat on the board. */
+  space?: LayerSpace | null;
+  /** On the back of its group. */
+  back?: boolean;
   /** Text-only styled ranges per locale (1.2). `null` clears them all; a
    * locale mapped to an empty list clears that locale. */
   runs?: TextLayer['runs'] | null;
@@ -174,6 +179,14 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (patch.still !== undefined) {
     if (patch.still) layer.still = true;
     else delete layer.still;
+  }
+  if (patch.space !== undefined) {
+    if (patch.space === null) delete layer.space;
+    else layer.space = patch.space;
+  }
+  if (patch.back !== undefined) {
+    if (patch.back) layer.back = true;
+    else delete layer.back;
   }
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
@@ -425,6 +438,9 @@ function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
   if (animation.mode === 'custom') {
     for (const window of animation.windows)
       for (const { prop, keyframes } of window.tracks) {
+        if (prop === 'depth')
+          for (const k of keyframes)
+            k.value = within(k.value * scale, -ANIM_CAPS.depth, ANIM_CAPS.depth);
         if (prop !== 'dx' && prop !== 'dy') continue;
         for (const k of keyframes)
           k.value = within(
@@ -438,8 +454,14 @@ function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
       if (slot?.distance !== undefined)
         slot.distance = within(slot.distance * scale, 0.01, ANIM_CAPS.distance);
   }
+  if (animation.distance)
+    animation.distance = within(
+      animation.distance * scale,
+      LAYER_DISTANCE.min,
+      LAYER_DISTANCE.max,
+    );
   for (const track of animation.paint ?? []) {
-    if (track.prop !== 'letter-spacing') continue;
+    if (track.prop !== 'letter-spacing' && track.prop !== 'depth') continue;
     const { min, max } = PAINT_NUMBER_RANGE[track.prop];
     for (const k of track.keyframes) k.value = within(k.value * scale, min, max);
   }

@@ -171,8 +171,7 @@ sets entrances, emphasis, exits, stagger, easing and board transitions by
 **role** (headline, supporting text, photo, logo, button, background), so it
 works on any design. 1.3.0 ships eight themes built on today's presets.
 
-- [ ] Expand to 16 themes. The 13 without 3D are done. Each must read as a distinct
-      personality:
+- [x] Expand to 16 themes. Each must read as a distinct personality:
 
   | Theme | Character | Ships in |
   | --- | --- | --- |
@@ -210,27 +209,28 @@ works on any design. 1.3.0 ships eight themes built on today's presets.
 Flat layers placed and moved in space. This is not a 3D modeling tool, and
 layers do not cut through each other.
 
-- [ ] **Shared model** — Add tilt X, tilt Y, depth, pivot, perspective and
+- [x] **Shared model** — Add tilt X, tilt Y, depth, pivot, perspective and
       back-face visibility as optional layer properties that can be animated.
       Add one camera per board. Provide an on-canvas tilt handle and a reset.
-- [ ] **First group** — Card flip with a different back, perspective tilt and
+- [x] **First group** — Card flip with a different back, perspective tilt and
       swing, layered depth with camera push or pan, folding panels, and flip,
       cube and stack transitions between boards.
 - [ ] **Photo depth** — Separate the subject from its background, fill the gap
       behind it and move the two planes. Limit the movement to what the fill
       can hide.
 - [ ] **3D type** — Letters that turn or fold in one after another, and a
-      layered extrusion with an adjustable angle and color.
+      layered extrusion with an adjustable angle and color. The letters are done, the
+      extrusion is open.
 - [ ] **Next** *(needs GPU)* — Page curl, cloth-like waves, a light that moves
       across tilted cards, depth of field, and a tilted phone or poster mockup
       that shows another board.
-- [ ] **Rendering check first** — Konva has no perspective transform. Compare a
+- [x] **Rendering check first** — Konva has no perspective transform. Compare a
       textured mesh with a WebGPU plane on a card flip and a tilted photo
       before building the interface. If neither is sharp and fast enough on
       machines without WebGPU, show those effects as unavailable there.
-- [ ] *Mac* — Turn the camera or a tilted card with the trackpad, building on two-finger
+- [x] *Mac* — Turn the camera or a tilted card with the trackpad, building on two-finger
       rotation (milestone 7), with a haptic tick when it lies flat.
-- [ ] **Export rules** — MP4 and GIF use the same renderer as the preview.
+- [x] **Export rules** — MP4 and GIF use the same renderer as the preview.
       Animated HTML uses CSS 3D where it matches, or a labeled image fallback.
       PNG captures the chosen frame. SVG and PDF rasterize tilted layers, and
       preflight says so. Reduced motion shows the resting pose.

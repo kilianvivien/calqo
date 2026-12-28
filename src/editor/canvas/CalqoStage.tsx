@@ -12,6 +12,7 @@ import { linkedLayerIds, previewTypography } from '@/editor/typography/typograph
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
+import { IDENTITY_OVERRIDE } from '@/editor/animation/types';
 import { layerWrapper } from '@/editor/rendering/livePlayer';
 import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
@@ -81,6 +82,7 @@ import {
 import {
   applyWrapperOverride,
   resetWrapper,
+  restWrapper,
 } from '@/editor/animation/wrapperNode';
 import {
   isEditableKeyboardTarget,
@@ -125,6 +127,7 @@ import {
   type TrackpadIntent,
 } from './trackpadRotate';
 import { polygonAspect } from '@/editor/utils/shapeParams';
+import { TiltHandle } from './TiltHandle';
 import { ShapeHandlesOverlay } from './ShapeHandlesOverlay';
 import {
   applyMarquee,
@@ -567,7 +570,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     setLayerMotionKeyframe(project.id, layer.id, edit.timeMs, pose);
     applyWrapperOverride(
       wrapper,
-      { ...pose, wipeProgress: 1, blur: 0, shine: 0 },
+      { ...IDENTITY_OVERRIDE, ...pose },
       { x: layer.x, y: layer.y, w: layer.w, h: layer.h },
     );
     node.getLayer()?.batchDraw();
@@ -2338,7 +2341,10 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
                   key={layer.id}
                   name={LAYER_WRAPPER}
                   ref={(node) => {
-                    if (node) wrapperRefs.current.set(layer.id, node);
+                    if (node) {
+                      wrapperRefs.current.set(layer.id, node);
+                      restWrapper(node, layer);
+                    }
                     else wrapperRefs.current.delete(layer.id);
                   }}
                 >
@@ -2750,6 +2756,23 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           <ShapeHandlesOverlay
             projectId={project.id}
             layer={artboard.layers.find((l) => l.id === selectedLayerIds[0])}
+            x={artboardX}
+            y={artboardY}
+            zoom={zoom}
+          />
+        )}
+      {!animateMode &&
+        activeTool === 'select' &&
+        selectedLayers.length === 1 &&
+        selectedLayers[0].space &&
+        !selectedLayers[0].locked &&
+        !croppingLayerId &&
+        !editingTextId &&
+        artboard.layers.includes(selectedLayers[0]) && (
+          <TiltHandle
+            key={selectedLayers[0].id}
+            projectId={project.id}
+            layer={selectedLayers[0]}
             x={artboardX}
             y={artboardY}
             zoom={zoom}

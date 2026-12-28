@@ -234,7 +234,7 @@ interface EditOptions {
   undoable?: boolean;
 }
 
-function activeArtboardId(project: CalqoProject): string | null {
+export function activeArtboardId(project: CalqoProject): string | null {
   return (
     selectionStore.getState().activeArtboardId ??
     project.artboards[0]?.id ??
@@ -2238,6 +2238,7 @@ export function clearArtboardAnimation(
         }
       };
       strip(artboard.layers as CalqoLayer[]);
+      delete artboard.camera;
     },
     options,
   );
@@ -2736,6 +2737,7 @@ export function ungroupLayer(projectId: string, groupId: string): void {
         child.x += live.x;
         child.y += live.y;
         childIds.push(child.id);
+        delete child.back;
         return child;
       });
       layers.splice(index, 1, ...children);
@@ -3991,6 +3993,7 @@ export async function applyLayerMask(projectId: string, id: string) {
       throw Error('Project changed');
     const { name, rotation, opacity, visible, locked, blendMode, animation } =
       layer;
+    const { space, back } = layer;
     const angle = (rotation * Math.PI) / 180;
     editProject(
       projectId,
@@ -4006,6 +4009,8 @@ export async function applyLayerMask(projectId: string, id: string) {
           locked,
           blendMode,
           animation,
+          space,
+          back,
           type: 'image',
           fit: 'stretch',
           assetId: ref.id,

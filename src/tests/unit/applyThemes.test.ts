@@ -389,7 +389,11 @@ describe('tuning an animation theme', () => {
       const travel = (p: CalqoProject) =>
         enters(p).reduce(
           (sum, e) => sum + (e.distance ?? 0) + (e.strength ?? 100),
-          0,
+          // A flip is always half a turn, but the camera can go further.
+          p.artboards.reduce(
+            (sum, { camera }) => sum + Math.abs(camera?.to.tiltY ?? 0),
+            0,
+          ),
         );
       expect(travel(soft)).toBeLessThan(travel(usual));
       expect(travel(loud)).toBeGreaterThan(travel(usual));

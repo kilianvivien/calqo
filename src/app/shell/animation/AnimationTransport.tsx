@@ -65,7 +65,8 @@ export function AnimationTransport() {
 
   const hasAnimation =
     !!artboard &&
-    flattenLayers(artboard.layers).some((l) => l.animation !== undefined);
+    (!!artboard.camera ||
+      flattenLayers(artboard.layers).some((l) => l.animation !== undefined));
 
   const playing = status === 'playing';
   const toggle = () => {

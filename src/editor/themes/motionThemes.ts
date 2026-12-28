@@ -2,15 +2,18 @@ import { produce, type Draft } from 'immer';
 import { z } from 'zod';
 import {
   ANIM_CAPS,
+  CAMERA_TILT,
   DEFAULT_SCENE_DURATION_MS,
   EMPHASIS_PRESET_KINDS,
   ENTER_EXIT_PRESET_KINDS,
   ENTER_PRESET_KINDS,
+  LAYER_DISTANCE,
   MAX_SPRING_BOUNCE,
   MOTION_INTENSITY,
   PRESET_STRENGTH,
   SCENE_TRANSITION_KINDS,
   TEXT_PRESET_KINDS,
+  cameraSchema,
   presetInstanceSchema,
   MAX_TRANSITION_MS,
   MOTION_PACE,
@@ -18,6 +21,8 @@ import {
   type CalqoArtboard,
   type CalqoLayer,
   type CalqoProject,
+  type Camera,
+  type CameraPose,
   type LayerAnimation,
   type LayerRole,
   type PresetInstance,
@@ -28,7 +33,12 @@ import { MAX_CLIP_DURATION_MS } from '@/lib/schema/schema';
 import { readingMs, textOf } from '@/editor/preflight/preflight';
 import { flattenLayers } from '@/editor/utils/layers';
 import { sameEasing } from '@/editor/animation/easing';
-import { motionOrigin, stampMotion } from '@/editor/animation/motionOrigin';
+import {
+  cameraOrigin,
+  motionOrigin,
+  stampCamera,
+  stampMotion,
+} from '@/editor/animation/motionOrigin';
 import { PRESET_CATALOG } from '@/editor/animation/presets';
 import type { MOTION_THEME_IDS } from './catalog';
 import { detectRoles } from './roles';
@@ -62,7 +72,15 @@ export interface MotionTheme {
   /** ms between one layer and the next. */
   stagger: number;
   transition: { kind: SceneTransitionKind; duration: number };
+  /** px in front of the board, or behind it. Only the camera shows it. */
+  distance?: Partial<Record<MotionRole | 'background', number>>;
+  /** What the camera does during each scene. */
+  camera?: ThemeCamera;
 }
+export type ThemeCamera = Omit<Camera, 'theme'>;
+
+const SMOOTH = { type: 'bezier', x1: 0.16, y1: 1, x2: 0.3, y2: 1 } as const;
+const STILL: CameraPose = { x: 0, y: 0, z: 0, tiltX: 0, tiltY: 0 };
 
 const fade = (duration: number): Move => ({
   kind: 'fade',
@@ -548,6 +566,120 @@ export const MOTION_THEMES: (MotionTheme & {
     stagger: 260,
     transition: { kind: 'fade', duration: 700 },
   },
+  {
+    // The camera never goes further than the margin of a board.
+    id: 'parallax',
+    enter: {
+      headline: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 60,
+        duration: 1000,
+        easing: SMOOTH,
+      },
+      supporting: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 40,
+        duration: 900,
+        easing: SMOOTH,
+      },
+      photo: { kind: 'zoom', duration: 1400, easing: SMOOTH, strength: 25 },
+      logo: fade(700),
+      button: {
+        kind: 'rise',
+        direction: 'up',
+        distance: 50,
+        duration: 800,
+        easing: SMOOTH,
+      },
+      shape: fade(900),
+    },
+    stagger: 160,
+    transition: { kind: 'slide', duration: 500 },
+    distance: {
+      background: -700,
+      shape: -420,
+      photo: -180,
+      supporting: 60,
+      headline: 160,
+      button: 220,
+    },
+    camera: {
+      from: { ...STILL, x: -40, z: -30 },
+      to: { ...STILL, x: 40, z: 45 },
+      easing: 'ease-in-out',
+    },
+  },
+  {
+    id: 'card-deck',
+    enter: {
+      headline: {
+        kind: 'fold',
+        direction: 'down',
+        duration: 800,
+        easing: { type: 'spring', bounce: 0.25 },
+      },
+      supporting: {
+        kind: 'fold',
+        direction: 'down',
+        duration: 700,
+        easing: { type: 'spring', bounce: 0.2 },
+      },
+      photo: {
+        kind: 'flip',
+        direction: 'left',
+        duration: 900,
+        easing: { type: 'spring', bounce: 0.2 },
+      },
+      logo: fade(500),
+      button: {
+        kind: 'flip',
+        direction: 'up',
+        duration: 700,
+        easing: { type: 'spring', bounce: 0.3 },
+      },
+      shape: {
+        kind: 'flip',
+        direction: 'left',
+        duration: 800,
+        easing: { type: 'spring', bounce: 0.15 },
+      },
+    },
+    stagger: 170,
+    transition: { kind: 'stack', duration: 700 },
+  },
+  {
+    id: 'showcase',
+    enter: {
+      headline: {
+        kind: 'letter-turn',
+        duration: 1300,
+        easing: 'ease-out',
+        split: 'letter',
+      },
+      supporting: fade(900),
+      photo: {
+        kind: 'flip',
+        direction: 'right',
+        duration: 1300,
+        easing: SMOOTH,
+      },
+      logo: fade(700),
+      button: { kind: 'zoom', duration: 700, easing: SMOOTH, strength: 40 },
+      shape: fade(900),
+    },
+    hold: { photo: { kind: 'sway', duration: 6000, easing: 'ease-in-out' } },
+    stagger: 220,
+    transition: { kind: 'cube', duration: 900 },
+    distance: { shape: -160, photo: 90, headline: 140, button: 160 },
+    camera: {
+      from: { ...STILL, tiltX: 3, tiltY: -9, z: -70 },
+      to: { ...STILL, tiltX: -2, tiltY: 9, z: -70 },
+      easing: 'ease-in-out',
+      back: true,
+    },
+  },
 ];
 
 export const motionTheme = (id: string) =>
@@ -594,6 +726,22 @@ function strong(move: Move, intensity: number): Move {
   return next;
 }
 
+/** A camera whose path is `shift` times as long and turns `turn` times as far. */
+function scaledCamera<T extends ThemeCamera>(
+  camera: T,
+  shift: number,
+  turn = 1,
+): T {
+  const pose = ({ x, y, z, tiltX, tiltY }: CameraPose): CameraPose => ({
+    x: Math.round(x * shift * 100) / 100,
+    y: Math.round(y * shift * 100) / 100,
+    z: Math.round(z * shift * 100) / 100,
+    tiltX: clamped(tiltX * turn, CAMERA_TILT),
+    tiltY: clamped(tiltY * turn, CAMERA_TILT),
+  });
+  return { ...camera, from: pose(camera.from), to: pose(camera.to) };
+}
+
 /** A theme with every duration at `pace` % and every movement at `intensity` %
  * of its own. */
 export function tunedTheme(
@@ -614,6 +762,19 @@ export function tunedTheme(
     enter: each(theme.enter),
     ...(theme.hold ? { hold: each(theme.hold) } : {}),
     ...(theme.exit ? { exit: each(theme.exit) } : {}),
+    ...(theme.distance
+      ? {
+          distance: Object.fromEntries(
+            Object.entries(theme.distance).map(([role, value]) => [
+              role,
+              clamped((value * intensity) / 100, LAYER_DISTANCE),
+            ]),
+          ),
+        }
+      : {}),
+    ...(theme.camera
+      ? { camera: scaledCamera(theme.camera, intensity / 100, intensity / 100) }
+      : {}),
     stagger: ms(theme.stagger),
     transition: {
       ...theme.transition,
@@ -707,7 +868,7 @@ const isStill = (layer: CalqoLayer): boolean =>
 const animatable = (layer: CalqoLayer) =>
   layer.visible && !layer.locked && !isStill(layer);
 
-/** Unlocked layers whose motion was set by hand. */
+/** Unlocked layers whose motion was set by hand, and boards whose camera was. */
 export function handMadeMotion(
   project: CalqoProject,
   artboardIds?: readonly string[],
@@ -721,7 +882,10 @@ export function handMadeMotion(
       if (layer.type === 'group') visit(layer.children);
     }
   };
-  for (const board of boardsIn(project, artboardIds)) visit(board.layers);
+  for (const board of boardsIn(project, artboardIds)) {
+    if (board.camera && !cameraOrigin(board.camera)) out.push(board.id);
+    visit(board.layers);
+  }
   return out;
 }
 
@@ -828,7 +992,7 @@ function entranceOf(
     return [photo, shape].find((other) => !isReveal(other)) ?? fade(500);
   }
   if (move.split === 'line') return move;
-  const typed = move.kind === 'typewriter';
+  const typed = move.kind !== 'word-rise';
   const pieces = Math.max(
     ...locales.map((locale) => {
       const text = textOf(layer, locale);
@@ -882,6 +1046,8 @@ export function applyMotionToDraft(
       else if (choice?.still === false) delete layer.still;
     }
     stripThemeMotion(board.layers as Draft<CalqoLayer>[], replaceCustom);
+    if (board.camera && (replaceCustom || cameraOrigin(board.camera)))
+      delete board.camera;
     const plain = JSON.parse(JSON.stringify(board)) as CalqoArtboard;
     const scale = Math.min(board.width, board.height) / 1080;
     const units = motionUnits(plain).filter(
@@ -896,6 +1062,11 @@ export function applyMotionToDraft(
     // Shapes arrive together, and so do a button and its label or a word
     // and the offset copy behind it.
     let delay = 0;
+    const depthOf = (role: MotionRole | 'background') =>
+      clamped(
+        Math.round((theme.distance?.[role] ?? 0) * scale),
+        LAYER_DISTANCE,
+      );
     let last: (typeof units)[number] | undefined;
     let end = 0;
     let leaving = 0;
@@ -934,6 +1105,7 @@ export function applyMotionToDraft(
       const target = board.layers.find((layer) => layer.id === unit.layer.id);
       if (!target) continue;
       const hold = theme.hold?.[unit.role];
+      const distance = depthOf(unit.role);
       const exit = theme.exit?.[unit.role];
       if (hold?.kind === 'flicker' && isText(unit.layer)) flickers = true;
       leaving = Math.max(leaving, exit?.duration ?? 0);
@@ -943,9 +1115,30 @@ export function applyMotionToDraft(
           enter,
           ...(hold ? { emphasis: sized(hold, 0) } : {}),
           ...(exit ? { exit: sized(exit, 0) } : {}),
+          ...(distance ? { distance } : {}),
         },
         { id: theme.id, pace, intensity },
       );
+    }
+    if (theme.camera && !board.camera)
+      board.camera = stampCamera(scaledCamera(theme.camera, scale), {
+        id: theme.id,
+        pace,
+        intensity,
+      });
+    const far = depthOf('background');
+    if (far) {
+      const moving = new Set(motionUnits(plain).map(({ layer }) => layer.id));
+      for (const layer of board.layers)
+        if (
+          !moving.has(layer.id) &&
+          animatable(layer as CalqoLayer) &&
+          !hasMotion(layer as CalqoLayer)
+        )
+          layer.animation = stampMotion(
+            { mode: 'preset', distance: far },
+            { id: theme.id, pace, intensity },
+          );
     }
     const reading = readingTime(plain, draft.contentLocales);
     const longest = Math.max(
@@ -1066,6 +1259,11 @@ const roleShape = <T extends z.ZodType>(schema: T) =>
     T
   >;
 
+const distanceSchema = z
+  .number()
+  .min(LAYER_DISTANCE.min)
+  .max(LAYER_DISTANCE.max);
+
 /** A saved animation theme, checked when it is read back or shared. */
 export const motionThemeSchema = z.object({
   id: z.string().min(1).max(128),
@@ -1085,6 +1283,14 @@ export const motionThemeSchema = z.object({
     kind: z.enum(SCENE_TRANSITION_KINDS),
     duration: z.number().min(0).max(MAX_TRANSITION_MS),
   }),
+  distance: z
+    .object({
+      ...roleShape(distanceSchema),
+      background: distanceSchema,
+    })
+    .partial()
+    .optional(),
+  camera: cameraSchema.omit({ theme: true }).optional(),
 });
 export type SavedMotionTheme = z.infer<typeof motionThemeSchema>;
 
@@ -1098,6 +1304,7 @@ export function themeFromDesign(
   const enter: Partial<Record<MotionRole, Move>> = {};
   const hold: Partial<Record<MotionRole, Move>> = {};
   const exit: Partial<Record<MotionRole, Move>> = {};
+  const distance: Partial<Record<MotionRole | 'background', number>> = {};
   const firsts = new Map<MotionRole, number>();
   const gaps: number[] = [];
   let skipped = 0;
@@ -1125,6 +1332,11 @@ export function themeFromDesign(
       if (!animation) continue;
       if (animation.mode === 'custom' || animation.paint?.length) skipped++;
       if (animation.mode === 'custom') continue;
+      if (animation.distance)
+        distance[role] ??= clamped(
+          Math.round(animation.distance / scale),
+          LAYER_DISTANCE,
+        );
       if (animation.enter) {
         starts.push(animation.enter.delay);
         if (board === artboard)
@@ -1153,12 +1365,21 @@ export function themeFromDesign(
         : undefined;
     return [role, enter[role] ?? like ?? fade(Math.min(800, any.duration))];
   });
+  const filmed = boards.find((board) => board.camera);
+  const camera = filmed?.camera
+    ? scaledCamera(
+        filmed.camera,
+        1080 / Math.min(filmed.width, filmed.height),
+      )
+    : undefined;
   const theme = motionThemeSchema.parse({
     id,
     name,
     enter: Object.fromEntries(settled),
     ...(Object.keys(hold).length ? { hold } : {}),
     ...(Object.keys(exit).length ? { exit } : {}),
+    ...(Object.keys(distance).length ? { distance } : {}),
+    ...(camera ? { camera } : {}),
     order: [...ORDER].sort(
       (a, b) => (firsts.get(a) ?? Infinity) - (firsts.get(b) ?? Infinity) || 0,
     ),

@@ -1,3 +1,10 @@
+import { isCard, isTilted } from '@/editor/animation/space';
+import { restWrapper } from '@/editor/animation/wrapperNode';
+import {
+  CARD_BACK,
+  CARD_FRONT,
+  cardBackAttrs,
+} from '@/editor/canvas/planeNode';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { exportBudget } from './exportBudget';
@@ -337,6 +344,21 @@ export function buildNode(
   locale: string,
   buildChild: BuildChild = buildNode,
 ): Group | Shape | null {
+  const node = buildFlatNode(layer, images, locale, buildChild);
+  if (!node || !isTilted(layer.space)) return node;
+  const tilted = new Group();
+  tilted.add(node);
+  restWrapper(tilted, layer);
+  return tilted;
+}
+
+/** The same without its place in space, for a caller that adds it. */
+export function buildFlatNode(
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+  buildChild: BuildChild = buildNode,
+): Group | Shape | null {
   const node = buildLayerNode(layer, images, locale, buildChild);
   if (node) applyLayerBlurAttrs(node, layer, renderMask(layer, images, locale));
   return node;
@@ -353,9 +375,20 @@ function buildLayerNode(
 
   if (isGroupLayer(layer)) {
     const group = new Group({ ...base, ...blendAttrs(layer) });
+    const card = isCard(layer) ? { id: layer.id, w: layer.w, h: layer.h } : null;
+    const front = card ? new Group({ name: CARD_FRONT, card }) : group;
+    const back = card
+      ? new Group({
+          name: CARD_BACK,
+          card,
+          visible: false,
+          ...cardBackAttrs(layer.w, layer.h),
+        })
+      : group;
+    if (card) group.add(front, back);
     layer.children.forEach((child) => {
       const node = buildChild(child, images, locale);
-      if (node) group.add(node);
+      if (node) (child.back ? back : front).add(node);
     });
     return group;
   }

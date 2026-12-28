@@ -3,9 +3,9 @@ import type {
   CompiledFragmentAnimation,
 } from '@/editor/animation/types';
 import {
-  evaluateClipInto,
   evaluateFragment,
   evaluateLayerInto,
+  momentOf,
 } from '@/editor/animation/evaluator';
 import {
   SHINE_ANGLE_DEG,
@@ -19,6 +19,7 @@ import {
 } from '@/editor/animation/types';
 import { wipeClipRect, type LayerBox } from '@/editor/animation/wrapperNode';
 import { frameCountFor } from './animatedFrameExport';
+import { poseCss } from '@/editor/animation/space';
 import { round } from './styleConversions';
 
 /**
@@ -54,6 +55,8 @@ export interface AnimationCssInput {
    * top-level layers, group-local for children — the HTML export nests children
    * inside the group element, so stored x/y/w/h are exactly right). */
   boxes: Map<string, LayerBox>;
+  /** Where tilted layers stand when nothing moves. */
+  rests?: Map<string, WrapperOverride>;
   sceneDurationMs: number;
   /** Stable, collision-resistant scope for keyframe/class names across the whole
    * exported document (derived from project/artboard/locale). */
@@ -63,6 +66,9 @@ export interface AnimationCssInput {
 export interface AnimationCssBinding {
   /** Class applied to the wrapper element (also the keyframes name). */
   wrapperClass: string;
+  /** Classes of the two sides of a card that turns, and whether its back is
+   * reached over the top. */
+  sides?: { front: string; back: string; upsideDown: boolean };
   /** Class of the white copy that makes the light sweep, when there is one. */
   shineClass?: string;
 }
@@ -106,7 +112,8 @@ function isIdentity(o: WrapperOverride): boolean {
     o.rotation === 0 &&
     o.opacity === 1 &&
     o.wipeProgress === 1 &&
-    o.blur === 0
+    o.blur === 0 &&
+    !o.plane
   );
 }
 
@@ -114,17 +121,32 @@ function isIdentity(o: WrapperOverride): boolean {
  * `transform-origin` is carried by the always-on wrapper rule, not repeated per
  * keyframe. Order matches the Konva wrapper: translate, then rotate, then scale,
  * all about the centre origin (§4.2 / wrapperNode.ts). */
-function overrideDeclarations(override: WrapperOverride, box: LayerBox): string {
+function overrideDeclarations(
+  override: WrapperOverride,
+  box: LayerBox,
+  space?: SpaceCss,
+): string {
   const parts: string[] = [];
 
   const transforms: string[] = [];
-  if (override.dx !== 0 || override.dy !== 0) {
+  if (space) {
+    // The functions of a pose count from the corner of the board, the others
+    // from the middle of the layer.
+    const x = round(box.x + box.w / 2);
+    const y = round(box.y + box.h / 2);
+    transforms.push(
+      `translate(${-x}px, ${-y}px)`,
+      poseCss(override.pose ?? { turn: null, camera: null }, space),
+      `translate(${x}px, ${y}px)`,
+    );
+  }
+  if (space || override.dx !== 0 || override.dy !== 0) {
     transforms.push(`translate(${round(override.dx)}px, ${round(override.dy)}px)`);
   }
-  if (override.rotation !== 0) {
+  if (space || override.rotation !== 0) {
     transforms.push(`rotate(${round(override.rotation)}deg)`);
   }
-  if (override.scaleX !== 1 || override.scaleY !== 1) {
+  if (space || override.scaleX !== 1 || override.scaleY !== 1) {
     transforms.push(`scale(${factor(override.scaleX)}, ${factor(override.scaleY)})`);
   }
   parts.push(`transform:${transforms.length ? transforms.join(' ') : 'none'};`);
@@ -153,6 +175,18 @@ function overrideDeclarations(override: WrapperOverride, box: LayerBox): string 
   return parts.join('');
 }
 
+/** The transform of a tilted layer at rest, for an origin in its middle. */
+export function restCss(
+  rest: WrapperOverride | undefined,
+  box: LayerBox,
+): string {
+  if (!rest?.pose) return '';
+  const { lens = 1 } = rest.pose.turn ?? {};
+  const shape = { turns: true, seen: false, cx: 0, cy: 0, lens };
+  const own = overrideDeclarations(rest, box, shape);
+  return ` ${own.slice(0, own.indexOf(';') + 1)}${rest.opacity === 0 ? 'opacity:0;' : ''}`;
+}
+
 /**
  * Sample a per-frame override function on the clip's fps grid into a collapsed
  * `@keyframes` body. Consecutive frames with identical declarations collapse
@@ -167,6 +201,7 @@ function sampleKeyframes(
   box: LayerBox,
   fps: number,
   sceneDurationMs: number,
+  space?: SpaceCss,
 ): string | null {
   const frames = frameCountFor(sceneDurationMs, fps);
   const samples: { pct: number; decls: string }[] = [];
@@ -179,7 +214,7 @@ function sampleKeyframes(
     const override = sampleAt(tMs);
     if (!override) return null;
     if (!isIdentity(override)) sawNonIdentity = true;
-    const decls = overrideDeclarations(override, box);
+    const decls = overrideDeclarations(override, box, space);
     // 6 decimal places of percent: enough that reconstructing the timestamp from
     // the percentage is lossless for conformance and steep-ramp fidelity.
     const pct = Math.round((tMs / sceneDurationMs) * 1e8) / 1e6;
@@ -231,6 +266,57 @@ function shineKeyframes(
   return stops.join('\n');
 }
 
+type SpaceCss = Parameters<typeof poseCss>[1];
+
+/** Which transform functions a layer needs over the whole clip. The list has to
+ * stay the same, or a browser cannot blend from one frame to the next. */
+function spaceCss(
+  sampleAt: (tMs: number) => WrapperOverride | undefined,
+  frame: { w: number; h: number; lens: number },
+  fps: number,
+  sceneDurationMs: number,
+): SpaceCss | undefined {
+  const frames = frameCountFor(sceneDurationMs, fps);
+  let turns = false;
+  let seen = false;
+  for (let i = 0; i <= frames; i++) {
+    const pose = sampleAt(Math.min((i / fps) * 1000, sceneDurationMs))?.pose;
+    turns ||= !!pose?.turn;
+    seen ||= !!pose?.camera;
+  }
+  return turns || seen
+    ? { turns, seen, cx: frame.w / 2, cy: frame.h / 2, lens: frame.lens }
+    : undefined;
+}
+
+/** The two sides of a card. Each frame shows the one that faces the viewer. */
+function sideKeyframes(
+  sampleAt: (tMs: number) => WrapperOverride,
+  fps: number,
+  sceneDurationMs: number,
+): { front: string; back: string; upsideDown: boolean } | null {
+  const frames = frameCountFor(sceneDurationMs, fps);
+  const stops: { pct: number; back: boolean }[] = [];
+  let upsideDown = false;
+  for (let i = 0; i <= frames; i++) {
+    const tMs = Math.min((i / fps) * 1000, sceneDurationMs);
+    const own = sampleAt(tMs);
+    const back = !!own.back;
+    if (back && own.upsideDown) upsideDown = true;
+    if (stops.at(-1)?.back !== back)
+      stops.push({ pct: Math.round((tMs / sceneDurationMs) * 1e8) / 1e6, back });
+  }
+  if (stops.length === 1 && !stops[0].back) return null;
+  const body = (side: boolean) =>
+    [...stops, { pct: 100, back: stops.at(-1)!.back }]
+      .map(
+        ({ pct, back }) =>
+          `  ${pct}% { visibility:${back === side ? 'visible' : 'hidden'};animation-timing-function:step-end; }`,
+      )
+      .join('\n');
+  return { front: body(false), back: body(true), upsideDown };
+}
+
 /** Compile one layer's sampled frames into a `@keyframes` body. Returns null
  * when the layer never leaves identity. */
 function keyframesBody(
@@ -239,21 +325,33 @@ function keyframesBody(
   box: LayerBox,
   sceneDurationMs: number,
 ): string | null {
-  const overrides = new Map<string, WrapperOverride>();
+  const layerAnim = clip.layers.find((own) => own.layerId === layerId);
+  if (!layerAnim) return null;
+  const out: WrapperOverride = { ...IDENTITY_OVERRIDE };
+  const sampleAt = (tMs: number) =>
+    evaluateLayerInto(layerAnim, momentOf(clip, tMs), out);
+  const board = clip.camera;
   return sampleKeyframes(
-    (tMs) => {
-      evaluateClipInto(clip, tMs, overrides);
-      return overrides.get(layerId);
-    },
+    sampleAt,
     box,
     clip.fps,
     sceneDurationMs,
+    layerAnim.space && board
+      ? spaceCss(
+          sampleAt,
+          layerAnim.space.onBoard
+            ? { w: board.width, h: board.height, lens: board.lens }
+            : { w: 2 * box.x + box.w, h: 2 * box.y + box.h, lens: board.lens },
+          clip.fps,
+          sceneDurationMs,
+        )
+      : undefined,
   );
 }
 
 /** Compile a clip into scoped animated-HTML CSS. Pure and deterministic. */
 export function compileAnimationCss(input: AnimationCssInput): AnimationCssResult {
-  const { clip, boxes, sceneDurationMs, scopeId } = input;
+  const { clip, boxes, rests, sceneDurationMs, scopeId } = input;
   const bindings = new Map<string, AnimationCssBinding>();
   const baseRules: string[] = [];
   const keyframeBlocks: string[] = [];
@@ -269,26 +367,49 @@ export function compileAnimationCss(input: AnimationCssInput): AnimationCssResul
     )
       ? shineKeyframes(
           (tMs) =>
-            evaluateLayerInto(layerAnim, tMs, swept, clip.sceneDuration).shine,
+            evaluateLayerInto(layerAnim, momentOf(clip, tMs), swept).shine,
           box,
           clip.fps,
           sceneDurationMs,
         )
       : null;
     if (!body && !shine) continue;
+    const sides = body && layerAnim.space
+      ? sideKeyframes(
+          (tMs) => evaluateLayerInto(layerAnim, momentOf(clip, tMs), swept),
+          clip.fps,
+          sceneDurationMs,
+        )
+      : null;
 
     const name = `calqo-a${scopeId}-${sanitizeId(layerAnim.layerId)}`;
     bindings.set(layerAnim.layerId, {
       wrapperClass: name,
       ...(shine ? { shineClass: `${name}-shine` } : {}),
+      ...(sides
+        ? {
+            sides: {
+              front: `${name}-front`,
+              back: `${name}-back`,
+              upsideDown: sides.upsideDown,
+            },
+          }
+        : {}),
     });
+    if (sides)
+      for (const side of ['front', 'back'] as const) {
+        keyframeBlocks.push(`@keyframes ${name}-${side} {\n${sides[side]}\n}`);
+        animationRules.push(
+          `  .${name}-${side} { animation:${name}-${side} ${round(sceneDurationMs)}ms linear both; }`,
+        );
+      }
 
     const cx = round(box.x + box.w / 2);
     const cy = round(box.y + box.h / 2);
     // Always-on: position + centre origin so identity (reduced-motion / no-JS)
     // renders exactly like the un-animated layer.
     baseRules.push(
-      `.${name} { position:absolute; inset:0; pointer-events:none; transform-origin:${cx}px ${cy}px; }`,
+      `.${name} { position:absolute; inset:0; pointer-events:none; transform-origin:${cx}px ${cy}px;${restCss(rests?.get(layerAnim.layerId), box)} }`,
     );
     if (shine) {
       // A white copy of the layer, seen through the band.
@@ -367,12 +488,14 @@ export function compileFragmentCss(
   for (const layerAnim of fragments) {
     const classes: (string | null)[] = [];
     layerAnim.fragments.forEach((fragment, fi) => {
+      const sampleAt = (tMs: number) => evaluateFragment(fragment, tMs);
       const box: LayerBox = { x: fragment.x, y: fragment.y, w: fragment.w, h: fragment.h };
       const body = sampleKeyframes(
-        (tMs) => evaluateFragment(fragment, tMs),
+        sampleAt,
         box,
         fps,
         sceneDurationMs,
+        spaceCss(sampleAt, { w: 0, h: 0, lens: 1 }, fps, sceneDurationMs),
       );
       if (!body) {
         classes.push(null);

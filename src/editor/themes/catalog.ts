@@ -538,4 +538,7 @@ export const MOTION_THEME_IDS = [
   'kinetic',
   'retro',
   'launch',
+  'parallax',
+  'card-deck',
+  'showcase',
 ] as const;

@@ -5,6 +5,7 @@ import {
   detectListOverflow,
   detectTextOverflow,
 } from '@/editor/i18n-content/translationPipeline';
+import { isTilted } from '@/editor/animation/space';
 import { textEffectsNeedRaster } from '@/editor/export/textEffectsSvg';
 
 /** Pixel area above which a raster asset is flagged as heavy for the browser
@@ -87,6 +88,11 @@ export function collectLayerExportIssues(
                 params: { ...base.params, locale },
               });
           }
+        }
+        if (svg && isTilted(layer.space)) {
+          issues.push({ ...base, key: 'export.warnSvgTilt' });
+          // Its layers become part of that picture.
+          continue;
         }
         if (
           svg &&

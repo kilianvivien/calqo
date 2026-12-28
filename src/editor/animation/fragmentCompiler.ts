@@ -1,4 +1,10 @@
-import type { CalqoLayer, Easing, LocaleCode } from '@/lib/schema';
+import {
+  TEXT_PRESET_KINDS,
+  type CalqoLayer,
+  type Easing,
+  type LocaleCode,
+  type PresetKind,
+} from '@/lib/schema';
 import type { TextMetricsProvider } from '@/editor/typography/richText';
 import { resolvePreset, type ResolvedPreset } from './presets';
 import { textPieces, type TextPiece } from './textPieces';
@@ -13,7 +19,8 @@ import type {
  * Fragment compiler for text-reveal presets (AN-3.5). Given a text/list layer's
  * *final* per-locale layout, it produces runtime-only per-fragment reveal
  * tracks: `typewriter` shows the pieces one after the other in reading order;
- * `word-rise` lifts and fades them in with a stagger. A piece is a line, a word or
+ * `word-rise` lifts and fades them in with a stagger; `letter-turn` folds them
+ * up from their base line. A piece is a line, a word or
  * a letter. Both live in the enter slot.
  *
  * Fragments are never persisted (they depend on line layout, font metrics, and
@@ -129,6 +136,35 @@ function compileWordRise(words: TextPiece[], preset: ResolvedPreset, fontSize: n
   });
 }
 
+/** The kinds that this compiler owns. */
+export const isTextReveal = (kind: PresetKind) =>
+  (TEXT_PRESET_KINDS as readonly PresetKind[]).includes(kind);
+
+/** Pieces stand up one after another, each on its own base line. */
+function compileLetterTurn(
+  pieces: TextPiece[],
+  preset: ResolvedPreset,
+  sceneDuration: number,
+): CompiledFragment[] {
+  const start = Math.min(preset.delay, sceneDuration);
+  const span = Math.max(0, Math.min(preset.duration, sceneDuration - start));
+  const each = Math.max(1, Math.min(span, clamp(span * 0.45, 200, 700)));
+  const step = pieces.length > 1 ? (span - each) / (pieces.length - 1) : 0;
+  return pieces.map((piece, i) =>
+    fragmentFrom(piece, [
+      {
+        start: start + Math.max(0, step) * i,
+        duration: each,
+        tracks: [
+          trackOf('tiltX', [[0, 90], [1, 0]], preset.easing),
+          trackOf('opacity', [[0, 0], [0.2, 1], [1, 1]], 'linear'),
+        ],
+        pivot: { x: 0.5, y: 0.85 },
+      },
+    ]),
+  );
+}
+
 function fragmentFrom(frag: TextPiece, windows: CompiledWindow[]): CompiledFragment {
   return { part: frag.part, x: frag.x, y: frag.y, w: frag.w, h: frag.h, text: frag.text, windows };
 }
@@ -175,13 +211,15 @@ export interface FragmentCompileInput {
 export function compileFragmentAnimation(input: FragmentCompileInput): CompiledFragmentAnimation | null {
   const { layer, preset, locale, sceneDuration, metrics } = input;
   if (layer.type !== 'text' && layer.type !== 'list') return null;
-  if (preset.kind !== 'typewriter' && preset.kind !== 'word-rise') return null;
+  if (!isTextReveal(preset.kind)) return null;
   const pieces = textPieces(layer, locale, preset.split, metrics);
   if (pieces.length === 0) return null;
   const glyphs =
     preset.kind === 'typewriter'
       ? compileTypewriter(pieces, preset, sceneDuration)
-      : compileWordRise(pieces, preset, layer.style.fontSize, sceneDuration);
+      : preset.kind === 'letter-turn'
+        ? compileLetterTurn(pieces, preset, sceneDuration)
+        : compileWordRise(pieces, preset, layer.style.fontSize, sceneDuration);
   const behind: CompiledFragment[] = [];
   const together = (key: (piece: TextPiece) => number) => {
     const groups = new Map<number, CompiledFragment[]>();
@@ -215,6 +253,6 @@ export function textRevealEnterPreset(layer: CalqoLayer): ResolvedPreset | null 
   const anim = layer.animation;
   if (!anim || anim.mode !== 'preset' || !anim.enter) return null;
   const kind = anim.enter.kind;
-  if (kind !== 'typewriter' && kind !== 'word-rise') return null;
+  if (!isTextReveal(kind)) return null;
   return resolvePreset(anim.enter);
 }

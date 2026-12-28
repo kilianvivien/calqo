@@ -1,5 +1,8 @@
 import type { LayerBox } from '@/editor/animation/wrapperNode';
 import type { WrapperOverride } from '@/editor/animation/types';
+import { project, type Homography } from '@/editor/animation/space';
+
+export { project, unproject, type Homography } from '@/editor/animation/space';
 
 /**
  * Where a flat layer lands on the board once it is moved, turned and tilted.
@@ -20,12 +23,6 @@ export interface LayerTilt {
   /** Viewing distance in pixels. Smaller is more dramatic. */
   perspective: number;
 }
-
-/** Row-major: `x' = (m0 x + m1 y + m2) / w`, `w = m6 x + m7 y + m8`. */
-export type Homography = readonly number[];
-
-/** Points this close to the viewer, or behind, cannot be drawn. */
-const MIN_W = 1e-4;
 
 export function layerHomography(
   box: LayerBox,
@@ -67,38 +64,6 @@ export function layerHomography(
     b,
     w,
   ];
-}
-
-/** Null when the point is behind the viewer. */
-export function project(
-  m: Homography,
-  x: number,
-  y: number,
-): { x: number; y: number } | null {
-  const w = m[6] * x + m[7] * y + m[8];
-  if (w < MIN_W) return null;
-  return {
-    x: (m[0] * x + m[1] * y + m[2]) / w,
-    y: (m[3] * x + m[4] * y + m[5]) / w,
-  };
-}
-
-/** The point of the resting layer under a point of the board, or null when the
- * plane is seen edge-on or the point misses it. */
-export function unproject(
-  m: Homography,
-  x: number,
-  y: number,
-): { x: number; y: number } | null {
-  const [a, b, c, d, e, f, g, h, i] = m;
-  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  if (Math.abs(det) < 1e-9) return null;
-  const u = (e * i - f * h) * x + (c * h - b * i) * y + (b * f - c * e);
-  const v = (f * g - d * i) * x + (a * i - c * g) * y + (c * d - a * f);
-  const w = (d * h - e * g) * x + (b * g - a * h) * y + (a * e - b * d);
-  if (!w) return null;
-  const point = { x: u / w, y: v / w };
-  return project(m, point.x, point.y) ? point : null;
 }
 
 /** Whether the viewer sees the back of the layer. */

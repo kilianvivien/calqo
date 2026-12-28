@@ -1030,6 +1030,7 @@
       }
     },
     "warnTextFit": "{{name}} — {{layer}} ({{locale}}) : le texte risque de déborder. Vérifiez avant d’exporter.",
+    "warnSvgTilt": "« {{layer}} » dans « {{name}} » est incliné : il devient une image dans le SVG.",
     "warnSvgEffects": "{{layer}} sur {{name}} devient une image dans le SVG, pour garder ses effets.",
     "warnSvgLayer": "{{name}} — {{layer}} : le SVG peut être légèrement différent. Le PNG est exact.",
     "showLayer": "Voir le calque",
@@ -1765,7 +1766,12 @@
       "toss": "Lancer",
       "zoom": "Zoom",
       "flicker": "Scintillement",
-      "shine": "Reflet"
+      "shine": "Reflet",
+      "flip": "Retournement",
+      "fold": "Pliage",
+      "sway": "Balancement",
+      "turn": "Tour complet",
+      "letter-turn": "Lettres pivotantes"
     },
     "directions": {
       "up": "Haut",
@@ -1809,7 +1815,10 @@
       "transitions": {
         "cut": "Coupe",
         "fade": "Fondu",
-        "slide": "Glissement"
+        "slide": "Glissement",
+        "flip": "Retournement",
+        "cube": "Cube",
+        "stack": "Pile"
       }
     },
     "errors": {
@@ -1972,7 +1981,10 @@
         "photo-clarity": "Clarté",
         "photo-sharpen": "Netteté",
         "photo-vignette": "Vignettage",
-        "photo-grain": "Grain"
+        "photo-grain": "Grain",
+        "tiltX": "Basculer",
+        "tiltY": "Pivoter",
+        "depth": "Vers l’avant"
       }
     },
     "splits": {
@@ -2723,7 +2735,10 @@
       "paper": "Papier",
       "kinetic": "Cinétique",
       "retro": "Rétro",
-      "launch": "Lancement"
+      "launch": "Lancement",
+      "parallax": "Parallaxe",
+      "card-deck": "Jeu de cartes",
+      "showcase": "Vitrine"
     },
     "motionHints": {
       "calm": "Fondus lents et légère montée",
@@ -2738,7 +2753,10 @@
       "paper": "Découpages qui tombent, penchent et se posent",
       "kinetic": "Un grand titre mène, le reste suit",
       "retro": "Images saccadées et coupes franches",
-      "launch": "Un produit dévoilé, puis un reflet"
+      "launch": "Un produit dévoilé, puis un reflet",
+      "parallax": "Des calques à différentes profondeurs et une caméra qui dérive",
+      "card-deck": "Des cartes qui se retournent et des plans qui s’empilent",
+      "showcase": "Une orbite lente autour d’une image qui s’incline"
     },
     "intensity": "Intensité",
     "intensityHint": "{{percent}} % de l’ampleur des mouvements",
@@ -3068,5 +3086,53 @@
     "edit": "Modifier ce plan de travail",
     "newHint": "Décrivez un post : vous obtenez un projet modifiable.",
     "editHint": "Décrivez un changement. Tous les calques restent modifiables."
+  },
+  "space": {
+    "title": "3D",
+    "warnRaster": "Un calque incliné devient une image en SVG.",
+    "tilt": "Inclinaison",
+    "tiltHint": "Faites glisser, ou balayez à deux doigts. Double-cliquez pour remettre à plat.",
+    "tiltY": "Pivoter",
+    "tiltX": "Basculer",
+    "perspective": "Distance",
+    "pivot": "Tourne autour",
+    "pivots": {
+      "center": "Du centre",
+      "left": "Du bord gauche",
+      "right": "Du bord droit",
+      "top": "Du bord haut",
+      "bottom": "Du bord bas",
+      "custom": "D’un autre point"
+    },
+    "backface": "Visible de dos",
+    "onBack": "Au dos de son groupe",
+    "turnOver": "Retourner",
+    "reset": "Remettre à plat",
+    "handle": "Incliner le calque",
+    "handleHint": "Faites glisser pour incliner. Double-cliquez pour remettre à plat.",
+    "makeCard": "Créer une carte",
+    "makeCardHint": "Le calque du dessus devient le recto, l’autre le verso.",
+    "cardName": "Carte"
+  },
+  "camera": {
+    "title": "Caméra",
+    "moves": {
+      "none": "Fixe",
+      "push": "Avancer",
+      "pull": "Reculer",
+      "pan": "Panoramique",
+      "orbit": "Orbite",
+      "custom": "Personnalisé"
+    },
+    "back": "Aller-retour",
+    "hint": "Sélectionnez un calque pour régler sa profondeur. Les calques proches bougent plus que les lointains.",
+    "path": "Trajet de la caméra",
+    "from": "Début",
+    "to": "Fin",
+    "angle": "Angle de la caméra",
+    "near": "Plus près %",
+    "depthTitle": "Profondeur",
+    "depth": "Devant",
+    "depthHint": "Visible seulement quand la caméra bouge. En dessous de zéro, le calque est derrière le plan."
   }
 }

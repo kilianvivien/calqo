@@ -12,7 +12,7 @@ import {
 } from '@/editor/rendering/offscreenScene';
 import { getGpu } from '@/editor/rendering/gpu/device';
 import { createGpuScene, type GpuScene } from '@/editor/rendering/gpu/gpuScene';
-import { drawMeshCard } from '@/editor/rendering/gpu/meshCard';
+import { drawMeshCard } from '@/editor/rendering/meshCard';
 import { createPhotoAdjuster } from '@/editor/rendering/gpu/photoAdjuster';
 import {
   layerHomography,
