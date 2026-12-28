@@ -78,7 +78,6 @@ export function MobileSettingsSheet({
       open={open}
       onClose={onClose}
       title={t('settings.title')}
-      subtitle={t('settings.subtitle')}
       bodyClassName="pb-4"
     >
       <h3 className="flex items-center gap-2 font-medium">

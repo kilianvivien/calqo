@@ -1994,6 +1994,7 @@
     }
   },
   "presets": {
+    "screens": "Screens",
     "ig-square": "Instagram square",
     "ig-portrait": "Instagram portrait",
     "story": "Story / Reel cover",

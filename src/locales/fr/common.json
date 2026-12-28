@@ -146,6 +146,7 @@
       "title": "IA",
       "provider": "Fournisseur",
       "off": "Désactivé",
+      "offHint": "L’IA est désactivée. Choisissez un fournisseur pour l’utiliser.",
       "appleChecking": "Vérification d’Apple Intelligence…",
       "appleEnable": "Utiliser Apple Intelligence sur ce Mac",
       "appleOff": "Apple Intelligence est désactivé dans Calqo.",

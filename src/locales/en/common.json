@@ -146,6 +146,7 @@
       "title": "AI",
       "provider": "Provider",
       "off": "Off",
+      "offHint": "AI is off. Choose a provider to use it.",
       "appleChecking": "Checking Apple Intelligence…",
       "appleEnable": "Use Apple Intelligence on this Mac",
       "appleOff": "Apple Intelligence is off in Calqo.",
