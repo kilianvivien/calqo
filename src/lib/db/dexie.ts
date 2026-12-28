@@ -147,6 +147,21 @@ export interface ExportBatchRecord {
   missing: string[];
 }
 
+/** A named version of a project (1.4). Its document is in a record of its own,
+ * so a list stays quick to read. */
+export interface VersionRecord {
+  id: string;
+  projectId: string;
+  name: string;
+  createdAt: string;
+  /** How many artboards it has. */
+  boards: number;
+  /** Made by Calqo before another version came back. */
+  auto?: boolean;
+  /** PNG data URL rendered at save time. */
+  thumbnail?: string;
+}
+
 export class CalqoDatabase extends Dexie {
   agentChats!: Table<AgentChat, string>;
   projects!: Table<ProjectRecord, string>;
@@ -159,6 +174,11 @@ export class CalqoDatabase extends Dexie {
   exportJobs!: Table<ExportJobRecord, string>;
   exportBatches!: Table<ExportBatchRecord, string>;
   exportFiles!: Table<{ id: string; blob: Blob }, string>;
+  versions!: Table<VersionRecord, string>;
+  versionDocs!: Table<
+    { id: string; projectId: string; project: CalqoProject },
+    string
+  >;
 
   constructor() {
     super('calqo');
@@ -182,6 +202,11 @@ export class CalqoDatabase extends Dexie {
       exportJobs: 'id, batchId',
       exportBatches: 'id',
       exportFiles: 'id',
+    });
+    // v7: named versions (1.4).
+    this.version(7).stores({
+      versions: 'id, projectId',
+      versionDocs: 'id, projectId',
     });
   }
 }

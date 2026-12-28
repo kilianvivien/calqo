@@ -17,6 +17,8 @@ import {
   waitForNativeSave,
 } from '@/editor/export/calqoFile';
 import { flushDocumentSession } from '@/editor/export/documentSession';
+import { leaveExports } from '@/editor/export/queue/exportQueue';
+import { forgetWindow } from '@/lib/platform/windowSession';
 
 let reviewing = false;
 
@@ -37,9 +39,29 @@ export function requestQuit() {
   return reviewClose();
 }
 
+/** Close this window. The last one ends the app and keeps its tabs. */
+async function requestWindowClose() {
+  const last = ((await appWindow.countWindows?.()) ?? 1) <= 1;
+  return last ? reviewClose() : reviewClose(undefined, finishWindow);
+}
+
+/** The other windows stay, so this one is not wanted at the next launch. */
+async function finishWindow() {
+  leaveExports();
+  workspaceStore
+    .getState()
+    .hydrate({ openTabIds: [], activeProjectId: null, modeByProject: {} });
+  await flushDocumentSession();
+  forgetWindow();
+  await appWindow.finishClose?.();
+}
+
 // Don't Save skips the external write. Preserve Calqo's local copy and remove
 // that tab from the next session only after every decision succeeds.
-async function reviewClose(tab?: string): Promise<boolean> {
+async function reviewClose(
+  tab?: string,
+  finish = () => appWindow.finishQuit?.(),
+): Promise<boolean> {
   if (reviewing) return false;
   reviewing = true;
   try {
@@ -85,7 +107,7 @@ async function reviewClose(tab?: string): Promise<boolean> {
     if (tab) releaseProjectTab(tab);
     else {
       for (const id of discarded.keys()) releaseProjectTab(id);
-      await appWindow.finishQuit?.();
+      await finish();
     }
     return true;
   } catch (error) {
@@ -110,7 +132,9 @@ export function installDocumentClose() {
     });
   };
   void appWindow
-    .onReviewClose(() => void requestQuit())
+    .onReviewClose(
+      (quitting) => void (quitting ? requestQuit() : requestWindowClose()),
+    )
     .then((unlisten) => {
       if (disposed) return unlisten();
       const subscriptions = [

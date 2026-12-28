@@ -139,6 +139,13 @@ export function useTiltGesture<T extends HTMLElement>({
       onPointerCancel: end,
       onDoubleClick: () => onChange({ tiltX: 0, tiltY: 0 }),
       onKeyDown: (event: KeyboardEvent<T>) => {
+        // What a double-click does.
+        if (event.key === 'Backspace' || event.key === 'Delete') {
+          event.preventDefault();
+          event.stopPropagation();
+          onChange({ tiltX: 0, tiltY: 0 });
+          return;
+        }
         const step = event.shiftKey ? 15 : 5;
         const by = {
           ArrowLeft: [-step, 0],

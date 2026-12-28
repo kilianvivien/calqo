@@ -1,6 +1,8 @@
 //! Keep macOS from napping Calqo, or putting an idle Mac to sleep, while a long
 //! export runs behind other windows. The display can still turn off.
 
+use std::{collections::BTreeSet, sync::Mutex};
+
 #[cfg(target_os = "macos")]
 mod mac {
     use objc2::{
@@ -38,10 +40,25 @@ mod mac {
     }
 }
 
-#[tauri::command]
-pub fn set_busy(busy: bool) {
+/// Windows with long work.
+static BUSY: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+fn set(window: &str, busy: bool) {
+    let mut windows = BUSY.lock().unwrap();
+    if busy {
+        windows.insert(window.into());
+    } else {
+        windows.remove(window);
+    }
     #[cfg(target_os = "macos")]
-    mac::set(busy);
-    #[cfg(not(target_os = "macos"))]
-    let _ = busy;
+    mac::set(!windows.is_empty());
+}
+
+pub fn release(window: &str) {
+    set(window, false);
+}
+
+#[tauri::command]
+pub fn set_busy(window: tauri::WebviewWindow, busy: bool) {
+    set(window.label(), busy);
 }

@@ -59,8 +59,7 @@ async fn require_bearer(
 }
 
 fn emit_status(app: &AppHandle, running: bool, port: Option<u16>, error: Option<String>) {
-    let _ = app.emit_to(
-        "main",
+    let _ = app.emit(
         "calqo-mcp-status",
         serde_json::json!({ "running": running, "port": port, "error": error }),
     );
@@ -99,7 +98,7 @@ pub async fn start_server(
     let mut session_manager = LocalSessionManager::default();
     session_manager.session_config.keep_alive = Some(SESSION_KEEP_ALIVE);
     let service = StreamableHttpService::new(
-        move || Ok(CalqoMcpServer::new(bridge.clone())),
+        move || Ok(CalqoMcpServer::new(Arc::new(bridge.for_session()))),
         Arc::new(session_manager),
         config,
     );

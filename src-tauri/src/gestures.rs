@@ -1,20 +1,19 @@
 //! Trackpad features that WebKit does not hand to web content.
 
-use tauri::{AppHandle, Runtime};
+use tauri::AppHandle;
 
 /// Forward the two-finger double tap (macOS "smart zoom") to the webview as
 /// `calqo-smart-zoom`. Scroll and pinch already reach the canvas as wheel and
 /// gesture events. Must run on the main thread.
 #[cfg(target_os = "macos")]
-pub fn forward_smart_zoom<R: Runtime>(app: &AppHandle<R>) {
+pub fn forward_smart_zoom(app: &AppHandle) {
     use block2::RcBlock;
     use objc2_app_kit::{NSEvent, NSEventMask};
     use std::ptr::NonNull;
-    use tauri::Emitter;
 
     let app = app.clone();
     let handler = RcBlock::new(move |event: NonNull<NSEvent>| -> *mut NSEvent {
-        let _ = app.emit_to("main", "calqo-smart-zoom", ());
+        crate::windows::emit_front(&app, "calqo-smart-zoom", ());
         event.as_ptr()
     });
     // SAFETY: the handler returns the live event it was given.
@@ -26,7 +25,7 @@ pub fn forward_smart_zoom<R: Runtime>(app: &AppHandle<R>) {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn forward_smart_zoom<R: Runtime>(_app: &AppHandle<R>) {}
+pub fn forward_smart_zoom(_app: &AppHandle) {}
 
 /// A light tap when something snaps into place. macOS ignores it without a
 /// Force Touch trackpad, and when the user turned haptic feedback off.

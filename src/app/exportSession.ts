@@ -1,8 +1,11 @@
 import {
+  leaveExports,
   loadExportQueue,
   setExportHooks,
+  useExportQueue,
 } from '@/editor/export/queue/exportQueue';
-import { desktop } from '@/lib/adapters';
+import { MOTION_FORMATS } from '@/editor/export/queue/motionFormats';
+import { desktop, windowLink } from '@/lib/adapters';
 import i18n from '@/lib/i18n';
 
 /** An export this short ends before anyone looks away. */
@@ -30,8 +33,41 @@ export function installExportSession(): () => void {
         );
     },
   });
-  void loadExportQueue().catch((error: unknown) =>
-    console.warn('[Calqo] the export queue could not be read', error),
-  );
-  return () => setExportHooks({});
+  const load = () =>
+    void loadExportQueue().catch((error: unknown) =>
+      console.warn('[Calqo] the export queue could not be read', error),
+    );
+  // One window shows what the last session, or a closed window, left behind.
+  const stop = windowLink.whenFirst('exports', () => {
+    load();
+    return windowLink.listen(({ type }) => {
+      // Its locks end a moment after the message.
+      if (type === 'exportsLeft') setTimeout(load, 500);
+    });
+  });
+  // The Dock icon's menu lists what is not finished.
+  let listed = '';
+  const listInDock = () => {
+    const { jobs, current } = useExportQueue.getState();
+    const lines = jobs
+      .filter((job) => job.status === 'waiting')
+      .map((job) => {
+        const name = `${job.title} · ${MOTION_FORMATS[job.format].label}`;
+        // Tens are enough for a menu that shows one moment.
+        return current?.id === job.id
+          ? `${name} · ${Math.floor(current.fraction * 10) * 10} %`
+          : name;
+      });
+    if (lines.join('\n') === listed) return;
+    listed = lines.join('\n');
+    void desktop.setDockExports(lines).catch(() => undefined);
+  };
+  const stopDock = useExportQueue.subscribe(listInDock);
+  window.addEventListener('pagehide', leaveExports);
+  return () => {
+    window.removeEventListener('pagehide', leaveExports);
+    stop();
+    stopDock();
+    setExportHooks({});
+  };
 }

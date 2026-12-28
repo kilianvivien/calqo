@@ -8,6 +8,10 @@ import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
 import { assetStorage, files, storage } from '@/lib/adapters';
+import { windowLink } from '@/lib/adapters/window/windowLink';
+import i18n from '@/lib/i18n';
+import { fileIsElsewhere } from '@/lib/state/projectOwner';
+import { useUiStore } from '@/lib/state/uiStore';
 import type { CalqoFile } from '@/lib/adapters';
 import {
   safeImportProject,
@@ -82,7 +86,9 @@ export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   return blob;
 }
 
-async function collectEnvelopeAssets(project: CalqoProject) {
+export async function collectEnvelopeAssets(
+  project: Pick<CalqoProject, 'assets'>,
+) {
   const assets = await Promise.all(
     project.assets.map(async (ref) => {
       const blob = await assetStorage.getAssetBlob(ref.id);
@@ -228,6 +234,8 @@ export async function restoreEnvelope(
   envelope: CalqoFile | null,
   preserveId = false,
   signal?: AbortSignal,
+  /** Filled with the new id of each asset. */
+  newIds = new Map<string, string>(),
 ): Promise<CalqoProject> {
   if (
     envelope &&
@@ -324,6 +332,7 @@ export async function restoreEnvelope(
       ]),
     ].map((id) => [id, createId('asset')]),
   );
+  for (const [from, to] of idMap) newIds.set(from, to);
   const imported = project;
   project = timeStageSync('convert', () => remapProjectAssetIds(imported, idMap));
   const restored: string[] = [];
@@ -373,7 +382,8 @@ export async function importProjectFile(file: File): Promise<string> {
 // linked by the first, even if the first is still restoring embedded assets.
 let pendingOpen = Promise.resolve();
 
-export function openNativeProjectPath(path: string): Promise<string> {
+/** Resolves to null when another window has the file, and now shows it. */
+export function openNativeProjectPath(path: string): Promise<string | null> {
   const result = pendingOpen.then(async () => {
     const workspace = workspaceStore.getState();
     const links = desktopFileStore.getState().files;
@@ -389,6 +399,10 @@ export function openNativeProjectPath(path: string): Promise<string> {
       desktopFileStore.getState().promote(path);
       workspace.setActiveTab(existing);
       return existing;
+    }
+    if (!existing && (await fileIsElsewhere(path))) {
+      windowLink.send({ type: 'showFile', path });
+      return null;
     }
     if (!files.readTextFileFromDisk)
       throw new Error('Native file access unavailable');
@@ -440,6 +454,13 @@ async function saveNativeProjectFileOnce(
       defaultPath: `${slugifyFileName(project.name)}.calqo`,
       title: 'Save Calqo Project',
       filters: [{ name: 'Calqo Project', extensions: ['calqo'] }],
+      mayWrite: async (chosen) => {
+        if (!(await fileIsElsewhere(chosen))) return true;
+        useUiStore
+          .getState()
+          .setToast(i18n.t('windows.fileElsewhere', { ns: 'editor' }));
+        return false;
+      },
     });
     if (path)
       store.linkFile(

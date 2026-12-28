@@ -1,4 +1,5 @@
 import { isTauri } from '@/lib/platform/runtime';
+import { listenHere as listen } from '@/lib/platform/tauriEvents';
 
 /** Mac features with no direct web counterpart. Every method is safe to call
  * in the browser, where it reports that the feature is unavailable. */
@@ -26,11 +27,6 @@ async function invoke<T>(
 ): Promise<T> {
   const core = await import('@tauri-apps/api/core');
   return core.invoke<T>(command, args, headers && { headers });
-}
-
-async function listen<T>(event: string, run: (payload: T) => void) {
-  const { listen } = await import('@tauri-apps/api/event');
-  return listen<T>(event, ({ payload }) => run(payload));
 }
 
 const isMac =
@@ -72,6 +68,20 @@ export const desktop = {
   /** Stay awake, and at full speed behind other windows, during long work. */
   async setBusy(busy: boolean): Promise<void> {
     if (isMac) await invoke('set_busy', { busy });
+  },
+  /** List the exports that are not finished in the Dock icon's menu. */
+  async setDockExports(lines: string[]): Promise<void> {
+    if (isMac) await invoke('set_dock_exports', { lines });
+  },
+  /** A photo or a scan taken with an iPhone or iPad, from the Insert menu. */
+  async onDevicePhoto(run: (photo: Blob) => void): Promise<() => void> {
+    if (!isMac) return () => {};
+    return listen('calqo-device-photo', async () => {
+      const bytes = await invoke<ArrayBuffer>('take_device_photo');
+      const png = new Uint8Array(bytes)[0] === 0x89;
+      if (bytes.byteLength)
+        run(new Blob([bytes], { type: png ? 'image/png' : 'image/jpeg' }));
+    });
   },
   /** Ask macOS once whether Calqo may show notifications. */
   async allowNotifications(): Promise<boolean> {

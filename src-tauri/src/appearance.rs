@@ -106,7 +106,7 @@ pub fn observe(app: &AppHandle) {
 
     let app = app.clone();
     let changed = RcBlock::new(move |_: NonNull<NSNotification>| {
-        let _ = app.emit_to("main", "calqo-appearance", read());
+        let _ = app.emit("calqo-appearance", read());
     });
     let main = NSOperationQueue::mainQueue();
     // SAFETY: the names are AppKit constants and the block runs on the main

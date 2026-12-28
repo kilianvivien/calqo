@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useTiltGesture, type Tilt } from '@/editor/canvas/useTiltGesture';
 
 /** A small card that turns under the pointer or two fingers. */
@@ -19,6 +20,7 @@ export function TiltPad({
     limit,
     onChange,
   });
+  const { t } = useTranslation('editor');
   const most = limit ?? 180;
   return (
     <div
@@ -29,10 +31,14 @@ export function TiltPad({
       aria-valuemin={-most}
       aria-valuemax={most}
       aria-valuenow={Math.round(tilt.tiltY)}
-      aria-valuetext={`${Math.round(tilt.tiltY)}°, ${Math.round(tilt.tiltX)}°`}
+      aria-valuetext={t('space.tiltValue', {
+        turn: Math.round(tilt.tiltY),
+        lean: Math.round(tilt.tiltX),
+      })}
+      aria-roledescription={t('space.tiltRole')}
       title={hint}
       {...handlers}
-      className="field flex h-20 cursor-grab touch-none select-none items-center justify-center overflow-hidden active:cursor-grabbing"
+      className="field flex h-20 cursor-grab touch-none select-none items-center justify-center overflow-hidden active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]"
       style={{ perspective: 160 }}
     >
       <div

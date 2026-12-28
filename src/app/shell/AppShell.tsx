@@ -34,6 +34,7 @@ import {
   BrushLibraryDialog,
   MediaDialog,
   CampaignDialog,
+  VersionsDialog,
   NewProjectModal,
   OptimizeAssetsModal,
   ProjectManagerModal,
@@ -269,6 +270,9 @@ export function AppShell() {
       </LazyDialog>
       <LazyDialog open={toolDialog === 'campaign'}>
         <CampaignDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'versions'}>
+        <VersionsDialog />
       </LazyDialog>
       <ReportPanel />
       <AppToast />

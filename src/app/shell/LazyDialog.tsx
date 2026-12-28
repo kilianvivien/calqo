@@ -79,3 +79,6 @@ export const MediaDialog = lazy(() =>
 export const CampaignDialog = lazy(() =>
   loaders.campaign().then((m) => ({ default: m.CampaignDialog })),
 );
+export const VersionsDialog = lazy(() =>
+  loaders.versions().then((m) => ({ default: m.VersionsDialog })),
+);

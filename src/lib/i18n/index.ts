@@ -17,6 +17,11 @@ export const resources = {
   fr: { common: frCommon, editor: frEditor, errors: frErrors },
 } as const;
 
+// VoiceOver chooses its voice, and the browser its quotes and hyphens, by this.
+i18n.on('languageChanged', (language) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+});
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)

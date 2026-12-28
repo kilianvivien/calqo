@@ -86,17 +86,45 @@ describe('expanded timeline', () => {
     await act(async () => {
       render(<AnimationTransport />);
     });
-    fireEvent.click(screen.getByRole('rowheader', { name: 'Headline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Headline' }));
     expect(selectionStore.getState().selectedLayerIds).toEqual([ids[0]]);
-    fireEvent.keyDown(screen.getByRole('grid', { name: 'Timeline' }), {
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
       key: 'ArrowRight',
     });
     expect(enterDelay(project.id, ids[0])).toBe(33);
-    fireEvent.keyDown(screen.getByRole('grid', { name: 'Timeline' }), {
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
       key: 'ArrowRight',
       shiftKey: true,
     });
     expect(enterDelay(project.id, ids[0])).toBe(366);
+  });
+
+  it('goes from item to item with the arrows and keeps the focus', async () => {
+    const { project, ids } = setup();
+    await act(async () => {
+      render(<AnimationTransport />);
+    });
+    const group = screen.getByRole('group', { name: 'Timeline' });
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement ?? group, { key });
+    group.focus();
+    press('ArrowDown');
+    expect(document.activeElement?.getAttribute('role')).toBe('gridcell');
+    const first = document.activeElement;
+    // Tab stops once in the whole list.
+    expect(
+      screen.getAllByRole('gridcell').filter((cell) => cell.tabIndex === 0),
+    ).toEqual([first]);
+    press('ArrowDown');
+    expect(document.activeElement).not.toBe(first);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(first);
+    press('Enter');
+    press('ArrowRight');
+    const [moved] = selectionStore.getState().selectedLayerIds;
+    expect(ids).toContain(moved);
+    expect(enterDelay(project.id, moved)).toBe(33);
+    expect(document.activeElement).toBe(first);
   });
 
   it('commits a drag as one undo step and Escape cancels it', async () => {
@@ -158,7 +186,7 @@ describe('expanded timeline', () => {
       name: 'Headline: Blur at 2.00s',
     });
     fireEvent.keyDown(key, { key: 'Enter' });
-    fireEvent.keyDown(screen.getByRole('grid', { name: 'Timeline' }), {
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
       key: 'Delete',
     });
     const layer = findLayerInArtboard(

@@ -24,6 +24,7 @@ export const loaders = {
   pasteStyle: () => import('./PasteStyleDialog'),
   brushes: () => import('./brushes/BrushLibraryDialog'),
   media: () => import('./media/MediaDialog'),
+  versions: () => import('./versions/VersionsDialog'),
   campaign: () => import('./campaign/CampaignDialog'),
   projects: () => import('./ProjectManagerModal'),
 };

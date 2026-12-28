@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 7 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 8 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -18,7 +18,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | First group written. Photo depth and extrusion open, Mac checks open |
 | [6 · Scenes and data](#slice-6--scenes-and-data) | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Written, Mac checks open |
 | [7 · Exports](#slice-7--exports) | A resumable queue and more motion formats | 6 | Transparent video, notifications | Written, Mac checks open |
-| 8 · Windows and versions | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Open |
+| [8 · Windows and versions](#slice-8--windows-and-versions) | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Written, Mac checks open |
 | 9 · Release | A tested 1.4.0 | All | Full check on two Macs | Open |
 
 Slice 2 comes before any other work on 3D or rendering, because its answer decides which
@@ -383,3 +383,63 @@ with what was drawn.
 - [ ] Refuse notifications, and repeat. The Dock icon bounces.
 - [ ] Time an export with Calqo in front, then hidden behind another window.
 - [ ] Quit during an export, reopen and resume. Then save, and show the file in Finder.
+
+## Slice 8 · Windows and versions
+
+### Windows
+
+- [x] **New Window** (⇧⌘N on the Mac) and **Move Tab to New Window**. A moved tab keeps its
+      undo history, its file and its mode. Windows come back after a restart.
+- [x] A project, and a file on disk, belongs to one window. Opening it elsewhere brings
+      that window to the front. The lock ends with its window, also after a crash.
+- [x] Theme, language and settings are the same in every window.
+- [x] **Playback Window** shows the board or the whole clip alone, follows the editor's
+      playhead, and loops by itself when the editor rests. Space, F and Esc work in it.
+
+It all works between browser tabs too. A browser without Web Locks keeps one window.
+
+### Versions
+
+- [x] **File ▸ Versions…** saves a version with a name and a preview, and shows it next to
+      the present, board by board.
+- [x] **Restore** first saves the present as a version. It can also be undone.
+- [x] Backups contain versions and their images. When a project with its versions is too
+      large for one backup file, the backup says which versions it left out.
+
+Versions stay on this device: a `.calqo` file has the project alone.
+
+### Keyboard and VoiceOver
+
+- [x] **Timeline**: Tab stops once. ↑ and ↓ change layer, ⌥← and ⌥→ go along the row, Enter
+      selects, ← and → move. The focus stays on a keyframe that moves, and the result is
+      announced.
+- [x] The curve handles and the tilt pad say both of their values. Delete lays a tilted
+      layer flat.
+- [x] Tabs work with the arrow keys, F2 and Delete. The page tells the screen reader its
+      language, so French is read with a French voice.
+
+Only the timeline, the curve editor, the 3D controls and the tabs were reviewed. The rest
+of the app has not been gone through yet.
+
+### On the Mac
+
+- [x] Menus act on the window in front. Quit asks each window with unsaved files in turn.
+- [x] An agent stays with the window it started in. An external agent stays with the window
+      that was in front at its first call.
+- [x] The playback window opens on another display when there is one.
+- [x] The **Dock icon's menu** has New, New Window, Open Recent and the exports that are not
+      finished.
+- [x] **Insert ▸ Import from iPhone or iPad** is the system's own item: a photo or a scan
+      goes on the active board.
+
+**Check on a Mac**
+
+- [ ] Open three windows, move them, quit and reopen. They come back in place.
+- [ ] Edit linked files in two windows and quit. Each window asks. Cancel keeps both.
+- [ ] Close a window other than the last. Its projects stay in the project list.
+- [ ] Connect a second display and open the playback window. Try full screen and Esc.
+- [ ] Use every item of the Dock icon's menu, also during an export.
+- [ ] Take a photo and scan a document with an iPhone. Both appear on the board.
+- [ ] Switch the language, then check that the iPhone item is still there, once.
+- [ ] Start a chat with an agent in two windows. Each edits its own project.
+- [ ] With VoiceOver and no mouse, move a keyframe, change a curve and tilt a layer.

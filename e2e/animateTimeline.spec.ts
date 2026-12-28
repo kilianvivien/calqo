@@ -64,7 +64,7 @@ test('stagger, shift and undo on the expanded timeline', async ({ page }) => {
 
   // Give each selected rectangle a fade entrance through its row.
   await page.getByRole('button', { name: 'Expand timeline' }).click();
-  const rows = page.getByRole('rowheader');
+  const rows = page.locator('[data-timeline-name]');
   await expect(rows).toHaveCount(3);
   for (let i = 0; i < 3; i++) {
     await rows.nth(i).click();
@@ -92,7 +92,7 @@ test('stagger, shift and undo on the expanded timeline', async ({ page }) => {
     await bars.nth(i).focus();
     await page.keyboard.press('Shift+Enter');
   }
-  const grid = page.getByRole('grid', { name: 'Timeline' });
+  const grid = page.getByRole('group', { name: 'Timeline' });
   await grid.focus();
   // 30 fps: 15 frames = 500 ms.
   await page.keyboard.press('Shift+ArrowRight');

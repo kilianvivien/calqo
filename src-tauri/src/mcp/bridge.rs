@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde_json::Value;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 
 /// MCP client identity (from the protocol `initialize` handshake), forwarded
@@ -63,6 +63,9 @@ pub struct McpBridge {
     /// which may pass any absolute path.
     image_roots: Arc<Vec<PathBuf>>,
     app: AppHandle,
+    /// The window that answers: the one with the chat, or the front one when an
+    /// external client first calls. An agent stays with the same tabs.
+    window: Arc<Mutex<Option<String>>>,
     pending: Arc<Mutex<HashMap<String, oneshot::Sender<BridgeResponse>>>>,
     counter: Arc<AtomicU64>,
 }
@@ -72,15 +75,41 @@ impl McpBridge {
         Self {
             app,
             chat_id: None,
+            window: Default::default(),
             image_roots: Default::default(),
             pending: Default::default(),
             counter: Default::default(),
         }
     }
 
-    pub fn scoped(&self, id: String, image_roots: Vec<PathBuf>) -> Self {
+    /// Each session of a client chooses its window once.
+    pub fn for_session(&self) -> Self {
+        let window = self.window.lock().expect("mcp bridge lock poisoned").clone();
+        Self {
+            window: Arc::new(Mutex::new(window)),
+            ..self.clone()
+        }
+    }
+
+    fn target(&self) -> String {
+        let mut window = self.window.lock().expect("mcp bridge lock poisoned");
+        match &*window {
+            // A chat never answers from another window.
+            Some(label)
+                if self.chat_id.is_some() || self.app.get_webview_window(label).is_some() =>
+            {
+                label.clone()
+            }
+            _ => window
+                .insert(crate::windows::front(&self.app))
+                .clone(),
+        }
+    }
+
+    pub fn scoped(&self, id: String, image_roots: Vec<PathBuf>, window: String) -> Self {
         Self {
             chat_id: Some(id),
+            window: Arc::new(Mutex::new(Some(window))),
             image_roots: Arc::new(image_roots),
             ..self.clone()
         }
@@ -112,7 +141,7 @@ impl McpBridge {
             args,
             client,
         };
-        if let Err(err) = self.app.emit_to("main", "calqo-mcp-request", payload) {
+        if let Err(err) = self.app.emit_to(self.target(), "calqo-mcp-request", payload) {
             self.forget(&id);
             return Err(BridgeCallError::Emit(err.to_string()));
         }

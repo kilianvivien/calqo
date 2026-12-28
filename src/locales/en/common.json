@@ -119,7 +119,8 @@
       "restoreConfirm_one": "Add {{count}} project from this backup and apply its settings? The app will reload.",
       "restoreConfirm_other": "Add {{count}} projects from this backup and apply its settings? The app will reload.",
       "secretsNote": "API keys are never part of a backup. You enter them again after restoring.",
-      "failed": "The backup did not work. Check the file and try again."
+      "failed": "The backup did not work. Check the file and try again.",
+      "withoutVersions": "Saved without their versions, which made the file too large: {{names}}."
     },
     "languageMode": "App language",
     "autoLanguage": "Same as the system",

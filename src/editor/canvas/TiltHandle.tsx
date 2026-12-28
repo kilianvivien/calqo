@@ -40,7 +40,10 @@ export function TiltHandle({
     <button
       ref={ref}
       type="button"
-      aria-label={t('space.handle')}
+      aria-label={`${t('space.handle')}, ${t('space.tiltValue', {
+        turn: Math.round(tiltY),
+        lean: Math.round(tiltX),
+      })}`}
       title={t('space.handleHint')}
       {...handlers}
       className="absolute z-10 flex h-7 w-7 cursor-move touch-none items-center justify-center rounded-full border border-[var(--calqo-accent)] bg-[var(--calqo-control)] text-[var(--calqo-accent)] shadow-[var(--calqo-control-shadow)]"

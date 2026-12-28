@@ -1,17 +1,16 @@
-// Synchronous so the last view can be flushed on pagehide, even offline.
+import { windowStorage } from '@/lib/platform/windowSession';
+
+// Synchronous so the last view can be flushed on pagehide, even offline. Each
+// window has its own.
 export const workspaceSession = {
   read<T>(key: string): T | null {
     try {
-      return JSON.parse(localStorage.getItem('calqo-session-' + key) ?? 'null');
+      return JSON.parse(windowStorage.get('calqo-session-' + key) ?? 'null');
     } catch {
       return null;
     }
   },
   write(key: string, value: unknown) {
-    try {
-      localStorage.setItem('calqo-session-' + key, JSON.stringify(value));
-    } catch {
-      // Private browsing or a full store must not prevent editing.
-    }
+    windowStorage.set('calqo-session-' + key, JSON.stringify(value));
   },
 };

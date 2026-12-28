@@ -99,6 +99,7 @@ export function CurveEditor({
             fill="currentColor"
             role="slider"
             tabIndex={0}
+            aria-roledescription={t('animate.curve.handleRole')}
             aria-label={t(
               id === 1 ? 'animate.curve.handleIn' : 'animate.curve.handleOut',
             )}
@@ -128,7 +129,10 @@ export function CurveEditor({
               event.preventDefault();
               // The canvas nudges the selection with the same keys.
               event.stopPropagation();
-              onChange(moveHandle(curve, id, x + step[0], y + step[1]));
+              const by = event.shiftKey ? 4 : 1;
+              onChange(
+                moveHandle(curve, id, x + step[0] * by, y + step[1] * by),
+              );
             }}
           />
         </g>

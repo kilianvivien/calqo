@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { windowStorage } from '@/lib/platform/windowSession';
 
 const WORKSPACE_KEY = 'calqo-workspace';
 
@@ -17,7 +18,7 @@ interface PersistedWorkspace {
 
 function safeRead(): PersistedWorkspace {
   try {
-    const raw = localStorage.getItem(WORKSPACE_KEY);
+    const raw = windowStorage.get(WORKSPACE_KEY);
     if (raw) return JSON.parse(raw) as PersistedWorkspace;
   } catch {
     /* ignore */
@@ -26,11 +27,7 @@ function safeRead(): PersistedWorkspace {
 }
 
 function safeWrite(state: PersistedWorkspace): void {
-  try {
-    localStorage.setItem(WORKSPACE_KEY, JSON.stringify(state));
-  } catch {
-    /* ignore */
-  }
+  windowStorage.set(WORKSPACE_KEY, JSON.stringify(state));
 }
 
 /** Drop mode entries for projects that are no longer open, so the map cannot

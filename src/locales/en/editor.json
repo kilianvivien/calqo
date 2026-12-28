@@ -527,7 +527,9 @@
     "saveDetail": "Don’t Save leaves the file unchanged. Your local copy stays in Projects.",
     "discard": "Don’t Save",
     "unsavedTitle": "Unsaved changes",
-    "unsavedMessage": "“{{name}}” has unsaved changes. Close it anyway?"
+    "unsavedMessage": "“{{name}}” has unsaved changes. Close it anyway?",
+    "list": "Open projects",
+    "edited": "{{name}}, not saved yet"
   },
   "newProject": {
     "title": "Choose a format",
@@ -899,7 +901,8 @@
       "empty": "Add a layer to the artboard first.",
       "done": "The selected layers are already like this.",
       "imageAi": "Add an OpenAI or Google Gemini key, or your own server, in the AI settings first.",
-      "animation": "Switch to Animate and animate a layer first."
+      "animation": "Switch to Animate and animate a layer first.",
+      "onlyTab": "This is the only tab."
     },
     "name": "Palette"
   },
@@ -1860,7 +1863,8 @@
       "timingTitle": "Timing",
       "prevFrame": "Previous frame",
       "nextFrame": "Next frame",
-      "toggle": "Play or pause animation"
+      "toggle": "Play or pause animation",
+      "timingBar": "{{slot}} from {{start}} to {{end}} s"
     },
     "scenes": {
       "title": "Scenes",
@@ -1931,7 +1935,7 @@
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
       "zoomFit": "Zoom to fit",
-      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Delete removes selected keyframes. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
+      "keyboardHint": "Up and down arrows go to the items of another layer, Option+left or right to the next item in the row. Enter selects. Left and right arrows move selected items by one frame, Shift+arrow by ten. Delete removes selected keyframes. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
       "locked": "Locked",
       "poseItem": "{{name}}: pose at {{time}}",
       "barItem": "{{name}}: {{slot}} from {{start}} to {{end}}",
@@ -1940,7 +1944,11 @@
       "collapse": "Collapse timeline",
       "keyItem": "{{name}}: {{property}} at {{time}}",
       "properties": "Properties of {{name}}",
-      "addHint": "Double-click to add a keyframe"
+      "addHint": "Double-click to add a keyframe",
+      "items": "Animations and keyframes",
+      "layers": "Layers",
+      "emptyRow": "No animation",
+      "movedBy": "Moved by {{time}}"
     },
     "stagger": {
       "open": "Stagger",
@@ -1967,9 +1975,10 @@
       "editor": "Custom curve",
       "handleIn": "Start handle",
       "handleOut": "End handle",
-      "handleValue": "x {{x}}, y {{y}}",
+      "handleValue": "{{x}} across, {{y}} up",
       "bounce": "Bounce",
-      "steps": "Steps"
+      "steps": "Steps",
+      "handleRole": "curve handle"
     },
     "path": {
       "label": "Motion path for {{name}}",
@@ -3201,7 +3210,9 @@
     "handleHint": "Drag to tilt. Double-click to lay it flat.",
     "makeCard": "Make a card",
     "makeCardHint": "The upper layer becomes the front, the other one the back.",
-    "cardName": "Card"
+    "cardName": "Card",
+    "tiltValue": "Turned {{turn}}°, leaning {{lean}}°",
+    "tiltRole": "tilt pad"
   },
   "camera": {
     "title": "Camera",
@@ -3272,5 +3283,51 @@
     "color": "Color {{index}}",
     "cut": "The table was too large. The chart shows the first rows and columns.",
     "unreadable": "No numbers found in this file."
+  },
+  "windows": {
+    "new": "New Window",
+    "move": "Move Tab to New Window",
+    "elsewhere": "This project is open in another Calqo window.",
+    "fileElsewhere": "This file is open in another Calqo window. Choose another name."
+  },
+  "playback": {
+    "open": "Playback Window",
+    "title": "Playback",
+    "windowTitle": "{{name}} · Playback",
+    "empty": "No project is open.",
+    "show": "What to show",
+    "board": "Artboard",
+    "clip": "Whole clip",
+    "fullscreen": "Full screen (F)",
+    "blocked": "The browser blocked the playback window. Allow pop-ups for this site, then try again."
+  },
+  "versions": {
+    "open": "Versions…",
+    "title": "Versions",
+    "subtitle": "Keep the project as it is now, and come back to it later.",
+    "name": "Name of the version",
+    "placeholder": "For example: sent to the client",
+    "save": "Save version",
+    "empty": "No version yet. Save one before a big change.",
+    "saved": "“{{name}}” is saved.",
+    "rename": "Name of the version",
+    "renameNamed": "Rename “{{name}}”",
+    "deleteNamed": "Delete “{{name}}”",
+    "deleteTitle": "Delete this version?",
+    "deleteMessage": "“{{name}}” will be removed. The project itself does not change.",
+    "compare": "Compare",
+    "board": "Artboard to compare",
+    "language": "Language",
+    "now": "Now",
+    "notThen": "This artboard did not exist yet.",
+    "notNow": "This artboard is no longer there.",
+    "changes_one": "{{count}} artboard is different.",
+    "changes_other": "{{count}} artboards are different.",
+    "noChanges": "Every artboard is the same as now.",
+    "restore": "Restore",
+    "restoreHint": "What you have now is saved as a version first, so nothing is lost.",
+    "beforeRestore": "Before “{{name}}”",
+    "restored": "“{{name}}” is back.",
+    "failed": "This did not work. The project has not changed."
   }
 }

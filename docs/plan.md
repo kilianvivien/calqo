@@ -278,17 +278,20 @@ order, clicking on a tilted layer, and reopening in EN and FR.
 
 - [ ] Open projects in separate windows and restore them after a restart.
       Give each project one owner window, so two windows never save over each
-      other. Add a clean playback window for a second display.
+      other. Add a clean playback window for a second display. Written, and tested in the
+      browser. **Check on a Mac.**
 - [ ] Pick colors from anywhere on screen with the system color picker. Written.
       **Check on a Mac**, including a second display and a wide-gamut color.
-- [ ] Insert a photo from an iPhone through the system menu.
+- [ ] Insert a photo from an iPhone through the system menu. Written. **Check on a Mac.**
 - [ ] Add haptic ticks when layers snap, and rotate with two fingers, where the
       trackpad supports it. Both follow the system settings. Written, and rotation
       also works in Safari. **Check on a Mac:** direction, thresholds and feel.
-- [ ] Add New, Open Recent and running exports to the Dock icon's menu.
+- [ ] Add New, Open Recent and running exports to the Dock icon's menu. Written.
+      **Check on a Mac.**
 - [ ] Go through the app with VoiceOver and with the keyboard alone, starting with the
-      timeline, the curve editor and the 3D controls.
-- [ ] Add named versions with previews, side-by-side comparison and restore.
+      timeline, the curve editor and the 3D controls. These three and the tabs are
+      done for the keyboard. The rest of the app, and VoiceOver itself, are open.
+- [x] Add named versions with previews, side-by-side comparison and restore.
       Restoring creates a new version and never discards the current one.
 
 **Release test** — Animate a finished five-layer post with a theme in under

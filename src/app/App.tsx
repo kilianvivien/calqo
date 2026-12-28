@@ -35,6 +35,9 @@ import { ConfirmHost } from './shell/ConfirmHost';
 import { ProgressNotice } from './shell/ProgressNotice';
 import { installDocumentClose } from './commands/documentClose';
 import { installWorkspaceViews } from './workspaceViews';
+import { installWindows, restoreWindows } from './windows';
+import { installPlaybackLink } from './playback/playbackLink';
+import { windowLink } from '@/lib/adapters/window/windowLink';
 import { installDocumentSession } from '@/editor/export/documentSession';
 import { installLaunchPreview } from './launchPreview';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
@@ -78,6 +81,8 @@ export function App() {
   useEffect(installWorkspaceViews, []);
   useEffect(installDocumentSession, []);
   useEffect(installDocumentClose, []);
+  useEffect(installWindows, []);
+  useEffect(installPlaybackLink, []);
   useEffect(() => installNativeFileDrops(), []);
 
   // Agent drawing (desktop only): listen for forwarded MCP requests and
@@ -99,7 +104,7 @@ export function App() {
 
   // Auto-update (desktop only): check for a signed release shortly after
   // launch, then on a slow interval.
-  useEffect(() => initAutoUpdate(), []);
+  useEffect(() => windowLink.whenFirst('updates', initAutoUpdate), []);
 
   // Reopen last session's tabs from IndexedDB, and flush saves before unload.
   useEffect(() => {
@@ -108,6 +113,7 @@ export function App() {
     void hydrateWorkspace().then(() => {
       if (disposed) return;
       stopFinder = installFinderOpens();
+      void restoreWindows();
       void offerRelocation();
     });
 

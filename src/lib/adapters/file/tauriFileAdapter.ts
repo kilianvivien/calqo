@@ -1,3 +1,4 @@
+import { listenHere } from '@/lib/platform/tauriEvents';
 import { DOCUMENT_LIMITS, FILE_LIMIT_LABEL } from '@/lib/schema/budgets';
 import type {
   FileImportExportAdapter,
@@ -119,8 +120,7 @@ export const tauriFileAdapter: FileImportExportAdapter = {
   },
 
   async onOpenFiles(listener) {
-    const { listen } = await import('@tauri-apps/api/event');
-    return listen('calqo-open-files', listener);
+    return listenHere('calqo-open-files', listener);
   },
 
   async takeOpenFiles() {
@@ -136,7 +136,7 @@ export const tauriFileAdapter: FileImportExportAdapter = {
       filters: options.filters ?? calqoFilter,
       canCreateDirectories: true,
     });
-    if (!path) return null;
+    if (!path || (await options.mayWrite?.(path)) === false) return null;
     await this.writeTextFileToDisk?.(path, text);
     return path;
   },

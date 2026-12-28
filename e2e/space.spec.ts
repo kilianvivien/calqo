@@ -253,16 +253,16 @@ test('makes a card, tilts it and clicks it where it is seen', async ({
   const pad = page.getByRole('slider', { name: 'Tilt', exact: true });
   await pad.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
-  await expect(pad).toHaveAttribute('aria-valuetext', '60°, 0°');
+  await expect(pad).toHaveAttribute('aria-valuetext', 'Turned 60°, leaning 0°');
 
   // The handle on the canvas follows two fingers, and one gesture is one undo.
   const handle = page.getByRole('button', { name: 'Tilt the layer' });
   await handle.hover();
   await page.mouse.wheel(-40, 0);
-  await expect(pad).toHaveAttribute('aria-valuetext', '70°, 0°');
+  await expect(pad).toHaveAttribute('aria-valuetext', 'Turned 70°, leaning 0°');
   await page.waitForTimeout(350);
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(pad).toHaveAttribute('aria-valuetext', '60°, 0°');
+  await expect(pad).toHaveAttribute('aria-valuetext', 'Turned 60°, leaning 0°');
 
   const selected = () =>
     page.evaluate(async () => {
@@ -299,7 +299,7 @@ test('makes a card, tilts it and clicks it where it is seen', async ({
   await click(420, 300);
   expect(await selected()).toBe(1);
   await page.getByRole('button', { name: 'Turn over' }).click();
-  await expect(pad).toHaveAttribute('aria-valuetext', '-120°, 0°');
+  await expect(pad).toHaveAttribute('aria-valuetext', 'Turned -120°, leaning 0°');
   await page.getByRole('button', { name: 'Lay flat' }).click();
   await expect(handle).toBeHidden();
 });

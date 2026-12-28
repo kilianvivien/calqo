@@ -16,6 +16,9 @@ import {
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
+import { windowLink } from '@/lib/adapters/window/windowLink';
+import i18n from '@/lib/i18n';
+import { isTauri } from '@/lib/platform/runtime';
 import {
   remapProjectAssetIds,
 } from '@/editor/assets/assetRemap';
@@ -125,6 +128,7 @@ import { withProgress } from '@/lib/state/progressStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
+import { claimProject, releaseProject } from '@/lib/state/projectOwner';
 import { useUiStore } from '@/lib/state/uiStore';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
 import {
@@ -375,6 +379,23 @@ export function editProject(
   scheduleAutosave(id);
 }
 
+/** Put other content in an open project, as one step that undo takes back. The
+ * project keeps its identity and its name. */
+export function replaceProjectContent(id: string, content: CalqoProject): void {
+  const current = projectStore.getState().projects[id];
+  if (!current) return;
+  snapshotForHistory(id);
+  animationPlaybackStore.getState().stopAndReset();
+  invalidateProjectClips(id);
+  replaceFromHistory({
+    ...content,
+    id,
+    name: current.name,
+    createdAt: current.createdAt,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
 export function undoProject(id: string): void {
   const current = projectStore.getState().projects[id];
   if (!current) return;
@@ -414,6 +435,7 @@ export async function createProject(
   options?: CreateProjectOptions,
 ): Promise<string> {
   const project = createDefaultProject(options);
+  await claimProject(project.id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(project.id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -426,6 +448,7 @@ export async function createProject(
 
 /** Adopt an externally produced document (import / AI) into the workspace. */
 export async function adoptProject(project: CalqoProject): Promise<string> {
+  await claimProject(project.id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(project.id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -456,13 +479,19 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
     return;
   }
 
-  const project = await storage.getProject(id);
-  if (!project) return;
-  await storage.saveProject({
-    ...project,
-    name: trimmed,
-    updatedAt: new Date().toISOString(),
-  });
+  if (!(await claimProject(id))) return openElsewhere(id);
+  try {
+    const project = await storage.getProject(id);
+    if (!project) return;
+    await storage.saveProject({
+      ...project,
+      name: trimmed,
+      updatedAt: new Date().toISOString(),
+    });
+  } finally {
+    // It may have been opened meanwhile.
+    if (!workspaceStore.getState().openTabIds.includes(id)) releaseProject(id);
+  }
 }
 
 /**
@@ -503,6 +532,14 @@ export async function duplicateStoredProject(id: string): Promise<string | null>
   return copy.id;
 }
 
+/** The project is a tab of another window. Bring that window to the front, or
+ * say so where the system does not allow it. */
+function openElsewhere(projectId: string): void {
+  windowLink.send({ type: 'show', projectId });
+  if (!isTauri)
+    useUiStore.getState().setToast(i18n.t('windows.elsewhere', { ns: 'editor' }));
+}
+
 /** Load a saved project into the workspace (or just focus it if already open). */
 export async function openProject(id: string): Promise<void> {
   const inMemory = projectStore.getState().projects[id];
@@ -510,8 +547,15 @@ export async function openProject(id: string): Promise<void> {
     workspaceStore.getState().openTab(id, true);
     return;
   }
-  const project = await withProgress('open', () => storage.getProject(id));
-  if (!project) return;
+  // A window that is just closing lets go in a moment.
+  if (!(await claimProject(id, 400))) return openElsewhere(id);
+  const project = await withProgress('open', () =>
+    storage.getProject(id),
+  ).catch((error: unknown) => {
+    releaseProject(id);
+    throw error;
+  });
+  if (!project) return releaseProject(id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -567,12 +611,14 @@ export function releaseProjectTab(id: string): void {
 
 /** Permanently delete a project from storage and the workspace. */
 export async function deleteProject(id: string): Promise<void> {
+  if (!(await claimProject(id))) return openElsewhere(id);
   const pending = pendingSaves.get(id);
   if (pending) clearTimeout(pending);
   pendingSaves.delete(id);
   stopWaiting(id);
   await activeSaves.get(id);
   await storage.deleteProject(id);
+  releaseProject(id);
   desktopFileStore.getState().clearFile(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
@@ -600,7 +646,9 @@ export async function hydrateWorkspace(): Promise<void> {
   const missing = new Set<string>();
   for (const id of order) {
     try {
-      const project = await storage.getProject(id);
+      // After a reload, the old page may still hold it for a moment.
+      const mine = await claimProject(id, 1_500);
+      const project = mine ? await storage.getProject(id) : null;
       if (!project) missing.add(id);
       // Closed while loading, or already open with newer edits.
       else if (

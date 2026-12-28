@@ -527,7 +527,9 @@
     "saveDetail": "Si vous choisissez « Ne pas enregistrer », le fichier restera intact et votre copie locale sera conservée dans Projets.",
     "discard": "Ne pas enregistrer",
     "unsavedTitle": "Modifications non enregistrées",
-    "unsavedMessage": "« {{name}} » comporte des modifications non enregistrées. Fermer quand même ?"
+    "unsavedMessage": "« {{name}} » comporte des modifications non enregistrées. Fermer quand même ?",
+    "list": "Projets ouverts",
+    "edited": "{{name}}, pas encore enregistré"
   },
   "newProject": {
     "title": "Choisissez un format",
@@ -899,7 +901,8 @@
       "empty": "Ajoutez d’abord un calque au plan de travail.",
       "done": "Les calques sélectionnés sont déjà dans cet état.",
       "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA.",
-      "animation": "Passez d’abord en mode Animer et animez un calque."
+      "animation": "Passez d’abord en mode Animer et animez un calque.",
+      "onlyTab": "C’est le seul onglet."
     },
     "name": "Palette"
   },
@@ -1860,7 +1863,8 @@
       "timingTitle": "Chronologie",
       "prevFrame": "Image précédente",
       "nextFrame": "Image suivante",
-      "toggle": "Lire ou suspendre l’animation"
+      "toggle": "Lire ou suspendre l’animation",
+      "timingBar": "{{slot}} de {{start}} à {{end}} s"
     },
     "scenes": {
       "title": "Scènes",
@@ -1931,7 +1935,7 @@
       "zoomOut": "Dézoomer",
       "zoomIn": "Zoomer",
       "zoomFit": "Ajuster à la largeur",
-      "keyboardHint": "Les flèches déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Suppr retire les images clés sélectionnées. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
+      "keyboardHint": "Les flèches haut et bas vont aux éléments d’un autre calque, Option+gauche ou droite à l’élément suivant de la ligne. Entrée sélectionne. Les flèches gauche et droite déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Suppr retire les images clés sélectionnées. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
       "locked": "Verrouillé",
       "poseItem": "{{name}} : pose à {{time}}",
       "barItem": "{{name}} : {{slot}} de {{start}} à {{end}}",
@@ -1940,7 +1944,11 @@
       "collapse": "Réduire la timeline",
       "keyItem": "{{name}} : {{property}} à {{time}}",
       "properties": "Propriétés de {{name}}",
-      "addHint": "Double-cliquez pour ajouter une image clé"
+      "addHint": "Double-cliquez pour ajouter une image clé",
+      "items": "Animations et images clés",
+      "layers": "Calques",
+      "emptyRow": "Aucune animation",
+      "movedBy": "Déplacé de {{time}}"
     },
     "stagger": {
       "open": "Décaler",
@@ -1967,9 +1975,10 @@
       "editor": "Courbe personnalisée",
       "handleIn": "Poignée de départ",
       "handleOut": "Poignée d’arrivée",
-      "handleValue": "x {{x}}, y {{y}}",
+      "handleValue": "{{x}} en largeur, {{y}} en hauteur",
       "bounce": "Rebond",
-      "steps": "Étapes"
+      "steps": "Étapes",
+      "handleRole": "poignée de courbe"
     },
     "path": {
       "label": "Trajectoire de {{name}}",
@@ -3201,7 +3210,9 @@
     "handleHint": "Faites glisser pour incliner. Double-cliquez pour remettre à plat.",
     "makeCard": "Créer une carte",
     "makeCardHint": "Le calque du dessus devient le recto, l’autre le verso.",
-    "cardName": "Carte"
+    "cardName": "Carte",
+    "tiltValue": "Tourné de {{turn}}°, penché de {{lean}}°",
+    "tiltRole": "pavé d’inclinaison"
   },
   "camera": {
     "title": "Caméra",
@@ -3272,5 +3283,51 @@
     "color": "Couleur {{index}}",
     "cut": "Le tableau était trop grand. Le graphique montre les premières lignes et colonnes.",
     "unreadable": "Aucun nombre trouvé dans ce fichier."
+  },
+  "windows": {
+    "new": "Nouvelle fenêtre",
+    "move": "Déplacer l’onglet vers une nouvelle fenêtre",
+    "elsewhere": "Ce projet est ouvert dans une autre fenêtre de Calqo.",
+    "fileElsewhere": "Ce fichier est ouvert dans une autre fenêtre de Calqo. Choisissez un autre nom."
+  },
+  "playback": {
+    "open": "Fenêtre de lecture",
+    "title": "Lecture",
+    "windowTitle": "{{name}} · Lecture",
+    "empty": "Aucun projet n’est ouvert.",
+    "show": "Contenu à afficher",
+    "board": "Plan de travail",
+    "clip": "Clip entier",
+    "fullscreen": "Plein écran (F)",
+    "blocked": "Le navigateur a bloqué la fenêtre de lecture. Autorisez les fenêtres pop-up pour ce site, puis réessayez."
+  },
+  "versions": {
+    "open": "Versions…",
+    "title": "Versions",
+    "subtitle": "Gardez le projet tel qu’il est maintenant, pour y revenir plus tard.",
+    "name": "Nom de la version",
+    "placeholder": "Par exemple : envoyée au client",
+    "save": "Enregistrer la version",
+    "empty": "Aucune version pour l’instant. Enregistrez-en une avant un grand changement.",
+    "saved": "« {{name}} » est enregistrée.",
+    "rename": "Nom de la version",
+    "renameNamed": "Renommer « {{name}} »",
+    "deleteNamed": "Supprimer « {{name}} »",
+    "deleteTitle": "Supprimer cette version ?",
+    "deleteMessage": "« {{name}} » sera supprimée. Le projet lui-même ne change pas.",
+    "compare": "Comparer",
+    "board": "Plan de travail à comparer",
+    "language": "Langue",
+    "now": "Maintenant",
+    "notThen": "Ce plan de travail n’existait pas encore.",
+    "notNow": "Ce plan de travail n’est plus là.",
+    "changes_one": "{{count}} plan de travail est différent.",
+    "changes_other": "{{count}} plans de travail sont différents.",
+    "noChanges": "Tous les plans de travail sont identiques.",
+    "restore": "Restaurer",
+    "restoreHint": "L’état actuel est d’abord enregistré comme version : rien n’est perdu.",
+    "beforeRestore": "Avant « {{name}} »",
+    "restored": "« {{name}} » est de retour.",
+    "failed": "L’opération a échoué. Le projet n’a pas changé."
   }
 }

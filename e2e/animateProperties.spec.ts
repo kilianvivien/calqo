@@ -106,8 +106,8 @@ test('animates a color and a shape on tracks of their own', async ({
 
   // Delete is about the selected keyframe, not the layer.
   await middle.click();
-  await page.getByRole('grid', { name: 'Timeline' }).focus();
+  await page.getByRole('group', { name: 'Timeline' }).focus();
   await page.keyboard.press('Delete');
   await expect(keys).toHaveCount(4);
-  await expect(page.getByRole('rowheader')).toHaveCount(3);
+  await expect(page.locator('[data-timeline-name]')).toHaveCount(3);
 });

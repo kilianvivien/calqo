@@ -1,12 +1,15 @@
 import i18n from '@/lib/i18n';
 import { platformRuntime } from '@/lib/platform/runtime';
+import { listenHere } from '@/lib/platform/tauriEvents';
 import {
   appCommandDefinitions,
   getAppCommandState,
   inAnimateMode,
+  insertImage,
   invokeAppCommandSync,
   type AppCommandId,
 } from './appCommands';
+import { appWindow, desktop } from '@/lib/adapters';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
 import { openNativeProjectPath } from '@/editor/export/calqoFile';
 import {
@@ -87,10 +90,9 @@ export function installNativeMenus(): () => void {
   let disposed = false;
 
   void (async () => {
-    const { listen } = await import('@tauri-apps/api/event');
-    const dispose = await listen<AppCommandId | `recent.${string}`>(
+    const dispose = await listenHere<AppCommandId | `recent.${string}`>(
       'calqo-menu',
-      async ({ payload }) => {
+      async (payload) => {
         if (!payload.startsWith('recent.'))
           return invokeAppCommandSync(payload as AppCommandId);
         const state = desktopFileStore.getState();
@@ -116,6 +118,27 @@ export function installNativeMenus(): () => void {
     console.error('[Calqo] failed to localize native menu', error);
   });
   i18n.on('languageChanged', onLanguageChanged);
+  // Insert ▸ Import from iPhone or iPad.
+  let stopPhotos: (() => void) | undefined;
+  void desktop
+    .onDevicePhoto((photo) => {
+      const extension = photo.type === 'image/png' ? 'png' : 'jpg';
+      insertImage(photo, `iPhone.${extension}`).catch((error: unknown) => {
+        console.error('[Calqo] the photo could not be added', error);
+        useUiStore.getState().setToast(i18n.t('editor:paste.failed'));
+      });
+    })
+    .then((stop) => {
+      if (disposed) stop();
+      else stopPhotos = stop;
+    })
+    .catch(() => undefined);
+  // The menu bar belongs to the window in front.
+  let stopFront: (() => void) | undefined;
+  void appWindow.onFront?.(onLanguageChanged).then((stop) => {
+    if (disposed) stop();
+    else stopFront = stop;
+  });
   const unsubscribeRecent = desktopFileStore.subscribe((state, previous) => {
     if (
       state.recent !== previous.recent &&
@@ -147,6 +170,8 @@ export function installNativeMenus(): () => void {
     document.removeEventListener('focusin', scheduleNativeMenuRefresh);
     document.removeEventListener('focusout', scheduleNativeMenuRefresh);
     unlisten?.();
+    stopFront?.();
+    stopPhotos?.();
     i18n.off('languageChanged', onLanguageChanged);
     unsubscribeRecent();
     unsubscribeMcp();

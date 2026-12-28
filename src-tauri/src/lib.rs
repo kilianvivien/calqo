@@ -10,6 +10,7 @@ mod secrets;
 // selections are emitted into the webview so React still owns command behavior.
 mod closing;
 mod color_sampler;
+mod dock;
 mod documents;
 mod finder;
 mod gestures;
@@ -22,6 +23,7 @@ mod relocate;
 mod sharing;
 mod video;
 mod vision;
+mod windows;
 
 use std::collections::HashMap;
 use tauri::{
@@ -29,7 +31,7 @@ use tauri::{
         AboutMetadata, CheckMenuItem, Menu, MenuBuilder, MenuItem, MenuItemKind,
         PredefinedMenuItem, SubmenuBuilder,
     },
-    AppHandle, Emitter, Runtime,
+    AppHandle, Runtime, WebviewWindow,
 };
 
 /// Custom menu item ids that map 1:1 to the web `AppCommandId`s in
@@ -41,6 +43,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "app.settings",
     "app.checkUpdates",
     "file.new",
+    "file.newWindow",
+    "file.versions",
     "file.open",
     "file.save",
     "file.saveAs",
@@ -105,6 +109,8 @@ const APP_COMMAND_IDS: &[&str] = &[
     "object.backward",
     "object.front",
     "object.back",
+    "window.moveTab",
+    "window.playback",
     "view.zoomIn",
     "view.zoomOut",
     "view.palette",
@@ -232,6 +238,12 @@ fn build_menu<R: Runtime>(
         )?)
         .item(&item(
             app,
+            "file.newWindow",
+            tr(lang, "New Window", "Nouvelle fenêtre"),
+            Some("CmdOrCtrl+Shift+N"),
+        )?)
+        .item(&item(
+            app,
             "file.open",
             tr(lang, "Open…", "Ouvrir…"),
             Some("CmdOrCtrl+O"),
@@ -254,6 +266,12 @@ fn build_menu<R: Runtime>(
             app,
             "file.saveAsStarter",
             tr(lang, "Save as Template", "Enregistrer comme modèle"),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "file.versions",
+            tr(lang, "Versions…", "Versions…"),
             None,
         )?)
         .separator()
@@ -387,7 +405,7 @@ fn build_menu<R: Runtime>(
         )?)
         .build()?;
 
-    let insert_menu = SubmenuBuilder::new(app, tr(lang, "Insert", "Insérer"))
+    let insert_menu = SubmenuBuilder::new(app, tr(lang, INSERT.0, INSERT.1))
         .item(&item(
             app,
             "insert.brush",
@@ -468,11 +486,7 @@ fn build_menu<R: Runtime>(
         .item(&item(
             app,
             "insert.imageFromClipboard",
-            tr(
-                lang,
-                "Image from Clipboard",
-                "Image depuis le presse-papiers",
-            ),
+            tr(lang, IMAGE_FROM_CLIPBOARD.0, IMAGE_FROM_CLIPBOARD.1),
             None,
         )?)
         .item(&item(app, "insert.svg", tr(lang, "SVG", "SVG"), None)?)
@@ -735,9 +749,26 @@ fn build_menu<R: Runtime>(
         )?)
         .build()?;
 
-    let window_menu = SubmenuBuilder::new(app, tr(lang, "Window", "Fenêtre"))
+    let window_menu = SubmenuBuilder::new(app, tr(lang, WINDOW.0, WINDOW.1))
         .minimize_with_text(tr(lang, "Minimize", "Réduire"))
         .maximize_with_text(tr(lang, "Zoom", "Agrandir/Réduire"))
+        .separator()
+        .item(&item(
+            app,
+            "window.moveTab",
+            tr(
+                lang,
+                "Move Tab to New Window",
+                "Déplacer l’onglet vers une nouvelle fenêtre",
+            ),
+            None,
+        )?)
+        .item(&item(
+            app,
+            "window.playback",
+            tr(lang, "Playback Window", "Fenêtre de lecture"),
+            None,
+        )?)
         .separator()
         .bring_all_to_front_with_text(tr(
             lang,
@@ -787,32 +818,78 @@ fn build_menu<R: Runtime>(
         .build()
 }
 
+const INSERT: (&str, &str) = ("Insert", "Insérer");
+const IMAGE_FROM_CLIPBOARD: (&str, &str) =
+    ("Image from Clipboard", "Image depuis le presse-papiers");
+
+/// Show the menu, with what only AppKit can add: the photo item, and the list of
+/// open windows. On the main thread.
+fn use_menu(app: &AppHandle, menu: Menu<tauri::Wry>, lang: &str) -> tauri::Result<()> {
+    app.set_menu(menu)?;
+    dock::add_photo_item(
+        tr(lang, INSERT.0, INSERT.1),
+        tr(lang, IMAGE_FROM_CLIPBOARD.0, IMAGE_FROM_CLIPBOARD.1),
+        tr(
+            lang,
+            "Import from iPhone or iPad",
+            "Importer depuis un iPhone ou un iPad",
+        ),
+    );
+    #[cfg(target_os = "macos")]
+    if let Some(menu) = app.menu() {
+        for kind in menu.items()? {
+            if let MenuItemKind::Submenu(submenu) = kind {
+                if submenu.text()? == tr(lang, WINDOW.0, WINDOW.1) {
+                    submenu.set_as_windows_menu_for_nsapp()?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+const WINDOW: (&str, &str) = ("Window", "Fenêtre");
+
 /// Rebuild the native menu in the given language. Called by the web i18n store
 /// (the source of truth for the app language) whenever the resolved locale
 /// changes. Rebuilding resets every item to enabled, so the web re-applies state
-/// via `set_menu_enabled` afterwards.
+/// via `set_menu_enabled` afterwards. Only the front window does: the others
+/// send their state when they come to the front (`calqo-front`).
 #[tauri::command]
 fn set_menu_locale(
     app: AppHandle,
+    window: WebviewWindow,
     locale: String,
     recent: Vec<String>,
     recent_labels: [String; 2],
 ) -> tauri::Result<()> {
+    if window.label() != windows::front(&app) {
+        return Ok(());
+    }
+    dock::localize(&locale, &recent_labels[0], &recent);
     let menu = build_menu(
         &app,
         &locale,
         &recent,
         recent_labels.each_ref().map(String::as_str),
     )?;
-    app.set_menu(menu)?;
-    Ok(())
+    use_menu(&app, menu, &locale)
 }
 
 /// Grey out / re-enable menu items by id. The web shell computes each command's
 /// enabled state (project open, selection, history) and pushes the map here so the
 /// native bar matches.
 #[tauri::command]
-fn set_menu_enabled(app: AppHandle, states: HashMap<String, bool>) -> tauri::Result<()> {
+fn set_menu_enabled(
+    app: AppHandle,
+    window: WebviewWindow,
+    states: HashMap<String, bool>,
+) -> tauri::Result<()> {
+    if window.label() != windows::front(&app) {
+        return Ok(());
+    }
+    if let Some(&enabled) = states.get("insert.image") {
+        dock::allow_photos(enabled);
+    }
     let Some(menu) = app.menu() else {
         return Ok(());
     };
@@ -845,7 +922,14 @@ fn enable_items<R: tauri::Runtime>(
 /// rebuilds (for localization) create unchecked items, then the web immediately
 /// reapplies this state alongside enabled/disabled command state.
 #[tauri::command]
-fn set_menu_checked(app: AppHandle, states: HashMap<String, bool>) -> tauri::Result<()> {
+fn set_menu_checked(
+    app: AppHandle,
+    window: WebviewWindow,
+    states: HashMap<String, bool>,
+) -> tauri::Result<()> {
+    if window.label() != windows::front(&app) {
+        return Ok(());
+    }
     let Some(menu) = app.menu() else {
         return Ok(());
     };
@@ -934,6 +1018,7 @@ pub fn run() {
             })
             .build(),
         )
+        .manage(windows::Front::default())
         .manage(documents::Documents::default())
         .manage(finder::PendingFiles::default())
         .manage(video::VideoState::default())
@@ -959,6 +1044,12 @@ pub fn run() {
             closing::confirm_document_close,
             closing::set_document_edited,
             closing::finish_quit,
+            closing::finish_close,
+            windows::open_document_window,
+            windows::open_playback_window,
+            windows::count_windows,
+            dock::set_dock_exports,
+            dock::take_device_photo,
             documents::remember_documents,
             documents::restore_document,
             finder::take_open_files,
@@ -1001,7 +1092,10 @@ pub fn run() {
             // Default to English; the web shell pushes the resolved locale via
             // `set_menu_locale` as soon as it mounts.
             let menu = build_menu(app.handle(), "en", &[], ["Open Recent", "Clear Menu"])?;
-            app.set_menu(menu)?;
+            use_menu(app.handle(), menu, "en")?;
+            if let Some(window) = tauri::Manager::get_webview_window(app, "main") {
+                windows::keep_frame(&window);
+            }
             appearance::observe(app.handle());
             power::observe(app.handle());
             sharing::clean();
@@ -1009,13 +1103,32 @@ pub fn run() {
             mcp::init(app.handle());
             #[cfg(target_os = "macos")]
             closing::install(app.handle());
+            dock::install(app.handle());
             gestures::forward_smart_zoom(app.handle());
             Ok(())
         })
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
             if id.starts_with("recent.") || APP_COMMAND_IDS.contains(&id) {
-                let _ = app.emit_to("main", "calqo-menu", id);
+                // The front document must not change while someone types a
+                // shortcut in the playback window.
+                if windows::playback_has_keyboard(app) {
+                    if id == "file.close" {
+                        if let Some(window) =
+                            tauri::Manager::get_webview_window(app, windows::PLAYBACK)
+                        {
+                            let _ = window.close();
+                        }
+                        return;
+                    }
+                    if ["edit.", "insert.", "object."]
+                        .iter()
+                        .any(|group| id.starts_with(group))
+                    {
+                        return;
+                    }
+                }
+                windows::emit_front(app, "calqo-menu", id);
             }
         })
         .build(tauri::generate_context!())
@@ -1026,6 +1139,7 @@ pub fn run() {
                 finder::enqueue(app, urls);
             }
             closing::handle_event(app, &event);
+            windows::handle_event(app, &event);
             if matches!(event, tauri::RunEvent::Exit) {
                 agents::shutdown(app);
                 apple_fm::shutdown(app);

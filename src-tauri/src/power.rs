@@ -34,7 +34,7 @@ pub fn observe(app: &AppHandle) {
     read();
     let app = app.clone();
     let changed = RcBlock::new(move |_: NonNull<NSNotification>| {
-        let _ = app.emit_to("main", "calqo-power", read());
+        let _ = app.emit("calqo-power", read());
     });
     // SAFETY: the names are Foundation constants and the block runs on the main
     // queue. Both observers live as long as the app.

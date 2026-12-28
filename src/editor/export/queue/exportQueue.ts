@@ -14,6 +14,7 @@ import { createId } from '@/lib/utils/ids';
 import { exportArchive } from '../exportArchive';
 import { MOTION_FORMATS, type MotionFormat } from './motionFormats';
 import type { renderJob } from './renderJob';
+import { windowLink } from '@/lib/adapters/window/windowLink';
 
 /**
  * The export queue (1.4). Files are drawn one after another from a copy of the
@@ -145,22 +146,48 @@ export async function enqueueExports(
     missing: await missingAssets(project),
   };
   batches.set(batch.id, batch);
+  await hold(batch.id);
   await keep(storage.add(batch, jobs));
   set((s) => ({ jobs: [...s.jobs, ...jobs], paused: false }));
   void run();
 }
 
-/** The queue of the last session. It waits for the user. */
+/** Each export belongs to the window that asked for it, until that closes. */
+const owned = new Map<string, () => void>();
+const batchLock = (id: string) => `calqo-batch-${id}`;
+async function hold(batchId: string): Promise<boolean> {
+  if (owned.has(batchId)) return true;
+  const release = await windowLink.hold(batchLock(batchId));
+  if (release) owned.set(batchId, release);
+  return release !== null;
+}
+function letGo(used: Set<string>) {
+  for (const [id, release] of owned)
+    if (!used.has(id)) {
+      release();
+      owned.delete(id);
+      batches.delete(id);
+    }
+}
+
+/** This window closes: another one shows what is left. */
+export function leaveExports(): void {
+  if (!state().jobs.some((job) => !job.savedAt)) return;
+  pauseExports();
+  letGo(new Set());
+  windowLink.send({ type: 'exportsLeft' });
+}
+
+/** What the last session or a closed window left. It waits for the user. */
 export async function loadExportQueue(): Promise<void> {
-  // Another window may be working on it.
-  const held = (await navigator.locks?.query())?.held ?? [];
-  if (held.some(({ name }) => name === LOCK)) return;
-  const jobs = await storage.list();
   const known = new Set(state().jobs.map(({ id }) => id));
+  const jobs: ExportJob[] = [];
+  for (const job of await storage.list())
+    if (!known.has(job.id) && (await hold(job.batchId))) jobs.push(job);
   // What was saved before is not needed again.
-  const old = jobs.filter((job) => job.savedAt && !known.has(job.id));
+  const old = jobs.filter((job) => job.savedAt);
   if (old.length) await keep(storage.remove(old.map(({ id }) => id)));
-  const left = jobs.filter((job) => !job.savedAt && !known.has(job.id));
+  const left = jobs.filter((job) => !job.savedAt);
   if (left.length)
     set((s) => ({
       jobs: [...left, ...s.jobs],
@@ -318,9 +345,8 @@ export async function removeExports(ids: string[]): Promise<void> {
   if (drawn && gone.has(drawn.id))
     stop?.abort(new DOMException('Removed', 'AbortError'));
   ids.forEach((id) => loose.delete(id));
-  const used = new Set(state().jobs.map(({ batchId }) => batchId));
-  for (const id of batches.keys()) if (!used.has(id)) batches.delete(id);
   await keep(storage.remove(ids));
+  letGo(new Set(state().jobs.map(({ batchId }) => batchId)));
 }
 
 async function fileOf({ id }: ExportJob): Promise<Blob> {

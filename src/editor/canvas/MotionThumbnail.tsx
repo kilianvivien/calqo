@@ -27,17 +27,20 @@ export function MotionThumbnail({
   maxWidth,
   maxHeight,
   playable = false,
+  clock,
 }: {
   project: CalqoProject;
   artboard: CalqoArtboard;
   maxWidth: number;
   maxHeight: number;
   playable?: boolean;
+  /** Shows this time instead of its own loop. */
+  clock?: () => number;
 }) {
   const { t } = useTranslation('editor');
   const reduced = useReducedMotion();
   const [asked, setAsked] = useState(false);
-  const playing = !reduced || asked;
+  const playing = !reduced || asked || !!clock;
   const view = carouselView(project, artboard);
   const ready = useCanvasFontsReady(artboard);
   const nodeRefs = useRef<NodeRegistry>(new Map());
@@ -66,10 +69,22 @@ export function MotionThumbnail({
       wrappers: wrappers.current,
       nodes: nodeRefs.current,
     });
+    player.fadeIntoStart(project.clipSettings?.loopFade);
     const length = artboard.timing?.duration ?? 5000;
     const start = performance.now();
     let frame = 0;
+    let shown = -1;
     const tick = () => {
+      if (clock) {
+        const at = clock();
+        if (at !== shown) {
+          player.draw(at);
+          layer()?.batchDraw();
+        }
+        shown = at;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const time = performance.now() - start;
       if (reduced && time >= length) {
         setAsked(false);
@@ -88,6 +103,8 @@ export function MotionThumbnail({
     artboard,
     project.id,
     project.activeContentLocale,
+    project.clipSettings?.loopFade,
+    clock,
     ready,
     playing,
     reduced,

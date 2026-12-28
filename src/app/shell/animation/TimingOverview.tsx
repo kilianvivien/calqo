@@ -69,6 +69,8 @@ export function TimingOverview({ artboard }: { artboard: CalqoArtboard }) {
 
   return (
     <div
+      role="list"
+      tabIndex={0}
       className="flex max-h-[76px] flex-col gap-1 overflow-y-auto calqo-scroll"
       aria-label={t('animate.transport.timingTitle')}
     >
@@ -76,11 +78,29 @@ export function TimingOverview({ artboard }: { artboard: CalqoArtboard }) {
         const anim = layer.animation as Extract<LayerAnimation, { mode: 'preset' }>;
         const bars = layerBars(anim, sceneDuration);
         return (
-          <div key={layer.id} className="flex items-center gap-2">
+          <div
+            key={layer.id}
+            role="listitem"
+            className="flex items-center gap-2"
+          >
             <span className="w-20 shrink-0 truncate text-[10.5px] text-[var(--calqo-text-3)]">
               {layer.name}
             </span>
-            <div className="relative h-2 flex-1 rounded-full bg-[var(--calqo-hover)]">
+            <span className="sr-only">
+              {bars
+                .map((bar) =>
+                  t('animate.transport.timingBar', {
+                    slot: t(`animate.slots.${bar.slot}`),
+                    start: ((bar.start * sceneDuration) / 1000).toFixed(1),
+                    end: ((bar.end * sceneDuration) / 1000).toFixed(1),
+                  }),
+                )
+                .join(', ')}
+            </span>
+            <div
+              aria-hidden="true"
+              className="relative h-2 flex-1 rounded-full bg-[var(--calqo-hover)]"
+            >
               {bars.map((bar, i) => (
                 <div
                   key={`${bar.slot}-${i}`}

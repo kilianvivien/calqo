@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -22,7 +23,11 @@ import { cn } from '@/lib/utils/cn';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
-import { TIMELINE_ZOOM, useTimelineStore } from '@/lib/state/timelineStore';
+import {
+  TIMELINE_HEIGHT,
+  TIMELINE_ZOOM,
+  useTimelineStore,
+} from '@/lib/state/timelineStore';
 import {
   applyLayerAnimations,
   deleteTimelineKeyframes,
@@ -39,6 +44,7 @@ import {
   planTimelineMove,
   snapDelta,
   stepFrame,
+  trackItemKey,
   type TimelineItem,
   type TimelineRow,
   type TimelineTrack,
@@ -141,6 +147,14 @@ export function ExpandedTimeline({
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
   const [staggerOpen, setStaggerOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  /** The one item that Tab stops at. The arrows go to the others. */
+  const [tabStop, setTabStop] = useState<string | null>(null);
+  /** An item's key holds its time, so a moved one is a new element. */
+  const refocus = useRef<string | null>(null);
+  /** What a screen reader says after a key press. */
+  const [spoken, setSpoken] = useState('');
 
   // Drop selected keys that no longer exist (undo, deleted layer, new times).
   useEffect(() => {
@@ -317,6 +331,59 @@ export function ExpandedTimeline({
       return;
     }
     setSelectedKeys(plan.keys);
+    const focused = focusedKey();
+    const item = focused && keys.includes(focused) && parseItemKey(focused);
+    if (item && item.timeMs !== undefined) {
+      const at = item.timeMs + plan.delta;
+      refocus.current = item.prop
+        ? trackItemKey(item.layerId, item.prop, at)
+        : itemKey(item.layerId, 'pose', at);
+    }
+    setSpoken(t('animate.timeline.movedBy', { time: formatDelta(plan.delta) }));
+  };
+
+  const focusedKey = () =>
+    document.activeElement?.getAttribute('data-timeline-item') ?? null;
+  const itemElement = (key: string) =>
+    rootRef.current?.querySelector<HTMLElement>(
+      `[data-timeline-item="${CSS.escape(key)}"]`,
+    );
+  useLayoutEffect(() => {
+    const key = refocus.current;
+    refocus.current = null;
+    if (key) itemElement(key)?.focus({ preventScroll: true });
+  });
+
+  const shown = lines
+    .map(({ row, track }) => (track ?? row).items)
+    .filter((items) => items.length > 0);
+  const stop = shown.flat().some(({ key }) => key === tabStop)
+    ? tabStop
+    : shown[0]?.[0]?.key;
+
+  /** Go to another item: along its row, or to the nearest one in time in the
+   * row above or below. */
+  const goTo = (along: number, across: number) => {
+    const at = focusedKey();
+    const y = shown.findIndex((items) => items.some(({ key }) => key === at));
+    let next: TimelineItem | undefined;
+    if (y < 0) next = shown.flat().find(({ key }) => key === stop);
+    else if (across) {
+      const { start } = shown[y].find(({ key }) => key === at)!;
+      next = [...(shown[y + across] ?? [])].sort(
+        (a, b) => Math.abs(a.start - start) - Math.abs(b.start - start),
+      )[0];
+    } else {
+      const sorted = [...shown[y]].sort((a, b) => a.start - b.start);
+      next = sorted[sorted.findIndex(({ key }) => key === at) + along];
+    }
+    if (next) itemElement(next.key)?.focus();
+  };
+
+  const stepTo = (ms: number) => {
+    pause();
+    seek(ms);
+    setSpoken(formatMs(ms));
   };
 
   const onItemPointerDown = (event: React.PointerEvent, item: TimelineItem) => {
@@ -406,6 +473,8 @@ export function ExpandedTimeline({
       [
         'ArrowLeft',
         'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
         ',',
         '.',
         'Home',
@@ -422,19 +491,19 @@ export function ExpandedTimeline({
       )
         event.stopPropagation();
     }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      goTo(0, event.key === 'ArrowUp' ? -1 : 1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       const sign = event.key === 'ArrowLeft' ? -1 : 1;
-      if (selectedKeys.length > 0 && !event.altKey) {
+      if (event.altKey && focusedKey()) goTo(sign, 0);
+      else if (selectedKeys.length > 0 && !event.altKey)
         commitMove(selectedKeys, Math.round(sign * step * frame), artboard);
-      } else {
-        pause();
-        seek(stepFrame(timeMs, fps, sign * step, durationMs));
-      }
+      else stepTo(stepFrame(timeMs, fps, sign * step, durationMs));
     } else if (event.key === ',' || event.key === '.') {
       event.preventDefault();
-      pause();
-      seek(
+      stepTo(
         stepFrame(timeMs, fps, event.key === ',' ? -step : step, durationMs),
       );
     } else if (
@@ -443,12 +512,14 @@ export function ExpandedTimeline({
     ) {
       event.preventDefault();
       report(deleteTimelineKeyframes(project.id, selectedKeys));
+      // The focused item may be gone, and the keyboard must stay here.
+      rootRef.current?.focus({ preventScroll: true });
     } else if (event.key === 'Home') {
       event.preventDefault();
-      seek(0);
+      stepTo(0);
     } else if (event.key === 'End') {
       event.preventDefault();
-      seek(durationMs);
+      stepTo(durationMs);
     } else if (event.key === 'Escape' && selectedKeys.length > 0) {
       event.preventDefault();
       setSelectedKeys([]);
@@ -577,10 +648,16 @@ export function ExpandedTimeline({
         onPointerMove={onResizePointerMove}
         onPointerUp={onResizePointerUp}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowUp') setHeight(fittedHeight + 16);
-          if (event.key === 'ArrowDown') setHeight(fittedHeight - 16);
+          const by = { ArrowUp: 16, ArrowDown: -16 }[event.key];
+          if (!by) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setHeight(fittedHeight + by);
         }}
-        className="absolute inset-x-0 -top-1 h-2 cursor-row-resize touch-none"
+        aria-valuemin={TIMELINE_HEIGHT.min}
+        aria-valuemax={TIMELINE_HEIGHT.max}
+        aria-valuenow={fittedHeight}
+        className="absolute inset-x-0 -top-1 h-2 cursor-row-resize touch-none rounded-full outline-none focus-visible:bg-[var(--calqo-accent)]"
       />
       {toolbarSlot && createPortal(toolbar, toolbarSlot)}
 
@@ -594,9 +671,10 @@ export function ExpandedTimeline({
       )}
 
       <div
-        role="grid"
+        ref={rootRef}
+        role="group"
         aria-label={t('animate.timeline.title')}
-        aria-rowcount={lines.length}
+        aria-describedby={hintId}
         tabIndex={0}
         onKeyDown={onTimelineKeyDown}
         className="flex min-h-0 flex-1 overflow-hidden rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--calqo-accent)]"
@@ -663,10 +741,20 @@ export function ExpandedTimeline({
               ))}
             </div>
 
+            <div
+              role="grid"
+              aria-label={t('animate.timeline.items')}
+              aria-multiselectable="true"
+            >
             {lines.map(({ id, row, track }) => (
               <div
                 key={id}
                 role="row"
+                aria-label={
+                  track
+                    ? `${row.name}, ${t(`animate.properties.names.${track.prop}`)}`
+                    : row.name
+                }
                 className={cn(
                   'relative border-b border-[var(--calqo-divider)]/60',
                   selectedLayerSet.has(row.layerId) &&
@@ -691,6 +779,11 @@ export function ExpandedTimeline({
                     );
                 }}
               >
+                {(track ?? row).items.length === 0 && (
+                  <span role="gridcell" className="sr-only">
+                    {t('animate.timeline.emptyRow')}
+                  </span>
+                )}
                 {track && track.items.length > 1 && (
                   <span
                     aria-hidden="true"
@@ -722,10 +815,13 @@ export function ExpandedTimeline({
                     onPointerMove={onItemPointerMove}
                     onPointerUp={onItemPointerUp}
                     onToggle={(additive) => selectItem(item, additive)}
+                    tabStop={item.key === stop}
+                    onFocus={() => setTabStop(item.key)}
                   />
                 ))}
               </div>
             ))}
+            </div>
 
             {/* Playhead and snap guide */}
             <span
@@ -744,8 +840,11 @@ export function ExpandedTimeline({
           </div>
         </div>
       </div>
-      <p className="sr-only" aria-live="polite">
+      <p id={hintId} hidden>
         {t('animate.timeline.keyboardHint')}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {spoken}
       </p>
     </div>
   );
@@ -813,6 +912,8 @@ function NameColumn({
   }, [scrollSource]);
   return (
     <div
+      role="group"
+      aria-label={t('animate.timeline.layers')}
       style={{ transform: `translateY(${-offset}px)` }}
       onWheel={(event) => {
         if (scrollSource.current)
@@ -833,7 +934,7 @@ function NameColumn({
             >
               <button
                 type="button"
-                role="rowheader"
+                data-timeline-name
                 onClick={() => onSelectTrack(line)}
                 className="min-w-0 flex-1 truncate text-left text-[10.5px] text-[var(--calqo-text-3)] hover:text-[var(--calqo-text)]"
               >
@@ -888,8 +989,8 @@ function NameColumn({
             )}
             <button
               type="button"
-              role="rowheader"
-              aria-selected={selected.has(row.layerId)}
+              data-timeline-name
+              aria-pressed={selected.has(row.layerId)}
               onClick={(event) =>
                 onSelect(row, event.shiftKey || event.metaKey || event.ctrlKey)
               }
@@ -898,11 +999,16 @@ function NameColumn({
             >
               <span className="min-w-0 flex-1 truncate">{row.name}</span>
               {row.locked && (
-                <Lock
-                  size={10}
-                  aria-label={t('animate.timeline.locked')}
-                  className="shrink-0 opacity-60"
-                />
+                <>
+                  <Lock
+                    size={10}
+                    aria-hidden="true"
+                    className="shrink-0 opacity-60"
+                  />
+                  <span className="sr-only">
+                    {t('animate.timeline.locked')}
+                  </span>
+                </>
               )}
             </button>
           </div>
@@ -959,6 +1065,8 @@ function TimelineItemView({
   onPointerMove,
   onPointerUp,
   onToggle,
+  tabStop,
+  onFocus,
 }: {
   item: TimelineItem;
   rowName: string;
@@ -970,6 +1078,8 @@ function TimelineItemView({
   onPointerMove: (event: React.PointerEvent) => void;
   onPointerUp: (event: React.PointerEvent) => void;
   onToggle: (additive: boolean) => void;
+  tabStop: boolean;
+  onFocus: () => void;
 }) {
   const { t } = useTranslation('editor');
   const label =
@@ -996,7 +1106,9 @@ function TimelineItemView({
   const interactive = item.movable && !locked;
   const common = {
     role: 'gridcell' as const,
-    tabIndex: 0,
+    'data-timeline-item': item.key,
+    tabIndex: tabStop ? 0 : -1,
+    onFocus,
     'aria-label': label,
     'aria-selected': selected,
     'aria-disabled': !interactive || undefined,
