@@ -1,4 +1,5 @@
 import { parametricPolygonPoints } from './shapeParams';
+import { motionOrigin, stampMotion } from '@/editor/animation/motionOrigin';
 import { createId } from '@/lib/utils/ids';
 import { ANIM_CAPS, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import type {
@@ -24,11 +25,13 @@ import type {
 export type LayerPatch = Partial<
   Omit<
     CalqoLayer,
-    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role'
+    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role' | 'still'
   >
 > & {
   /** `null` goes back to the detected role. */
   role?: LayerRole | null;
+  /** Animation themes leave the layer still. */
+  still?: boolean;
   /** Text-only styled ranges per locale (1.2). `null` clears them all; a
    * locale mapped to an empty list clears that locale. */
   runs?: TextLayer['runs'] | null;
@@ -167,6 +170,10 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (patch.role !== undefined) {
     if (patch.role === null) delete layer.role;
     else layer.role = patch.role;
+  }
+  if (patch.still !== undefined) {
+    if (patch.still) layer.still = true;
+    else delete layer.still;
   }
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
@@ -411,6 +418,7 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
 function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
   const animation = layer.animation;
   if (!animation) return;
+  const origin = motionOrigin(animation);
   const scale = Math.sqrt(sx * sy);
   const within = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
@@ -435,6 +443,9 @@ function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
     const { min, max } = PAINT_NUMBER_RANGE[track.prop];
     for (const k of track.keyframes) k.value = within(k.value * scale, min, max);
   }
+  // Another size is not an edit by hand.
+  if (origin && animation.mode === 'preset')
+    layer.animation = stampMotion(animation, origin);
 }
 
 /** Move an item within an array from one index to another, returning a new

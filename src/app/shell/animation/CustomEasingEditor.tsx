@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { GlassSlider } from '@/components/glass';
 import {
   BEZIER_Y_RANGE,
+  EASING_STEPS,
   MAX_SPRING_BOUNCE,
   type BezierEasing,
   type SpringEasing,
+  type StepsEasing,
 } from '@/lib/schema';
 import { getEasingFn } from '@/editor/animation/easing';
 import { moveHandle } from './customEasing';
@@ -198,5 +200,39 @@ export function SpringEditor({
         </span>
       </label>
     </div>
+  );
+}
+
+export function StepsEditor({
+  value,
+  onChange,
+}: {
+  value: StepsEasing;
+  onChange: (value: StepsEasing) => void;
+}) {
+  const { t } = useTranslation('editor');
+  const [draft, setDraft] = useState<number | null>(null);
+  const count = draft ?? value.count;
+  const commit = () => {
+    if (draft !== null && draft !== value.count)
+      onChange({ type: 'steps', count: draft });
+    setDraft(null);
+  };
+  return (
+    <label className="mt-1.5 flex items-center gap-2 text-[11px] text-[var(--calqo-text-2)]">
+      {t('animate.curve.steps')}
+      <GlassSlider
+        min={EASING_STEPS.min}
+        max={EASING_STEPS.max}
+        step={1}
+        value={count}
+        onChange={(event) => setDraft(Number(event.target.value))}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+        className="min-w-0 flex-1"
+      />
+      <span className="w-6 text-right tabular-nums">{count}</span>
+    </label>
   );
 }

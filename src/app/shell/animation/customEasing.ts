@@ -4,8 +4,10 @@ import {
   type Easing,
   type EasingName,
   type SpringEasing,
+  type StepsEasing,
 } from '@/lib/schema';
 
+export const DEFAULT_STEPS: StepsEasing = { type: 'steps', count: 4 };
 export const DEFAULT_SPRING: SpringEasing = { type: 'spring', bounce: 0.3 };
 
 /** Handles that look like each named easing. A spring and `bounce` have no such

@@ -708,6 +708,9 @@ pub struct LayerPatchParam {
     /// What themes take the layer for. `null` goes back to automatic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<LayerRole>,
+    /// Animation themes leave the layer still.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub still: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -834,10 +837,16 @@ pub enum McpOperationParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         artboard_ids: Option<Vec<String>>,
     },
-    /// Animate by layer role: calm, snap, bounce or editorial.
+    /// Animate by layer role. The guide lists the themes.
     #[serde(rename = "applyMotionTheme")]
     ApplyMotionTheme {
         theme: String,
+        /// % of the theme's own durations, 40-250.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pace: Option<f64>,
+        /// % of the theme's own movement, 30-200.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        intensity: Option<f64>,
         /// Replace motion set by hand. Ask the user first.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         replace_custom: Option<bool>,
@@ -865,7 +874,7 @@ pub enum McpOperationParam {
     SetLayerPreset {
         layer_id: String,
         slot: PresetSlotParam,
-        /// `{ kind, duration, delay, easing?, direction?, distance?, split? }`, or `null`.
+        /// `{ kind, duration, delay, easing?, direction?, distance?, split?, strength? }`, or `null`.
         /// `easing` takes the same values as in `setLayerMotionKeyframe`.
         preset: Option<Value>,
     },
@@ -943,7 +952,7 @@ pub struct CarouselParam {
 }
 
 /// `linear`, `ease-in`, `ease-out`, `ease-in-out`, `overshoot`, `bounce`, or a
-/// custom curve or spring.
+/// custom curve, spring or steps.
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum EasingParam {
@@ -958,6 +967,8 @@ pub enum CustomEasingParam {
     Bezier { x1: f64, y1: f64, x2: f64, y2: f64 },
     /// `bounce` goes from 0 (no overshoot) to 0.8.
     Spring { bounce: f64 },
+    /// Moves in `count` jumps, from 2 to 24.
+    Steps { count: u32 },
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]

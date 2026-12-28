@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Palette, Trash2, Upload } from 'lucide-react';
+import { Clapperboard, Download, Palette, Trash2, Upload } from 'lucide-react';
 import { GlassButton, GlassIconButton } from '@/components/glass';
 import type { LibraryItemRecord } from '@/lib/adapters';
 import {
   exportTheme,
   importTheme,
+  motionThemeOfItem,
   themeOfItem,
 } from '@/editor/themes/themeLibrary';
 import { useUiStore } from '@/lib/state/uiStore';
 import { Section } from '../inspector/inspectorFields';
 import { RenameButton, RenameField } from '../RenameField';
 
-/** Saved design themes in the Library pane: use, rename, share, delete. */
+/** Saved design and animation themes in the Library pane: use, rename, share, delete. */
 export function ThemeLibrarySection({
   items,
   onRename,
@@ -30,8 +31,9 @@ export function ThemeLibrarySection({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const themes = items.flatMap((item) => {
-    const theme = themeOfItem(item);
-    return theme ? [{ item, theme }] : [];
+    const look = themeOfItem(item);
+    const theme = look ?? motionThemeOfItem(item);
+    return theme ? [{ item, theme, look }] : [];
   });
   return (
     <Section title={t('themes.library')}>
@@ -40,18 +42,22 @@ export function ThemeLibrarySection({
           {t('themes.libraryEmpty')}
         </p>
       )}
-      {themes.map(({ item, theme }) => (
+      {themes.map(({ item, theme, look }) => (
         <div key={item.id} className="flex items-center gap-2 px-2 py-1.5">
           <span
             aria-hidden="true"
             className="grid size-8 shrink-0 place-items-center rounded-[var(--calqo-radius-sm)] text-[13px]"
-            style={{
-              background: theme.light.background,
-              color: theme.light.accent,
-              fontFamily: `"${theme.type.headline.fontFamily}"`,
-            }}
+            style={
+              look
+                ? {
+                    background: look.light.background,
+                    color: look.light.accent,
+                    fontFamily: `"${look.type.headline.fontFamily}"`,
+                  }
+                : { background: 'var(--calqo-track)' }
+            }
           >
-            Aa
+            {look ? 'Aa' : <Clapperboard size={14} />}
           </span>
           {renaming === item.id ? (
             <RenameField
@@ -66,7 +72,7 @@ export function ThemeLibrarySection({
               onClick={() =>
                 setToolDialog({
                   kind: 'themes',
-                  tab: 'design',
+                  tab: look ? 'design' : 'motion',
                   themeId: item.id,
                 })
               }

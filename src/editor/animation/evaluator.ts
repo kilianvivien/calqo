@@ -145,6 +145,9 @@ function applyProp(
     case 'blur':
       out.blur = clamp(value, 0, ANIM_CAPS.blur);
       break;
+    case 'shine':
+      out.shine = clamp(value, 0, 1);
+      break;
   }
 }
 
@@ -158,6 +161,7 @@ function resetOverride(out: WrapperOverride): void {
   out.opacity = 1;
   out.wipeProgress = 1;
   out.blur = 0;
+  out.shine = 0;
   out.wipeDirection = undefined;
 }
 
@@ -255,7 +259,8 @@ function isIdentity(o: WrapperOverride): boolean {
     o.rotation === 0 &&
     o.opacity === 1 &&
     o.wipeProgress === 1 &&
-    o.blur === 0
+    o.blur === 0 &&
+    !(o.shine > 0 && o.shine < 1)
   );
 }
 
@@ -269,11 +274,11 @@ export function evaluateClip(
   const result = new Map<string, WrapperOverride>();
   for (const layerAnim of clip.layers) {
     const override = evaluateLayerInto(
-    layerAnim,
-    tMs,
-    createIdentityOverride(),
-    clip.sceneDuration,
-  );
+      layerAnim,
+      tMs,
+      createIdentityOverride(),
+      clip.sceneDuration,
+    );
     if (!isIdentity(override)) result.set(layerAnim.layerId, override);
   }
   return result;

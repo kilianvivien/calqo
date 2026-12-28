@@ -1747,7 +1747,8 @@
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
       "px": "{{value}} px",
-      "split": "Apparition"
+      "split": "Apparition",
+      "strength": "Force"
     },
     "presets": {
       "fade": "Fondu",
@@ -1760,7 +1761,11 @@
       "wiggle": "Oscillation",
       "float": "Flottement",
       "typewriter": "Machine à écrire",
-      "word-rise": "Montée des mots"
+      "word-rise": "Montée des mots",
+      "toss": "Lancer",
+      "zoom": "Zoom",
+      "flicker": "Scintillement",
+      "shine": "Reflet"
     },
     "directions": {
       "up": "Haut",
@@ -1776,7 +1781,8 @@
       "overshoot": "Dépassement",
       "bounce": "Rebond",
       "bezier": "Personnalisé",
-      "spring": "Ressort"
+      "spring": "Ressort",
+      "steps": "Saccadé"
     },
     "transport": {
       "play": "Lecture",
@@ -1876,7 +1882,8 @@
       "handleIn": "Poignée de départ",
       "handleOut": "Poignée d’arrivée",
       "handleValue": "x {{x}}, y {{y}}",
-      "bounce": "Rebond"
+      "bounce": "Rebond",
+      "steps": "Étapes"
     },
     "path": {
       "label": "Trajectoire de {{name}}",
@@ -2641,8 +2648,8 @@
     "replace_other": "Remplacer les animations réglées à la main sur {{count}} calques",
     "replaceOn": "Elle sera remplacée. Annuler la rétablit.",
     "replaceOff": "Elle est conservée, et le thème anime les autres calques.",
-    "library": "Thèmes de design",
-    "libraryEmpty": "Modifiez un thème et enregistrez-le ici pour le réutiliser ou le partager.",
+    "library": "Thèmes",
+    "libraryEmpty": "Enregistrez un thème de design ou d’animation pour le réutiliser ou le partager.",
     "browse": "Parcourir les thèmes",
     "export": "Partager {{name}} en fichier",
     "import": "Ajouter un fichier de thème",
@@ -2698,7 +2705,8 @@
       "logo": "Logo",
       "button": "Bouton",
       "background": "Fond",
-      "none": "Aucun"
+      "none": "Aucun",
+      "shape": "Forme"
     },
     "pace": "Durée",
     "paceHint": "{{percent}} % · tout est en place à {{seconds}} s",
@@ -2710,7 +2718,12 @@
       "cinematic": "Cinéma",
       "cascade": "Cascade",
       "float": "Flottant",
-      "crossing": "Croisé"
+      "crossing": "Croisé",
+      "neon": "Néon",
+      "paper": "Papier",
+      "kinetic": "Cinétique",
+      "retro": "Rétro",
+      "launch": "Lancement"
     },
     "motionHints": {
       "calm": "Fondus lents et légère montée",
@@ -2720,8 +2733,34 @@
       "cinematic": "Longues mises au point, scène après scène",
       "cascade": "Chaque élément tombe à sa place, l’un après l’autre",
       "float": "Longues montées douces et bouton qui flotte",
-      "crossing": "Arrivées des deux côtés et bouton qui frétille"
-    }
+      "crossing": "Arrivées des deux côtés et bouton qui frétille",
+      "neon": "Scintillement, lueur et pulsation",
+      "paper": "Découpages qui tombent, penchent et se posent",
+      "kinetic": "Un grand titre mène, le reste suit",
+      "retro": "Images saccadées et coupes franches",
+      "launch": "Un produit dévoilé, puis un reflet"
+    },
+    "intensity": "Intensité",
+    "intensityHint": "{{percent}} % de l’ampleur des mouvements",
+    "playOnce": "Lire une fois",
+    "tooShort_one": "{{count}} texte ne reste pas assez longtemps pour être lu.",
+    "tooShort_other": "{{count}} textes ne restent pas assez longtemps pour être lus.",
+    "loops_one": "En boucle, {{count}} calque reprend à son entrée.",
+    "loops_other": "En boucle, {{count}} calques reprennent à leur entrée.",
+    "ofBrand": "Thème de {{name}}",
+    "savedMotion": "Enregistré dans la bibliothèque",
+    "layers": "Rôles et calques immobiles",
+    "layersHint": "Chaque calque bouge selon son rôle. Corrigez un rôle, ou gardez un calque immobile.",
+    "roleOf": "Rôle de {{name}}",
+    "still": "Garder immobile dans les thèmes d’animation",
+    "stillShort": "Immobile",
+    "stillOf": "Garder {{name}} immobile",
+    "saveMotion": "Enregistrer l’animation de ce design",
+    "saveMotionHint": "Elle devient un thème pour vos autres designs. Réglages › Marque permet de l’associer à une marque.",
+    "motionName": "Nom du thème",
+    "motionSaved": "« {{name}} » enregistré dans la bibliothèque.",
+    "keyframesLost_one": "{{count}} calque utilise des images clés, qu’un thème ne garde pas.",
+    "keyframesLost_other": "{{count}} calques utilisent des images clés, qu’un thème ne garde pas."
   },
   "presets.screens": "Écrans",
   "presets.screen-iphone": "iPhone",

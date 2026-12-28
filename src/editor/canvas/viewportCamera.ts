@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '@/lib/utils/reducedMotion';
 import { useUiStore } from '@/lib/state/uiStore';
 import {
   clampPan,
@@ -51,7 +52,7 @@ export function createViewportCamera(
 
   const glide = (next: NonNullable<typeof target>) => {
     target = next;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       finish();
       return;
     }

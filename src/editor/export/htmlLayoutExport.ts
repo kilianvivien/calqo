@@ -192,7 +192,10 @@ function wrapAnimated(
   const css = blendCss(layer);
   // Blend on the animated wrapper so the transformed element can still
   // sample its backdrop. The inner layer has already been rendered normally.
-  return `<div class="${binding.wrapperClass}" data-calqo-layer-id="${escapeMarkup(layer.id)}"${css ? ` style="${css}"` : ''}>${markup}</div>`;
+  const shine = binding.shineClass
+    ? `<div class="${binding.shineClass}" aria-hidden="true" inert>${markup}</div>`
+    : '';
+  return `<div class="${binding.wrapperClass}" data-calqo-layer-id="${escapeMarkup(layer.id)}"${css ? ` style="${css}"` : ''}>${markup}${shine}</div>`;
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {

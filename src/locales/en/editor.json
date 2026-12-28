@@ -1747,7 +1747,8 @@
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
       "px": "{{value}} px",
-      "split": "Reveal"
+      "split": "Reveal",
+      "strength": "Strength"
     },
     "presets": {
       "fade": "Fade",
@@ -1760,7 +1761,11 @@
       "wiggle": "Wiggle",
       "float": "Float",
       "typewriter": "Typewriter",
-      "word-rise": "Word rise"
+      "word-rise": "Word rise",
+      "toss": "Toss",
+      "zoom": "Zoom",
+      "flicker": "Flicker",
+      "shine": "Light sweep"
     },
     "directions": {
       "up": "Up",
@@ -1776,7 +1781,8 @@
       "overshoot": "Overshoot",
       "bounce": "Bounce",
       "bezier": "Custom",
-      "spring": "Spring"
+      "spring": "Spring",
+      "steps": "Steps"
     },
     "transport": {
       "play": "Play",
@@ -1876,7 +1882,8 @@
       "handleIn": "Start handle",
       "handleOut": "End handle",
       "handleValue": "x {{x}}, y {{y}}",
-      "bounce": "Bounce"
+      "bounce": "Bounce",
+      "steps": "Steps"
     },
     "path": {
       "label": "Motion path for {{name}}",
@@ -2641,8 +2648,8 @@
     "replace_other": "Replace motion set by hand on {{count}} layers",
     "replaceOn": "It will be replaced. Undo brings it back.",
     "replaceOff": "It stays, and the theme animates the other layers.",
-    "library": "Design themes",
-    "libraryEmpty": "Edit any theme and save it here to reuse or share it.",
+    "library": "Themes",
+    "libraryEmpty": "Save a design or animation theme to reuse or share it.",
     "browse": "Browse themes",
     "export": "Share {{name}} as a file",
     "import": "Add theme file",
@@ -2698,7 +2705,8 @@
       "logo": "Logo",
       "button": "Button",
       "background": "Background",
-      "none": "None"
+      "none": "None",
+      "shape": "Shape"
     },
     "pace": "Duration",
     "paceHint": "{{percent}}% · everything is in by {{seconds}} s",
@@ -2710,7 +2718,12 @@
       "cinematic": "Cinematic",
       "cascade": "Cascade",
       "float": "Float",
-      "crossing": "Crossing"
+      "crossing": "Crossing",
+      "neon": "Neon",
+      "paper": "Paper",
+      "kinetic": "Kinetic",
+      "retro": "Retro",
+      "launch": "Launch"
     },
     "motionHints": {
       "calm": "Slow fades and a gentle rise",
@@ -2720,8 +2733,34 @@
       "cinematic": "Long pulls into focus, one after another",
       "cascade": "Everything drops into place, piece by piece",
       "float": "Long soft rises and a button that hovers",
-      "crossing": "Arrivals from both sides and a button that wiggles"
-    }
+      "crossing": "Arrivals from both sides and a button that wiggles",
+      "neon": "Flicker, glow and pulse",
+      "paper": "Cutouts that drop, tilt and settle",
+      "kinetic": "Large type that leads, the rest follows",
+      "retro": "Stepped frames and hard cuts",
+      "launch": "A product reveal with a light sweep"
+    },
+    "intensity": "Intensity",
+    "intensityHint": "{{percent}}% of how far things move",
+    "playOnce": "Play once",
+    "tooShort_one": "{{count}} text does not stay long enough to be read.",
+    "tooShort_other": "{{count}} texts do not stay long enough to be read.",
+    "loops_one": "In a loop, {{count}} layer starts over from its entrance.",
+    "loops_other": "In a loop, {{count}} layers start over from their entrance.",
+    "ofBrand": "Theme of {{name}}",
+    "savedMotion": "Saved in your library",
+    "layers": "Roles and still layers",
+    "layersHint": "Each layer moves by its role. Correct a role, or keep a layer still.",
+    "roleOf": "Role of {{name}}",
+    "still": "Keep still in animation themes",
+    "stillShort": "Still",
+    "stillOf": "Keep {{name}} still",
+    "saveMotion": "Save this design’s motion",
+    "saveMotionHint": "It becomes a theme for your other designs. Settings › Brand can attach it to a brand.",
+    "motionName": "Theme name",
+    "motionSaved": "“{{name}}” saved to your library.",
+    "keyframesLost_one": "{{count}} layer uses keyframes, which a theme does not keep.",
+    "keyframesLost_other": "{{count}} layers use keyframes, which a theme does not keep."
   },
   "presets.screens": "Screens",
   "presets.screen-iphone": "iPhone",

@@ -70,14 +70,15 @@ describe('springs', () => {
 });
 
 describe('the easing contract', () => {
-  it('accepts names, curves and springs, and refuses the rest', () => {
-    const ok = ['bounce', curve(0, -1, 1, 2), spring(0), spring(0.8)];
+  it('accepts names, curves, springs and steps, and refuses the rest', () => {
+    const ok = ['bounce', curve(0, -1, 1, 2), spring(0), spring(0.8), { type: 'steps', count: 3 }];
     const bad = [
       'springy',
       curve(-0.1, 0, 1, 1),
       curve(0, 0, 1, 2.1),
       spring(0.9),
-      { type: 'steps', count: 3 },
+      { type: 'steps', count: 1 },
+      { type: 'steps', count: 2.5 },
       curve(NaN, 0, 1, 1),
     ];
     for (const value of ok) expect(easingSchema.safeParse(value).success).toBe(true);

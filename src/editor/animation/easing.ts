@@ -96,7 +96,15 @@ const EASING_FNS: Record<EasingName, EasingFn> = {
 
 export function getEasingFn(easing: Easing): EasingFn {
   if (typeof easing === 'string') return EASING_FNS[easing];
-  return easing.type === 'bezier' ? bezier(easing) : spring(easing);
+  switch (easing.type) {
+    case 'bezier':
+      return bezier(easing);
+    case 'spring':
+      return spring(easing);
+    case 'steps':
+      return (t) =>
+        t >= 1 ? 1 : Math.floor(t * easing.count + 1e-9) / easing.count;
+  }
 }
 
 /** Compare by value: custom curves and springs are objects. */
@@ -108,6 +116,7 @@ export function sameEasing(
   if (typeof a !== 'object' || typeof b !== 'object') return false;
   if (a.type === 'spring')
     return b.type === 'spring' && a.bounce === b.bounce;
+  if (a.type === 'steps') return b.type === 'steps' && a.count === b.count;
   return (
     b.type === 'bezier' &&
     a.x1 === b.x1 &&

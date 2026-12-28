@@ -4,8 +4,8 @@ import { RotateCcw } from 'lucide-react';
 import type { Easing, EasingName } from '@/lib/schema';
 import { getEasingFn, sameEasing } from '@/editor/animation/easing';
 import { cn } from '@/lib/utils/cn';
-import { CurveEditor, SpringEditor } from './CustomEasingEditor';
-import { DEFAULT_SPRING, curveFrom } from './customEasing';
+import { CurveEditor, SpringEditor, StepsEditor } from './CustomEasingEditor';
+import { DEFAULT_SPRING, DEFAULT_STEPS, curveFrom } from './customEasing';
 
 const EASINGS: EasingName[] = [
   'linear',
@@ -113,6 +113,14 @@ export function EasingPicker({
           : DEFAULT_SPRING,
       selected: typeof value === 'object' && value.type === 'spring',
     },
+    {
+      key: 'steps',
+      easing:
+        typeof value === 'object' && value.type === 'steps'
+          ? value
+          : DEFAULT_STEPS,
+      selected: typeof value === 'object' && value.type === 'steps',
+    },
   ];
 
   useEffect(() => {
@@ -193,8 +201,10 @@ export function EasingPicker({
           {typeof value === 'object' &&
             (value.type === 'bezier' ? (
               <CurveEditor value={value} onChange={onChange} />
-            ) : (
+            ) : value.type === 'spring' ? (
               <SpringEditor value={value} onChange={onChange} />
+            ) : (
+              <StepsEditor value={value} onChange={onChange} />
             ))}
           <button
             type="button"

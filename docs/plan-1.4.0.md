@@ -1,6 +1,6 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 3 are written. The parts that need a Mac have been
+> **Started 2026-12-27.** Slices 1 to 4 are written. The parts that need a Mac have been
 > type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
@@ -14,7 +14,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [1 · Curves and trackpad](#slice-1--curves-and-trackpad) | Your own curves and springs, and a canvas that feels native | 2, 7 | Color picker, haptics, rotation, menus, awake during exports | Written, Mac checks open |
 | [2 · Renderer decision](#slice-2--renderer-decision) | A written decision on WebGPU and a flat 3D card test | 1, 4 | 120 Hz, Low Power Mode, sleep and wake | Konva stays. Mac numbers open |
 | [3 · Timeline depth](#slice-3--timeline-depth) | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Written, Mac checks open |
-| 4 · Animation themes | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Next |
+| [4 · Animation themes](#slice-4--animation-themes) | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Written, Mac check open |
 | 5 · Light 3D | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | Needs 2 |
 | 6 · Scenes and data | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Open |
 | 7 · Exports | A resumable queue and more motion formats | 6 | Transparent video, notifications | Open |
@@ -146,3 +146,44 @@ Konva.
 - [ ] Scroll it sideways to the end. The app does not go back a page.
 - [ ] Drag a clip past the playhead and past another clip. There is one tick for each.
 - [ ] Play a scene with a morph, a blur and a letter reveal on a Retina display.
+
+## Slice 4 · Animation themes
+
+### Themes
+
+- [x] Neon, Paper, Kinetic, Retro and Launch join the eight of 1.3.0. The three 3D themes
+      come with slice 5.
+- [x] They bring effects that also work alone in Animate mode: **Toss**, **Zoom**,
+      **Flicker** and **Light sweep**, an easing that moves in steps, and a **Strength**
+      for the effects that scale, tilt, dim or blur.
+- [x] **Intensity** sits beside **Duration** (the pace). It changes how far things move
+      and never how long they take. A gentle setting also calms springs and bounces.
+- [x] Correct the role of a layer or keep it still in the dialog. Both are applied with
+      the theme, in one undo step. The inspector has them too.
+- [x] Typed text and text that arrives word by word take longer for a longer text, in the
+      longest language. The dialog runs the reading-time and loop checks on the preview.
+- [x] Save the motion of a design as a theme, share it as a `.calqotheme` file, and attach
+      one to a brand in **Settings › Brand**. The theme of a brand comes first in the
+      dialog.
+- [x] Agents can set the pace and the intensity, and keep a layer still.
+
+A layer now says which theme made its motion, with a digest of that motion. Any later edit,
+a changed delay included, makes it the user's, and the dialog asks before replacing it.
+Projects animated by a theme in 1.3.0 are still recognized.
+
+A flicker never flashes more than three times in a second, however short it is set.
+
+**Limits** — A saved theme keeps entrances, loops and exits. It leaves out keyframes and
+property tracks, and the dialog says on how many layers. The WebGPU prototype leaves scenes
+with a light sweep to Konva.
+
+### On the Mac
+
+- [x] A preview that plays by itself stops as soon as Reduce Motion is turned on, and
+      **Play once** plays it on purpose. This covers the theme and template previews, and
+      the hover, stagger and paste previews of Animate mode.
+
+**Check on a Mac**
+
+- [ ] Open the animation themes, then turn on Reduce Motion in System Settings. The preview
+      stops without a restart, and starts again when the setting is turned off.

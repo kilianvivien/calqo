@@ -1,5 +1,6 @@
 import { Container } from 'konva/lib/Container';
 import type { Node as KonvaNode } from 'konva/lib/Node';
+import type { CalqoLayer } from '@/lib/schema';
 import type { WrapperOverride } from '@/editor/animation/types';
 import {
   applyWrapperOverride,
@@ -64,6 +65,11 @@ function paintedRect(node: KonvaNode, room = 0): Rect {
     height: Math.max(1, Math.ceil(own.y + own.height + pad) - y),
   };
 }
+
+const sweeps = ({ animation }: CalqoLayer): boolean =>
+  animation?.mode === 'custom'
+    ? animation.windows.some((w) => w.tracks.some((t) => t.prop === 'shine'))
+    : animation?.emphasis?.kind === 'shine';
 
 /**
  * The same scene drawn by WebGPU. Konva draws each layer once into a picture,
@@ -148,6 +154,8 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
       throw new Error('A layer moves inside a group');
     if (artboard.layers.some((own) => own.animation?.paint))
       throw new Error('A layer changes its look over time');
+    if (artboard.layers.some(sweeps))
+      throw new Error('A light sweeps over a layer');
     for (const [id, wrapper] of wrappers) {
       const node = wrapper.getChildren()[0];
       if (
@@ -190,6 +198,7 @@ export async function createGpuScene(input: OffscreenSceneInput): Promise<GpuSce
     opacity: 1,
     wipeProgress: 1,
     blur: 0,
+    shine: 0,
   };
   const poseOf = (id: string) => {
     const box = boxes.get(id)!;

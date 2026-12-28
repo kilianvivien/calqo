@@ -171,7 +171,8 @@ sets entrances, emphasis, exits, stagger, easing and board transitions by
 **role** (headline, supporting text, photo, logo, button, background), so it
 works on any design. 1.3.0 ships eight themes built on today's presets.
 
-- [ ] Expand to 16 themes. Each must read as a distinct personality:
+- [ ] Expand to 16 themes. The 13 without 3D are done. Each must read as a distinct
+      personality:
 
   | Theme | Character | Ships in |
   | --- | --- | --- |
@@ -192,16 +193,16 @@ works on any design. 1.3.0 ships eight themes built on today's presets.
   | Card deck | Boards that flip and stack *(3D)* | 1.4.0 |
   | Showcase | Slow orbit around tilted cards *(3D)* | 1.4.0 |
 
-- [ ] Preview themes on the user's own design, with **Pace** and **Intensity**
+- [x] Preview themes on the user's own design, with **Pace** and **Intensity**
       controls. Detect roles automatically and let the user correct them.
       Lock layers that should not move.
-- [ ] Keep every result editable in the timeline. Switching themes replaces
+- [x] Keep every result editable in the timeline. Switching themes replaces
       only the motion the theme created and asks before touching manual edits.
-- [ ] Let users save a theme from an animated design and attach one to a brand.
-- [ ] Adapt timing to text length, language and format so that copy stays
+- [x] Let users save a theme from an animated design and attach one to a brand.
+- [x] Adapt timing to text length, language and format so that copy stays
       readable. Reuse the reading-time and loop checks from
       [1.2.0](Old/plan-1.2.0.md#phase-5--design-quality-and-preflight).
-- [ ] *Mac* — Stop theme previews that play by themselves as soon as Reduce Motion is
+- [x] *Mac* — Stop theme previews that play by themselves as soon as Reduce Motion is
       turned on, without a restart. Playing one on purpose still works.
 
 ### 4. Light 3D · Core for the first group

@@ -225,7 +225,8 @@ export const ANIM_CAPS = {
 } as const;
 
 /** Animatable wrapper properties. Transform props compose over document
- * geometry (§4.2); `wipe-progress`/`blur` are dedicated reveal props. */
+ * geometry (§4.2); `wipe-progress`/`blur` are dedicated reveal props and
+ * `shine` is a band of light on its way across the layer. */
 export const animPropSchema = z.enum([
   'dx',
   'dy',
@@ -235,6 +236,7 @@ export const animPropSchema = z.enum([
   'opacity',
   'wipe-progress',
   'blur',
+  'shine',
 ]);
 export type AnimProp = z.infer<typeof animPropSchema>;
 
@@ -275,9 +277,21 @@ export const springEasingSchema = z.object({
 });
 export type SpringEasing = z.infer<typeof springEasingSchema>;
 
+export const EASING_STEPS = { min: 2, max: 24 } as const;
+/** Moves in jumps, like an animation drawn on few frames (schema v4). */
+export const stepsEasingSchema = z.object({
+  type: z.literal('steps'),
+  count: z.number().int().min(EASING_STEPS.min).max(EASING_STEPS.max),
+});
+export type StepsEasing = z.infer<typeof stepsEasingSchema>;
+
 export const easingSchema = z.union([
   easingNameSchema,
-  z.discriminatedUnion('type', [bezierEasingSchema, springEasingSchema]),
+  z.discriminatedUnion('type', [
+    bezierEasingSchema,
+    springEasingSchema,
+    stepsEasingSchema,
+  ]),
 ]);
 export type Easing = z.infer<typeof easingSchema>;
 
@@ -292,6 +306,7 @@ const ANIM_PROP_RANGE: Record<AnimProp, { min: number; max: number }> = {
   opacity: { min: 0, max: 1 },
   'wipe-progress': { min: 0, max: 1 },
   blur: { min: 0, max: ANIM_CAPS.blur },
+  shine: { min: 0, max: 1 },
 };
 
 export const keyframeSchema = z.object({
@@ -371,10 +386,14 @@ export const presetKindSchema = z.enum([
   'rise',
   'wipe',
   'blur-in',
+  'toss',
+  'zoom',
+  'flicker',
   // emphasis
   'pulse',
   'wiggle',
   'float',
+  'shine',
   // text (reserved, not yet enabled)
   'typewriter',
   'word-rise',
@@ -389,18 +408,24 @@ export const ENTER_EXIT_PRESET_KINDS = [
   'rise',
   'wipe',
   'blur-in',
+  'toss',
+  'zoom',
+  'flicker',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the emphasis slot. */
 export const EMPHASIS_PRESET_KINDS = [
   'pulse',
   'wiggle',
   'float',
+  'flicker',
+  'shine',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds that read a `direction`. */
 export const DIRECTIONAL_PRESET_KINDS = [
   'slide',
   'wipe',
   'rise',
+  'toss',
 ] as const satisfies readonly PresetKind[];
 /** Text-reveal preset kinds (enter slot, text/list layers only) — AN-3.5. */
 export const TEXT_PRESET_KINDS = [
@@ -417,6 +442,8 @@ export const ENTER_PRESET_KINDS = [
  * backward compatibility with earlier imports. */
 export const DEFERRED_PRESET_KINDS = [] as const satisfies readonly PresetKind[];
 
+export const PRESET_STRENGTH = { min: 10, max: 200 } as const;
+
 export const presetInstanceSchema = z.object({
   kind: presetKindSchema,
   direction: z.enum(['up', 'down', 'left', 'right']).optional(),
@@ -432,6 +459,13 @@ export const presetInstanceSchema = z.object({
   /** What a text reveal shows at a time (schema v4). A typewriter goes letter
    * by letter and a word rise word by word unless this says otherwise. */
   split: z.enum(['line', 'word', 'letter']).optional(),
+  /** % of the effect's own size: how far it scales, tilts, dims or blurs
+   * (schema v4). Travel has `distance` instead. */
+  strength: z
+    .number()
+    .min(PRESET_STRENGTH.min)
+    .max(PRESET_STRENGTH.max)
+    .optional(),
 });
 export type PresetInstance = z.infer<typeof presetInstanceSchema>;
 
@@ -660,6 +694,18 @@ const paintTracksSchema = z
 
 /** How far the durations of an animation theme can be tuned, in %. */
 export const MOTION_PACE = { min: 40, max: 250, step: 10 } as const;
+/** How far the movement of an animation theme can be tuned, in %. */
+export const MOTION_INTENSITY = { min: 30, max: 200, step: 10 } as const;
+
+/** The animation theme that made some motion (schema v4). `mark` is a digest of
+ * that motion: once it no longer matches, somebody edited it by hand. */
+export const motionOriginSchema = z.object({
+  id: z.string().min(1).max(128),
+  pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max),
+  intensity: z.number().min(MOTION_INTENSITY.min).max(MOTION_INTENSITY.max),
+  mark: z.string().min(1).max(16),
+});
+export type MotionOrigin = z.infer<typeof motionOriginSchema>;
 
 /** Per-layer animation: preset-authored (enter/emphasis/exit) or custom raw
  * tracks — a `mode`-tagged union so a layer is one or the other, never both.
@@ -673,8 +719,8 @@ export const layerAnimationSchema = z.union([
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
-      /** % of an animation theme's own durations, when the theme that made
-       * this was slowed down or sped up. Tells its motion from hand edits. */
+      theme: motionOriginSchema.optional(),
+      /** What 1.3 wrote in place of `theme`: the pace, when it was not 100%. */
       pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max).optional(),
     })
     .superRefine((anim, ctx) => {
@@ -1012,6 +1058,8 @@ export type LayerRole = z.infer<typeof layerRoleSchema>;
 
 const baseLayerShape = {
   role: layerRoleSchema.optional(),
+  /** Animation themes leave this layer still (schema v4). */
+  still: z.boolean().optional(),
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
@@ -1515,6 +1563,7 @@ export const listLayerSchema = z.object({
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
   role?: LayerRole;
+  still?: boolean;
   resizeHints?: ResizeHints;
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */

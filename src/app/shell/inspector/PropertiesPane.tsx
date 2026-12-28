@@ -160,7 +160,7 @@ import type {
 } from '@/lib/schema';
 import { LAYER_ROLES, TEXT_WARP_PRESETS } from '@/lib/schema';
 import { owningInstance } from '@/editor/components/components';
-import { setLayerRole } from '@/editor/commands/themeCommands';
+import { setLayerRole, setLayerStill } from '@/editor/commands/themeCommands';
 import { detectRoles } from '@/editor/themes/roles';
 import {
   BACKGROUND_FILL_TYPE_OPTIONS,
@@ -1851,6 +1851,17 @@ function RoleControl({
           setLayerRole(projectId, layer.id, (role || null) as LayerRole | null)
         }
       />
+      <label className="flex items-center gap-2 px-2 py-1 text-[12px] text-[var(--calqo-text-2)]">
+        <input
+          type="checkbox"
+          checked={layer.still ?? false}
+          onChange={(event) =>
+            setLayerStill(projectId, layer.id, event.target.checked)
+          }
+          className="accent-[var(--calqo-accent)]"
+        />
+        {t('themes.still')}
+      </label>
     </Section>
   );
 }

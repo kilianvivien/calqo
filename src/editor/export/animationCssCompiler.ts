@@ -2,8 +2,21 @@ import type {
   CompiledClip,
   CompiledFragmentAnimation,
 } from '@/editor/animation/types';
-import { evaluateClipInto, evaluateFragment } from '@/editor/animation/evaluator';
-import type { WrapperOverride } from '@/editor/animation/types';
+import {
+  evaluateClipInto,
+  evaluateFragment,
+  evaluateLayerInto,
+} from '@/editor/animation/evaluator';
+import {
+  SHINE_ANGLE_DEG,
+  SHINE_LIGHT,
+  isShining,
+  shineMask,
+} from '@/editor/animation/shine';
+import {
+  IDENTITY_OVERRIDE,
+  type WrapperOverride,
+} from '@/editor/animation/types';
 import { wipeClipRect, type LayerBox } from '@/editor/animation/wrapperNode';
 import { frameCountFor } from './animatedFrameExport';
 import { round } from './styleConversions';
@@ -19,7 +32,8 @@ import { round } from './styleConversions';
  * timestamps"). Composition (§4.2): the wrapper element carries the animation
  * transform around the layer centre; the inner element keeps document geometry.
  *
- * Reveal props map to CSS: `wipe-progress` → `clip-path`, `blur` → `filter`.
+ * Reveal props map to CSS: `wipe-progress` → `clip-path`, `blur` → `filter`,
+ * `shine` → a white copy of the layer behind a moving mask.
  * Both are always expressible, so the CSS path itself never downgrades; the only
  * animated-HTML downgrade is a rasterized group swallowing child animation, which
  * the HTML exporter (not this compiler) reports.
@@ -49,6 +63,8 @@ export interface AnimationCssInput {
 export interface AnimationCssBinding {
   /** Class applied to the wrapper element (also the keyframes name). */
   wrapperClass: string;
+  /** Class of the white copy that makes the light sweep, when there is one. */
+  shineClass?: string;
 }
 
 export interface AnimationCssResult {
@@ -186,6 +202,35 @@ function sampleKeyframes(
   return stops.map((s) => `  ${s.pct}% { ${s.decls} }`).join('\n');
 }
 
+/** Keyframes that move the light sweep across one layer. Null without one. */
+function shineKeyframes(
+  shineAt: (tMs: number) => number,
+  box: LayerBox,
+  fps: number,
+  sceneDurationMs: number,
+): string | null {
+  const frames = frameCountFor(sceneDurationMs, fps);
+  const times = Array.from({ length: frames + 1 }, (_, i) =>
+    Math.min((i / fps) * 1000, sceneDurationMs),
+  );
+  const progress = times.map(shineAt);
+  if (!progress.some(isShining)) return null;
+  const mask = shineMask(box);
+  const stops: string[] = [];
+  progress.forEach((p, i) => {
+    if (i > 0 && i < frames && progress[i - 1] === p && progress[i + 1] === p)
+      return;
+    const { x, y } = mask.position(p);
+    const position = `${round(x)}px ${round(y)}px`;
+    // The band starts over out of sight; it must not slide back.
+    const jumps = i < frames && progress[i + 1] < p;
+    stops.push(
+      `  ${Math.round((times[i] / sceneDurationMs) * 1e8) / 1e6}% { -webkit-mask-position:${position};mask-position:${position};${jumps ? 'animation-timing-function:step-end;' : ''} }`,
+    );
+  });
+  return stops.join('\n');
+}
+
 /** Compile one layer's sampled frames into a `@keyframes` body. Returns null
  * when the layer never leaves identity. */
 function keyframesBody(
@@ -218,10 +263,25 @@ export function compileAnimationCss(input: AnimationCssInput): AnimationCssResul
     const box = boxes.get(layerAnim.layerId);
     if (!box) continue;
     const body = keyframesBody(clip, layerAnim.layerId, box, sceneDurationMs);
-    if (!body) continue;
+    const swept: WrapperOverride = { ...IDENTITY_OVERRIDE };
+    const shine = layerAnim.windows.some((w) =>
+      w.tracks.some((t) => t.prop === 'shine'),
+    )
+      ? shineKeyframes(
+          (tMs) =>
+            evaluateLayerInto(layerAnim, tMs, swept, clip.sceneDuration).shine,
+          box,
+          clip.fps,
+          sceneDurationMs,
+        )
+      : null;
+    if (!body && !shine) continue;
 
     const name = `calqo-a${scopeId}-${sanitizeId(layerAnim.layerId)}`;
-    bindings.set(layerAnim.layerId, { wrapperClass: name });
+    bindings.set(layerAnim.layerId, {
+      wrapperClass: name,
+      ...(shine ? { shineClass: `${name}-shine` } : {}),
+    });
 
     const cx = round(box.x + box.w / 2);
     const cy = round(box.y + box.h / 2);
@@ -230,6 +290,20 @@ export function compileAnimationCss(input: AnimationCssInput): AnimationCssResul
     baseRules.push(
       `.${name} { position:absolute; inset:0; pointer-events:none; transform-origin:${cx}px ${cy}px; }`,
     );
+    if (shine) {
+      // A white copy of the layer, seen through the band.
+      const { width, height, from, middle, to } = shineMask(box);
+      const image = `linear-gradient(${SHINE_ANGLE_DEG}deg, transparent ${round(from)}px, #000 ${round(middle)}px, transparent ${round(to)}px)`;
+      const size = `${round(width)}px ${round(height)}px`;
+      baseRules.push(
+        `.${name}-shine { display:none; position:absolute; inset:0; opacity:${SHINE_LIGHT}; filter:brightness(0) invert(1); -webkit-mask:${image} 0 0 / ${size} no-repeat; mask:${image} 0 0 / ${size} no-repeat; }`,
+      );
+      keyframeBlocks.push(`@keyframes ${name}-shine {\n${shine}\n}`);
+      animationRules.push(
+        `  .${name}-shine { display:block; animation:${name}-shine ${round(sceneDurationMs)}ms linear both; }`,
+      );
+    }
+    if (!body) continue;
     keyframeBlocks.push(`@keyframes ${name} {\n${body}\n}`);
     animationRules.push(
       `  .${name} { animation:${name} ${round(sceneDurationMs)}ms linear both; will-change:transform, opacity; }`,

@@ -1,9 +1,10 @@
 import { GlassSlider } from '@/components/glass';
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Diamond, Trash2 } from 'lucide-react';
 import { Section } from '../inspector/inspectorFields';
 import { cn } from '@/lib/utils/cn';
+import { useReducedMotion } from '@/lib/utils/reducedMotion';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
@@ -24,6 +25,7 @@ import {
 import {
   EMPHASIS_PRESET_KINDS,
   ENTER_EXIT_PRESET_KINDS,
+  PRESET_STRENGTH,
   TEXT_PRESET_KINDS,
   MAX_SCENE_DURATION_MS,
   MIN_SCENE_DURATION_MS,
@@ -69,13 +71,6 @@ const MIN_PRESET_DURATION_MS = 100;
  * draggable end to end. */
 const COARSE_STEP_ABOVE_MS = 10_000;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
-
 function isAnimated(layers: CalqoLayer[]): boolean {
   return layers.some(
     (layer) =>
@@ -96,6 +91,7 @@ export function AnimationInspector() {
   const play = useAnimationPlaybackStore((s) => s.play);
   const seek = useAnimationPlaybackStore((s) => s.seek);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
+  const reduced = useReducedMotion();
   const [authoringChoice, setAuthoringChoice] = useState<{
     layerId: string;
     mode: AuthoringMode;
@@ -132,15 +128,20 @@ export function AnimationInspector() {
       if (!layer) return;
       const instance = defaultPresetInstance(kind);
       setPreview({ layerId: layer.id, slot, instance });
-      if (!prefersReducedMotion()) play();
+      if (!reduced) play();
     },
-    [layer, setPreview, play],
+    [layer, setPreview, play, reduced],
   );
 
   const endPreview = useCallback(() => {
     setPreview(null);
     stopAndReset();
   }, [setPreview, stopAndReset]);
+
+  // A hover preview started by itself, so it stops with Reduce Motion.
+  useEffect(() => {
+    if (reduced && useAnimationPlaybackStore.getState().preview) endPreview();
+  }, [reduced, endPreview]);
 
   if (!project || !artboard) {
     return (
@@ -535,6 +536,19 @@ function SlotSection({
                   })}
                   onChange={(value, coalesce) =>
                     onParamChange({ distance: value }, coalesce)
+                  }
+                />
+              )}
+              {meta.usesStrength && (
+                <SliderRow
+                  label={t('animate.params.strength')}
+                  value={current.strength ?? 100}
+                  min={PRESET_STRENGTH.min}
+                  max={PRESET_STRENGTH.max}
+                  step={5}
+                  display={`${Math.round(current.strength ?? 100)}%`}
+                  onChange={(value, coalesce) =>
+                    onParamChange({ strength: value }, coalesce)
                   }
                 />
               )}

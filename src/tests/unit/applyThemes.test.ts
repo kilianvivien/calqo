@@ -16,22 +16,25 @@ import { withTheme } from '@/editor/themes/applyTheme';
 import { brandColors, brandTheme } from '@/editor/themes/brandTheme';
 import { DESIGN_THEMES } from '@/editor/themes/catalog';
 import {
-  currentPace,
+  currentMotion,
   entranceEnd,
   handMadeMotion,
   MOTION_THEMES,
   motionTheme,
+  motionUnits,
   readingTime,
+  themeFromDesign,
   withMotion,
 } from '@/editor/themes/motionThemes';
 import { detectRoles } from '@/editor/themes/roles';
 import { contrast, THEME_CONTRAST } from '@/editor/themes/theme';
 import {
   importTheme,
+  listSavedMotionThemes,
   listSavedThemes,
   saveTheme,
 } from '@/editor/themes/themeLibrary';
-import { flattenLayers } from '@/editor/utils/layers';
+import { flattenLayers, scaleLayerTree } from '@/editor/utils/layers';
 import {
   createDefaultProject,
   safeImportProject,
@@ -335,10 +338,11 @@ describe('animation themes', () => {
       expect(longest(fast)).toBeLessThan(longest(usual) * 0.6);
       expect(longest(slow)).toBeGreaterThan(longest(usual) * 1.6);
       for (const made of [fast, usual, slow]) {
-        expect(safeImportProject(made).ok).toBe(true);
+        const read = safeImportProject(made);
+        if (!read.ok) throw new Error(read.issues.join());
         expect(handMadeMotion(made)).toEqual([]);
       }
-      expect(currentPace(slow)).toBe(200);
+      expect(currentMotion(slow)).toMatchObject({ id, pace: 200 });
       // Another pace replaces it whole, and an edit makes it the user's.
       expect(layersOf(at(100, slow)).map((l) => l.animation)).toEqual(
         layersOf(usual).map((l) => l.animation),
@@ -369,7 +373,240 @@ describe('animation themes', () => {
   });
 });
 
+describe('tuning an animation theme', () => {
+  const project = starter('howto-carousel');
+  const enters = (p: CalqoProject) =>
+    layersOf(p).flatMap(({ animation }) =>
+      animation?.mode === 'preset' && animation.enter ? [animation.enter] : [],
+    );
+
+  it.each(MOTION_THEMES.map((item) => [item.id]))(
+    '%s moves less or more, at the same speed',
+    (id) => {
+      const at = (intensity: number) =>
+        withMotion(project, { theme: motionTheme(id)!, intensity });
+      const [soft, usual, loud] = [at(50), at(100), at(200)];
+      const travel = (p: CalqoProject) =>
+        enters(p).reduce(
+          (sum, e) => sum + (e.distance ?? 0) + (e.strength ?? 100),
+          0,
+        );
+      expect(travel(soft)).toBeLessThan(travel(usual));
+      expect(travel(loud)).toBeGreaterThan(travel(usual));
+      expect(enters(soft).map((e) => e.duration)).toEqual(
+        enters(usual).map((e) => e.duration),
+      );
+      for (const made of [soft, usual, loud]) {
+        const read = safeImportProject(JSON.parse(JSON.stringify(made)));
+        if (!read.ok) throw new Error(read.issues.join());
+        expect(handMadeMotion(read.project)).toEqual([]);
+        // Switching replaces all of it.
+        expect(
+          withMotion(read.project, {
+            theme: motionTheme('calm')!,
+          }).artboards.map((b) => b.layers.map((l) => l.animation)),
+        ).toEqual(
+          withMotion(project, { theme: motionTheme('calm')! }).artboards.map(
+            (b) => b.layers.map((l) => l.animation),
+          ),
+        );
+      }
+      expect(currentMotion(loud)).toMatchObject({ id, intensity: 200 });
+    },
+  );
+
+  it('takes a new delay, an exit or a color track for an edit by hand', () => {
+    const made = withMotion(project, { theme: motionTheme('launch')! });
+    const [a, b, c] = layersOf(made).filter((l) => l.animation);
+    const edited = structuredClone(made);
+    for (const layer of layersOf(edited)) {
+      const own = layer.animation;
+      if (own?.mode !== 'preset') continue;
+      if (layer.id === a.id) own.enter!.delay += 40;
+      if (layer.id === b.id)
+        own.exit = { kind: 'fade', duration: 300, delay: 0 };
+      if (layer.id === c.id)
+        own.paint = [
+          {
+            prop: 'blur',
+            keyframes: [
+              { t: 0, value: 0 },
+              { t: 1, value: 4 },
+            ],
+          },
+        ];
+    }
+    expect(handMadeMotion(edited).sort()).toEqual([a.id, b.id, c.id].sort());
+  });
+
+  it('still knows what a theme of Calqo 1.3 made', () => {
+    const made = structuredClone(
+      withMotion(project, { theme: motionTheme('bounce')!, pace: 150 }),
+    );
+    for (const { animation } of layersOf(made))
+      if (animation?.mode === 'preset') {
+        delete animation.theme;
+        animation.pace = 150;
+      }
+    expect(handMadeMotion(made)).toEqual([]);
+    expect(currentMotion(made)).toEqual({ pace: 150, intensity: 100 });
+  });
+
+  it('knows its own motion after a resize', () => {
+    const layer = structuredClone(
+      withMotion(project, { theme: motionTheme('paper')! }).artboards[0].layers,
+    ).filter((l) => l.animation);
+    const group = {
+      ...base,
+      id: 'g',
+      name: 'g',
+      type: 'group',
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 100,
+      children: layer,
+    } as unknown as CalqoLayer;
+    scaleLayerTree(group, 0.5, 0.5);
+    const made = structuredClone(project);
+    made.artboards[0].layers = [group];
+    expect(handMadeMotion(made)).toEqual([]);
+  });
+
+  it('corrects roles and keeps layers still, in the same undo', () => {
+    const opened = open(starter('campaign-kit'));
+    const [board] = opened.artboards;
+    const units = motionUnits(board);
+    const wrong = units.find((u) => u.role === 'supporting')!.layer;
+    const rest = units.find((u) => u.role === 'headline')!.layer;
+    applyMotionTheme(opened.id, {
+      theme: motionTheme('retro')!,
+      layers: { [wrong.id]: { role: 'button' }, [rest.id]: { still: true } },
+    });
+    const by = (id: string) =>
+      layersOf(live(opened.id)).find((l) => l.id === id)!;
+    expect(by(rest.id).animation).toBeUndefined();
+    expect(by(rest.id).still).toBe(true);
+    expect(by(wrong.id).animation).toMatchObject({
+      enter: { kind: 'zoom' },
+      emphasis: { kind: 'pulse' },
+    });
+    expect(steps(opened.id)).toBe(1);
+    undoProject(opened.id);
+    expect(live(opened.id).artboards).toEqual(opened.artboards);
+  });
+
+  it('types a longer text for longer, in the longest language', () => {
+    const typed = (texts: Record<string, string>) => {
+      const own = structuredClone(project);
+      own.contentLocales = Object.keys(texts);
+      own.activeContentLocale = own.contentLocales[0];
+      own.artboards = [own.artboards[0]];
+      const text = layersOf(own).find((l) => l.type === 'text') as TextLayer;
+      text.text = texts;
+      text.role = 'supporting';
+      own.artboards[0].layers = [text];
+      const made = withMotion(own, { theme: motionTheme('retro')! });
+      return enters(made)[0].duration;
+    };
+    const short = typed({ en: 'Hello there' });
+    expect(
+      typed({ en: 'Hello there, dear friends of the garden' }),
+    ).toBeGreaterThan(short);
+    expect(
+      typed({ en: 'Hello there', fr: 'Bonjour à vous, amis du jardin' }),
+    ).toBeGreaterThan(short);
+  });
+});
+
+describe('a theme made from a design', () => {
+  it('moves the same design the same way', () => {
+    const project = withMotion(starter('campaign-kit'), {
+      theme: motionTheme('paper')!,
+    });
+    const made = themeFromDesign(project, project.artboards[0], {
+      id: 'mine',
+      name: 'Mine',
+    })!;
+    expect(made.skipped).toBe(0);
+    for (const { role, layer } of motionUnits(project.artboards[0]))
+      if (layer.animation?.mode === 'preset')
+        expect(made.theme.enter[role].kind).toBe(layer.animation.enter!.kind);
+    const again = withMotion(project, { theme: made.theme });
+    expect(handMadeMotion(again)).toEqual([]);
+    expect(currentMotion(again).id).toBe('mine');
+    const board = (p: CalqoProject) =>
+      p.artboards[0].layers.map((l) =>
+        l.animation?.mode === 'preset' ? l.animation.enter?.kind : null,
+      );
+    expect(board(again)).toEqual(board(project));
+  });
+
+  it('needs an entrance, and says when keyframes are left out', () => {
+    const plain = starter('campaign-kit');
+    for (const layer of layersOf(plain)) delete layer.animation;
+    const names = { id: 'x', name: 'x' };
+    expect(themeFromDesign(plain, plain.artboards[0], names)).toBeNull();
+    const [first, second] = motionUnits(plain.artboards[0]).map((u) => u.layer);
+    first.animation = {
+      mode: 'preset',
+      enter: { kind: 'pop', duration: 9000, delay: 0 },
+    };
+    second.animation = {
+      mode: 'custom',
+      windows: [
+        {
+          start: 0,
+          duration: 500,
+          tracks: [
+            {
+              prop: 'dx',
+              keyframes: [
+                { t: 0, value: 9 },
+                { t: 1, value: 0 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const made = themeFromDesign(plain, plain.artboards[0], names)!;
+    expect(made.skipped).toBe(1);
+    expect(Object.values(made.theme.enter).some((m) => m.kind === 'pop')).toBe(
+      true,
+    );
+  });
+
+  it('is saved, shared, and refused when it was tampered with', async () => {
+    const { id: _id, ...own } = motionTheme('launch')!;
+    const saved = await saveTheme({ ...own, id: 'new', name: 'Reveal' });
+    expect(await listSavedMotionThemes()).toMatchObject([
+      { id: saved.id, name: 'Reveal' },
+    ]);
+    const file = (theme: unknown) =>
+      new Blob([JSON.stringify({ kind: 'calqo.motion-theme', theme })]);
+    expect((await importTheme(file(saved))).id).not.toBe(saved.id);
+    for (const bad of [
+      { ...saved, enter: {} },
+      { ...saved, stagger: 1e9 },
+      {
+        ...saved,
+        enter: { ...saved.enter, photo: { kind: 'pulse', duration: 100 } },
+      },
+      {
+        ...saved,
+        enter: { ...saved.enter, photo: { kind: 'fade', duration: 60_000 } },
+      },
+    ])
+      await expect(importTheme(file(bad))).rejects.toThrow();
+  });
+});
+
 describe('the theme library', () => {
+  beforeEach(async () => {
+    for (const { id } of await library.listItems()) await library.deleteItem(id);
+  });
+
   it('saves over its own item and reads a shared file back', async () => {
     const saved = await saveTheme({ ...theme('retro'), name: 'Mine' });
     expect(saved.id).not.toBe('retro');
@@ -416,6 +653,24 @@ describe('agent theme operations', () => {
     expect(steps(project.id)).toBe(1);
     expect(JSON.stringify(live(project.id))).toContain('theme-organic-dark');
     expect(layersOf(live(project.id)).some((l) => l.animation)).toBe(true);
+  });
+
+  it('tune a theme and keep a layer still', async () => {
+    const project = open(starter('campaign-kit'));
+    const { layer } = motionUnits(project.artboards[0])[0];
+    await batch(project, [
+      { type: 'updateLayer', layerId: layer.id, patch: { still: true } },
+      { type: 'applyMotionTheme', theme: 'neon', pace: 150, intensity: 60 },
+    ]);
+    const after = live(project.id);
+    expect(currentMotion(after)).toMatchObject({
+      id: 'neon',
+      pace: 150,
+      intensity: 60,
+    });
+    expect(
+      layersOf(after).find((l) => l.id === layer.id)!.animation,
+    ).toBeUndefined();
   });
 
   it('say when hand-made motion was kept, and refuse unknown names', async () => {

@@ -9,7 +9,7 @@ import type { AnimProp, Easing, PaintTrack, RevealSplit } from '@/lib/schema';
 
 /** Bumped whenever compiled output for the same input could change. Part of the
  * cache key so stale compiled clips are never served across a compiler change. */
-export const COMPILER_VERSION = 2 as const;
+export const COMPILER_VERSION = 3 as const;
 
 /** The wrapper-node identity: transforms compose over this (§4.2). */
 export interface WrapperOverride {
@@ -28,6 +28,8 @@ export interface WrapperOverride {
   wipeProgress: number;
   /** Blur radius in px (0 = none). */
   blur: number;
+  /** A band of light crossing the layer, 0–1. It is outside at both ends. */
+  shine: number;
   /** Reveal edge for a wipe, when `wipeProgress < 1`. */
   wipeDirection?: WipeDirection;
 }
@@ -44,6 +46,7 @@ export const IDENTITY_OVERRIDE: Readonly<WrapperOverride> = Object.freeze({
   opacity: 1,
   wipeProgress: 1,
   blur: 0,
+  shine: 0,
 });
 
 export interface CompiledKeyframe {

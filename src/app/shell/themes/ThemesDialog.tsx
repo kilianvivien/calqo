@@ -1,8 +1,7 @@
-import { MOTION_PACE } from '@/lib/schema';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Shuffle } from 'lucide-react';
-import { GlassSlider,
+import {
   GlassButton,
   GlassSegmentedControl,
   ModalHeader,
@@ -10,25 +9,12 @@ import { GlassSlider,
 } from '@/components/glass';
 import { ArtboardThumbnail } from '@/editor/canvas/ArtboardThumbnail';
 import { loadCanvasFontFaces } from '@/editor/canvas/canvasFonts';
-import { MotionThumbnail } from '@/editor/canvas/MotionThumbnail';
 import { listBrandProfiles } from '@/editor/brand/brandService';
-import {
-  applyDesignTheme,
-  applyMotionTheme,
-} from '@/editor/commands/themeCommands';
+import { applyDesignTheme } from '@/editor/commands/themeCommands';
 import { runPreflight } from '@/editor/preflight/preflight';
 import { withTheme } from '@/editor/themes/applyTheme';
 import { brandTheme } from '@/editor/themes/brandTheme';
 import { DESIGN_THEMES } from '@/editor/themes/catalog';
-import {
-  handMadeMotion,
-  MOTION_THEMES,
-  currentPace,
-  entranceEnd,
-  motionTheme,
-  withMotion,
-  type MotionTheme,
-} from '@/editor/themes/motionThemes';
 import {
   themeColors,
   themeFaces,
@@ -38,17 +24,10 @@ import {
 import { listSavedThemes } from '@/editor/themes/themeLibrary';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useUiStore } from '@/lib/state/uiStore';
-import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { ThemeEditor } from './ThemeEditor';
+import { MotionTab } from './MotionTab';
+import { card, cardState, note, type ThemeTabProps } from './themeCards';
 import { useThemeName } from './useThemeName';
-
-const card =
-  'min-w-0 rounded-[12px] border p-1.5 text-left transition-colors duration-[var(--calqo-t-fast)]';
-const cardState = (on: boolean) =>
-  on
-    ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent-soft)]'
-    : 'border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] hover:border-[var(--calqo-accent)]';
-const note = 'text-[11.5px] leading-relaxed text-[var(--calqo-text-3)]';
 
 /** Restyle or animate the current design, and see it before anything changes. */
 export function ThemesDialog() {
@@ -121,17 +100,10 @@ function Inner({
       {tab === 'design' ? (
         <DesignTab {...props} themeId={themeId} />
       ) : (
-        <MotionTab {...props} />
+        <MotionTab {...props} themeId={themeId} />
       )}
     </ModalOverlay>
   );
-}
-
-interface TabProps {
-  project: CalqoProject;
-  artboard: CalqoArtboard;
-  artboardIds?: string[];
-  close: () => void;
 }
 
 function DesignTab({
@@ -140,7 +112,7 @@ function DesignTab({
   artboardIds,
   close,
   themeId,
-}: TabProps & { themeId?: string }) {
+}: ThemeTabProps & { themeId?: string }) {
   const { t } = useTranslation('editor');
   const nameOf = useThemeName();
   const setToast = useUiStore((s) => s.setToast);
@@ -398,119 +370,5 @@ function ThemeCard({
         {name}
       </span>
     </button>
-  );
-}
-
-function MotionTab({ project, artboard, artboardIds, close }: TabProps) {
-  const { t, i18n } = useTranslation('editor');
-  const setToast = useUiStore((s) => s.setToast);
-  const [id, setId] = useState<MotionTheme['id']>('calm');
-  const [pace, setPace] = useState(() => currentPace(project, artboardIds));
-  const [replaceCustom, setReplaceCustom] = useState(false);
-  const byHand = useMemo(
-    () => handMadeMotion(project, artboardIds).length,
-    [project, artboardIds],
-  );
-  const options = useMemo(
-    () => ({ theme: motionTheme(id)!, pace, artboardIds, replaceCustom }),
-    [id, pace, artboardIds, replaceCustom],
-  );
-  const next = useMemo(() => withMotion(project, options), [project, options]);
-  const board = next.artboards.find((b) => b.id === artboard.id) ?? artboard;
-  const seconds = (ms = 5000) =>
-    (ms / 1000).toLocaleString(i18n.language, { maximumFractionDigits: 1 });
-
-  return (
-    <>
-      <div className="calqo-scroll grid min-h-0 flex-1 gap-4 -m-1 overflow-y-auto p-1 md:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="grid min-h-[180px] place-items-center rounded-[var(--calqo-radius-md)] bg-[var(--calqo-workspace)] p-2 md:min-h-[300px]">
-          <MotionThumbnail
-            project={next}
-            artboard={board}
-            maxWidth={280}
-            maxHeight={window.innerWidth < 768 ? 180 : 330}
-          />
-        </div>
-        <div className="space-y-3">
-          <div
-            role="radiogroup"
-            aria-label={t('themes.motion')}
-            className="grid gap-2 sm:grid-cols-2"
-          >
-            {MOTION_THEMES.map((theme) => (
-              <button
-                key={theme.id}
-                type="button"
-                role="radio"
-                aria-checked={theme.id === id}
-                onClick={() => setId(theme.id)}
-                className={`${card} ${cardState(theme.id === id)} px-3 py-2`}
-              >
-                <span className="block text-[12.5px] font-semibold text-[var(--calqo-text)]">
-                  {t(`themes.motions.${theme.id}`)}
-                </span>
-                <span className={note}>
-                  {t(`themes.motionHints.${theme.id}`)}
-                </span>
-              </button>
-            ))}
-          </div>
-          <label className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--calqo-text)]">
-            {t('themes.pace')}
-            <GlassSlider
-              min={MOTION_PACE.min}
-              max={MOTION_PACE.max}
-              step={MOTION_PACE.step}
-              value={pace}
-              onChange={(event) => setPace(Number(event.target.value))}
-              onDoubleClick={() => setPace(100)}
-              className="w-full cursor-pointer accent-[var(--calqo-accent)]"
-            />
-            <span className={`col-start-2 ${note}`}>
-              {t('themes.paceHint', {
-                percent: pace,
-                seconds: seconds(entranceEnd(board)),
-              })}
-            </span>
-          </label>
-          <p className={note}>
-            {t('themes.sceneLength', {
-              seconds: seconds(board.timing?.duration),
-            })}
-          </p>
-          {byHand > 0 && (
-            <label className="flex items-start gap-2 rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-accent-ring)] p-2 text-[12px] text-[var(--calqo-text)]">
-              <input
-                type="checkbox"
-                checked={replaceCustom}
-                onChange={(event) => setReplaceCustom(event.target.checked)}
-                className="mt-0.5 accent-[var(--calqo-accent)]"
-              />
-              <span>
-                {t('themes.replace', { count: byHand })}
-                <span className={`block ${note}`}>
-                  {t(replaceCustom ? 'themes.replaceOn' : 'themes.replaceOff')}
-                </span>
-              </span>
-            </label>
-          )}
-        </div>
-      </div>
-      <footer className="mt-4 flex justify-end gap-2">
-        <GlassButton variant="ghost" onClick={close}>
-          {t('typo.cancel')}
-        </GlassButton>
-        <GlassButton
-          variant="primary"
-          onClick={() => {
-            applyMotionTheme(project.id, options);
-            setToast(t('themes.applied', { name: t(`themes.motions.${id}`) }));
-            close();
-          }}
-        >
-          {t('themes.apply')}
-        </GlassButton>
-      </footer>
-    </>
   );
 }

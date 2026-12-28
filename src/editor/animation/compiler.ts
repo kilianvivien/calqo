@@ -44,6 +44,10 @@ function isTextRevealKind(kind: string): boolean {
 
 /** Fixed blur radius applied by the `blur-in` preset (px). */
 const BLUR_IN_PX = 16;
+/** How far a tossed layer leans when it lands, in degrees. */
+const TOSS_DEG = 9;
+/** How much larger than itself a zooming layer starts. */
+const ZOOM_BY = 1.2;
 /** Pulse peak scale. */
 const PULSE_SCALE = 1.1;
 /** Wiggle peak rotation (deg). */
@@ -122,6 +126,15 @@ function translateTracks(
   return tracks;
 }
 
+/** In or out over a third of the window, so the movement itself is seen. */
+const quickFade = (slot: 'enter' | 'exit'): CompiledTrack =>
+  slot === 'enter'
+    ? track('opacity', [[0, 0], [0.35, 1], [1, 1]], 'ease-out')
+    : track('opacity', [[0, 1], [0.65, 1], [1, 0]], 'ease-in');
+
+/** How dark a flicker gets. */
+const flickerLow = (strength: number) => Math.max(0, 1 - 0.75 * strength);
+
 /** Keyframes for one enter/exit preset window. */
 function presetTracks(
   slot: 'enter' | 'exit',
@@ -145,8 +158,9 @@ function presetTracks(
         ],
       };
     case 'pop': {
+      const small = Math.max(0.01, 1 - 0.99 * preset.strength);
       const scale: Point[] =
-        slot === 'enter' ? [[0, 0.01], [1, 1]] : [[0, 1], [1, 0.01]];
+        slot === 'enter' ? [[0, small], [1, 1]] : [[0, 1], [1, small]];
       return {
         tracks: [
           track('scaleX', scale, easing),
@@ -162,9 +176,61 @@ function presetTracks(
         ],
         wipeDirection: preset.direction,
       };
+    case 'toss': {
+      // Thrown onto the board: it lands leaning, then settles flat.
+      const side =
+        preset.direction === 'right' || preset.direction === 'up' ? 1 : -1;
+      const lean = side * TOSS_DEG * preset.strength;
+      const near = 1 + 0.12 * preset.strength;
+      const landing = (from: number, to: number): Point[] =>
+        slot === 'enter' ? [[0, from], [1, to]] : [[0, to], [1, from]];
+      return {
+        tracks: [
+          ...translateTracks(slot, preset.direction, preset.distance, easing),
+          track('rotation', landing(lean, 0), easing),
+          track('scaleX', landing(near, 1), easing),
+          track('scaleY', landing(near, 1), easing),
+          quickFade(slot),
+        ],
+      };
+    }
+    case 'zoom': {
+      const large = 1 + ZOOM_BY * preset.strength;
+      const scale: Point[] =
+        slot === 'enter' ? [[0, large], [1, 1]] : [[0, 1], [1, large]];
+      return {
+        tracks: [
+          track('scaleX', scale, easing),
+          track('scaleY', scale, easing),
+          quickFade(slot),
+        ],
+      };
+    }
+    case 'flicker': {
+      // Two dips at most, however short it is: three flashes in a second can
+      // trigger a seizure.
+      const low = flickerLow(preset.strength);
+      const glow = 18 * preset.strength;
+      const light: Point[] = [
+        [0, 0], [0.12, 0.9], [0.22, low], [0.4, low],
+        [0.48, 1], [0.62, 1], [0.7, (1 + low) / 2], [0.8, 1], [1, 1],
+      ];
+      const haze: Point[] = [[0, glow], [0.48, glow / 3], [1, 0]];
+      const played = (points: Point[]) =>
+        slot === 'enter'
+          ? points
+          : points.map(([t, v]): Point => [1 - t, v]).reverse();
+      return {
+        tracks: [
+          track('opacity', played(light), easing),
+          track('blur', played(haze), easing),
+        ],
+      };
+    }
     case 'blur-in': {
+      const far = BLUR_IN_PX * preset.strength;
       const blur: Point[] =
-        slot === 'enter' ? [[0, BLUR_IN_PX], [1, 0]] : [[0, 0], [1, BLUR_IN_PX]];
+        slot === 'enter' ? [[0, far], [1, 0]] : [[0, 0], [1, far]];
       return {
         tracks: [
           track('blur', blur, easing),
@@ -197,27 +263,58 @@ function tileLoop(prop: AnimProp, loop: Point[], n: number, easing: Easing): Com
 
 /** Number of emphasis loops for a window: near the requested period but capped
  * so the loop frequency never exceeds the photosensitivity limit. */
-function emphasisLoopCount(windowMs: number, periodMs: number): number {
+function emphasisLoopCount(
+  windowMs: number,
+  periodMs: number,
+  flashes = 1,
+): number {
   const requested = Math.max(1, Math.round(windowMs / periodMs));
-  const maxByFrequency = Math.max(1, Math.floor(windowMs / MIN_EMPHASIS_PERIOD_MS));
+  const maxByFrequency = Math.max(
+    1,
+    Math.floor(windowMs / (MIN_EMPHASIS_PERIOD_MS * flashes)),
+  );
   return Math.min(requested, maxByFrequency);
 }
 
 function emphasisTracks(preset: ResolvedPreset, windowMs: number): CompiledTrack[] {
-  const n = emphasisLoopCount(windowMs, preset.duration);
+  const n = emphasisLoopCount(
+    windowMs,
+    preset.duration,
+    // Its two dips are close together, so a loop lasts a second at least.
+    preset.kind === 'flicker' ? 3 : 1,
+  );
   const { easing } = preset;
   switch (preset.kind) {
     case 'pulse': {
-      const loop: Point[] = [[0, 1], [0.5, PULSE_SCALE], [1, 1]];
+      const loop: Point[] = [
+        [0, 1],
+        [0.5, 1 + (PULSE_SCALE - 1) * preset.strength],
+        [1, 1],
+      ];
       return [tileLoop('scaleX', loop, n, easing), tileLoop('scaleY', loop, n, easing)];
     }
     case 'wiggle': {
-      const loop: Point[] = [[0, 0], [0.25, WIGGLE_DEG], [0.75, -WIGGLE_DEG], [1, 0]];
+      const turn = WIGGLE_DEG * preset.strength;
+      const loop: Point[] = [[0, 0], [0.25, turn], [0.75, -turn], [1, 0]];
       return [tileLoop('rotation', loop, n, easing)];
     }
     case 'float': {
       const loop: Point[] = [[0, 0], [0.5, -preset.distance], [1, 0]];
       return [tileLoop('dy', loop, n, easing)];
+    }
+    case 'flicker': {
+      const low = flickerLow(preset.strength);
+      const loop: Point[] = [
+        [0, 1], [0.84, 1], [0.87, (1 + low) / 2], [0.9, 1], [0.94, 1],
+        [0.97, low], [1, 1],
+      ];
+      return [tileLoop('opacity', loop, n, easing)];
+    }
+    case 'shine': {
+      // The band crosses in the first half, then starts over from the side
+      // where nobody sees it.
+      const loop: Point[] = [[0, 0], [0.5, 1], [0.5001, 0], [1, 0]];
+      return [tileLoop('shine', loop, n, easing)];
     }
     default:
       return [];

@@ -262,7 +262,10 @@
       "newColorName": "Couleur",
       "newSpacingName": "Espacement",
       "addColorVariable": "Couleur",
-      "addSpacingVariable": "Espacement"
+      "addSpacingVariable": "Espacement",
+      "motion": "Thème d’animation",
+      "motionNone": "Aucun",
+      "motionHint": "Il apparaît en premier quand vous animez un design."
     },
     "imageModels": {
       "title": "Outils d’image",

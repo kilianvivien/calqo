@@ -262,7 +262,10 @@
       "newColorName": "Color",
       "newSpacingName": "Spacing",
       "addColorVariable": "Color",
-      "addSpacingVariable": "Spacing"
+      "addSpacingVariable": "Spacing",
+      "motion": "Animation theme",
+      "motionNone": "None",
+      "motionHint": "It comes first when you animate a design."
     },
     "imageModels": {
       "title": "Image tools",

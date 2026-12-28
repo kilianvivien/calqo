@@ -13,6 +13,8 @@ import {
   saveBrandProfile,
   setBrandLogo,
 } from '@/editor/brand/brandService';
+import { MOTION_THEME_IDS } from '@/editor/themes/catalog';
+import type { SavedMotionTheme } from '@/editor/themes/motionThemes';
 import { insertBrandLogo } from '@/editor/commands/projectCommands';
 import { measureImageFile } from '@/lib/utils/imageAsset';
 import { useFontOptions } from '@/lib/hooks/useFontOptions';
@@ -182,6 +184,13 @@ export function BrandSettingsPane() {
   const [styles, setStyles] = useState<LayerStyle[]>([]);
   useEffect(() => {
     void listStyles().then(setStyles).catch(() => setStyles([]));
+  }, []);
+  const [motions, setMotions] = useState<SavedMotionTheme[]>([]);
+  useEffect(() => {
+    // The theme engine is large, and the settings must open quickly.
+    void import('@/editor/themes/themeLibrary')
+      .then(({ listSavedMotionThemes }) => listSavedMotionThemes())
+      .then(setMotions, () => setMotions([]));
   }, []);
   const [profiles, setProfiles] = useState<BrandProfileRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -411,6 +420,34 @@ export function BrandSettingsPane() {
               </select>
             </label>
           </div>
+
+          <label className="block space-y-1">
+            <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">
+              {t('settings.brand.motion')}
+            </span>
+            <select
+              value={selected.motionThemeId ?? ''}
+              onChange={(event) =>
+                void update({ motionThemeId: event.target.value || undefined })
+              }
+              className="h-9 w-full field px-2 text-[12.5px] text-[var(--calqo-text)]"
+            >
+              <option value="">{t('settings.brand.motionNone')}</option>
+              {motions.map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+              {MOTION_THEME_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {t(`editor:themes.motions.${id}`)}
+                </option>
+              ))}
+            </select>
+            <span className="block text-[11px] text-[var(--calqo-text-3)]">
+              {t('settings.brand.motionHint')}
+            </span>
+          </label>
 
           <BrandVariablesEditor
             variables={selected.variables}

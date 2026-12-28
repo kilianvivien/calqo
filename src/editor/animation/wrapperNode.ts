@@ -2,6 +2,8 @@ import type Konva from 'konva';
 import { Blur } from 'konva/lib/filters/Blur';
 import { Konva as KonvaGlobal } from 'konva/lib/Global';
 import { cacheBlurredNode, setBlurPadding } from '@/editor/canvas/layerBlur';
+import type { SceneCanvas } from 'konva/lib/Canvas';
+import { isShining, paintShine } from './shine';
 import type { WrapperOverride } from './types';
 
 /**
@@ -102,7 +104,7 @@ function isAtIdentity(node: Konva.Group): boolean {
     node.rotation() === 0 &&
     node.opacity() === 1 &&
     node.clipFunc() === undefined &&
-    (node.filters()?.length ?? 0) === 0
+    !node.isCached()
   );
 }
 
@@ -111,7 +113,7 @@ export function resetWrapper(node: Konva.Group): void {
   if (isAtIdentity(node)) return;
   node.setAttrs(IDENTITY_ATTRS);
   node.clipFunc(undefined);
-  if ((node.filters()?.length ?? 0) > 0) {
+  if (node.isCached()) {
     node.filters([]);
     setBlurPadding(node, 0);
     node.clearCache();
@@ -139,18 +141,43 @@ export function applyWrapperOverride(
     node.clipFunc(undefined);
   }
 
-  // Blur reveal — filters need an offscreen cache. Kept best-effort so a large
-  // cache failure never breaks playback; re-cached each active frame.
-  const hadBlur = (node.filters()?.length ?? 0) > 0;
-  if (override.blur > 0) {
-    node.filters([Blur]);
-    // The filter counts the pixels of the cache, two to a unit on a Retina screen.
-    node.setAttr('blurRadius', override.blur * KonvaGlobal.pixelRatio);
+  // Blur is a filter and the light sweep is painted over the layer. Both need
+  // an offscreen cache. Kept best-effort so a large cache failure never breaks
+  // playback; re-cached each active frame.
+  const blurred = override.blur > 0;
+  const shining = isShining(override.shine);
+  if (blurred || shining) {
+    if (blurred) {
+      // The filter counts the pixels of the cache, two to a unit on a Retina
+      // screen.
+      node.setAttr('blurRadius', override.blur * KonvaGlobal.pixelRatio);
+      if (!node.filters()?.length) node.filters([Blur]);
+    } else if (node.filters()?.length) node.filters([]);
     setBlurPadding(node, override.blur);
-    cacheBlurredNode(node);
-  } else if (hadBlur) {
+    if (cacheBlurredNode(node) && shining) paintOnCache(node, box, override);
+  } else if (node.isCached()) {
     node.filters([]);
     setBlurPadding(node, 0);
     node.clearCache();
   }
+}
+
+/** Konva has no public way to its cached picture, only to a filter that reads
+ * every pixel back, which is far too slow for a whole layer on each frame. */
+function paintOnCache(
+  node: Konva.Group,
+  box: LayerBox,
+  { shine }: WrapperOverride,
+): void {
+  const cache = node._getCanvasCache() as {
+    scene: SceneCanvas;
+    x: number;
+    y: number;
+  } | null;
+  if (!cache) return;
+  paintShine(cache.scene.getContext()._context, box, shine, {
+    left: cache.x,
+    top: cache.y,
+    ratio: cache.scene.getPixelRatio(),
+  });
 }

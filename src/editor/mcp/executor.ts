@@ -636,6 +636,7 @@ export function applyBatchToProject(
           applyMotionToDraft(project, {
             theme: MOTION_THEMES.find((item) => item.id === operation.theme)!,
             pace: operation.pace,
+            intensity: operation.intensity,
             artboardIds: operation.artboardIds,
             replaceCustom: operation.replaceCustom,
           });

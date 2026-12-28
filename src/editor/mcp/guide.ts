@@ -1,5 +1,5 @@
 import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
-import { BLEND_MODES, MOTION_PACE } from '@/lib/schema';
+import { BLEND_MODES, MOTION_INTENSITY, MOTION_PACE } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -122,7 +122,9 @@ Both return new artboard ids in \`createdArtboardIds\` where they create any.
 locked layers and brand-linked layers alone. Themes: ${DESIGN_THEME_IDS.join(', ')}.
 Raise \`shuffle\` for another arrangement of the theme's colors. \`applyMotionTheme\`
 animates by role (${MOTION_THEME_IDS.join(', ')}) and lengthens scenes for reading;
-\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations.
+\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations and
+\`intensity\` (${MOTION_INTENSITY.min}-${MOTION_INTENSITY.max}, default 100) of how far things move. Patch \`still\` to true
+on a layer that must not move.
 Both go by each layer's role; correct one with the \`role\` patch field:
 "headline"|"supporting"|"photo"|"logo"|"button"|"background".
 
@@ -205,10 +207,12 @@ custom, never both.
 
 Preset kinds by slot:
 
-- enter / exit: \`fade\`, \`slide\`, \`pop\`, \`rise\`, \`wipe\`, \`blur-in\`.
-  \`slide\`, \`rise\`, \`wipe\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
-  \`slide\`/\`rise\` also take a \`distance\` in px.
-- emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`.
+- enter / exit: \`fade\`, \`slide\`, \`pop\`, \`rise\`, \`wipe\`, \`blur-in\`,
+  \`toss\` (lands leaning, then settles), \`zoom\` (from very large),
+  \`flicker\`. \`slide\`, \`rise\`, \`wipe\`, \`toss\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
+  \`slide\`/\`rise\`/\`toss\` also take a \`distance\` in px.
+- emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`,
+  \`flicker\`, \`shine\` (a band of light crosses the layer).
 - text reveals (enter slot, text and list layers): \`typewriter\` shows one piece
   after another, \`word-rise\` lifts them in sequence. Optional \`split\`:
   \`line\`|\`word\`|\`letter\`. Styled and curved text keeps its look.
@@ -217,7 +221,9 @@ Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 \`delay\` ms from the slot anchor (required), optional \`easing\`
 (\`linear\`|\`ease-in\`|\`ease-out\`|\`ease-in-out\`|\`overshoot\`|\`bounce\`, or a
 custom curve or spring, see **Custom easing** below),
-optional \`direction\`/\`distance\` where the kind supports them. An enter window
+optional \`direction\`/\`distance\` where the kind supports them, optional
+\`strength\` (10-200 %) for \`pop\`, \`blur-in\`, \`toss\`, \`zoom\`, \`flicker\`,
+\`pulse\` and \`wiggle\`. An enter window
 (delay + duration) must fit the scene; an exit window must not start before it;
 enter and exit must not overlap.
 
@@ -319,6 +325,7 @@ Wherever an \`easing\` is accepted, it can also be an object:
   pull back first or pass the target.
 - \`{ "type": "spring", "bounce": 0.3 }\` — a spring that settles at the end of
   the move. \`bounce\` goes from 0 (no overshoot) to 0.8 (lively).
+- \`{ "type": "steps", "count": 4 }\` — moves in 2 to 24 jumps, like stop motion.
 
 Prefer a named easing unless the user asks for a particular feel.
 

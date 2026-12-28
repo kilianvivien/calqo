@@ -69,6 +69,8 @@ export interface BrandProfileRecord {
   bodyFont?: string;
   logoAssetId?: string;
   styleIds?: string[];
+  /** Its animation theme (1.4): one of Calqo's own, or a saved one. */
+  motionThemeId?: string;
   glossary: GlossaryEntry[];
   /** Named variables a project can take on (1.2), matched by name. */
   variables?: {
@@ -96,7 +98,7 @@ export interface LibraryAsset {
  * update reaches a project only when it accepts it. */
 export interface LibraryItemRecord {
   id: string;
-  kind: 'component' | 'asset' | 'theme';
+  kind: 'component' | 'asset' | 'theme' | 'motion';
   name: string;
   version: number;
   createdAt: string;
@@ -105,7 +107,7 @@ export interface LibraryItemRecord {
   thumbnail?: string;
   /** Component content; its asset ids refer to `assets`. */
   component?: ComponentDefinition;
-  /** A design theme (1.3). Its shape belongs to `src/editor/themes/`, which
+  /** A design theme (1.3) or an animation theme (1.4). Its shape belongs to `src/editor/themes/`, which
    * validates it on use. */
   theme?: unknown;
   assets: LibraryAsset[];

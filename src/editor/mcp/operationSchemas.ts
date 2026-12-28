@@ -7,6 +7,7 @@ import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
+  MOTION_INTENSITY,
   MOTION_PACE,
   pathSegmentsSchema,
   cornerRadiiSchema,
@@ -90,6 +91,8 @@ export const layerPatchSchema = z
     name: z.string().min(1),
     /** What themes take the layer for (1.3); null goes back to automatic. */
     role: layerRoleSchema.nullable(),
+    /** Animation themes leave the layer still (1.4). */
+    still: z.boolean(),
     x: z.number(),
     y: z.number(),
     w: z.number(),
@@ -259,6 +262,12 @@ export const applyMotionThemeOperationSchema = z
       .number()
       .min(MOTION_PACE.min)
       .max(MOTION_PACE.max)
+      .default(100),
+    /** % of the theme's own movement: 50 is half as strong. */
+    intensity: z
+      .number()
+      .min(MOTION_INTENSITY.min)
+      .max(MOTION_INTENSITY.max)
       .default(100),
     /** Replace motion set by hand. Ask the user first. */
     replaceCustom: z.boolean().default(false),

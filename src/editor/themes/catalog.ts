@@ -533,4 +533,9 @@ export const MOTION_THEME_IDS = [
   'cascade',
   'float',
   'crossing',
+  'neon',
+  'paper',
+  'kinetic',
+  'retro',
+  'launch',
 ] as const;

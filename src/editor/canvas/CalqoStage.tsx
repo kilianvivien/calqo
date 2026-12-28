@@ -567,7 +567,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     setLayerMotionKeyframe(project.id, layer.id, edit.timeMs, pose);
     applyWrapperOverride(
       wrapper,
-      { ...pose, wipeProgress: 1, blur: 0 },
+      { ...pose, wipeProgress: 1, blur: 0, shine: 0 },
       { x: layer.x, y: layer.y, w: layer.w, h: layer.h },
     );
     node.getLayer()?.batchDraw();
