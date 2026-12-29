@@ -1,3 +1,4 @@
+import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { CutoutPanel } from '@/app/shell/inspector/CutoutPanel';
 import { ChartColumn, Scissors } from 'lucide-react';
 import { PhotoControls } from '@/app/shell/inspector/PhotoControls';
@@ -263,14 +264,36 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
     onClick: () => setSheet('add'),
   };
 
+  const animateItem: MobileToolItem = {
+    id: 'animate',
+    label: t('mobile.toolbar.animate'),
+    icon: Clapperboard,
+    onClick: () => setAnimate(true),
+  };
+
+  // The target may be off the board or transparent at the current time.
+  const layersItem: MobileToolItem = {
+    id: 'layers',
+    label: t('mobile.toolbar.layers'),
+    icon: LayersIcon,
+    onClick: () => {
+      if (animate) useAnimationPlaybackStore.getState().pause();
+      setSheet('layers');
+    },
+  };
+
   const animateItems: MobileToolItem[] = [
     {
       id: 'motion',
       label: t('mobile.toolbar.effects'),
       icon: SlidersHorizontal,
       accent: true,
-      onClick: () => setSheet('motion'),
+      onClick: () => {
+        useAnimationPlaybackStore.getState().pause();
+        setSheet('motion');
+      },
     },
+    layersItem,
     {
       id: 'motionThemes',
       label: t('mobile.toolbar.themes'),
@@ -372,6 +395,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
               },
             ]
           : []),
+        animateItem,
         {
           id: 'arrange',
           label: t('mobile.toolbar.arrange'),
@@ -390,12 +414,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           icon: Trash2,
           onClick: () => deleteSelectedLayers(project.id),
         },
-        {
-          id: 'layers',
-          label: t('mobile.toolbar.layers'),
-          icon: LayersIcon,
-          onClick: () => setSheet('layers'),
-        },
+        layersItem,
         ...(aiEnabled
           ? [
               {
@@ -420,12 +439,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
           icon: Palette,
           onClick: () => setSheet('color'),
         },
-        {
-          id: 'layers',
-          label: t('mobile.toolbar.layers'),
-          icon: LayersIcon,
-          onClick: () => setSheet('layers'),
-        },
+        layersItem,
         ...(aiEnabled
           ? [
               {
@@ -436,12 +450,7 @@ export function MobileEditor({ project, onBack }: MobileEditorProps) {
               },
             ]
           : []),
-        {
-          id: 'animate',
-          label: t('mobile.toolbar.animate'),
-          icon: Clapperboard,
-          onClick: () => setAnimate(true),
-        },
+        animateItem,
         {
           id: 'export',
           label: t('mobile.toolbar.export'),

@@ -1,3 +1,4 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { GlassSlider } from '@/components/glass';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils/cn';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
-import { findLayerInArtboard, flattenLayers } from '@/editor/utils/layers';
+import { findLayerInArtboard } from '@/editor/utils/layers';
 import { isEditableMotion } from '@/editor/animation/keyframes';
 import { isEditableKeyboardTarget } from '@/app/keyboardGuards';
 import { useTimelineStore } from '@/lib/state/timelineStore';
@@ -66,10 +67,7 @@ export function AnimationTransport() {
     };
   }, [setDockHeight, visible]);
 
-  const hasAnimation =
-    !!artboard &&
-    (!!artboard.camera ||
-      flattenLayers(artboard.layers).some((l) => l.animation !== undefined));
+  const hasAnimation = !!artboard && isArtboardAnimatable(artboard);
 
   const playing = status === 'playing';
   const toggle = () => {

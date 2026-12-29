@@ -28,7 +28,7 @@ import { drawMaskPath } from './maskClip';
 import { useAssetImage, useAssetPreview } from './useAssetImage';
 import type { PreviewImage } from './imagePreviews';
 import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
-import { notifyContentChanged, PART_WRAPPER } from './contentSurface';
+import { LAYER_WRAPPER, notifyContentChanged, PART_WRAPPER } from './contentSurface';
 import { chartGroup } from '@/editor/charts/chartLayers';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
@@ -475,6 +475,29 @@ function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
 /** Re-renders only when its own layer, locale or selected members change.
  * Project edits keep the identity of every layer they do not touch. */
 export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
+
+type ArtworkProps = LayerRendererProps & {
+  wrappers?: React.RefObject<Map<string, Konva.Group>>;
+};
+
+/** Even still thumbnails need the resting transform and the correct card face.
+ * The wrapper moves with playback. Its child keeps the editable coordinates. */
+export function Artwork({ wrappers, ...props }: ArtworkProps) {
+  const { layer } = props;
+  return (
+    <Group
+      name={LAYER_WRAPPER}
+      ref={(node) => {
+        if (node) {
+          wrappers?.current.set(layer.id, node);
+          restWrapper(node, layer);
+        } else wrappers?.current.delete(layer.id);
+      }}
+    >
+      <LayerRenderer {...props} />
+    </Group>
+  );
+}
 
 /** The children of a group. A card has a group for each side, and shows the one
  * that faces the viewer. */

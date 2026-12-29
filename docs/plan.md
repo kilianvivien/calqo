@@ -118,10 +118,9 @@ preview.
 
 ### 1. GPU renderer gate · Core
 
-- [ ] Define a renderer interface covering drawing, hit testing, text, blends,
-      masks, effects and frame capture. Put today's Konva renderer behind it
-      without visible changes. Done for exports. The editing canvas stays on
-      Konva, so it does not need one yet.
+- [x] The editing renderer draws the artwork on desktop, phone and in thumbnails,
+      handles hit testing and captures the canvas. The offscreen interface covers
+      frame rendering and capture for exports. Both keep Konva for artwork.
 - [x] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
       textures and keep Calqo's existing text and path engines as the source
       of shapes, so line breaks and outlines cannot drift. Start with photo
@@ -215,15 +214,11 @@ layers do not cut through each other.
 - [x] **First group** — Card flip with a different back, perspective tilt and
       swing, layered depth with camera push or pan, folding panels, and flip,
       cube and stack transitions between boards.
-- [ ] **Photo depth** — Separate the subject from its background, fill the gap
-      behind it and move the two planes. Limit the movement to what the fill
-      can hide.
-- [ ] **3D type** — Letters that turn or fold in one after another, and a
-      layered extrusion with an adjustable angle and color. The letters are done, the
-      extrusion is open.
-- [ ] **Next** *(needs GPU)* — Page curl, cloth-like waves, a light that moves
-      across tilted cards, depth of field, and a tilted phone or poster mockup
-      that shows another board.
+- [x] **Photo depth** — After background removal, fill behind the cutout and
+      move the two editable planes in a short loop. See the [limits](plan-1.4.0.md#drawing-and-exports).
+- [x] **3D type** — Letter turns and editable extrusion with depth, angle and side color.
+- [x] **Surface effects** — Page curl, fabric wave, moving light and a shifting
+      band of focus with WebGL 2. Phone and poster mockups use a snapshot of another board.
 - [x] **Rendering check first** — Konva has no perspective transform. Compare a
       textured mesh with a WebGPU plane on a card flip and a tilted photo
       before building the interface. If neither is sharp and fast enough on

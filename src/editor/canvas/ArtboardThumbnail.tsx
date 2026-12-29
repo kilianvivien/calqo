@@ -4,8 +4,8 @@ import { memo, useMemo, useRef } from 'react';
 import { Layer, Stage } from 'react-konva';
 import { useSettled } from '@/lib/utils/interaction';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
-import { ArtboardBackground } from './ArtboardBackground';
-import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
+import type { NodeRegistry } from './LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { useCanvasFontsReady } from './canvasFonts';
 import { PreviewScaleContext } from './useAssetImage';
 
@@ -20,7 +20,7 @@ interface ArtboardThumbnailProps {
 const noop = () => {};
 
 /** Static, non-interactive miniature of an artboard — its background plus every
- * layer rendered through the shared {@link LayerRenderer} so the preview matches
+ * layer rendered through the shared artwork renderer so the preview matches
  * the live canvas exactly. Scaled to fit the given box; pointer events are left
  * to the surrounding tile (this Stage doesn't listen). Used by the artboard
  * overview grid. It waits for a drag or typing to finish before it updates. */
@@ -75,9 +75,9 @@ const Thumbnail = memo(function Thumbnail({
         clipHeight={artboard.height}
       >
         <PreviewScaleContext.Provider value={scale}>
-          <ArtboardBackground background={view.background} width={artboard.width} height={artboard.height} />
+          <editingRenderer.Background background={view.background} width={artboard.width} height={artboard.height} />
           {resolveMasks(view.layers).map((layer) => (
-            <LayerRenderer
+            <editingRenderer.Artwork
               key={layer.id}
               layer={layer}
               activeLocale={project.activeContentLocale}

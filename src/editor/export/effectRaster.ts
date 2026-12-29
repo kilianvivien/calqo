@@ -32,6 +32,15 @@ export async function rasterizeEffects(
   locale: string,
   pixelRatio = 1,
 ): Promise<EffectRaster | null> {
+  // Bake just the surface at rest. The HTML wrapper supplies the tilt and
+  // animation, so applying them to these pixels would turn the layer twice.
+  if (layer.space?.surface) {
+    const { surface, strength } = layer.space;
+    const picture = await rasterizeTilted({
+      ...layer, x: 0, y: 0, rotation: 0, opacity: 1, space: { surface, strength },
+    }, locale, pixelRatio);
+    return picture && { ...picture, placed: undefined };
+  }
   const { images, revoke } = await loadImages({
     ...artboard,
     layers: [layer],

@@ -61,6 +61,21 @@ Choisissez un aperçu pour examiner son fichier de projet, ou
 [parcourez les 90 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
 remplacez les textes, couleurs et images d’exemple par les vôtres.
 
+## Essayer la 3D sur la branche 1.4.0
+
+Sélectionnez un calque et ouvrez **3D** dans les propriétés. Pour un texte,
+cochez **Extruder le texte** et réglez la profondeur, l’angle et la couleur des
+côtés. Pour une photo, supprimez le fond puis choisissez **Ajouter du relief**.
+Le sujet et le fond ont chacun leur mouvement. Choisissez un effet de **Surface**
+et lancez la lecture dans **Animation**. Ces effets nécessitent WebGL 2 et
+restent fixes en HTML.
+
+Avec deux plans de travail, ouvrez **Maquette** dans les réglages du plan pour
+insérer une capture de l’autre plan dans un téléphone ou une affiche.
+Consultez les [notes de la 1.4.0](docs/plan-1.4.0.md) pour les limites et les
+vérifications sur Mac. Sauvegardez vos projets avant de les modifier. La version
+1.3 ne peut pas ouvrir le nouveau format.
+
 ## Nouveautés de la 1.3.0
 
 - **Vitesse** — Déplacer, annuler et zoomer ne redessinent que ce qui change. Les grandes photos et les exports ne bloquent plus l’éditeur.

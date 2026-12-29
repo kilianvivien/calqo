@@ -243,7 +243,7 @@ export function evaluateLayerInto(
     else applyProp(out, track.prop, value);
   }
   if (layerAnim?.space)
-    composePlane(out, layerAnim.space, clip.camera, camera);
+    composePlane(out, layerAnim.space, clip.camera, camera, tMs / clip.sceneDuration);
   return out;
 }
 

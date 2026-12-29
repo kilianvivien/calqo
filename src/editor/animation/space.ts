@@ -104,6 +104,8 @@ export interface CompiledSpace {
   lens: number;
   tiltX: number;
   tiltY: number;
+  surface?: LayerSpace['surface'];
+  strength?: number;
   hideBack: boolean;
   /** Only layers that lie directly on the board are seen by the camera. */
   onBoard: boolean;
@@ -123,6 +125,7 @@ export interface CompiledCamera {
 
 /** One layer in space at one moment. */
 export interface LayerPose {
+  surface?: { kind: NonNullable<LayerSpace['surface']>; strength: number; phase: number };
   /** The layer's own turn around a point of the board. */
   turn: { x: number; y: number; tiltX: number; tiltY: number; lens: number } | null;
   camera: {
@@ -147,7 +150,11 @@ export const RESTING_CAMERA: Readonly<CameraPose> = Object.freeze({
 });
 
 export const isTilted = (space: LayerSpace | undefined): boolean =>
-  !!space && ((space.tiltX ?? 0) % 360 !== 0 || (space.tiltY ?? 0) % 360 !== 0);
+  !!space && (
+    !!space.surface ||
+    (space.tiltX ?? 0) % 360 !== 0 ||
+    (space.tiltY ?? 0) % 360 !== 0
+  );
 
 /** A group with a front and a back. */
 export const isCard = (layer: CalqoLayer): boolean =>
@@ -166,6 +173,8 @@ export function compiledSpace(
     lens: Math.max(1, w, h) * (space.perspective ?? DEFAULT_PERSPECTIVE),
     tiltX: space.tiltX ?? 0,
     tiltY: space.tiltY ?? 0,
+    surface: space.surface,
+    strength: space.strength,
     hideBack: space.backface === 'hidden',
     onBoard: !!board,
     distance,
@@ -298,6 +307,7 @@ export function composePlane(
   space: CompiledSpace,
   board: CompiledCamera | undefined,
   camera: CameraPose | null,
+  phase = 0,
 ): void {
   const { box } = space;
   const tiltX = space.tiltX + out.tiltX;
@@ -335,7 +345,9 @@ export function composePlane(
     if (seen && space.covers) own.scale *= coverScale(space, board, own);
     pose.camera = own;
   }
-  if (!pose.turn && !pose.camera) return;
+  if (space.surface)
+    pose.surface = { kind: space.surface, strength: space.strength ?? 0.6, phase };
+  if (!pose.turn && !pose.camera && !pose.surface) return;
   out.pose = pose;
   out.plane = poseHomography(pose, flatMatrix(box, out));
   const back = Math.cos(tiltX * RAD) * Math.cos(tiltY * RAD) < 0;

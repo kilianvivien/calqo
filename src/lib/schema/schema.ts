@@ -1149,6 +1149,8 @@ const layerTilt = z.number().min(-360).max(360);
 /** How a flat layer stands in space when nothing animates (schema v4). It is a
  * turned picture: layers do not cut through each other, and keep their order. */
 export const layerSpaceSchema = z.object({
+  surface: z.enum(['curl', 'wave', 'light', 'focus']).optional(),
+  strength: z.number().min(0).max(1).optional(),
   /** Degrees around the horizontal and the vertical axis. */
   tiltX: layerTilt.optional(),
   tiltY: layerTilt.optional(),
@@ -1377,6 +1379,11 @@ export const textHighlightSchema = z.object({
   opacity: z.number().min(0).max(1).default(1),
 });
 export const textEffectsSchema = z.object({
+  extrusion: z.object({
+    depth: z.number().int().min(1).max(48),
+    angle: z.number().min(-180).max(180),
+    color: hexish,
+  }).optional(),
   /** Glyph fill. Overrides `style.color`, which stays the fallback colour. */
   fill: fillSchema.optional(),
   /** Outer outlines behind the glyphs, innermost first. */

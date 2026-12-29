@@ -4,6 +4,7 @@ import {
   multiply,
   project,
   type Homography,
+  type LayerPose,
 } from '@/editor/animation/space';
 import { drawMeshCard } from '@/editor/rendering/meshCard';
 
@@ -32,10 +33,37 @@ uniform mat3 back;
 uniform vec3 origin;
 uniform vec2 size;
 uniform bool exact;
+uniform int effect;
+uniform float strength;
+uniform float phase;
 out vec4 result;
 void main(){
   vec3 at=back*vec3(origin.x+gl_FragCoord.x,origin.y+origin.z-gl_FragCoord.y,1.);
   vec2 uv=at.xy/at.z/size;
+  float time=phase*6.2831853;
+  float shade=1.;
+  float shine=0.;
+  if(effect==1 && strength>0.){
+    // Roll the lower right corner back over the front along a diagonal.
+    float fold=2.-strength*(.45-.33*cos(time));
+    float d=uv.x+uv.y-fold;
+    if(d>0.){
+      float span=.5*(2.-fold);
+      if(d>span) uv=vec2(-1.);
+      else {
+        uv-=vec2(d*1.5);
+        shade=.66+.25*sin(3.14159*d/span);
+        shine=.11;
+      }
+    } else shade-=.35*strength*exp(28.*d);
+  } else if(effect==2){
+    float angle=uv.x*10.-time;
+    uv.y=(uv.y-.5-.055*strength*sin(angle))/(1.-.11*strength)+.5;
+    shade-=.18*strength*(1.+cos(angle));
+  } else if(effect==3){
+    float band=(uv.x+.28*uv.y-(-.5+2.28*phase))/.12;
+    shine=.7*strength*exp(-band*band);
+  }
   vec2 dx=dFdx(uv),dy=dFdy(uv);
   vec2 edge=min(uv,1.-uv)/max(abs(dx)+abs(dy),vec2(1e-6))+.5;
   float inside=clamp(min(edge.x,edge.y),0.,1.);
@@ -44,7 +72,23 @@ void main(){
     if(uv.x<0.||uv.y<0.||uv.x>=1.||uv.y>=1.) result=vec4(0.);
     else { vec4 c=texelFetch(picture,ivec2(uv*size),0); result=c.a<.5?vec4(0.):vec4(c.rgb/c.a,1.); }
   }
-  else result=textureGrad(picture,uv,dx,dy)*inside;
+  else {
+    vec4 c=textureGrad(picture,uv,dx,dy);
+    if(effect==4){
+      // The inverse projection's homogeneous weight is reciprocal camera
+      // distance, normalized to the resting plane. Sweep focus through it.
+      float focalDistance=1.-.22*cos(time);
+      float confusion=abs(1.-focalDistance*at.z);
+      float radius=min(1.,confusion*2.5)*strength*min(24.,max(size.x,size.y)*.035);
+      for(int i=1;i<=16;i++){
+        float a=float(i)*2.399963;
+        vec2 delta=vec2(cos(a),sin(a))*sqrt(float(i)/16.)*radius/size;
+        c+=textureGrad(picture,uv+delta,dx,dy);
+      }
+      c/=17.;
+    }
+    result=vec4(mix(c.rgb*shade,vec3(c.a),shine),c.a)*inside;
+  }
 }`;
 
 interface Painter {
@@ -58,6 +102,7 @@ interface Painter {
     region: { x: number; y: number; width: number; height: number },
     /** `fine` reads several pixels of the picture for one of the target. */
     quality: 'exact' | 'plain' | 'fine',
+    surface?: LayerPose['surface'],
   ): boolean;
 }
 
@@ -90,6 +135,9 @@ function createPainter(): Painter | null {
   const [back, origin, size, exactly] = ['back', 'origin', 'size', 'exact'].map(
     uniform,
   );
+  const effect = uniform('effect');
+  const strength = uniform('strength');
+  const phase = uniform('phase');
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -100,7 +148,7 @@ function createPainter(): Painter | null {
   return {
     canvas,
     limit: Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE)),
-    paint(picture, m, region, quality) {
+    paint(picture, m, region, quality, surface) {
       const exact = quality === 'exact';
       if (gl.isContextLost()) return false;
       const { width, height } = region;
@@ -148,6 +196,12 @@ function createPainter(): Painter | null {
       );
       gl.uniform2f(size, picture.canvas.width, picture.canvas.height);
       gl.uniform1i(exactly, exact ? 1 : 0);
+      gl.uniform1i(
+        effect,
+        surface ? { curl: 1, wave: 2, light: 3, focus: 4 }[surface.kind] : 0,
+      );
+      gl.uniform1f(strength, surface?.strength ?? 0);
+      gl.uniform1f(phase, surface?.phase ?? 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return gl.getError() === gl.NO_ERROR && !gl.isContextLost();
     },
@@ -165,6 +219,8 @@ function getPainter(): Painter | null {
   }
   return painter;
 }
+
+export const supportsSurface = () => !!getPainter();
 
 /** Largest side a picture may have. */
 export const planePictureLimit = (): number => getPainter()?.limit ?? 4096;
@@ -220,6 +276,7 @@ export function paintPlane(
   picture: PlanePicture,
   m: Homography,
   exact = false,
+  surface?: LayerPose['surface'],
 ): void {
   const back = invert(m);
   // Edge-on there is nothing to see.
@@ -230,7 +287,7 @@ export function paintPlane(
   context.setTransform(1, 0, 0, 1, 0, 0);
   const own = getPainter();
   const quality = exact ? 'exact' : shrinks(m, picture) ? 'fine' : 'plain';
-  if (own?.paint(picture, back, region, quality)) {
+  if (own?.paint(picture, back, region, quality, surface)) {
     context.imageSmoothingEnabled = false;
     context.drawImage(
       own.canvas,

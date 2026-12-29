@@ -1872,6 +1872,15 @@ export function updateLayerPresetParams(
   );
 }
 
+function stripMotion(layer: CalqoLayer) {
+  delete layer.animation;
+  if (layer.space?.surface) {
+    delete layer.space.surface;
+    delete layer.space.strength;
+    if (!Object.keys(layer.space).length) delete layer.space;
+  }
+}
+
 /** Remove all animation from a layer. */
 export function clearLayerAnimation(
   projectId: string,
@@ -1886,7 +1895,7 @@ export function clearLayerAnimation(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers as CalqoLayer[], layerId, (layer) => {
-        delete layer.animation;
+        stripMotion(layer);
       });
     },
     options,
@@ -2282,7 +2291,7 @@ export function clearArtboardAnimation(
       if (!artboard) return;
       const strip = (layers: CalqoLayer[]) => {
         for (const layer of layers) {
-          delete layer.animation;
+          stripMotion(layer);
           if (layer.type === 'group') strip(layer.children as CalqoLayer[]);
         }
       };

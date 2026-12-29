@@ -27,7 +27,6 @@ import {
 } from 'react';
 import {
   Arrow,
-  Group,
   Image as KonvaImage,
   Layer,
   Line,
@@ -83,7 +82,6 @@ import {
 import {
   applyWrapperOverride,
   resetWrapper,
-  restWrapper,
 } from '@/editor/animation/wrapperNode';
 import {
   isEditableKeyboardTarget,
@@ -103,19 +101,14 @@ import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
 import { isSvgFile } from '@/lib/utils/svg';
 import { TextEditOverlay } from './TextEditOverlay';
-import {
-  LayerRenderer,
-  type NodeRegistry,
-} from './LayerRenderer';
+import type { LayerClickInfo, NodeRegistry } from './LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { endTextResize, reflowTextBox, textResizePatch } from './liveTextBox';
 import { useStableLayerHandlers } from './useStableLayerHandlers';
 import {
   ignoreStageWheel,
-  installContentSurface,
-  LAYER_WRAPPER,
   type ContentSurface,
 } from './contentSurface';
-import { ArtboardBackground } from './ArtboardBackground';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { registerStageSampler } from './stageSampler';
 import { registerStagePoint } from './stagePoint';
@@ -139,7 +132,6 @@ import {
   type MarqueeMode,
   type MarqueeOp,
 } from './selectionHits';
-import type { LayerClickInfo } from './LayerRenderer';
 import {
   draftMeasure,
   isLinearShape,
@@ -357,7 +349,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const attachContentLayer = useCallback((node: Konva.Layer | null) => {
     contentSurface.current?.uninstall();
     contentLayerRef.current = node;
-    contentSurface.current = node && installContentSurface(node);
+    contentSurface.current = node && editingRenderer.attach(node);
   }, []);
   /** Positions of the nodes in an in-flight move, so Escape can put them back. */
   const moveOrigins = useRef<
@@ -1266,7 +1258,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     try {
-      const sampled = stage.toCanvas({
+      const sampled = editingRenderer.capture(stage, {
         x: pointer.x,
         y: pointer.y,
         width: 1,
@@ -1581,7 +1573,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const pointer = stage?.getPointerPosition();
     if (!stage || !pointer) return [];
     const stack: string[] = [];
-    for (const shape of [...stage.getAllIntersections(pointer)].reverse()) {
+    for (const shape of [...editingRenderer.intersections(stage, pointer)].reverse()) {
       const id = layerChainFor(shape).at(-1);
       const layer = id ? artboard.layers.find((l) => l.id === id) : undefined;
       if (
@@ -1627,7 +1619,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const updateHover = (evt: MouseEvent) => {
     const stage = stageRef.current;
     const pointer = stage?.getPointerPosition();
-    const shape = stage && pointer ? stage.getIntersection(pointer) : null;
+    const shape = stage && pointer ? editingRenderer.hitTest(stage, pointer) : null;
     const id = shape
       ? evt.altKey
         ? null
@@ -2332,7 +2324,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             listening={!pinching && layersInteractive}
           >
             {/* Blend modes sample only pixels in the same canvas. */}
-            <ArtboardBackground
+            <editingRenderer.Background
               background={previewView.background}
               width={artboard.width}
               height={artboard.height}
@@ -2340,31 +2332,17 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             {renderedLayers
               .filter((l) => !pathMode || l.id !== editingPath?.id)
               .map((layer) => (
-                // Transient animation wrapper (§4.2): identity in Design mode, driven
-                // by the evaluator during Animate playback. The base node still
-                // registers itself in `nodeRefs`, so selection/transform are
-                // unaffected by this extra group.
-                <Group
+                <editingRenderer.Artwork
                   key={layer.id}
-                  name={LAYER_WRAPPER}
-                  ref={(node) => {
-                    if (node) {
-                      wrapperRefs.current.set(layer.id, node);
-                      restWrapper(node, layer);
-                    }
-                    else wrapperRefs.current.delete(layer.id);
-                  }}
-                >
-                  <LayerRenderer
-                    layer={layer}
-                    zoom={hitZoom}
-                    selectedIds={selectedLayerIds}
-                    interactive={layer.id !== 'carousel-bg-' + artboard.id}
-                    activeLocale={project.activeContentLocale}
-                    nodeRefs={nodeRefs}
-                    {...layerHandlers}
-                  />
-                </Group>
+                  wrappers={wrapperRefs}
+                  layer={layer}
+                  zoom={hitZoom}
+                  selectedIds={selectedLayerIds}
+                  interactive={layer.id !== 'carousel-bg-' + artboard.id}
+                  activeLocale={project.activeContentLocale}
+                  nodeRefs={nodeRefs}
+                  {...layerHandlers}
+                />
               ))}
             <CarouselGuides artboard={artboard} />
             <LayoutGridOverlay artboard={artboard} zoom={zoom} />

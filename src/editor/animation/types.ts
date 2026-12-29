@@ -10,7 +10,7 @@ import type { AnimProp, Easing, PaintTrack, RevealSplit } from '@/lib/schema';
 
 /** Bumped whenever compiled output for the same input could change. Part of the
  * cache key so stale compiled clips are never served across a compiler change. */
-export const COMPILER_VERSION = 4 as const;
+export const COMPILER_VERSION = 5 as const;
 
 /** The wrapper-node identity: transforms compose over this (§4.2). */
 export interface WrapperOverride {

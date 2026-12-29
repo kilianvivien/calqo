@@ -358,6 +358,10 @@ presets or keyframes:
   in degrees, optional \`pivotX\`/\`pivotY\` (0-1), \`perspective\` (0.6-10, smaller
   is stronger), \`backface\` ("visible"|"hidden"). \`null\` lays it flat. Keep text
   under about 30 degrees.
+- A WebGL 2 surface loops once per scene: \`space.surface\` ("wave", "curl",
+  "light" or "focus") with optional \`strength\` (0-1). HTML uses a still surface with layer motion.
+- Extrude editable type with \`textEffects.extrusion\`: \`{ "depth": 8, "angle": 45,
+  "color": "#334155" }\`. Depth is 1-48 whole pixels and angle is -180 to 180 degrees.
 - A card is a group in which some children have \`"back": true\`. It shows one side
   at a time; \`flip\` and \`turn\` show both. Give each side its own background.
 - \`setCamera\` moves the camera during the scene: \`{ "type": "setCamera", "camera":

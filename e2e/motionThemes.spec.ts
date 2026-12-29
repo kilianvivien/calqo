@@ -111,10 +111,22 @@ test('saves the motion of a design, attaches it to a brand and finds it first', 
     window.dispatchEvent(new CustomEvent('calqo:open-ai-settings'));
   });
   await dialog(page).getByRole('tab', { name: 'Brand' }).click();
-  await dialog(page)
+  const [themeId] = await dialog(page)
     .getByLabel(/^Animation theme/)
     .selectOption({ label: 'Night shift' });
   await page.keyboard.press('Escape');
+
+  // Settings updates optimistically. Confirm the write before openStarter
+  // navigates away and cancels outstanding IndexedDB transactions.
+  await expect.poll(() =>
+    page.evaluate(async () => {
+      const path = '/src/editor/brand/brandService.ts';
+      const { listBrandProfiles } = await import(/* @vite-ignore */ path);
+      const profiles = await listBrandProfiles();
+      return profiles.find((p: { name: string }) => p.name === 'Bar Lune')
+        ?.motionThemeId;
+    }),
+  ).toBe(themeId);
 
   await openStarter(page, 'quote-serif');
   await openThemes(page);

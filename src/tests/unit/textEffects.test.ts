@@ -514,3 +514,18 @@ describe('fitted curve presets', () => {
     });
   });
 });
+
+it('extrudes editable glyphs back to front in the canvas and SVG', () => {
+  const extrusion = { angle: 90, depth: 4, color: '#334455' };
+  const layer = textLayer({ textEffects: { extrusion } });
+  const specs = textNodeSpecs(layer, 'fr', null, measure);
+  expect(specs.map(s => s.config.y)).toEqual([4, 3, 2, 1, 0]);
+  expect(specs[0].config.fill).toBe(extrusion.color);
+  expect(specs.at(-1)?.key).toBe('main');
+  expect(textEffectsSvg(layer, 'fr', [], measure)).toContain('translate(0 4)');
+  expect(textLayerSchema.safeParse({ ...layer, textEffects: {
+    extrusion: { ...extrusion, depth: 5000 },
+  } }).success).toBe(false);
+  applyLayerPatch(layer, { textEffects: { extrusion: undefined } });
+  expect(layer.textEffects).toBeUndefined();
+});

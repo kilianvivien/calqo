@@ -1,3 +1,4 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { GlassSlider } from '@/components/glass';
 import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +30,6 @@ import {
   TEXT_PRESET_KINDS,
   MAX_SCENE_DURATION_MS,
   MIN_SCENE_DURATION_MS,
-  type CalqoLayer,
   type ClipSettings,
   type Easing,
   type LayerAnimation,
@@ -72,13 +72,6 @@ const MIN_PRESET_DURATION_MS = 100;
 /** Sliders step in 50 ms up to this span, then in 100 ms so a long scene stays
  * draggable end to end. */
 const COARSE_STEP_ABOVE_MS = 10_000;
-
-function isAnimated(layers: CalqoLayer[]): boolean {
-  return layers.some(
-    (layer) =>
-      layer.animation || (layer.type === 'group' && isAnimated(layer.children)),
-  );
-}
 
 /** The Animate-mode inspector: scene timing + per-slot preset authoring for the
  * selected layer. Preset knowledge is read from `PRESET_CATALOG`, never
@@ -155,7 +148,7 @@ export function AnimationInspector() {
 
   const sceneDuration = artboard.timing?.duration ?? 5000;
   const fps = project.clipSettings?.fps ?? 30;
-  const animated = !!artboard.camera || isAnimated(artboard.layers);
+  const animated = isArtboardAnimatable(artboard);
   const editableMotion = isEditableMotion(layer?.animation, sceneDuration);
 
   return (
@@ -389,7 +382,7 @@ export function AnimationInspector() {
           {artboard.layers.some(({ id }) => id === layer.id) && (
             <LayerDepth projectId={project.id} layer={layer} />
           )}
-          {layer.animation && (
+          {(layer.animation || layer.space?.surface) && (
             <button
               type="button"
               onClick={() => clearLayerAnimation(project.id, layer.id)}

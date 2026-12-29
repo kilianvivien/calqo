@@ -135,7 +135,7 @@ export function safeImportProject(raw: unknown): ImportResult {
 
 function anyLayerAnimated(layers: CalqoLayer[]): boolean {
   return layers.some((layer) => {
-    if (layer.animation) return true;
+    if (layer.animation || layer.space?.surface) return true;
     if (layer.type === 'group') return anyLayerAnimated(layer.children);
     return false;
   });

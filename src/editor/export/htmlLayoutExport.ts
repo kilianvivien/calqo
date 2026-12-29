@@ -153,6 +153,8 @@ function collectAnimation(
   camera: boolean,
 ): void {
   if (!layer.visible) return;
+  if (layer.space?.surface)
+    warnings.push({ tier: 'approximated', code: 'animationDowngrade', layerName: layer.name });
   const moves = !!layer.animation || isTilted(layer.space) || camera;
   const box: LayerBox = { x: layer.x, y: layer.y, w: layer.w, h: layer.h };
 
@@ -268,6 +270,7 @@ export function rasterReasonForLayer(
   layer: CalqoLayer,
 ): HtmlRasterReason | null {
   if (
+    layer.space?.surface ||
     layer.effects?.stack?.length ||
     layer.effects?.shadow ||
     (layer.type !== 'image' && layer.effects?.blur)
@@ -326,7 +329,7 @@ function textEffectsCssNative(layer: TextLayer): boolean {
   const fx = layer.textEffects ?? {};
   const fill = fx.fill;
   const gradient = fill?.type === 'linear' || fill?.type === 'radial';
-  if (fx.shape || fx.outlines?.length) return false;
+  if (fx.extrusion || fx.shape || fx.outlines?.length) return false;
   if (fill && fill.type !== 'solid' && !gradient) return false;
   // Clipped gradient text draws text-shadow over the glyphs.
   if (gradient && (fx.highlight || layer.style.shadow)) return false;

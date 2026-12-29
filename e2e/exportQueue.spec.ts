@@ -214,17 +214,20 @@ test('a phone animates a layer and exports it', async ({ page }) => {
   await addProject(page, 1000);
   await page.reload();
   await page.getByRole('button', { name: /Queue/ }).first().click();
+  // Select the title at rest, before its entrance takes it off the board.
+  await page.locator('.konvajs-content').first().click();
+  await expect(page.getByRole('button', { name: 'Text', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Animate' }).click();
   const time = page.getByText(/^\d\.\d \/ 1\.0$/);
   await expect(time).toHaveText('0.0 / 1.0');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(time).not.toHaveText('0.0 / 1.0');
 
-  // Choose another effect for the title.
-  await page
-    .locator('.konvajs-content')
-    .first()
-    .click({ position: { x: 187, y: 392 } });
+  // A moving title can be outside the board. The layer list freezes the
+  // preview and still lets the user choose the title at that instant.
+  await page.getByRole('button', { name: 'Layers', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Title' }).click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Effects' }).click();
   const enter = page.getByRole('radiogroup', { name: 'Enter' });
   await enter.getByRole('radio', { name: 'Fade' }).click();

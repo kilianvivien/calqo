@@ -59,6 +59,19 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 90 templates](public/starters/).
 In Calqo, open a template and replace the sample copy, colors and images with your own.
 
+## Try motion and depth on the 1.4.0 branch
+
+Select a layer and open **3D** in Properties. On text, turn on **Extrude text**
+to set the depth, angle and side color. On a photo, remove the background first,
+then choose **Add photo depth** to create two layers with editable motion.
+Choose a **Surface** effect and press Play in Animate to see it loop.
+Surface effects need WebGL 2 and appear as still images in HTML.
+
+With two boards, open **Artboard settings → Board mockup** to put a snapshot
+of one design inside a phone or poster on the other. See the
+[1.4.0 notes](docs/plan-1.4.0.md) for export limits and outstanding Mac checks.
+Back up projects before editing. Version 1.3 cannot open the new project format.
+
 ## What's new in 1.3.0
 
 - **Speed** — Dragging, undo and zoom redraw only what changed. Large photos and exports no longer block the editor.

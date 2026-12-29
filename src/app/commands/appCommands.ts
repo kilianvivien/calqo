@@ -1,6 +1,7 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { addChart } from '@/editor/commands/chartCommands';
 import { requestTabClose, requestQuit } from './documentClose';
-import { findLayer, flattenLayers } from '@/editor/utils/layers';
+import { findLayer } from '@/editor/utils/layers';
 import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import i18n from '@/lib/i18n';
 import {
@@ -650,14 +651,10 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
         useWorkspaceStore.getState().modeByProject[project.id] !== 'animate',
       ),
     };
-  if (id === 'view.play')
-    return {
-      enabled:
-        inAnimateMode() &&
-        flattenLayers(activeArtboard()?.layers ?? []).some(
-          (layer) => layer.animation !== undefined,
-        ),
-    };
+  if (id === 'view.play') {
+    const board = activeArtboard();
+    return { enabled: inAnimateMode() && !!board && isArtboardAnimatable(board) };
+  }
   if (id === 'edit.paste') return { enabled: true };
   if (id === 'edit.copyStyle') return { enabled: selectedCount === 1 };
   if (id === 'edit.pasteStyle' || id === 'edit.pasteStyleParts')

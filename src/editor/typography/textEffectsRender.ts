@@ -73,6 +73,15 @@ export function needsTextSpecs(layer: TextLayer): boolean {
   return Boolean(layer.textEffects) || isRichText(layer);
 }
 
+/** Back to front, at most one pixel between successive silhouettes. */
+export function extrusionOffsets({ depth, angle }: { depth: number; angle: number }) {
+  const rad = angle * Math.PI / 180;
+  return Array.from({ length: depth }, (_, i) => ({
+    x: (depth - i) * Math.cos(rad),
+    y: (depth - i) * Math.sin(rad),
+  }));
+}
+
 export function textNodeSpecs(
   layer: TextLayer,
   locale: string,
@@ -168,6 +177,15 @@ export function textNodeSpecs(
   for (const outline of outlines) {
     reach += outline.width;
     reaches.push(reach);
+  }
+  const side = fx.extrusion;
+  if (side) {
+    extrusionOffsets(side).forEach(({ x, y }, i) => {
+      specs.push(glyphs(`side${i}`, {
+        x, y, fill: side.color, stroke: side.color,
+        strokeWidth: reach * 2 + 0.5, lineJoin: 'round',
+      }));
+    });
   }
   if (layer.sticker) {
     specs.push(

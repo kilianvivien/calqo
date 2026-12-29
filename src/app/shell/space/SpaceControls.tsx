@@ -9,6 +9,7 @@ import {
   isTilted,
 } from '@/editor/animation/space';
 import { Section, SliderField } from '../inspector/inspectorFields';
+import { PhotoDepth, SurfaceControls } from './DepthControls';
 import { TiltPad } from './TiltPad';
 
 const PIVOTS = {
@@ -29,10 +30,12 @@ export function SpaceControls({
   projectId,
   layer,
   inGroup,
+  children,
 }: {
   projectId: string;
   layer: CalqoLayer;
   inGroup: boolean;
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation('editor');
   const { space } = layer;
@@ -48,9 +51,15 @@ export function SpaceControls({
   return (
     <Section
       title={t('space.title')}
-      defaultOpen={isTilted(space) || card || !!layer.back}
+      defaultOpen={
+        isTilted(space) || card || !!layer.back ||
+        (layer.type === 'text' && !!layer.textEffects?.extrusion)
+      }
       summary={
-        isTilted(space) ? `${Math.round(tiltY)}° · ${Math.round(tiltX)}°` : undefined
+        space?.surface ? t(`space.${space.surface}`) :
+        isTilted(space) ? `${Math.round(tiltY)}° · ${Math.round(tiltX)}°` :
+        layer.type === 'text' && layer.textEffects?.extrusion ? t('textFx.extrusion') :
+        undefined
       }
     >
       <div className="flex flex-col gap-1 py-1">
@@ -103,6 +112,10 @@ export function SpaceControls({
             ))}
           </select>
         </label>
+        <SurfaceControls space={space} set={set} />
+        {!inGroup && layer.type === 'image' && !layer.locked && (
+          <PhotoDepth key={layer.id} projectId={projectId} layer={layer} />
+        )}
         {!card && (
           <label className={check}>
             {t('space.backface')}
@@ -131,6 +144,7 @@ export function SpaceControls({
             />
           </label>
         )}
+        {children}
         <div className="flex flex-wrap gap-1">
           {card && (
             <button

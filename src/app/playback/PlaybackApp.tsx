@@ -1,3 +1,4 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Maximize, Pause, Play } from 'lucide-react';
@@ -5,7 +6,6 @@ import { GlassSegmentedControl } from '@/components/glass';
 import { resolveSequence } from '@/editor/animation/sceneSequence';
 import { ArtboardThumbnail } from '@/editor/canvas/ArtboardThumbnail';
 import { MotionThumbnail } from '@/editor/canvas/MotionThumbnail';
-import { flattenLayers } from '@/editor/utils/layers';
 import { appWindow } from '@/lib/adapters';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { cn } from '@/lib/utils/cn';
@@ -143,10 +143,7 @@ export function PlaybackApp({ source: opener }: { source: string }) {
       .catch(() => undefined);
   }, [name, t]);
 
-  const moves =
-    !!scene &&
-    (!!scene.board.camera ||
-      flattenLayers(scene.board.layers).some((layer) => layer.animation));
+  const moves = !!scene && isArtboardAnimatable(scene.board);
   const time = useCallback(() => clock.board(length), [clock, length]);
   const button =
     'grid size-8 place-items-center rounded-full text-white hover:bg-white/20';

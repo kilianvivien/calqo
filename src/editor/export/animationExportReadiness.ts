@@ -39,11 +39,11 @@ export function animWarningIdentity(warning: AnimExportWarning): string {
 // ---------------------------------------------------------------------------
 
 /** True when any layer in the artboard carries an animation block, or the camera
- * moves — the gate for offering MP4/GIF for this artboard. */
+ * moves, or a surface loops. Shared by playback and export. */
 export function isArtboardAnimatable(artboard: CalqoArtboard): boolean {
   return (
     !!artboard.camera ||
-    flattenLayers(artboard.layers).some((l) => l.animation !== undefined)
+    flattenLayers(artboard.layers).some((l) => l.animation !== undefined || !!l.space?.surface)
   );
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GlassButton } from '@/components/glass';
-import { Group, Layer, Stage } from 'react-konva';
+import { Layer, Stage } from 'react-konva';
 import type Konva from 'konva';
 import { carouselView } from '@/editor/carousel';
 import { compileClipCached } from '@/editor/animation/compiler';
@@ -10,10 +10,10 @@ import { LivePlayer } from '@/editor/rendering/livePlayer';
 import { canvasTextMetrics } from '@/editor/typography/richText';
 import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
 import { useReducedMotion } from '@/lib/utils/reducedMotion';
-import { ArtboardBackground } from './ArtboardBackground';
 import { useCanvasFontsReady } from './canvasFonts';
 import { resolveMasks } from './layerMask';
-import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
+import type { NodeRegistry } from './LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { PreviewScaleContext } from './useAssetImage';
 
 const noop = () => {};
@@ -129,33 +129,27 @@ export function MotionThumbnail({
         clipHeight={artboard.height}
       >
         <PreviewScaleContext.Provider value={scale}>
-          <ArtboardBackground
+          <editingRenderer.Background
             background={view.background}
             width={artboard.width}
             height={artboard.height}
           />
           {resolveMasks(view.layers).map((layer) => (
-            <Group
+            <editingRenderer.Artwork
               key={layer.id}
-              ref={(node) => {
-                if (node) wrappers.current.set(layer.id, node);
-                else wrappers.current.delete(layer.id);
-              }}
-            >
-              <LayerRenderer
-                layer={layer}
-                activeLocale={project.activeContentLocale}
-                interactive={false}
-                nodeRefs={nodeRefs}
-                onSelect={noop}
-                onDragStart={noop}
-                onDragMove={noop}
-                onDragEnd={noop}
-                onTransformStart={noop}
-                onTransformEnd={noop}
-                onTextEdit={noop}
-              />
-            </Group>
+              wrappers={wrappers}
+              layer={layer}
+              activeLocale={project.activeContentLocale}
+              interactive={false}
+              nodeRefs={nodeRefs}
+              onSelect={noop}
+              onDragStart={noop}
+              onDragMove={noop}
+              onDragEnd={noop}
+              onTransformStart={noop}
+              onTransformEnd={noop}
+              onTextEdit={noop}
+            />
           ))}
         </PreviewScaleContext.Provider>
       </Layer>

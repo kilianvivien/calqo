@@ -509,6 +509,7 @@ export function moveInArray<T>(items: T[], from: number, to: number): T[] {
 /** Drop empty parts so a cleared effect leaves no `textEffects` behind. */
 export function pruneTextEffects(fx: TextEffects): TextEffects | null {
   const next: TextEffects = {};
+  if (fx.extrusion) next.extrusion = fx.extrusion;
   if (fx.fill) next.fill = fx.fill;
   if (fx.outlines?.length) next.outlines = fx.outlines;
   if (fx.highlight) next.highlight = fx.highlight;
@@ -522,6 +523,8 @@ const clamp = (value: number, min: number, max: number) =>
 /** Scale pixel sizes inside text effects with the text, within schema bounds.
  * Path baselines are normalised to the box and warps are unitless. */
 export function scaleTextEffects(fx: TextEffects, scale: number): void {
+  if (fx.extrusion)
+    fx.extrusion = { ...fx.extrusion, depth: clamp(Math.round(fx.extrusion.depth * scale), 1, 48) };
   if (fx.outlines)
     fx.outlines = fx.outlines.map((o) => ({ ...o, width: clamp(o.width * scale, 0.5, 100) }));
   if (fx.highlight)

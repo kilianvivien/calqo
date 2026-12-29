@@ -109,14 +109,15 @@ test('looks the same in video and HTML, in English and French', async ({
     const read = safeImportProject(JSON.parse(JSON.stringify(project)));
     if (!read.ok) throw new Error(read.issues.join());
     const board = read.project.artboards[0];
-    const out: { locale: string; html: string; frames: string[] }[] = [];
+    const out: { locale: string; html: string; frames: string[]; decoded: string[] }[] = [];
     for (const locale of ['en', 'fr']) {
-      // What the encoder is given is what the video shows.
+      // Keep the lossless reference for HTML and check the actual H.264 file too.
+      const { videoExport } = await load('lib/adapters/index');
       const frames: string[] = [];
       const wanted = new Set(moments.map((ms: number) => Math.round((ms / 1000) * 24)));
       let canvas: HTMLCanvasElement;
       let index = 0;
-      await exportAnimatedVideo({
+      const video = await exportAnimatedVideo({
         project: read.project,
         artboard: board,
         locale,
@@ -125,25 +126,30 @@ test('looks the same in video and HTML, in English and French', async ({
         adapter: {
           begin: async (options: { canvas: HTMLCanvasElement }) => {
             canvas = options.canvas;
+            const session = await videoExport.begin(options);
             return {
-              addFrame: async () => {
+              addFrame: async (time: number, duration: number) => {
                 if (wanted.has(index++)) frames.push(canvas.toDataURL());
+                await session.addFrame(time, duration);
               },
-              finalize: async () => ({ byteLength: 0, streamed: false }),
-              cancel: async () => {},
+              finalize: () => session.finalize(),
+              cancel: () => session.cancel(),
             };
           },
         },
       });
+      const { decodeFrames } = await import('/e2e/' + 'helpers/video.ts');
+      const samples: HTMLCanvasElement[] = await decodeFrames(video.blob, video.fps, [...wanted]);
+      const decoded = samples.map(frame => frame.toDataURL());
       const { html } = await exportArtboardHtmlLayout(board, locale, {
         project: read.project,
       });
-      out.push({ locale, html, frames });
+      out.push({ locale, html, frames, decoded });
     }
     return out;
   }, times);
 
-  for (const { html, frames, locale } of made) {
+  for (const { html, frames, decoded, locale } of made) {
     const web = await page.context().newPage();
     await web.setViewportSize({ width: 600, height: 600 });
     await web.setContent(html);
@@ -160,6 +166,9 @@ test('looks the same in video and HTML, in English and French', async ({
     // Chromium can still paint the running animation right after the first pause.
     await seek(500);
     for (const [i, ms] of times.entries()) {
+      const mp4 = await compare(page, frames[i], decoded[i]);
+      expect(mp4.mean, `MP4 ${locale} at ${ms} ms`).toBeLessThan(5);
+      expect(mp4.off, `MP4 ${locale} at ${ms} ms`).toBeLessThan(120);
       // Frames are whole numbers, so ask for the time of the frame.
       const at = (Math.round((ms / 1000) * 24) / 24) * 1000;
       await seek(at);

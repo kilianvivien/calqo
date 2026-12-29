@@ -14,6 +14,7 @@ import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
 import { CutoutPanel } from './CutoutPanel';
 import { canMakeCard } from '@/editor/commands/spaceCommands';
+import { MockupControls } from '../space/DepthControls';
 import { MakeCardButton, SpaceControls } from '../space/SpaceControls';
 import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
@@ -1814,6 +1815,7 @@ function ArtboardControls({
           }
         />
       </Section>
+      <MockupControls projectId={projectId} boardId={artboardId} />
       <LayoutGridControls projectId={projectId} artboard={artboard} />
       {locale && (
         <SpacingSuggestionsControls projectId={projectId} artboard={artboard} locale={locale} />
@@ -1965,7 +1967,9 @@ function LayerControls({
       </Section>
   );
   const inSpace = (
-    <SpaceControls projectId={projectId} layer={layer} inGroup={!!parent} />
+    <SpaceControls projectId={projectId} layer={layer} inGroup={!!parent}>
+      {layer.type === 'text' && <ExtrusionControls layer={layer} update={update} />}
+    </SpaceControls>
   );
   return (
     <>
@@ -2270,7 +2274,7 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   if (layer.type === 'text' && layer.textEffects) {
     const fill = layer.textEffects.fill?.type;
     if (fill === 'image' || fill === 'pattern') warnings.push(t('textFx.warnFill'));
-    if (layer.textEffects.shape || layer.textEffects.outlines?.length)
+    if (layer.textEffects.extrusion || layer.textEffects.shape || layer.textEffects.outlines?.length)
       warnings.push(t('textFx.warnHtml'));
   }
   if (layer.type === 'shape' && layer.stroke?.look &&
@@ -3096,6 +3100,57 @@ function TextControls({
         </TypographyStyleControls>
       )}
     </>
+  );
+}
+
+function ExtrusionControls({
+  layer,
+  update,
+}: {
+  layer: TextLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const side = layer.textEffects?.extrusion;
+  const set = (extrusion: TextEffects['extrusion']) =>
+    update({ textEffects: { ...layer.textEffects, extrusion } });
+  return (
+    <div className="border-t border-[var(--calqo-divider)] pt-1">
+      <label className="flex items-center justify-between px-2 py-1 text-[12px]">
+        {t('textFx.extrusion')}
+        <input
+          type="checkbox"
+          checked={!!side}
+          className="accent-[var(--calqo-accent)]"
+          onChange={(event) =>
+            set(event.target.checked ? { depth: 8, angle: 45, color: '#334155' } : undefined)
+          }
+        />
+      </label>
+      {side && (
+        <>
+          <SliderField
+            label={t('textFx.depth')}
+            min={1}
+            max={48}
+            value={side.depth}
+            onChange={(depth) => set({ ...side, depth: Math.round(depth) })}
+          />
+          <SliderField
+            label={t('textFx.angle')}
+            min={-180}
+            max={180}
+            value={side.angle}
+            onChange={(angle) => set({ ...side, angle })}
+          />
+          <ColorField
+            label={t('textFx.sideColor')}
+            value={side.color}
+            onChange={(color) => set({ ...side, color })}
+          />
+        </>
+      )}
+    </div>
   );
 }
 

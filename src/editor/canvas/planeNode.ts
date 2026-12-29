@@ -7,6 +7,7 @@ import {
   multiply,
   project,
   type Homography,
+  type LayerPose,
 } from '@/editor/animation/space';
 import { blurPadding } from './layerBlur';
 import { paintPlane, pictureMatrix, planePictureLimit } from './planePaint';
@@ -18,6 +19,7 @@ import { paintPlane, pictureMatrix, planePictureLimit } from './planePaint';
  */
 
 export interface PlaneState {
+  pose?: LayerPose;
   /** From the layer's flat place to where it is seen, in the parent's space. */
   plane: Homography;
   /** The viewer sees the back, and it got there over the top. */
@@ -226,12 +228,13 @@ function draw(
     width: picture._canvas.width,
     height: picture._canvas.height,
   };
-  if (!hit && isAffine(m)) {
+  const surface = state.pose?.surface;
+  if (!hit && !surface && isAffine(m)) {
     const k = m[8];
     context.setTransform(m[0] / k, m[3] / k, m[1] / k, m[4] / k, m[2] / k, m[5] / k);
     context.imageSmoothingQuality = 'high';
     context.drawImage(source.canvas, 0, 0);
-  } else paintPlane(context, source, m, hit);
+  } else paintPlane(context, source, m, hit, surface);
   context.restore();
   if (!cache) Util.releaseCanvas(source.canvas);
 }

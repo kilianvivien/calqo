@@ -15,7 +15,7 @@ The [rules of 1.3.0](plan-1.3.0.md#phases-at-a-glance) still apply to every slic
 | [2 · Renderer decision](#slice-2--renderer-decision) | A written decision on WebGPU and a flat 3D card test | 1, 4 | 120 Hz, Low Power Mode, sleep and wake | Konva stays. Mac numbers open |
 | [3 · Timeline depth](#slice-3--timeline-depth) | A track per property, more properties, better text reveals | 2 | Trackpad zoom and scroll, snapping you can feel | Written, Mac checks open |
 | [4 · Animation themes](#slice-4--animation-themes) | 13 themes without 3D, with Pace and Intensity | 3 | Reduce Motion followed live | Written, Mac check open |
-| [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | First group written. Photo depth and extrusion open, Mac checks open |
+| [5 · Light 3D](#slice-5--light-3d) | Flip, tilt, camera and three 3D themes | 3, 4 | Trackpad camera with haptics | Written, Mac checks open |
 | [6 · Scenes and data](#slice-6--scenes-and-data) | Match move, perfect loop, charts and counters | 5 | Paste from Numbers, drop CSV files | Written, Mac checks open |
 | [7 · Exports](#slice-7--exports) | A resumable queue and more motion formats | 6 | Transparent video, notifications | Written, Mac checks open |
 | [8 · Windows and versions](#slice-8--windows-and-versions) | Several windows, a playback window, named versions | 7 | Dock menu, iPhone photos, VoiceOver | Written, Mac checks open |
@@ -40,7 +40,8 @@ effects can ship. Slices 3, 4 and 6 do not depend on it.
 - [x] Preview, MP4, GIF and animated HTML need no work of their own, because they all
       sample the same evaluator.
 - [x] Agents can write both. The MCP contract and guide describe them.
-- [ ] Compare the preview with decoded MP4 and GIF frames for a lively spring.
+- [x] Compare a spring’s position in the preview evaluator and decoded MP4 and
+      GIF frames, including overshoot and settling. The tolerance is one pixel.
 
 **Schema v4** — Every v3 project is already valid, so the migration only changes the
 version number. 1.3 cannot open a project saved by 1.4 and says that it comes from a newer
@@ -83,7 +84,8 @@ if it proves fast enough on a Mac. The [renderer spike](spikes/gpu-renderer.md) 
 measurements, the reasons and the list of checks for a Mac.
 
 - [x] One renderer interface for layer moves, drawing, clicks and frame capture. MP4, GIF
-      and multi-board exports use it. The editing canvas still uses Konva directly.
+      and multi-board exports use it. The editing canvas and both thumbnail views
+      share the Konva editing renderer, including the resting face of a card.
 - [x] A WebGPU prototype behind a hidden switch. Release builds do not contain it.
 - [x] Compare both with one command, `pnpm bench --renderer`, or one button in the
       benchmark build of the Mac app.
@@ -224,21 +226,34 @@ measurements.
 | PDF, Photoshop, Figma | A picture |
 
 A browser test compares video frames with the web page at the start, at 45°, edge-on, at
-135°, on the back and at the end of the loop, in English and French. It uses a price card,
+135°, on the back and at the end of the loop, in English and French. It decodes the MP4
+and compares it with the encoder input. It uses a price card,
 a tilted photo stack and a camera moving through three depths. Another test decodes the
 GIF of each transition, and a third clicks a tilted card where it is seen.
 
 **Limits** — Layers do not cut through each other: the order of the layers panel decides
 what is in front. Layers inside a group cannot be tilted on their own.
 
-**Still open**
+### More ways to add depth
 
-- [ ] Photo depth.
-- [ ] Extruded text.
-- [ ] The effects that need the GPU: page curl, waves, moving light, depth of field and
-      device mockups.
-- [ ] Compare with the frames of a decoded MP4. The test reads the frames that are given
-      to the encoder.
+- **Photo depth** works on a top-level image after Smart cutout or color removal.
+  It uses the original photo and the result’s alpha channel. It fills the hole
+  from the edges of each row, then fills any missing rows from above and below.
+  Both planes have editable tracks. Combined travel is capped initially at 2% of
+  photo width or 8% of subject width, whichever is smaller. On busy backgrounds
+  the fill can still streak. Undo once to return to the cutout.
+- **Extrude text** adds up to 48 px behind the letters. Change depth, angle or
+  side color while keeping the text editable. The SVG export repeats the glyphs.
+- **Surface** loops once per scene. Fabric wave, Page curl, Light sweep and
+  Rack focus use the same WebGL 2 plane in the editor and rendered frames.
+  Rack focus sweeps the focal distance through the projected plane. Tilt a photo
+  to bring its near and far edges into focus at different times.
+  Without WebGL 2 the layer stays visible without the effect. HTML warns and uses
+  a still image of the surface, retaining the layer’s transform animation.
+- **Board mockup** in Artboard settings places a snapshot of another board in a
+  tilted phone or poster. A phone crops to fill the screen. A poster shows the
+  whole design. The snapshot uses the current content language and does not
+  update when the original changes. Its frame and picture are separate layers.
 
 ### On the Mac
 
