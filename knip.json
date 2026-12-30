@@ -4,6 +4,7 @@
     "scripts/**/*.mjs",
     "src/bench/panel.ts",
     "e2e/**/*.spec.ts",
+    "e2e/helpers/video.ts",
     "plugins/figma/src/{main,ui}.ts"
   ],
   "project": [

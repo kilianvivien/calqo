@@ -1,7 +1,7 @@
 # Calqo 1.4.0 · Motion with depth
 
-> **Started 2026-12-27.** Slices 1 to 8 are written. The parts that need a Mac have been
-> type-checked against the macOS SDK bindings on Linux, but **have not run on a Mac yet**.
+> **Started 2026-12-27, released 2026-12-30.** Slices 1 to 8 are written. The app builds and
+> runs on a Mac, but **most Mac checks below are still open**.
 
 The [roadmap](plan.md#140--motion-with-depth) lists every item of the seven milestones and
 its acceptance test. This page has the build order, the status and the technical notes.
@@ -449,6 +449,8 @@ of the app has not been gone through yet.
 
 **Check on a Mac**
 
+- [x] Resize and move the main window, then quit or close it and reopen. It comes back with
+      the same size and place, also after zoom and full screen (2026-12-30).
 - [ ] Open three windows, move them, quit and reopen. They come back in place.
 - [ ] Edit linked files in two windows and quit. Each window asks. Cancel keeps both.
 - [ ] Close a window other than the last. Its projects stay in the project list.

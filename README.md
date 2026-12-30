@@ -59,7 +59,17 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 Pick a preview to inspect its project file, or [browse all 90 templates](public/starters/).
 In Calqo, open a template and replace the sample copy, colors and images with your own.
 
-## Try motion and depth on the 1.4.0 branch
+## What's new in 1.4.0
+
+- **3D and depth** — Tilt and flip layers, move a camera, extrude text, give photos depth and place a design in a phone or poster.
+- **Animation** — Draw your own curves and springs, animate each property on its own track and restyle motion with themes, pace and intensity.
+- **Scenes and data** — Match layers between boards, make seamless loops and turn a pasted table or CSV file into an animated chart.
+- **Exports** — Queue exports and resume them after an interruption, with more motion formats.
+- **Windows and versions** — Work in several windows, show a design in a playback window and return to named versions. The Mac app remembers the size and position of its windows.
+
+**Back up before you update** under **Settings → Backup**. Version 1.3 cannot open projects saved by 1.4.0.
+
+### Try 3D and depth
 
 Select a layer and open **3D** in Properties. On text, turn on **Extrude text**
 to set the depth, angle and side color. On a photo, remove the background first,
@@ -70,7 +80,12 @@ Surface effects need WebGL 2 and appear as still images in HTML.
 With two boards, open **Artboard settings → Board mockup** to put a snapshot
 of one design inside a phone or poster on the other. See the
 [1.4.0 notes](docs/plan-1.4.0.md) for export limits and outstanding Mac checks.
-Back up projects before editing. Version 1.3 cannot open the new project format.
+
+## What's new in 1.3.1
+
+- Drag a text box by its side to wrap the lines as you resize. Drag a corner to scale the text.
+- Create and edit designs in one AI window. Generate pictures from the Image tool.
+- Find common settings together in the inspector and PDF alongside the other export formats. Use Export to save a PNG now that the drag-out button is gone.
 
 ## What's new in 1.3.0
 
@@ -161,7 +176,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.3.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.4.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.4.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.

@@ -1,8 +1,8 @@
 # Calqo roadmap
 
-> **2026-12-25 · [1.3.1](https://github.com/kilianvivien/calqo/releases/tag/v1.3.1) is the current release.**
-> 1.3.0 shipped before the manual checks
-> in its [release checklist](release-1.3.0.md), which are still open. Some manual checks
+> **2026-12-30 · [1.4.0](https://github.com/kilianvivien/calqo/releases/tag/v1.4.0) is the current release.**
+> It shipped before the Mac checks in its [plan](plan-1.4.0.md), which are still open. So are
+> those in the [1.3.0 release checklist](release-1.3.0.md). Some manual checks
 > from 1.2.0 are [still open](#checks-still-open).
 
 ## Roadmap to 1.5.0
@@ -15,7 +15,7 @@
 > Image tool. The button that dragged an artboard out as a PNG is gone. Still to check on a Mac: the
 > menus, the dimmed bars of an inactive window, and the glass behind the new controls.
 >
-> Proposed 2026-12-21. 1.3.1 has shipped. 1.4.0 was [started](plan-1.4.0.md) on 2026-12-27,
+> Proposed 2026-12-21. 1.4.0 [shipped](plan-1.4.0.md) on 2026-12-30,
 > with more Mac work in every milestone. Nothing in 1.5.0 has started.
 
 **Where we are going** — Calqo becomes the fastest way to make a social
