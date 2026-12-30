@@ -37,6 +37,7 @@ export function slotsFor(layer: CalqoLayer): VariableSlot[] {
       return ['fill'];
     case 'text':
     case 'list':
+    case 'chart':
       return ['text'];
     case 'group':
       return layer.layout ? ['gap', 'padding'] : [];
@@ -53,7 +54,9 @@ export function readSlot(layer: CalqoLayer, slot: VariableSlot): string | number
     case 'stroke':
       return layer.type === 'shape' ? layer.stroke?.color : undefined;
     case 'text':
-      return layer.type === 'text' || layer.type === 'list' ? layer.style.color : undefined;
+      return layer.type === 'text' || layer.type === 'list' || layer.type === 'chart'
+        ? layer.style.color
+        : undefined;
     case 'gap':
       return layer.type === 'group' ? layer.layout?.gap : undefined;
     case 'padding': {
@@ -70,7 +73,7 @@ export function writeSlot(layer: CalqoLayer, slot: VariableSlot, value: string |
     if (slot === 'fill' && layer.type === 'shape') layer.fill = { type: 'solid', color: value };
     else if (slot === 'fill' && layer.type === 'svg' && !layer.qr) layer.color = value;
     else if (slot === 'stroke' && layer.type === 'shape' && layer.stroke) layer.stroke.color = value;
-    else if (slot === 'text' && (layer.type === 'text' || layer.type === 'list')) {
+    else if (slot === 'text' && (layer.type === 'text' || layer.type === 'list' || layer.type === 'chart')) {
       layer.style.color = value;
       const fill = layer.type === 'text' ? layer.textEffects?.fill : undefined;
       if (fill?.type === 'solid') fill.color = value;

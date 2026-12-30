@@ -1,3 +1,4 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { GlassSlider } from '@/components/glass';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import {
   PanelBottomOpen,
   Pause,
   Play,
+  Infinity as Endless,
   Repeat,
   SkipBack,
 } from 'lucide-react';
@@ -15,7 +17,7 @@ import { cn } from '@/lib/utils/cn';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { useSelectionStore } from '@/lib/state/selectionStore';
-import { findLayerInArtboard, flattenLayers } from '@/editor/utils/layers';
+import { findLayerInArtboard } from '@/editor/utils/layers';
 import { isEditableMotion } from '@/editor/animation/keyframes';
 import { isEditableKeyboardTarget } from '@/app/keyboardGuards';
 import { useTimelineStore } from '@/lib/state/timelineStore';
@@ -23,6 +25,7 @@ import { seamLoopRange, stepFrame } from '@/editor/animation/timeline';
 import { TimingOverview } from './TimingOverview';
 import { KeyframeLane } from './KeyframeLane';
 import { ExpandedTimeline } from './ExpandedTimeline';
+import { LoopPanel } from './LoopPanel';
 
 /** Thin bottom transport for Animate mode (§6.1): play/pause, jump-to-start,
  * scrubber, current/total time, and read-only per-layer timing bars. Mounted
@@ -47,6 +50,7 @@ export function AnimationTransport() {
   const setDockHeight = useTimelineStore((s) => s.setDockHeight);
   const visible = !!project && !!artboard;
   const dockRef = useRef<HTMLDivElement>(null);
+  const [looping, setLooping] = useState(false);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     const node = dockRef.current;
@@ -63,9 +67,7 @@ export function AnimationTransport() {
     };
   }, [setDockHeight, visible]);
 
-  const hasAnimation =
-    !!artboard &&
-    flattenLayers(artboard.layers).some((l) => l.animation !== undefined);
+  const hasAnimation = !!artboard && isArtboardAnimatable(artboard);
 
   const playing = status === 'playing';
   const toggle = () => {
@@ -145,6 +147,14 @@ export function AnimationTransport() {
       role="group"
       aria-label={t('animate.transport.timingTitle')}
     >
+      {looping && hasAnimation && (
+        <LoopPanel
+          key={artboard.id}
+          project={project}
+          artboard={artboard}
+          onClose={() => setLooping(false)}
+        />
+      )}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -257,6 +267,21 @@ export function AnimationTransport() {
             )}
           >
             <Repeat size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setLooping((open) => !open)}
+            disabled={!hasAnimation}
+            aria-expanded={looping}
+            aria-label={t('animate.loop.perfect')}
+            title={t('animate.loop.perfectHint')}
+            className={cn(
+              smallButton,
+              (looping || project.clipSettings?.loopFade) &&
+                'bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]',
+            )}
+          >
+            <Endless size={15} />
           </button>
         </div>
 

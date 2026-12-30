@@ -8,7 +8,7 @@ import paper from 'paper/dist/paper-core';
 import { compute } from '@/lib/adapters';
 import type { ShapeLayer, PathSegment, TextLayer } from '@/lib/schema';
 import { pressureOutlinePoints } from '../canvas/freehandGeometry';
-import { strokePathData } from '../export/svgExport';
+import { strokePathData } from './strokePath';
 import { anchors, combinePaths, type CombineInput } from './combine';
 import {
   contours,

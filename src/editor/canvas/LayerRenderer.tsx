@@ -28,9 +28,13 @@ import { drawMaskPath } from './maskClip';
 import { useAssetImage, useAssetPreview } from './useAssetImage';
 import type { PreviewImage } from './imagePreviews';
 import { measureTextAsBox, useLiveTextLayer } from './liveTextBox';
-import { notifyContentChanged } from './contentSurface';
+import { LAYER_WRAPPER, notifyContentChanged, PART_WRAPPER } from './contentSurface';
+import { chartGroup } from '@/editor/charts/chartLayers';
 import { flattenLayers } from '@/editor/utils/layers';
 import { layerListensForCanvasEvents } from './canvasHitTesting';
+import { isCard } from '@/editor/animation/space';
+import { restWrapper } from '@/editor/animation/wrapperNode';
+import { CARD_BACK, CARD_FRONT, cardBackAttrs } from './planeNode';
 
 export type NodeRegistry = Map<string, Konva.Node>;
 
@@ -128,7 +132,11 @@ function commonProps(
     ref: (node: Konva.Node | null) => {
       if (node) {
         nodeRefs.current.set(layer.id, node);
-        if (layer.type === 'text' || layer.type === 'list')
+        if (
+          layer.type === 'text' ||
+          layer.type === 'list' ||
+          layer.type === 'chart'
+        )
           measureTextAsBox(layer, node);
       } else nodeRefs.current.delete(layer.id);
     },
@@ -184,7 +192,10 @@ function LocalHitRect({
 }) {
   if (!interactive || layer.locked) return null;
   const outset =
-    layer.type !== 'list' && layer.type !== 'group' && layer.sticker
+    layer.type !== 'list' &&
+    layer.type !== 'group' &&
+    layer.type !== 'chart' &&
+    layer.sticker
       ? layer.sticker.width
       : 0;
   return (
@@ -438,6 +449,7 @@ function selectedMembers(layer: CalqoLayer, ids?: readonly string[]): string {
 function dependsOnZoom(layer: CalqoLayer): boolean {
   return (
     layer.type === 'shape' ||
+    layer.type === 'chart' ||
     (layer.type === 'group' && layer.children.some(dependsOnZoom))
   );
 }
@@ -463,6 +475,54 @@ function sameLayerProps(a: LayerRendererProps, b: LayerRendererProps): boolean {
 /** Re-renders only when its own layer, locale or selected members change.
  * Project edits keep the identity of every layer they do not touch. */
 export const LayerRenderer = memo(LayerRendererView, sameLayerProps);
+
+type ArtworkProps = LayerRendererProps & {
+  wrappers?: React.RefObject<Map<string, Konva.Group>>;
+};
+
+/** Even still thumbnails need the resting transform and the correct card face.
+ * The wrapper moves with playback. Its child keeps the editable coordinates. */
+export function Artwork({ wrappers, ...props }: ArtworkProps) {
+  const { layer } = props;
+  return (
+    <Group
+      name={LAYER_WRAPPER}
+      ref={(node) => {
+        if (node) {
+          wrappers?.current.set(layer.id, node);
+          restWrapper(node, layer);
+        } else wrappers?.current.delete(layer.id);
+      }}
+    >
+      <LayerRenderer {...props} />
+    </Group>
+  );
+}
+
+/** The children of a group. A card has a group for each side, and shows the one
+ * that faces the viewer. */
+function sides(
+  layer: Extract<CalqoLayer, { type: 'group' }>,
+  child: (layer: CalqoLayer) => ReactNode,
+): ReactNode {
+  if (!isCard(layer)) return layer.children.map(child);
+  const card = { id: layer.id, w: layer.w, h: layer.h };
+  return (
+    <>
+      <Group name={CARD_FRONT} card={card}>
+        {layer.children.filter((own) => !own.back).map(child)}
+      </Group>
+      <Group
+        name={CARD_BACK}
+        card={card}
+        visible={false}
+        {...cardBackAttrs(layer.w, layer.h)}
+      >
+        {layer.children.filter((own) => own.back).map(child)}
+      </Group>
+    </>
+  );
+}
 
 function LayerRendererView(props: LayerRendererProps) {
   const layer = useLiveTextLayer(props.layer);
@@ -503,6 +563,34 @@ function LayerRendererView(props: LayerRendererProps) {
 
   if (!layer.visible) return null;
 
+  if (layer.type === 'chart') {
+    const base = commonProps(
+      layer,
+      nodeRefs,
+      onSelect,
+      onDragStart,
+      onDragMove,
+      onDragEnd,
+      onTransformStart,
+      onTransformEnd,
+      interactive,
+      onTransform,
+    );
+    return (
+      <Group {...base} {...blendProps(layer)}>
+        <LocalHitRect layer={layer} interactive={interactive} onSelect={onSelect} />
+        {chartGroup(layer, activeLocale).children.map((part) => (
+          <LayerRenderer
+            {...props}
+            key={part.id}
+            layer={part}
+            interactive={false}
+          />
+        ))}
+      </Group>
+    );
+  }
+
   if (layer.type === 'group') {
     const groupProps = commonProps(
       layer,
@@ -517,15 +605,25 @@ function LayerRendererView(props: LayerRendererProps) {
     );
     return (
       <Group {...groupProps} {...blendProps(layer)}>
-        {layer.children.map((child) => (
-          <LayerRenderer
+        {sides(layer, (child) => (
+          // At rest the wrapper only turns a tilted layer. Playback moves it.
+          <Group
             key={child.id}
-            {...props}
-            layer={child}
-            // Members stay part of the group unless selected directly
-            // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
-            interactive={interactive && !!props.selectedIds?.includes(child.id)}
-          />
+            name={PART_WRAPPER}
+            ref={(node) => {
+              if (node) restWrapper(node, child);
+            }}
+          >
+            <LayerRenderer
+              {...props}
+              layer={child}
+              // Members stay part of the group unless selected directly
+              // (⌘/Ctrl-click or the layer tree); then they can be moved alone.
+              interactive={
+                interactive && !!props.selectedIds?.includes(child.id)
+              }
+            />
+          </Group>
         ))}
       </Group>
     );

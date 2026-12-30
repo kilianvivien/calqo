@@ -7,6 +7,7 @@ import {
   hasMotionKeyframeAt,
   setMotionPosePosition,
 } from '@/editor/animation/keyframes';
+import { parentGroups } from '@/editor/utils/layers';
 import {
   motionPathModel,
   posedOutline,
@@ -99,8 +100,16 @@ export function MotionPathOverlay({
   const previous = model.poses[current.index - 1];
   const next = model.poses[current.index + 1];
 
-  const sx = (p: Point) => x + p.x * zoom;
-  const sy = (p: Point) => y + p.y * zoom;
+  // Inside a group the path is in the group's own coordinates.
+  const groups = parentGroups(artboard.layers, layer.id);
+  const turned = groups.reduce((sum, group) => sum + group.rotation, 0);
+  const place = (p: Point) =>
+    groups.reduceRight((at, group) => {
+      const turn = rotated(at, group.rotation);
+      return { x: group.x + turn.x, y: group.y + turn.y };
+    }, p);
+  const sx = (p: Point) => x + place(p).x * zoom;
+  const sy = (p: Point) => y + place(p).y * zoom;
   const polyline = (points: Point[]) =>
     points.map((p) => `${sx(p)},${sy(p)}`).join(' ');
 
@@ -127,10 +136,17 @@ export function MotionPathOverlay({
   const onPointerMove = (event: React.PointerEvent) => {
     const state = dragRef.current;
     if (!state || state.pointerId !== event.pointerId) return;
+    const moved = rotated(
+      {
+        x: (event.clientX - state.originX) / zoom,
+        y: (event.clientY - state.originY) / zoom,
+      },
+      -turned,
+    );
     setDrag({
       ...state,
-      dx: state.startDx + (event.clientX - state.originX) / zoom,
-      dy: state.startDy + (event.clientY - state.originY) / zoom,
+      dx: state.startDx + moved.x,
+      dy: state.startDy + moved.y,
     });
   };
   const onPointerUp = (event: React.PointerEvent) => {
@@ -217,6 +233,13 @@ export function MotionPathOverlay({
       })}
     </svg>
   );
+}
+
+function rotated(p: Point, degrees: number): Point {
+  if (!degrees) return p;
+  const cos = Math.cos((degrees * Math.PI) / 180);
+  const sin = Math.sin((degrees * Math.PI) / 180);
+  return { x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos };
 }
 
 /** Capture the pointer for a drag; harmless when the pointer is not active

@@ -11,7 +11,7 @@ import { z } from 'zod';
 /** The project document is the single contract shared by the editor, Dexie
  * persistence, `.calqo` import/export, and AI template/translation output. It is
  * versioned so future shapes can migrate forward. */
-export const CURRENT_SCHEMA_VERSION = 3 as const;
+export const CURRENT_SCHEMA_VERSION = 4 as const;
 
 /** A BCP-47-ish content locale code, e.g. "fr", "tr", "en". */
 export const localeCodeSchema = z.string().min(2).max(10);
@@ -222,10 +222,17 @@ export const ANIM_CAPS = {
   blur: 200,
   /** Per-child stagger in ms. */
   stagger: 10_000,
+  /** Turns in space, in degrees. */
+  tilt: 3_600,
+  /** Movement towards the viewer and away, in px. */
+  depth: 10_000,
 } as const;
 
 /** Animatable wrapper properties. Transform props compose over document
- * geometry (§4.2); `wipe-progress`/`blur` are dedicated reveal props. */
+ * geometry (§4.2); `wipe-progress`/`blur` are dedicated reveal props and
+ * `shine` is a band of light on its way across the layer. `tiltX`, `tiltY` and
+ * `depth` leave the flat board: turns around the horizontal and the vertical
+ * axis, and px towards the viewer. */
 export const animPropSchema = z.enum([
   'dx',
   'dy',
@@ -235,16 +242,65 @@ export const animPropSchema = z.enum([
   'opacity',
   'wipe-progress',
   'blur',
+  'shine',
+  'tiltX',
+  'tiltY',
+  'depth',
 ]);
 export type AnimProp = z.infer<typeof animPropSchema>;
 
-export const easingSchema = z.enum([
+export const easingNameSchema = z.enum([
   'linear',
   'ease-in',
   'ease-out',
   'ease-in-out',
   'overshoot',
   'bounce',
+]);
+export type EasingName = z.infer<typeof easingNameSchema>;
+
+/** How far the handles of a custom curve can leave the 0–1 range, so that a
+ * move can pull back first or go past its target. */
+export const BEZIER_Y_RANGE = { min: -1, max: 2 } as const;
+/** Above this a spring no longer settles within its own duration. */
+export const MAX_SPRING_BOUNCE = 0.8;
+
+const bezierX = z.number().min(0).max(1);
+const bezierY = z.number().min(BEZIER_Y_RANGE.min).max(BEZIER_Y_RANGE.max);
+
+/** The two handles of a CSS-style `cubic-bezier()` (schema v4). */
+export const bezierEasingSchema = z.object({
+  type: z.literal('bezier'),
+  x1: bezierX,
+  y1: bezierY,
+  x2: bezierX,
+  y2: bezierY,
+});
+export type BezierEasing = z.infer<typeof bezierEasingSchema>;
+
+/** A spring that settles exactly at the end of its keyframe or preset. Zero
+ * bounce never passes the target; more bounce oscillates more (schema v4). */
+export const springEasingSchema = z.object({
+  type: z.literal('spring'),
+  bounce: z.number().min(0).max(MAX_SPRING_BOUNCE),
+});
+export type SpringEasing = z.infer<typeof springEasingSchema>;
+
+export const EASING_STEPS = { min: 2, max: 24 } as const;
+/** Moves in jumps, like an animation drawn on few frames (schema v4). */
+export const stepsEasingSchema = z.object({
+  type: z.literal('steps'),
+  count: z.number().int().min(EASING_STEPS.min).max(EASING_STEPS.max),
+});
+export type StepsEasing = z.infer<typeof stepsEasingSchema>;
+
+export const easingSchema = z.union([
+  easingNameSchema,
+  z.discriminatedUnion('type', [
+    bezierEasingSchema,
+    springEasingSchema,
+    stepsEasingSchema,
+  ]),
 ]);
 export type Easing = z.infer<typeof easingSchema>;
 
@@ -259,6 +315,10 @@ const ANIM_PROP_RANGE: Record<AnimProp, { min: number; max: number }> = {
   opacity: { min: 0, max: 1 },
   'wipe-progress': { min: 0, max: 1 },
   blur: { min: 0, max: ANIM_CAPS.blur },
+  shine: { min: 0, max: 1 },
+  tiltX: { min: -ANIM_CAPS.tilt, max: ANIM_CAPS.tilt },
+  tiltY: { min: -ANIM_CAPS.tilt, max: ANIM_CAPS.tilt },
+  depth: { min: -ANIM_CAPS.depth, max: ANIM_CAPS.depth },
 };
 
 export const keyframeSchema = z.object({
@@ -338,13 +398,24 @@ export const presetKindSchema = z.enum([
   'rise',
   'wipe',
   'blur-in',
+  'toss',
+  'zoom',
+  'flicker',
+  'flip',
+  'fold',
+  // charts and counters
+  'grow',
   // emphasis
   'pulse',
   'wiggle',
   'float',
+  'shine',
+  'sway',
+  'turn',
   // text (reserved, not yet enabled)
   'typewriter',
   'word-rise',
+  'letter-turn',
 ]);
 export type PresetKind = z.infer<typeof presetKindSchema>;
 
@@ -356,33 +427,50 @@ export const ENTER_EXIT_PRESET_KINDS = [
   'rise',
   'wipe',
   'blur-in',
+  'toss',
+  'zoom',
+  'flicker',
+  'flip',
+  'fold',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the emphasis slot. */
 export const EMPHASIS_PRESET_KINDS = [
   'pulse',
   'wiggle',
   'float',
+  'flicker',
+  'shine',
+  'sway',
+  'turn',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds that read a `direction`. */
 export const DIRECTIONAL_PRESET_KINDS = [
   'slide',
   'wipe',
   'rise',
+  'toss',
+  'flip',
+  'fold',
 ] as const satisfies readonly PresetKind[];
 /** Text-reveal preset kinds (enter slot, text/list layers only) — AN-3.5. */
 export const TEXT_PRESET_KINDS = [
   'typewriter',
   'word-rise',
+  'letter-turn',
 ] as const satisfies readonly PresetKind[];
 /** Preset kinds valid in the enter slot: the enter/exit kinds plus text reveals
- * (whose layer-kind restriction is enforced by the compiler/command layer). */
+ * and the growth of a chart (whose layer-kind restriction is enforced by the
+ * compiler/command layer). */
 export const ENTER_PRESET_KINDS = [
   ...ENTER_EXIT_PRESET_KINDS,
+  'grow',
   ...TEXT_PRESET_KINDS,
 ] as const satisfies readonly PresetKind[];
 /** No preset kind is deferred now that text reveals ship (AN-3.5); kept for
  * backward compatibility with earlier imports. */
 export const DEFERRED_PRESET_KINDS = [] as const satisfies readonly PresetKind[];
+
+export const PRESET_STRENGTH = { min: 10, max: 200 } as const;
 
 export const presetInstanceSchema = z.object({
   kind: presetKindSchema,
@@ -396,8 +484,20 @@ export const presetInstanceSchema = z.object({
   easing: easingSchema.optional(),
   /** ms per child; group/list slots only. */
   stagger: z.number().min(0).max(ANIM_CAPS.stagger).optional(),
+  /** What a text reveal shows at a time (schema v4). A typewriter goes letter
+   * by letter and a word rise word by word unless this says otherwise. */
+  split: z.enum(['line', 'word', 'letter']).optional(),
+  /** % of the effect's own size: how far it scales, tilts, dims or blurs
+   * (schema v4). Travel has `distance` instead. */
+  strength: z
+    .number()
+    .min(PRESET_STRENGTH.min)
+    .max(PRESET_STRENGTH.max)
+    .optional(),
 });
 export type PresetInstance = z.infer<typeof presetInstanceSchema>;
+
+export type RevealSplit = NonNullable<PresetInstance['split']>;
 
 function refinePresetSlot(
   instance: PresetInstance,
@@ -430,10 +530,255 @@ function refinePresetSlot(
       path: [slot, 'direction'],
     });
   }
+  if (
+    instance.split !== undefined &&
+    !(TEXT_PRESET_KINDS as readonly PresetKind[]).includes(instance.kind)
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `preset "${instance.kind}" does not split text`,
+      path: [slot, 'split'],
+    });
+  }
 }
+
+/** Anchors are relative to the layer box. Handle vectors are relative to
+ * their anchor. A move starts a contour and close ends it with a cubic. */
+const pathNumber = z.number().min(-65536).max(65536);
+export const pathSegmentSchema = z.object({
+  x: pathNumber,
+  y: pathNumber,
+  inX: pathNumber.optional(),
+  inY: pathNumber.optional(),
+  outX: pathNumber.optional(),
+  outY: pathNumber.optional(),
+  smooth: z.boolean().optional(),
+  move: z.boolean().optional(),
+  close: z.boolean().optional(),
+});
+export type PathSegment = z.infer<typeof pathSegmentSchema>;
+export const pathSegmentsSchema = z
+  .array(pathSegmentSchema)
+  .min(2)
+  .max(COLLECTION_LIMITS.pathSegments)
+  .refine(
+    (nodes) =>
+      nodes.every((node, i) => {
+        const start = i === 0 || node.move;
+        return (
+          (!start ||
+            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
+          (!i || !nodes[i - 1].close || node.move)
+        );
+      }),
+    'Each contour needs at least two anchors and a move after closing.',
+  );
+
+// --- Paint tracks (schema v4) -----------------------------------------------
+//
+// Transform tracks move a finished picture of the layer. Paint tracks change
+// what is in it, so the layer is drawn again. They run over the whole scene and
+// sit beside presets or keyframes, which they do not replace.
+
+/** Number properties and the range their keyframes accept. Photo adjustments
+ * use the names and ranges of `imageFiltersSchema`. */
+export const PAINT_NUMBER_RANGE = {
+  'corner-radius': { min: 0, max: 5_000 },
+  /** Share of the outline that is drawn. */
+  draw: { min: 0, max: 1 },
+  /** How far a chart has grown, or a countdown has run. */
+  grow: { min: 0, max: 1 },
+  'letter-spacing': { min: -100, max: 400 },
+  blur: { min: 0, max: ANIM_CAPS.blur },
+  /** The pose in space. These three move the picture, like `blur`. */
+  tiltX: { min: -720, max: 720 },
+  tiltY: { min: -720, max: 720 },
+  depth: { min: -5_000, max: 5_000 },
+  'mask-feather': { min: 0, max: 100 },
+  'mask-angle': { min: -360, max: 360 },
+  'mask-size': { min: 0.01, max: 2 },
+  'photo-brightness': { min: -1, max: 1 },
+  'photo-contrast': { min: -100, max: 100 },
+  'photo-saturation': { min: -2, max: 10 },
+  'photo-exposure': { min: -4, max: 4 },
+  'photo-temperature': { min: -100, max: 100 },
+  'photo-tint': { min: -100, max: 100 },
+  'photo-highlights': { min: -100, max: 100 },
+  'photo-shadows': { min: -100, max: 100 },
+  'photo-whites': { min: -100, max: 100 },
+  'photo-blacks': { min: -100, max: 100 },
+  'photo-vibrance': { min: -100, max: 100 },
+  'photo-clarity': { min: -100, max: 100 },
+  'photo-sharpen': { min: 0, max: 100 },
+  'photo-vignette': { min: 0, max: 100 },
+  'photo-grain': { min: 0, max: 100 },
+} as const;
+export type PaintNumberProp = keyof typeof PAINT_NUMBER_RANGE;
+export const PAINT_NUMBER_PROPS = Object.keys(
+  PAINT_NUMBER_RANGE,
+) as [PaintNumberProp, ...PaintNumberProp[]];
+export const PAINT_COLOR_PROPS = ['color', 'stroke-color'] as const;
+export type PaintColorProp = (typeof PAINT_COLOR_PROPS)[number];
+export type PaintProp = PaintNumberProp | PaintColorProp | 'gradient' | 'path';
+
+/** A paint track holds one property and at most this many keyframes. */
+export const MAX_PAINT_KEYFRAMES = 200 as const;
+
+/** Keyframe times are a share of the scene, so they follow its duration. */
+function paintKeyframes<T extends z.ZodTypeAny>(value: T) {
+  return z
+    .array(
+      z.object({
+        t: z.number().min(0).max(1),
+        value,
+        easing: easingSchema.optional(),
+      }),
+    )
+    .min(2)
+    .max(MAX_PAINT_KEYFRAMES)
+    .refine(
+      (keyframes) => keyframes.every((k, i) => !i || k.t > keyframes[i - 1].t),
+      'keyframe times must strictly increase',
+    );
+}
+
+/** Gradients blend stop by stop, so every keyframe has the same kind and the
+ * same number of stops. */
+export const gradientFillSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('linear'),
+    angle: z.number().default(0),
+    stops: z.array(gradientStopSchema).min(2),
+  }),
+  z.object({
+    type: z.literal('radial'),
+    stops: z.array(gradientStopSchema).min(2),
+  }),
+]);
+export type GradientFill = z.infer<typeof gradientFillSchema>;
+
+/** Whether every point of one path has its partner in the other. */
+export function samePathStructure(
+  a: readonly { move?: boolean; close?: boolean }[],
+  b: readonly { move?: boolean; close?: boolean }[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (node, i) =>
+        (i === 0 || !!node.move === !!b[i].move) && !!node.close === !!b[i].close,
+    )
+  );
+}
+
+export const paintTrackSchema = z.union([
+  z
+    .object({
+      prop: z.enum(PAINT_NUMBER_PROPS),
+      keyframes: paintKeyframes(z.number()),
+    })
+    .superRefine((track, ctx) => {
+      const { min, max } = PAINT_NUMBER_RANGE[track.prop];
+      track.keyframes.forEach((k, i) => {
+        if (k.value < min || k.value > max)
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `value ${k.value} out of range for ${track.prop} [${min}, ${max}]`,
+            path: ['keyframes', i, 'value'],
+          });
+      });
+    }),
+  z.object({
+    prop: z.enum(PAINT_COLOR_PROPS),
+    keyframes: paintKeyframes(hexish),
+  }),
+  z.object({
+    prop: z.literal('gradient'),
+    keyframes: paintKeyframes(gradientFillSchema).refine(
+      (keyframes) =>
+        keyframes.every(
+          (k) =>
+            k.value.type === keyframes[0].value.type &&
+            k.value.stops.length === keyframes[0].value.stops.length,
+        ),
+      'every gradient needs the same type and number of stops',
+    ),
+  }),
+  z.object({
+    prop: z.literal('path'),
+    keyframes: paintKeyframes(pathSegmentsSchema).refine(
+      (keyframes) =>
+        keyframes.every((k) => samePathStructure(k.value, keyframes[0].value)),
+      'every path needs the same points and contours',
+    ),
+  }),
+]);
+export type PaintTrack = z.infer<typeof paintTrackSchema>;
+export type PaintKeyframe = PaintTrack['keyframes'][number];
+export type PaintValue = PaintKeyframe['value'];
+
+const paintTracksSchema = z
+  .array(paintTrackSchema)
+  .min(1)
+  .refine(
+    (tracks) => new Set(tracks.map((t) => t.prop)).size === tracks.length,
+    'a property has one track',
+  )
+  .optional();
 
 /** How far the durations of an animation theme can be tuned, in %. */
 export const MOTION_PACE = { min: 40, max: 250, step: 10 } as const;
+/** How far the movement of an animation theme can be tuned, in %. */
+export const MOTION_INTENSITY = { min: 30, max: 200, step: 10 } as const;
+
+/** The animation theme that made some motion (schema v4). `mark` is a digest of
+ * that motion: once it no longer matches, somebody edited it by hand. */
+export const motionOriginSchema = z.object({
+  id: z.string().min(1).max(128),
+  pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max),
+  intensity: z.number().min(MOTION_INTENSITY.min).max(MOTION_INTENSITY.max),
+  mark: z.string().min(1).max(16),
+});
+export type MotionOrigin = z.infer<typeof motionOriginSchema>;
+
+/** How far a layer stands in front of the board, in px, or behind it when
+ * negative (schema v4). Layers that stand apart slide past each other when the
+ * camera moves. Without a moving camera nothing changes. */
+export const LAYER_DISTANCE = { min: -2_000, max: 1_000 } as const;
+const layerDistanceSchema = z
+  .number()
+  .min(LAYER_DISTANCE.min)
+  .max(LAYER_DISTANCE.max)
+  .optional();
+
+const cameraShift = z.number().min(-10_000).max(10_000);
+export const CAMERA_TILT = { min: -60, max: 60 } as const;
+const cameraTilt = z.number().min(CAMERA_TILT.min).max(CAMERA_TILT.max);
+/** Where the camera is, seen from its resting place in front of the board. */
+export const cameraPoseSchema = z.object({
+  /** px to the right and down. */
+  x: cameraShift.default(0),
+  y: cameraShift.default(0),
+  /** px towards the board. */
+  z: z.number().min(-5_000).max(5_000).default(0),
+  /** Degrees that the board turns away from the camera. */
+  tiltX: cameraTilt.default(0),
+  tiltY: cameraTilt.default(0),
+});
+export type CameraPose = z.infer<typeof cameraPoseSchema>;
+
+/** One camera move over a scene (schema v4). The still design never shows it. */
+export const cameraSchema = z.object({
+  from: cameraPoseSchema,
+  to: cameraPoseSchema,
+  easing: easingSchema.optional(),
+  /** Go there and back, so that a loop has no seam. */
+  back: z.boolean().optional(),
+  /** Viewing distance in longer sides of the board. Smaller is more dramatic. */
+  lens: z.number().min(0.6).max(6).optional(),
+  theme: motionOriginSchema.optional(),
+});
+export type Camera = z.infer<typeof cameraSchema>;
 
 /** Per-layer animation: preset-authored (enter/emphasis/exit) or custom raw
  * tracks — a `mode`-tagged union so a layer is one or the other, never both.
@@ -443,11 +788,13 @@ export const layerAnimationSchema = z.union([
   z
     .object({
       mode: z.literal('preset'),
+      paint: paintTracksSchema,
+      distance: layerDistanceSchema,
       enter: presetInstanceSchema.optional(),
       emphasis: presetInstanceSchema.optional(),
       exit: presetInstanceSchema.optional(),
-      /** % of an animation theme's own durations, when the theme that made
-       * this was slowed down or sped up. Tells its motion from hand edits. */
+      theme: motionOriginSchema.optional(),
+      /** What 1.3 wrote in place of `theme`: the pace, when it was not 100%. */
       pace: z.number().min(MOTION_PACE.min).max(MOTION_PACE.max).optional(),
     })
     .superRefine((anim, ctx) => {
@@ -466,6 +813,8 @@ export const layerAnimationSchema = z.union([
   z
     .object({
       mode: z.literal('custom'),
+      paint: paintTracksSchema,
+      distance: layerDistanceSchema,
       windows: z.array(trackWindowSchema).min(1),
     })
     .superRefine((anim, ctx) => {
@@ -504,10 +853,21 @@ export type SceneTiming = z.infer<typeof sceneTimingSchema>;
 /** A clip is at most 60 s including transitions (AN-4.2). */
 export const MAX_CLIP_DURATION_MS = 60_000 as const;
 /** Scene transition kinds and their timing bounds (AN-4.2). `cut` is instant. */
-export const SCENE_TRANSITION_KINDS = ['cut', 'fade', 'slide'] as const;
+export const SCENE_TRANSITION_KINDS = [
+  'cut',
+  'fade',
+  'slide',
+  'flip',
+  'cube',
+  'stack',
+  'match',
+] as const;
 export type SceneTransitionKind = (typeof SCENE_TRANSITION_KINDS)[number];
 export const DEFAULT_TRANSITION_MS = 500 as const;
 export const MAX_TRANSITION_MS = 2_000 as const;
+
+/** Length of the fade that closes a loop, in ms. */
+export const LOOP_FADE = { min: 100, max: 2_000, usual: 500 } as const;
 
 /** One ordered entry in a multi-scene clip: an artboard plus the transition that
  * plays *into* it from the previous scene (ignored on the first scene). */
@@ -532,6 +892,9 @@ export const clipSettingsSchema = z.object({
     .union([z.literal(24), z.literal(30), z.literal(60)])
     .default(30),
   scenes: z.array(sceneEntrySchema).optional(),
+  /** The end of the clip fades into its first frame, for this many ms, so that
+   * it repeats without a jump (schema v4). */
+  loopFade: z.number().min(LOOP_FADE.min).max(LOOP_FADE.max).optional(),
 });
 export type ClipSettings = z.infer<typeof clipSettingsSchema>;
 
@@ -782,8 +1145,33 @@ export const LAYER_ROLES = [
 export const layerRoleSchema = z.enum(LAYER_ROLES);
 export type LayerRole = z.infer<typeof layerRoleSchema>;
 
+const layerTilt = z.number().min(-360).max(360);
+/** How a flat layer stands in space when nothing animates (schema v4). It is a
+ * turned picture: layers do not cut through each other, and keep their order. */
+export const layerSpaceSchema = z.object({
+  surface: z.enum(['curl', 'wave', 'light', 'focus']).optional(),
+  strength: z.number().min(0).max(1).optional(),
+  /** Degrees around the horizontal and the vertical axis. */
+  tiltX: layerTilt.optional(),
+  tiltY: layerTilt.optional(),
+  /** The point it turns around, as a share of its box. The middle by default. */
+  pivotX: z.number().min(0).max(1).optional(),
+  pivotY: z.number().min(0).max(1).optional(),
+  /** Viewing distance in longer sides of the layer. Smaller is more dramatic. */
+  perspective: z.number().min(0.6).max(10).optional(),
+  /** Whether its back can be seen, mirrored. It can by default. */
+  backface: z.enum(['visible', 'hidden']).optional(),
+});
+export type LayerSpace = z.infer<typeof layerSpaceSchema>;
+
 const baseLayerShape = {
   role: layerRoleSchema.optional(),
+  /** Animation themes leave this layer still (schema v4). */
+  still: z.boolean().optional(),
+  space: layerSpaceSchema.optional(),
+  /** Inside a group: this layer is on the back of it. A group with a back is a
+   * card, and shows one side at a time (schema v4). */
+  back: z.boolean().optional(),
   resizeHints: resizeHintsSchema.optional(),
   /** Sizing inside an auto-layout parent (1.2). Ignored elsewhere. */
   layoutItem: layoutItemSchema.optional(),
@@ -812,37 +1200,6 @@ const baseLayerShape = {
   animation: layerAnimationSchema.optional(),
 };
 
-/** Anchors are relative to the layer box. Handle vectors are relative to
- * their anchor. A move starts a contour and close ends it with a cubic. */
-const pathNumber = z.number().min(-65536).max(65536);
-export const pathSegmentSchema = z.object({
-  x: pathNumber,
-  y: pathNumber,
-  inX: pathNumber.optional(),
-  inY: pathNumber.optional(),
-  outX: pathNumber.optional(),
-  outY: pathNumber.optional(),
-  smooth: z.boolean().optional(),
-  move: z.boolean().optional(),
-  close: z.boolean().optional(),
-});
-export type PathSegment = z.infer<typeof pathSegmentSchema>;
-export const pathSegmentsSchema = z
-  .array(pathSegmentSchema)
-  .min(2)
-  .max(COLLECTION_LIMITS.pathSegments)
-  .refine(
-    (nodes) =>
-      nodes.every((node, i) => {
-        const start = i === 0 || node.move;
-        return (
-          (!start ||
-            (!node.close && i + 1 < nodes.length && !nodes[i + 1].move)) &&
-          (!i || !nodes[i - 1].close || node.move)
-        );
-      }),
-    'Each contour needs at least two anchors and a move after closing.',
-  );
 
 /** A spacing adjustment between two characters, in thousandths of an em,
  * applied wherever the pair occurs, so it survives edits and translation. */
@@ -1022,6 +1379,11 @@ export const textHighlightSchema = z.object({
   opacity: z.number().min(0).max(1).default(1),
 });
 export const textEffectsSchema = z.object({
+  extrusion: z.object({
+    depth: z.number().int().min(1).max(48),
+    angle: z.number().min(-180).max(180),
+    color: hexish,
+  }).optional(),
   /** Glyph fill. Overrides `style.color`, which stays the fallback colour. */
   fill: fillSchema.optional(),
   /** Outer outlines behind the glyphs, innermost first. */
@@ -1314,10 +1676,90 @@ export const listLayerSchema = z.object({
   overflow: textOverflowSchema.optional(),
 });
 
+export const CHART_KINDS = [
+  'column',
+  'bar',
+  'line',
+  'pie',
+  'donut',
+  'progress',
+  'counter',
+  'countdown',
+] as const;
+export type ChartKind = (typeof CHART_KINDS)[number];
+/** A chart in a post has to be read in a few seconds. */
+export const CHART_LIMITS = { rows: 24, columns: 6, colors: 12 } as const;
+
+const chartTextSchema = z.record(localeCodeSchema, z.string().max(200));
+const chartNumberSchema = z.number().min(-1e15).max(1e15);
+
+/** A small table: each row has a label, and one value in every column. */
+export const chartDataSchema = z
+  .object({
+    columns: z
+      .array(z.object({ id: z.string().min(1).max(128), name: chartTextSchema }))
+      .min(1)
+      .max(CHART_LIMITS.columns),
+    rows: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(128),
+          label: chartTextSchema,
+          /** `null` is a missing value. */
+          values: z.array(chartNumberSchema.nullable()),
+        }),
+      )
+      .min(1)
+      .max(CHART_LIMITS.rows),
+  })
+  .refine(
+    ({ columns, rows }) =>
+      rows.every((row) => row.values.length === columns.length),
+    { message: 'every row needs one value per column', path: ['rows'] },
+  );
+export type ChartData = z.infer<typeof chartDataSchema>;
+
+/** How numbers are written. The content language decides the rest. */
+export const chartFormatSchema = z.object({
+  /** `percent` shows 42 as 42 %. `time` reads seconds. */
+  style: z.enum(['number', 'percent', 'currency', 'time']).default('number'),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  decimals: z.number().int().min(0).max(4).optional(),
+  /** 12 000 as 12 k. */
+  compact: z.boolean().optional(),
+  prefix: z.string().max(12).optional(),
+  suffix: z.string().max(12).optional(),
+});
+export type ChartFormat = z.infer<typeof chartFormatSchema>;
+
+/** A chart, progress bars, a counter or a countdown (schema v4). A counter and a
+ * countdown show the first value of the table. */
+export const chartLayerSchema = z.object({
+  ...baseLayerShape,
+  type: z.literal('chart'),
+  chart: z.enum(CHART_KINDS),
+  data: chartDataSchema,
+  format: chartFormatSchema.default({ style: 'number' }),
+  style: textStyleSchema,
+  colors: z.array(hexish).min(1).max(CHART_LIMITS.colors),
+  /** What a full axis or bar stands for. The largest value by default, and 100
+   * for progress bars. */
+  max: z.number().positive().max(1e15).optional(),
+  /** Where a counter starts. */
+  from: chartNumberSchema.optional(),
+  showValues: z.boolean().optional(),
+  showLabels: z.boolean().optional(),
+  showLegend: z.boolean().optional(),
+});
+export type ChartLayer = z.infer<typeof chartLayerSchema>;
+
 /** Layers form a discriminated union; groups nest recursively. Typed explicitly
  * because z.lazy() erases the inferred type. */
 export interface GroupLayer {
   role?: LayerRole;
+  still?: boolean;
+  space?: LayerSpace;
+  back?: boolean;
   resizeHints?: ResizeHints;
   layoutItem?: LayoutItem;
   /** Auto-layout (1.2): children flow along one axis. */
@@ -1355,6 +1797,7 @@ export type CalqoLayer =
   | z.infer<typeof imageLayerSchema>
   | z.infer<typeof svgLayerSchema>
   | z.infer<typeof listLayerSchema>
+  | ChartLayer
   | GroupLayer;
 
 export const groupLayerSchema: z.ZodType<GroupLayer> = z.lazy(() =>
@@ -1378,6 +1821,7 @@ export const layerSchema: z.ZodType<CalqoLayer> = z.lazy(() =>
     imageLayerSchema,
     svgLayerSchema,
     listLayerSchema,
+    chartLayerSchema,
     groupLayerSchema,
   ]).refine(
     layer => layer.type === 'image' || !layer.effects?.stack?.some(fx => fx.type === 'duotone'),
@@ -1624,6 +2068,8 @@ export const artboardSchema = z
     layoutGrid: layoutGridSchema.optional(),
     /** Optional scene timing (schema v2). Absent on a static artboard. */
     timing: sceneTimingSchema.optional(),
+    /** Camera move of the scene (schema v4). */
+    camera: cameraSchema.optional(),
     transfer: boardTransferSchema.optional(),
     campaign: boardCampaignSchema.optional(),
   })

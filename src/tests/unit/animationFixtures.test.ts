@@ -103,8 +103,8 @@ describe('animation fixtures — compilation', () => {
       expect(ids).toContain(family);
     }
     // Guard the counts stay in step with the catalog.
-    expect(ENTER_EXIT_PRESET_KINDS.length).toBe(6);
-    expect(EMPHASIS_PRESET_KINDS.length).toBe(3);
+    expect(ENTER_EXIT_PRESET_KINDS.length).toBe(11);
+    expect(EMPHASIS_PRESET_KINDS.length).toBe(7);
   });
 
   it('clamps custom boundary values to the animatable range on evaluation', () => {

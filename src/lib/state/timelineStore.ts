@@ -32,6 +32,8 @@ interface TimelineState {
   pxPerSecond: number | null;
   /** Selected timeline item keys (see `itemKey`). */
   selectedKeys: string[];
+  /** Layers whose properties each have a row. */
+  openLayers: string[];
   /** Last stagger settings, reused when the dialog reopens. */
   stagger: StaggerSettings;
   clipboard: MotionClipboard | null;
@@ -41,6 +43,7 @@ interface TimelineState {
   setHeight: (height: number) => void;
   setZoom: (pxPerSecond: number | null) => void;
   setSelectedKeys: (keys: string[]) => void;
+  toggleLayer: (layerId: string) => void;
   setStagger: (settings: StaggerSettings) => void;
   setClipboard: (clipboard: MotionClipboard | null) => void;
 }
@@ -51,6 +54,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   dockHeight: 0,
   pxPerSecond: null,
   selectedKeys: [],
+  openLayers: [],
   stagger: { order: 'stack', interval: 150 },
   clipboard: null,
 
@@ -73,6 +77,12 @@ export const useTimelineStore = create<TimelineState>((set) => ({
             ),
     }),
   setSelectedKeys: (selectedKeys) => set({ selectedKeys }),
+  toggleLayer: (layerId) =>
+    set(({ openLayers }) => ({
+      openLayers: openLayers.includes(layerId)
+        ? openLayers.filter((id) => id !== layerId)
+        : [...openLayers, layerId],
+    })),
   setStagger: (stagger) => set({ stagger }),
   setClipboard: (clipboard) => set({ clipboard }),
 }));

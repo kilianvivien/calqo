@@ -8,7 +8,7 @@ import type {
   VideoExportSession,
   VideoSinkChunk,
 } from './VideoExportAdapter';
-import { unavailableCapabilities } from './VideoExportAdapter';
+import { isAlphaCodec, unavailableCapabilities } from './VideoExportAdapter';
 
 /**
  * Native VideoToolbox video export adapter (plan §7, AN-4.4). On Tauri macOS it
@@ -47,11 +47,13 @@ interface VtProbeResult {
   available: boolean;
   h264: boolean;
   h265: boolean;
+  hevcAlpha?: boolean;
+  prores4444?: boolean;
   /** VideoToolbox reports whether the accelerated encoder was selected. */
   powerEfficient?: boolean;
 }
 
-/** Shape returned by `vt_finalize`: where the finished MP4 landed. */
+/** Shape returned by `vt_finalize`: where the finished file landed. */
 interface VtFinalizeResult {
   path: string;
   byteLength: number;
@@ -204,7 +206,11 @@ class VideoToolboxSession implements VideoExportSession {
         bytes.byteOffset + bytes.byteLength,
       ) as ArrayBuffer;
       return {
-        blob: new Blob([buffer], { type: 'video/mp4' }),
+        blob: new Blob([buffer], {
+          type: isAlphaCodec(this.config.codec)
+            ? 'video/quicktime'
+            : 'video/mp4',
+        }),
         streamed: false,
         byteLength: bytes.byteLength,
       };
@@ -257,7 +263,12 @@ function toCapabilities(
     reason: supported ? undefined : ('codec-unsupported' as const),
   });
   return {
-    codecs: { h264: codec(native.h264), h265: codec(native.h265) },
+    codecs: {
+      h264: codec(native.h264),
+      h265: codec(native.h265),
+      'hevc-alpha': codec(!!native.hevcAlpha),
+      'prores-4444': codec(!!native.prores4444),
+    },
     // Native always streams to a temp file, so a streaming destination exists.
     streamingSupported: true,
     maxTestedWidth: probe.width,

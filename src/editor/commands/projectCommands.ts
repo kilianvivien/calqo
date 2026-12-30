@@ -1,4 +1,5 @@
 import { releaseUnusedPreviews } from '@/editor/canvas/imagePreviews';
+import { chartTexts } from '@/editor/charts/chartLayers';
 import { timeStage } from '@/lib/diagnostics/stageTimings';
 import {
   DEFAULT_STAR_INNER,
@@ -15,6 +16,9 @@ import {
 import { pathBox } from '../paths/geometry';
 import { produce, type Draft } from 'immer';
 import { compute, assetStorage, dialog, storage } from '@/lib/adapters';
+import { windowLink } from '@/lib/adapters/window/windowLink';
+import i18n from '@/lib/i18n';
+import { isTauri } from '@/lib/platform/runtime';
 import {
   remapProjectAssetIds,
 } from '@/editor/assets/assetRemap';
@@ -54,6 +58,8 @@ import {
   type ListLayer,
   type ListItem,
   type LocaleCode,
+  type PaintProp,
+  type PaintValue,
   type PresetInstance,
   type SceneEntry,
   type SceneTransitionKind,
@@ -77,6 +83,7 @@ import type { PresetLayerKind, PresetSlot } from '@/editor/animation/presets';
 import { invalidateProjectClips } from '@/editor/animation/compiler';
 import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import {
+  copyPaint,
   createEditableMotion,
   motionPoseAt,
   removeMotionKeyframe,
@@ -86,6 +93,18 @@ import {
   upsertMotionKeyframe,
   type MotionPose,
 } from '@/editor/animation/keyframes';
+import {
+  addPropertyTrack,
+  isEmptyAnimation,
+  propertyTracks,
+  removePropertyKeyframe,
+  removePropertyTrack,
+  setPropertyEasing,
+  setPropertyKeyframe,
+  type TrackEdit,
+  type TrackProp,
+} from '@/editor/animation/tracks';
+import { parseItemKey } from '@/editor/animation/timeline';
 import type { TranslationResult } from '@/editor/ai/AIProvider';
 import {
   decodeListRowId,
@@ -109,6 +128,7 @@ import { withProgress } from '@/lib/state/progressStore';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
 import { workspaceStore } from '@/lib/state/workspaceStore';
+import { claimProject, releaseProject } from '@/lib/state/projectOwner';
 import { useUiStore } from '@/lib/state/uiStore';
 import { desktopFileStore } from '@/lib/state/desktopFileStore';
 import {
@@ -219,7 +239,7 @@ interface EditOptions {
   undoable?: boolean;
 }
 
-function activeArtboardId(project: CalqoProject): string | null {
+export function activeArtboardId(project: CalqoProject): string | null {
   return (
     selectionStore.getState().activeArtboardId ??
     project.artboards[0]?.id ??
@@ -359,6 +379,23 @@ export function editProject(
   scheduleAutosave(id);
 }
 
+/** Put other content in an open project, as one step that undo takes back. The
+ * project keeps its identity and its name. */
+export function replaceProjectContent(id: string, content: CalqoProject): void {
+  const current = projectStore.getState().projects[id];
+  if (!current) return;
+  snapshotForHistory(id);
+  animationPlaybackStore.getState().stopAndReset();
+  invalidateProjectClips(id);
+  replaceFromHistory({
+    ...content,
+    id,
+    name: current.name,
+    createdAt: current.createdAt,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
 export function undoProject(id: string): void {
   const current = projectStore.getState().projects[id];
   if (!current) return;
@@ -398,6 +435,7 @@ export async function createProject(
   options?: CreateProjectOptions,
 ): Promise<string> {
   const project = createDefaultProject(options);
+  await claimProject(project.id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(project.id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -410,6 +448,7 @@ export async function createProject(
 
 /** Adopt an externally produced document (import / AI) into the workspace. */
 export async function adoptProject(project: CalqoProject): Promise<string> {
+  await claimProject(project.id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(project.id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -440,13 +479,19 @@ export async function renameStoredProject(id: string, name: string): Promise<voi
     return;
   }
 
-  const project = await storage.getProject(id);
-  if (!project) return;
-  await storage.saveProject({
-    ...project,
-    name: trimmed,
-    updatedAt: new Date().toISOString(),
-  });
+  if (!(await claimProject(id))) return openElsewhere(id);
+  try {
+    const project = await storage.getProject(id);
+    if (!project) return;
+    await storage.saveProject({
+      ...project,
+      name: trimmed,
+      updatedAt: new Date().toISOString(),
+    });
+  } finally {
+    // It may have been opened meanwhile.
+    if (!workspaceStore.getState().openTabIds.includes(id)) releaseProject(id);
+  }
 }
 
 /**
@@ -487,6 +532,14 @@ export async function duplicateStoredProject(id: string): Promise<string | null>
   return copy.id;
 }
 
+/** The project is a tab of another window. Bring that window to the front, or
+ * say so where the system does not allow it. */
+function openElsewhere(projectId: string): void {
+  windowLink.send({ type: 'show', projectId });
+  if (!isTauri)
+    useUiStore.getState().setToast(i18n.t('windows.elsewhere', { ns: 'editor' }));
+}
+
 /** Load a saved project into the workspace (or just focus it if already open). */
 export async function openProject(id: string): Promise<void> {
   const inMemory = projectStore.getState().projects[id];
@@ -494,8 +547,15 @@ export async function openProject(id: string): Promise<void> {
     workspaceStore.getState().openTab(id, true);
     return;
   }
-  const project = await withProgress('open', () => storage.getProject(id));
-  if (!project) return;
+  // A window that is just closing lets go in a moment.
+  if (!(await claimProject(id, 400))) return openElsewhere(id);
+  const project = await withProgress('open', () =>
+    storage.getProject(id),
+  ).catch((error: unknown) => {
+    releaseProject(id);
+    throw error;
+  });
+  if (!project) return releaseProject(id);
   projectStore.getState().upsertProject(project);
   workspaceStore.getState().openTab(id, true);
   selectionStore.getState().setActiveArtboard(project.artboards[0]?.id ?? null);
@@ -551,12 +611,14 @@ export function releaseProjectTab(id: string): void {
 
 /** Permanently delete a project from storage and the workspace. */
 export async function deleteProject(id: string): Promise<void> {
+  if (!(await claimProject(id))) return openElsewhere(id);
   const pending = pendingSaves.get(id);
   if (pending) clearTimeout(pending);
   pendingSaves.delete(id);
   stopWaiting(id);
   await activeSaves.get(id);
   await storage.deleteProject(id);
+  releaseProject(id);
   desktopFileStore.getState().clearFile(id);
   workspaceStore.getState().closeTab(id);
   projectStore.getState().removeProject(id);
@@ -584,7 +646,9 @@ export async function hydrateWorkspace(): Promise<void> {
   const missing = new Set<string>();
   for (const id of order) {
     try {
-      const project = await storage.getProject(id);
+      // After a reload, the old page may still hold it for a moment.
+      const mine = await claimProject(id, 1_500);
+      const project = mine ? await storage.getProject(id) : null;
       if (!project) missing.add(id);
       // Closed while loading, or already open with newer edits.
       else if (
@@ -1702,7 +1766,14 @@ export function updateLayersInActiveArtboard(
  * (localized at the UI boundary). */
 export type AnimationCommandResult =
   | { ok: true }
-  | { ok: false; code: AnimationValidationCode | 'no-layer' | 'no-artboard' };
+  | {
+      ok: false;
+      code:
+        | AnimationValidationCode
+        | 'no-layer'
+        | 'no-artboard'
+        | Extract<TrackEdit, { ok: false }>['reason'];
+    };
 
 function activeArtboard(project: CalqoProject, artboardId?: string): CalqoArtboard | undefined {
   const id = artboardId ?? activeArtboardId(project);
@@ -1719,15 +1790,7 @@ function presetAnimationOf(
   layer: CalqoLayer,
 ): Extract<LayerAnimation, { mode: 'preset' }> {
   if (layer.animation?.mode === 'preset') return { ...layer.animation };
-  return { mode: 'preset' };
-}
-
-/** True once a preset animation has no slots left — drop the field entirely so a
- * layer without animation stays byte-identical to a static one. */
-function isEmptyPresetAnimation(
-  anim: Extract<LayerAnimation, { mode: 'preset' }>,
-): boolean {
-  return !anim.enter && !anim.emphasis && !anim.exit;
+  return { mode: 'preset', ...copyPaint(layer.animation) };
 }
 
 /**
@@ -1753,7 +1816,7 @@ export function setLayerPreset(
   if (instance) candidate[slot] = instance;
   else delete candidate[slot];
 
-  const empty = isEmptyPresetAnimation(candidate);
+  const empty = isEmptyAnimation(candidate);
   if (!empty) {
     const validation = validatePresetAnimation(
       candidate,
@@ -1809,6 +1872,15 @@ export function updateLayerPresetParams(
   );
 }
 
+function stripMotion(layer: CalqoLayer) {
+  delete layer.animation;
+  if (layer.space?.surface) {
+    delete layer.space.surface;
+    delete layer.space.strength;
+    if (!Object.keys(layer.space).length) delete layer.space;
+  }
+}
+
 /** Remove all animation from a layer. */
 export function clearLayerAnimation(
   projectId: string,
@@ -1823,7 +1895,7 @@ export function clearLayerAnimation(
       const artboard = getArtboard(draft, artboardId);
       if (!artboard) return;
       updateLayer(artboard.layers as CalqoLayer[], layerId, (layer) => {
-        delete layer.animation;
+        stripMotion(layer);
       });
     },
     options,
@@ -1844,7 +1916,10 @@ export function createLayerMotion(
   if (!artboard) return { ok: false, code: 'no-artboard' };
   const layer = findLayerInArtboard(artboard, layerId);
   if (!layer) return { ok: false, code: 'no-layer' };
-  const animation = createEditableMotion(sceneDurationOf(artboard));
+  const animation = {
+    ...createEditableMotion(sceneDurationOf(artboard)),
+    ...copyPaint(layer.animation),
+  };
 
   editProject(
     projectId,
@@ -2085,6 +2160,122 @@ export function setLayerMotionPosePosition(
   return applyLayerAnimations(projectId, new Map([[layerId, animation]]), options);
 }
 
+/** Apply one change to a layer's property tracks as one undo step. */
+function editLayerTracks(
+  projectId: string,
+  layerId: string,
+  options: EditOptions,
+  edit: (layer: CalqoLayer, sceneDuration: number) => TrackEdit,
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  const artboard = project && activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const layer = findLayerInArtboard(artboard, layerId);
+  if (!layer) return { ok: false, code: 'no-layer' };
+  const result = edit(layer, sceneDurationOf(artboard));
+  if (!result.ok) return { ok: false, code: result.reason };
+  return applyLayerAnimations(
+    projectId,
+    new Map([[layerId, result.animation]]),
+    options,
+  );
+}
+
+/** Set one property at one time, adding its track if there is none. */
+export function setLayerPropertyKeyframe(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+  timeMs: number,
+  value: PaintValue,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  return editLayerTracks(projectId, layerId, options, (layer, duration) =>
+    setPropertyKeyframe(layer, prop, duration, timeMs, value),
+  );
+}
+
+export function addLayerPropertyTrack(
+  projectId: string,
+  layerId: string,
+  prop: PaintProp,
+  timeMs = 0,
+): AnimationCommandResult {
+  return editLayerTracks(
+    projectId,
+    layerId,
+    { undoable: true },
+    (layer, duration) => addPropertyTrack(layer, prop, duration, timeMs),
+  );
+}
+
+export function removeLayerPropertyTrack(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+): AnimationCommandResult {
+  return editLayerTracks(
+    projectId,
+    layerId,
+    { undoable: true },
+    (layer, duration) => removePropertyTrack(layer.animation, prop, duration),
+  );
+}
+
+export function setLayerPropertyEasing(
+  projectId: string,
+  layerId: string,
+  prop: TrackProp,
+  timeMs: number,
+  easing: Easing,
+  options: EditOptions = { undoable: true },
+): AnimationCommandResult {
+  return editLayerTracks(projectId, layerId, options, (layer, duration) =>
+    setPropertyEasing(layer.animation, prop, duration, timeMs, easing),
+  );
+}
+
+/** Delete the keyframes selected in the timeline. A pose takes every keyframe
+ * at its time. Keyframes that a track cannot do without stay. */
+export function deleteTimelineKeyframes(
+  projectId: string,
+  keys: readonly string[],
+): AnimationCommandResult {
+  const project = projectStore.getState().projects[projectId];
+  const artboard = project && activeArtboard(project);
+  if (!artboard) return { ok: false, code: 'no-artboard' };
+  const duration = sceneDurationOf(artboard);
+  const animations = new Map<string, LayerAnimation | null>();
+  let kept = false;
+  for (const key of keys) {
+    const item = parseItemKey(key);
+    if (item?.timeMs === undefined) continue;
+    const layer = findLayerInArtboard(artboard, item.layerId);
+    if (!layer?.animation || layer.locked) continue;
+    let animation = animations.get(layer.id) ?? layer.animation;
+    const props = propertyTracks(animation, duration)
+      .filter(
+        (track) =>
+          (!item.prop || track.prop === item.prop) &&
+          track.keyframes.some((k) => k.time === item.timeMs),
+      )
+      .map((track) => track.prop);
+    for (const prop of props) {
+      const result = removePropertyKeyframe(
+        animation,
+        prop,
+        duration,
+        item.timeMs,
+      );
+      if (result.ok && result.animation) animation = result.animation;
+      else kept = true;
+    }
+    if (animation !== layer.animation) animations.set(layer.id, animation);
+  }
+  if (!animations.size) return kept ? { ok: false, code: 'last' } : { ok: true };
+  return applyLayerAnimations(projectId, animations);
+}
+
 /** Strip animation from every layer in an artboard (and its groups). */
 export function clearArtboardAnimation(
   projectId: string,
@@ -2100,11 +2291,12 @@ export function clearArtboardAnimation(
       if (!artboard) return;
       const strip = (layers: CalqoLayer[]) => {
         for (const layer of layers) {
-          delete layer.animation;
+          stripMotion(layer);
           if (layer.type === 'group') strip(layer.children as CalqoLayer[]);
         }
       };
       strip(artboard.layers as CalqoLayer[]);
+      delete artboard.camera;
     },
     options,
   );
@@ -2603,6 +2795,7 @@ export function ungroupLayer(projectId: string, groupId: string): void {
         child.x += live.x;
         child.y += live.y;
         childIds.push(child.id);
+        delete child.back;
         return child;
       });
       layers.splice(index, 1, ...children);
@@ -3195,7 +3388,7 @@ function scaleLayerAroundOrigin(layer: CalqoLayer, scale: number): CalqoLayer {
       if (target.textEffects) scaleTextEffects(target.textEffects, scale);
       scaleTypography(target, scale);
     }
-    if (target.type === 'list') {
+    if (target.type === 'list' || target.type === 'chart') {
       target.style.fontSize = Math.max(1, target.style.fontSize * scale);
     }
     if (target.type === 'shape' && target.points) {
@@ -3243,6 +3436,18 @@ function forEachListLayer(
   project.artboards.forEach((artboard) => visit(artboard.layers as CalqoLayer[]));
 }
 
+function allChartTexts(project: CalqoProject | Draft<CalqoProject>) {
+  return project.artboards.flatMap((board) =>
+    flattenLayers(board.layers as CalqoLayer[]).flatMap((layer) =>
+      layer.type === 'chart'
+        ? [...layer.data.columns.map((c) => c.name), ...layer.data.rows.map((r) => r.label)].map(
+            (text) => ({ text }),
+          )
+        : [],
+    ),
+  );
+}
+
 /** Switch the active content locale (drives canvas + inspector rendering). Not
  * undoable — it's a view setting, like changing the active artboard. */
 export function setActiveContentLocale(
@@ -3288,6 +3493,10 @@ export function applyAddContentLocale(
       }
     });
   }
+  if (options.copyFrom)
+    for (const { text } of allChartTexts(project))
+      if (text[options.copyFrom] !== undefined && text[locale] === undefined)
+        text[locale] = text[options.copyFrom];
   // Copied words are not a change made by hand on a campaign's posts.
   if (options.copyFrom)
     for (const { campaign } of project.artboards)
@@ -3333,6 +3542,7 @@ export function removeContentLocale(
           delete row.text[locale];
         }
       });
+      for (const { text } of allChartTexts(draft)) delete text[locale];
       for (const { campaign } of draft.artboards)
         for (const { text } of Object.values(campaign?.layers ?? {}))
           delete text?.[locale];
@@ -3655,6 +3865,10 @@ function writeTranslationResult(
     const decoded = decodeListRowId(item.layerId);
     if (decoded) {
       updateLayer(artboard.layers as CalqoLayer[], decoded.layerId, (layer) => {
+        if (layer.type === 'chart') {
+          const found = chartTexts(layer).find(({ id }) => id === decoded.rowId);
+          if (found) found.text[result.targetLocale] = item.translatedText;
+        }
         if (layer.type !== 'list') return;
         const row = layer.items.find((r) => r.id === decoded.rowId);
         if (!row) return;
@@ -3858,6 +4072,7 @@ export async function applyLayerMask(projectId: string, id: string) {
       throw Error('Project changed');
     const { name, rotation, opacity, visible, locked, blendMode, animation } =
       layer;
+    const { space, back } = layer;
     const angle = (rotation * Math.PI) / 180;
     editProject(
       projectId,
@@ -3873,6 +4088,8 @@ export async function applyLayerMask(projectId: string, id: string) {
           locked,
           blendMode,
           animation,
+          space,
+          back,
           type: 'image',
           fit: 'stretch',
           assetId: ref.id,

@@ -1,4 +1,5 @@
 import { isRichText, layoutRichText, runsFor } from '@/editor/typography/richText';
+import { chartTexts } from '@/editor/charts/chartLayers';
 import {
   CURVE_FIT_WARNING,
   canvasGlyphMeasurer,
@@ -87,6 +88,18 @@ export function extractTranslationItems(
             context: `${layer.name} • row ${index + 1}`,
           });
         });
+      } else if (layer.type === 'chart') {
+        for (const { id, text } of chartTexts(layer)) {
+          const sourceText = resolveLocaleValue(text, sourceLocale);
+          // Years and numbers stay as they are.
+          if (!/\p{L}/u.test(sourceText)) continue;
+          items.push({
+            layerId: encodeListRowId(layer.id, id),
+            artboardId,
+            sourceText,
+            context: `${layer.name} • chart label`,
+          });
+        }
       } else if (isGroupLayer(layer)) {
         visit(layer.children, artboardId);
       }

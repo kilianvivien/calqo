@@ -515,7 +515,7 @@
     "image": "Image",
     "svg": "Icon / SVG",
     "emoji": "Emoji",
-    "elements": "Icons, emoji and QR codes",
+    "elements": "Icons, emoji, QR codes and charts",
     "imageFile": "Choose a file…"
   },
   "workspace": {
@@ -527,7 +527,9 @@
     "saveDetail": "Don’t Save leaves the file unchanged. Your local copy stays in Projects.",
     "discard": "Don’t Save",
     "unsavedTitle": "Unsaved changes",
-    "unsavedMessage": "“{{name}}” has unsaved changes. Close it anyway?"
+    "unsavedMessage": "“{{name}}” has unsaved changes. Close it anyway?",
+    "list": "Open projects",
+    "edited": "{{name}}, not saved yet"
   },
   "newProject": {
     "title": "Choose a format",
@@ -898,7 +900,9 @@
       "selectGroup": "Select a group first.",
       "empty": "Add a layer to the artboard first.",
       "done": "The selected layers are already like this.",
-      "imageAi": "Add an OpenAI or Google Gemini key, or your own server, in the AI settings first."
+      "imageAi": "Add an OpenAI or Google Gemini key, or your own server, in the AI settings first.",
+      "animation": "Switch to Animate and animate a layer first.",
+      "onlyTab": "This is the only tab."
     },
     "name": "Palette"
   },
@@ -935,7 +939,7 @@
   "export": {
     "title": "Export",
     "subtitle": "Save your design as an image, a PDF or a web page.",
-    "animationSubtitle": "Save this animation as a video or a GIF.",
+    "animationSubtitle": "Save this animation as a video or an animated image.",
     "close": "Close",
     "import": "Import .calqo",
     "importFailed": "Could not import this file. It may be invalid or corrupted.",
@@ -979,21 +983,15 @@
     "warnEnvelopeSize": "The project file will be about {{size}} MB. Make its images smaller before you share it.",
     "warnEnvelopeContributors": "Largest files: {{names}}.",
     "fidelityNotes": "What changes in the web page",
-    "codecH264": "Plays everywhere",
     "videoUnavailable": "Video export isn't available in this browser. Try GIF, or open Calqo in Chrome or the desktop app.",
     "videoNotAnimated": "Animate a layer first, then export.",
-    "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}}s · ~{{frames}} frames",
     "videoCancel": "Cancel",
-    "videoRendering": "Rendering… ({{done}}/{{total}} frames)",
-    "videoEncoding": "Finalizing video…",
     "videoCancelled": "Export cancelled.",
-    "gifCapsHint": "A GIF can last {{seconds}} s, at {{size}} px and {{fps}} images per second at most.",
-    "animWarningsTitle": "Export notes",
     "animWarnings": {
       "unsupportedCodec": "{{codec}} does not work here. Calqo uses another format.",
       "softwareEncoding": "This device has no fast video encoder, so the export may take longer.",
       "oddDimensionAdjusted": "The video is {{width}}×{{height}}, because video sizes must be even numbers.",
-      "gifCaps": "The GIF is {{width}}×{{height}}, {{fps}} images per second and {{seconds}} s, to keep its size down.",
+      "imageCaps": "The {{format}} is {{width}}×{{height}}, {{fps}} images per second and {{seconds}} s, to keep its size down.",
       "unsupportedEffect": "{{name}}: one effect will look a little different in this format.",
       "missingAsset": "{{name}}: a missing file is left out.",
       "memoryFallback": "This clip is large and needs a lot of memory.",
@@ -1029,6 +1027,7 @@
       }
     },
     "warnTextFit": "{{name}} — {{layer}} ({{locale}}): text may not fit. Review before exporting.",
+    "warnSvgTilt": "“{{layer}}” on “{{name}}” is tilted, so it becomes a picture in the SVG.",
     "warnSvgEffects": "{{layer}} on {{name}} becomes an image in the SVG, to keep its effects.",
     "warnSvgLayer": "{{name}} — {{layer}}: the SVG may look slightly different. PNG is exact.",
     "showLayer": "Show layer",
@@ -1036,18 +1035,13 @@
     "preflight": {
       "title": "Before you export",
       "codes": {
-        "gifTooLong": "GIF stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
-        "gifFrameRate": "GIF plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
+        "imageTooLong": "{{format}} stops at {{max}} s; this scene lasts {{seconds}} s, so the end would be cut.",
+        "imageFrameRate": "{{format}} plays at {{max}} fps at most; motion at {{fps}} fps will look less smooth.",
         "htmlMotionFlattened": "{{name}} is drawn as part of an image in HTML, so its own motion is lost.",
-        "htmlRevealFlattened": "{{name}} has effects that HTML draws as an image, so its text reveal plays as a whole.",
-        "revealAsUnit": "{{name}} has text effects, so its word or letter reveal fades in as a whole.",
-        "nestedReveal": "{{name}} is inside a group, so its text reveal does not play. Move it out of the group.",
         "timingConflict": "{{name}} has timing that does not fit the scene and will be trimmed."
       },
       "switchTo": "Export as {{format}} instead",
       "accept": {
-        "mp4": "Export anyway",
-        "gif": "Export anyway with the GIF limits",
         "html": "Export anyway without this motion"
       }
     },
@@ -1055,6 +1049,64 @@
     "reviewIssues_other": "The review found {{count}} issues across all formats and languages.",
     "reveal": "Show in Finder",
     "savePart": "Save part {{part}}"
+  },
+  "exports": {
+    "title": "Exports",
+    "subtitle": "Finished files stay here until you save them.",
+    "empty": "No exports yet.",
+    "formats": "Formats",
+    "sizes": "{{count}} sizes",
+    "output": "{{size}} · {{fps}} images per second · {{seconds}} s",
+    "about": {
+      "mp4": "Plays everywhere.",
+      "gif": "Works in email and chat. Few colors, no sound.",
+      "webp": "Small and in full color, for websites. No sound.",
+      "apng": "Exact colors, in a large file. No sound.",
+      "hevc": "Transparent video for Apple apps.",
+      "prores": "Transparent video for editing, in a very large file."
+    },
+    "wholeClip": "Whole clip",
+    "allAnimated": "All animated ({{count}})",
+    "noWebp": "This browser cannot write animated WebP. APNG also keeps transparency.",
+    "unavailable": "This device cannot write this format.",
+    "clipNotTransparent": "A whole clip has a background. Choose an artboard instead.",
+    "transparentOnly": "MP4 and GIF keep the background.",
+    "acceptLimits": "Export anyway with these limits",
+    "start": "Export {{count}} files",
+    "open_one": "{{count}} export",
+    "open_other": "{{count}} exports",
+    "waiting": "Waiting",
+    "paused": "Paused",
+    "drawing": "Drawing… {{percent}}%",
+    "saved": "Saved",
+    "save": "Save",
+    "saveFile": "Save {{name}}",
+    "saveAll": "Save all ({{count}})",
+    "saveFailed": "The files could not be saved. Try again, or choose another folder.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Try again",
+    "remove": "Remove {{name}}",
+    "clear": "Clear all",
+    "errors": {
+      "asset": "An image was deleted after this export was asked for.",
+      "unavailable": "This device cannot write this format.",
+      "failed": "The export failed. Try again."
+    },
+    "notice": {
+      "running": "Exporting {{done}} of {{total}}…",
+      "waiting_one": "{{count}} export is not finished.",
+      "waiting_other": "{{count}} exports are not finished.",
+      "ready_one": "{{count}} file is ready.",
+      "ready_other": "{{count}} files are ready.",
+      "failed_one": "{{count}} export failed.",
+      "failed_other": "{{count}} exports failed.",
+      "show": "Show",
+      "close": "Hide this message"
+    },
+    "notify": {
+      "title": "Export finished"
+    }
   },
   "recovery": {
     "title": "Import recovery",
@@ -1411,7 +1463,15 @@
       "deleteTitle": "Delete project",
       "deleteMessage": "Delete “{{name}}”? This cannot be undone."
     },
+    "animate": {
+      "done": "Done animating",
+      "title": "Animation",
+      "choose": "Select a layer on the canvas to animate it."
+    },
     "toolbar": {
+      "animate": "Animate",
+      "effects": "Effects",
+      "themes": "Themes",
       "add": "Add",
       "text": "Text",
       "crop": "Crop",
@@ -1513,6 +1573,7 @@
       "alignBottom": "Align bottom"
     },
     "export": {
+      "motion": "Video and animation",
       "title": "Export & share",
       "scale": "Size",
       "transparent": "Transparent background",
@@ -1748,7 +1809,9 @@
       "easing": "Easing",
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
-      "px": "{{value}} px"
+      "px": "{{value}} px",
+      "split": "Reveal",
+      "strength": "Strength"
     },
     "presets": {
       "fade": "Fade",
@@ -1761,7 +1824,17 @@
       "wiggle": "Wiggle",
       "float": "Float",
       "typewriter": "Typewriter",
-      "word-rise": "Word rise"
+      "word-rise": "Word rise",
+      "toss": "Toss",
+      "zoom": "Zoom",
+      "flicker": "Flicker",
+      "shine": "Light sweep",
+      "flip": "Flip",
+      "fold": "Fold",
+      "sway": "Sway",
+      "turn": "Turn",
+      "letter-turn": "Letter turn",
+      "grow": "Grow"
     },
     "directions": {
       "up": "Up",
@@ -1775,7 +1848,10 @@
       "ease-out": "Ease out",
       "ease-in-out": "Ease in-out",
       "overshoot": "Overshoot",
-      "bounce": "Bounce"
+      "bounce": "Bounce",
+      "bezier": "Custom",
+      "spring": "Spring",
+      "steps": "Steps"
     },
     "transport": {
       "play": "Play",
@@ -1786,7 +1862,9 @@
       "empty": "Animate a layer to preview it here.",
       "timingTitle": "Timing",
       "prevFrame": "Previous frame",
-      "nextFrame": "Next frame"
+      "nextFrame": "Next frame",
+      "toggle": "Play or pause animation",
+      "timingBar": "{{slot}} from {{start}} to {{end}} s"
     },
     "scenes": {
       "title": "Scenes",
@@ -1801,8 +1879,15 @@
       "transitions": {
         "cut": "Cut",
         "fade": "Fade",
-        "slide": "Slide"
-      }
+        "slide": "Slide",
+        "flip": "Flip",
+        "cube": "Cube",
+        "stack": "Stack",
+        "match": "Match move"
+      },
+      "match_one": "{{from}} → {{to}}: 1 layer moves to its new place ({{names}}).",
+      "match_other": "{{from}} → {{to}}: {{count}} layers move to their new place ({{names}}).",
+      "matchNone": "{{from}} → {{to}}: these boards share no layer, so they fade. Give two layers the same name, or duplicate a board."
     },
     "errors": {
       "invalid": "That animation isn't valid.",
@@ -1812,7 +1897,14 @@
       "window-exceeds-scene": "That timing doesn't fit inside the scene.",
       "slot-window-overlap": "Enter and exit overlap in time.",
       "no-layer": "No layer selected.",
-      "no-artboard": "No artboard open."
+      "no-artboard": "No artboard open.",
+      "kind": "Lines, arrows and brush strokes have no filled outline, so they can't morph.",
+      "open": "One of these shapes is an open line and the other is closed. Close the path, or pick another shape.",
+      "parts": "These shapes have a different number of separate parts, such as holes. Pick shapes with the same number.",
+      "points": "Together these shapes have too many points. Simplify one of the paths first.",
+      "unsupported": "This layer doesn't have that property.",
+      "last": "A track needs a keyframe at its start and end. To stop animating a property, remove it in the inspector.",
+      "missing": "That keyframe no longer exists."
     },
     "loop": {
       "mark": "Set loop",
@@ -1820,7 +1912,20 @@
       "range": "Loop {{start}}–{{end}}s",
       "clear": "Clear",
       "seam": "Check seamless loop",
-      "seamHint": "Play the last and first second back to back to spot a jump at the loop point."
+      "seamHint": "Play the last and first second back to back to spot a jump at the loop point.",
+      "perfect": "Perfect loop",
+      "perfectHint": "End the clip the way it starts, so that it repeats without a jump.",
+      "close": "Close",
+      "way": "How the loop closes",
+      "motion": "Motion goes back",
+      "fade": "Crossfade",
+      "camera": "Camera",
+      "motionChanges": "These end on their first pose: {{names}}.",
+      "motionNone": "The motion already ends as it starts.",
+      "length": "Length",
+      "fadeHint": "The last moments fade into the first frame, in the MP4 and GIF of every board and of the whole clip. An HTML export plays once and stays the same.",
+      "noFade": "Remove crossfade",
+      "apply": "Apply"
     },
     "timeline": {
       "title": "Timeline",
@@ -1830,13 +1935,20 @@
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in",
       "zoomFit": "Zoom to fit",
-      "keyboardHint": "Arrow keys move selected items by one frame, Shift+arrow by ten. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
+      "keyboardHint": "Up and down arrows go to the items of another layer, Option+left or right to the next item in the row. Enter selects. Left and right arrows move selected items by one frame, Shift+arrow by ten. Delete removes selected keyframes. Comma and period step the playhead. Hold Option while dragging to turn off snapping. Escape cancels a drag.",
       "locked": "Locked",
       "poseItem": "{{name}}: pose at {{time}}",
       "barItem": "{{name}}: {{slot}} from {{start}} to {{end}}",
       "window": "Custom motion",
       "expand": "Expand timeline",
-      "collapse": "Collapse timeline"
+      "collapse": "Collapse timeline",
+      "keyItem": "{{name}}: {{property}} at {{time}}",
+      "properties": "Properties of {{name}}",
+      "addHint": "Double-click to add a keyframe",
+      "items": "Animations and keyframes",
+      "layers": "Layers",
+      "emptyRow": "No animation",
+      "movedBy": "Moved by {{time}}"
     },
     "stagger": {
       "open": "Stagger",
@@ -1859,7 +1971,14 @@
     "curve": {
       "reset": "Reset to default",
       "segments": "Easing between poses",
-      "segment": "{{from}}s → {{to}}s"
+      "segment": "{{from}}s → {{to}}s",
+      "editor": "Custom curve",
+      "handleIn": "Start handle",
+      "handleOut": "End handle",
+      "handleValue": "{{x}} across, {{y}} up",
+      "bounce": "Bounce",
+      "steps": "Steps",
+      "handleRole": "curve handle"
     },
     "path": {
       "label": "Motion path for {{name}}",
@@ -1894,9 +2013,85 @@
       "applyPreset": "Apply to the selected layers",
       "staggerBadge": "+{{interval}} ms",
       "deletePreset": "Delete preset {{name}}"
+    },
+    "properties": {
+      "title": "Animated properties",
+      "add": "Add",
+      "choose": "Choose a property…",
+      "hint": "Move the playhead, then change a value. Calqo adds a keyframe there.",
+      "component": "This layer belongs to a component. Animate it in the main component and every copy will move the same way.",
+      "toggle": "Keyframe for {{name}} at the playhead",
+      "remove": "Stop animating {{name}}",
+      "easing": "Easing into this keyframe",
+      "near": "Nearest keyframe: {{time}}s",
+      "stop": "{{name}}: color {{number}}",
+      "morph": "Morph into…",
+      "basic": "Basic shapes",
+      "layers": "Shapes in this scene",
+      "shapes": {
+        "rect": "Rectangle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "hexagon": "Hexagon",
+        "star": "Star"
+      },
+      "names": {
+        "dx": "Move X",
+        "dy": "Move Y",
+        "scaleX": "Width %",
+        "scaleY": "Height %",
+        "rotation": "Rotation",
+        "opacity": "Opacity %",
+        "color": "Color",
+        "gradient": "Gradient",
+        "stroke-color": "Outline color",
+        "draw": "Draw outline %",
+        "corner-radius": "Corners",
+        "path": "Shape",
+        "letter-spacing": "Letter spacing",
+        "mask-angle": "Mask angle",
+        "mask-size": "Mask size %",
+        "mask-feather": "Mask softness",
+        "blur": "Blur",
+        "photo-brightness": "Brightness",
+        "photo-contrast": "Contrast",
+        "photo-saturation": "Saturation",
+        "photo-exposure": "Exposure",
+        "photo-temperature": "Temperature",
+        "photo-tint": "Tint",
+        "photo-highlights": "Highlights",
+        "photo-shadows": "Shadows",
+        "photo-whites": "Whites",
+        "photo-blacks": "Blacks",
+        "photo-vibrance": "Vibrance",
+        "photo-clarity": "Clarity",
+        "photo-sharpen": "Sharpness",
+        "photo-vignette": "Vignette",
+        "photo-grain": "Grain",
+        "tiltX": "Lean",
+        "tiltY": "Turn",
+        "depth": "Towards viewer",
+        "grow": "Growth"
+      }
+    },
+    "splits": {
+      "line": "By line",
+      "word": "By word",
+      "letter": "By letter"
+    },
+    "formats": {
+      "title": "Other formats",
+      "hint": "Copy this motion to the same layers on other boards. Travel follows the format, and a scene gets longer when a language needs more time to read.",
+      "layers_one": "1 layer",
+      "layers_other": "{{count}} layers",
+      "longer": "scene of {{seconds}} s to read it all",
+      "copy": "Copy motion",
+      "done_one": "Motion copied to 1 board",
+      "done_other": "Motion copied to {{count}} boards"
     }
   },
   "presets": {
+    "screens": "Screens",
     "ig-square": "Instagram square",
     "ig-portrait": "Instagram portrait",
     "story": "Story / Reel cover",
@@ -1923,6 +2118,10 @@
     "copyFailed": "The portable copy could not be saved. Keep this project open and try again."
   },
   "textFx": {
+    "extrusion": "Extrude text",
+    "depth": "Depth",
+    "angle": "Angle",
+    "sideColor": "Side color",
     "title": "Text effects",
     "textStyle": "Text style",
     "preset_caption": "Caption",
@@ -2563,8 +2762,8 @@
     "replace_other": "Replace motion set by hand on {{count}} layers",
     "replaceOn": "It will be replaced. Undo brings it back.",
     "replaceOff": "It stays, and the theme animates the other layers.",
-    "library": "Design themes",
-    "libraryEmpty": "Edit any theme and save it here to reuse or share it.",
+    "library": "Themes",
+    "libraryEmpty": "Save a design or animation theme to reuse or share it.",
     "browse": "Browse themes",
     "export": "Share {{name}} as a file",
     "import": "Add theme file",
@@ -2620,7 +2819,8 @@
       "logo": "Logo",
       "button": "Button",
       "background": "Background",
-      "none": "None"
+      "none": "None",
+      "shape": "Shape"
     },
     "pace": "Duration",
     "paceHint": "{{percent}}% · everything is in by {{seconds}} s",
@@ -2632,7 +2832,15 @@
       "cinematic": "Cinematic",
       "cascade": "Cascade",
       "float": "Float",
-      "crossing": "Crossing"
+      "crossing": "Crossing",
+      "neon": "Neon",
+      "paper": "Paper",
+      "kinetic": "Kinetic",
+      "retro": "Retro",
+      "launch": "Launch",
+      "parallax": "Parallax",
+      "card-deck": "Card deck",
+      "showcase": "Showcase"
     },
     "motionHints": {
       "calm": "Slow fades and a gentle rise",
@@ -2642,8 +2850,37 @@
       "cinematic": "Long pulls into focus, one after another",
       "cascade": "Everything drops into place, piece by piece",
       "float": "Long soft rises and a button that hovers",
-      "crossing": "Arrivals from both sides and a button that wiggles"
-    }
+      "crossing": "Arrivals from both sides and a button that wiggles",
+      "neon": "Flicker, glow and pulse",
+      "paper": "Cutouts that drop, tilt and settle",
+      "kinetic": "Large type that leads, the rest follows",
+      "retro": "Stepped frames and hard cuts",
+      "launch": "A product reveal with a light sweep",
+      "parallax": "Layers at different depths and a drifting camera",
+      "card-deck": "Cards that flip and boards that stack",
+      "showcase": "A slow orbit around a tilting picture"
+    },
+    "intensity": "Intensity",
+    "intensityHint": "{{percent}}% of how far things move",
+    "playOnce": "Play once",
+    "tooShort_one": "{{count}} text does not stay long enough to be read.",
+    "tooShort_other": "{{count}} texts do not stay long enough to be read.",
+    "loops_one": "In a loop, {{count}} layer starts over from its entrance.",
+    "loops_other": "In a loop, {{count}} layers start over from their entrance.",
+    "ofBrand": "Theme of {{name}}",
+    "savedMotion": "Saved in your library",
+    "layers": "Roles and still layers",
+    "layersHint": "Each layer moves by its role. Correct a role, or keep a layer still.",
+    "roleOf": "Role of {{name}}",
+    "still": "Keep still in animation themes",
+    "stillShort": "Still",
+    "stillOf": "Keep {{name}} still",
+    "saveMotion": "Save this design’s motion",
+    "saveMotionHint": "It becomes a theme for your other designs. Settings › Brand can attach it to a brand.",
+    "motionName": "Theme name",
+    "motionSaved": "“{{name}}” saved to your library.",
+    "keyframesLost_one": "{{count}} layer uses keyframes, which a theme does not keep.",
+    "keyframesLost_other": "{{count}} layers use keyframes, which a theme does not keep."
   },
   "presets.screens": "Screens",
   "presets.screen-iphone": "iPhone",
@@ -2951,5 +3188,170 @@
     "edit": "Edit this artboard",
     "newHint": "Describe a post and get a project you can edit.",
     "editHint": "Describe a change. Every layer stays editable."
+  },
+  "space": {
+    "preparing": "Preparing…",
+    "failed": "Could not create the layers. Check the original image and try again.",
+    "photo": "Add photo depth",
+    "cutFirst": "Remove the background first to animate the subject and background separately.",
+    "surface": "Surface",
+    "none": "None",
+    "wave": "Fabric wave",
+    "curl": "Page curl",
+    "light": "Light sweep",
+    "focus": "Rack focus",
+    "strength": "Intensity",
+    "noGpu": "Surface effects need WebGL 2. The layer stays visible without them.",
+    "surfaceHint": "Press Play in Animate to preview. HTML uses a still image for the surface.",
+    "mockup": "Board mockup",
+    "source": "Board",
+    "frame": "Frame",
+    "phone": "Phone",
+    "poster": "Poster",
+    "snapshot": "Uses a snapshot in the current language. Phone crops to fit.",
+    "insert": "Insert mockup",
+    "title": "3D",
+    "warnRaster": "A tilted layer becomes a picture in SVG.",
+    "tilt": "Tilt",
+    "tiltHint": "Drag, or swipe with two fingers. Double-click to lay it flat.",
+    "tiltY": "Turn",
+    "tiltX": "Lean",
+    "perspective": "Distance",
+    "pivot": "Turns around",
+    "pivots": {
+      "center": "Center",
+      "left": "Left edge",
+      "right": "Right edge",
+      "top": "Top edge",
+      "bottom": "Bottom edge",
+      "custom": "Another point"
+    },
+    "backface": "Visible from behind",
+    "onBack": "On the back of its group",
+    "turnOver": "Turn over",
+    "reset": "Lay flat",
+    "handle": "Tilt the layer",
+    "handleHint": "Drag to tilt. Double-click to lay it flat.",
+    "makeCard": "Make a card",
+    "makeCardHint": "The upper layer becomes the front, the other one the back.",
+    "cardName": "Card",
+    "tiltValue": "Turned {{turn}}°, leaning {{lean}}°",
+    "tiltRole": "tilt pad"
+  },
+  "camera": {
+    "title": "Camera",
+    "moves": {
+      "none": "Still",
+      "push": "Push in",
+      "pull": "Pull out",
+      "pan": "Pan",
+      "orbit": "Orbit",
+      "custom": "Custom"
+    },
+    "back": "There and back",
+    "hint": "Select a layer to set its depth. Near layers move more than far ones.",
+    "path": "Camera path",
+    "from": "Start",
+    "to": "End",
+    "angle": "Camera angle",
+    "near": "Closer %",
+    "depthTitle": "Depth",
+    "depth": "In front",
+    "depthHint": "Shows only while the camera moves. Below zero is behind the board."
+  },
+  "chart": {
+    "title": "Chart",
+    "kind": "Type",
+    "kinds": {
+      "column": "Columns",
+      "bar": "Bars",
+      "line": "Line",
+      "pie": "Pie",
+      "donut": "Donut",
+      "progress": "Progress bars",
+      "counter": "Counter",
+      "countdown": "Countdown"
+    },
+    "data": "Data",
+    "pasteHint": "Paste a range from Numbers or Excel here to replace the table.",
+    "label": "Label",
+    "series": "Series",
+    "rowLabel": "Label of row {{row}}",
+    "cell": "Row {{row}}, series {{column}}",
+    "seriesName": "Name of series {{column}}",
+    "addRow": "Add row",
+    "addColumn": "Add series",
+    "removeRow": "Delete row {{row}}",
+    "removeColumn": "Delete series {{column}}",
+    "value": "Value",
+    "from": "Counts from",
+    "format": "Numbers",
+    "styles": {
+      "number": "Number",
+      "percent": "Percent",
+      "currency": "Currency",
+      "time": "Time"
+    },
+    "currency": "Currency",
+    "decimals": "Decimals",
+    "compact": "Short (12K)",
+    "prefix": "Before",
+    "suffix": "After",
+    "max": "Full scale",
+    "auto": "Auto",
+    "show": "Show",
+    "values": "Values",
+    "labels": "Labels",
+    "legend": "Legend",
+    "colors": "Colors",
+    "color": "Color {{index}}",
+    "cut": "The table was too large. The chart shows the first rows and columns.",
+    "unreadable": "No numbers found in this file."
+  },
+  "windows": {
+    "new": "New Window",
+    "move": "Move Tab to New Window",
+    "elsewhere": "This project is open in another Calqo window.",
+    "fileElsewhere": "This file is open in another Calqo window. Choose another name."
+  },
+  "playback": {
+    "open": "Playback Window",
+    "title": "Playback",
+    "windowTitle": "{{name}} · Playback",
+    "empty": "No project is open.",
+    "show": "What to show",
+    "board": "Artboard",
+    "clip": "Whole clip",
+    "fullscreen": "Full screen (F)",
+    "blocked": "The browser blocked the playback window. Allow pop-ups for this site, then try again."
+  },
+  "versions": {
+    "open": "Versions…",
+    "title": "Versions",
+    "subtitle": "Keep the project as it is now, and come back to it later.",
+    "name": "Name of the version",
+    "placeholder": "For example: sent to the client",
+    "save": "Save version",
+    "empty": "No version yet. Save one before a big change.",
+    "saved": "“{{name}}” is saved.",
+    "rename": "Name of the version",
+    "renameNamed": "Rename “{{name}}”",
+    "deleteNamed": "Delete “{{name}}”",
+    "deleteTitle": "Delete this version?",
+    "deleteMessage": "“{{name}}” will be removed. The project itself does not change.",
+    "compare": "Compare",
+    "board": "Artboard to compare",
+    "language": "Language",
+    "now": "Now",
+    "notThen": "This artboard did not exist yet.",
+    "notNow": "This artboard is no longer there.",
+    "changes_one": "{{count}} artboard is different.",
+    "changes_other": "{{count}} artboards are different.",
+    "noChanges": "Every artboard is the same as now.",
+    "restore": "Restore",
+    "restoreHint": "What you have now is saved as a version first, so nothing is lost.",
+    "beforeRestore": "Before “{{name}}”",
+    "restored": "“{{name}}” is back.",
+    "failed": "This did not work. The project has not changed."
   }
 }

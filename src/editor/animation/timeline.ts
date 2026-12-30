@@ -3,10 +3,19 @@ import {
   type CalqoArtboard,
   type CalqoLayer,
   type LayerAnimation,
-  type Track,
 } from '@/lib/schema';
 import { resolvePreset, type PresetSlot } from './presets';
-import { isEditableMotion } from './keyframes';
+import {
+  cloneMotion,
+  copyPaint,
+  isEditableMotion,
+} from './keyframes';
+import {
+  isMotionProp,
+  propertyTracks,
+  type PropertyTrack,
+  type TrackProp,
+} from './tracks';
 
 /**
  * The expanded timeline's pure model (roadmap 1.2, Phase 1 §1). Everything
@@ -16,14 +25,18 @@ import { isEditableMotion } from './keyframes';
  * edits are written back through the existing preset delays and pose times.
  */
 
-export type TimelineItemKind = PresetSlot | 'pose' | 'window';
+/** A `pose` stands for every keyframe of the layer at one time, a `key` for one
+ * property's keyframe. */
+export type TimelineItemKind = PresetSlot | 'pose' | 'key' | 'window';
 
 export interface TimelineItem {
   /** Stable while the item stays put; pose keys embed their time. */
   key: string;
   layerId: string;
   kind: TimelineItemKind;
-  /** ms from scene start. Poses have `start === end`. */
+  /** Set on a `key`. */
+  prop?: TrackProp;
+  /** ms from scene start. Poses and keys have `start === end`. */
   start: number;
   end: number;
   /** Scene-anchored poses and agent-authored windows cannot be dragged. */
@@ -38,9 +51,16 @@ export interface TimelineRow {
   visible: boolean;
   mode: 'preset' | 'custom' | 'none';
   items: TimelineItem[];
+  /** One entry per animated property, shown when the row is opened. */
+  tracks: TimelineTrack[];
 }
 
-/** Smallest gap kept between neighbouring poses so times stay strictly ordered. */
+export interface TimelineTrack {
+  prop: TrackProp;
+  items: TimelineItem[];
+}
+
+/** Smallest gap kept between neighbouring keyframes so times stay strictly ordered. */
 export const MIN_POSE_GAP_MS = 10;
 
 export function sceneDurationOfArtboard(artboard: CalqoArtboard): number {
@@ -57,13 +77,26 @@ export function itemKey(
     : `${layerId}|${kind}`;
 }
 
-export function parseItemKey(
-  key: string,
-): { layerId: string; kind: TimelineItemKind; timeMs?: number } | null {
+export function trackItemKey(
+  layerId: string,
+  prop: TrackProp,
+  timeMs: number,
+): string {
+  return `${layerId}|key|${Math.round(timeMs)}|${prop}`;
+}
+
+export function parseItemKey(key: string): {
+  layerId: string;
+  kind: TimelineItemKind;
+  timeMs?: number;
+  prop?: TrackProp;
+} | null {
   const parts = key.split('|');
   if (parts.length < 2) return null;
-  const [layerId, kind, time] = parts;
+  const [layerId, kind, time, prop] = parts;
   if (kind === 'pose') return { layerId, kind, timeMs: Number(time) };
+  if (kind === 'key')
+    return { layerId, kind, timeMs: Number(time), prop: prop as TrackProp };
   if (
     kind === 'enter' ||
     kind === 'emphasis' ||
@@ -76,7 +109,6 @@ export function parseItemKey(
 }
 
 type PresetAnimation = Extract<LayerAnimation, { mode: 'preset' }>;
-type CustomAnimation = Extract<LayerAnimation, { mode: 'custom' }>;
 
 /** Scene-relative slot spans, mirroring the compiler's anchoring: enter from
  * scene start, exit from scene end, emphasis filling the hold. */
@@ -106,14 +138,31 @@ export function presetSpans(
   return spans;
 }
 
-/** Scene-relative pose times of a compact motion, in keyframe order. */
-export function poseTimes(
-  animation: CustomAnimation,
-  sceneDuration: number,
-): number[] {
-  return animation.windows[0].tracks[0].keyframes.map((k) =>
-    Math.round(k.t * sceneDuration),
+/** Transform keyframes at the scene bounds hold the motion open and stay put.
+ * Every other keyframe can move. */
+function isMovableKey(track: PropertyTrack, index: number): boolean {
+  return (
+    !isMotionProp(track.prop) ||
+    (index > 0 && index < track.keyframes.length - 1)
   );
+}
+
+export function layerTrackRows(
+  layer: CalqoLayer,
+  sceneDuration: number,
+): TimelineTrack[] {
+  return propertyTracks(layer.animation, sceneDuration).map((track) => ({
+    prop: track.prop,
+    items: track.keyframes.map(({ time }, index) => ({
+      key: trackItemKey(layer.id, track.prop, time),
+      layerId: layer.id,
+      kind: 'key' as const,
+      prop: track.prop,
+      start: time,
+      end: time,
+      movable: isMovableKey(track, index),
+    })),
+  }));
 }
 
 export function layerTimelineItems(
@@ -122,38 +171,54 @@ export function layerTimelineItems(
 ): TimelineItem[] {
   const animation = layer.animation;
   if (!animation) return [];
-  if (animation.mode === 'preset') {
-    const spans = presetSpans(animation, sceneDuration);
-    return (['enter', 'emphasis', 'exit'] as const)
-      .filter((slot) => spans[slot])
-      .map((slot) => ({
-        key: itemKey(layer.id, slot),
-        layerId: layer.id,
-        kind: slot,
-        start: spans[slot]!.start,
-        end: spans[slot]!.end,
-        movable: true,
-      }));
-  }
-  if (isEditableMotion(animation, sceneDuration)) {
-    const times = poseTimes(animation, sceneDuration);
-    return times.map((time, index) => ({
+  const poses = new Map<number, boolean>();
+  for (const track of propertyTracks(animation, sceneDuration))
+    track.keyframes.forEach(({ time }, index) =>
+      poses.set(
+        time,
+        (poses.get(time) ?? true) && isMovableKey(track, index),
+      ),
+    );
+  const poseItems = [...poses]
+    .sort(([a], [b]) => a - b)
+    .map(([time, movable]) => ({
       key: itemKey(layer.id, 'pose', time),
       layerId: layer.id,
       kind: 'pose' as const,
       start: time,
       end: time,
-      movable: index > 0 && index < times.length - 1,
+      movable,
     }));
+  if (animation.mode === 'preset') {
+    const spans = presetSpans(animation, sceneDuration);
+    return [
+      ...(['enter', 'emphasis', 'exit'] as const)
+        .filter((slot) => spans[slot])
+        .map((slot) => ({
+          key: itemKey(layer.id, slot),
+          layerId: layer.id,
+          kind: slot,
+          start: spans[slot]!.start,
+          end: spans[slot]!.end,
+          movable: true,
+        })),
+      ...poseItems,
+    ];
   }
-  return (animation as CustomAnimation).windows.map((window, index) => ({
-    key: `${itemKey(layer.id, 'window')}|${index}`,
-    layerId: layer.id,
-    kind: 'window' as const,
-    start: window.start,
-    end: window.start + window.duration,
-    movable: false,
-  }));
+  if (isEditableMotion(animation, sceneDuration)) return poseItems;
+  return [
+    ...(
+      animation as Extract<LayerAnimation, { mode: 'custom' }>
+    ).windows.map((window, index) => ({
+      key: `${itemKey(layer.id, 'window')}|${index}`,
+      layerId: layer.id,
+      kind: 'window' as const,
+      start: window.start,
+      end: window.start + window.duration,
+      movable: false,
+    })),
+    ...poseItems,
+  ];
 }
 
 /** Rows in Layers-panel order (top of the stack first), groups expanded. */
@@ -170,6 +235,7 @@ export function buildTimelineRows(artboard: CalqoArtboard): TimelineRow[] {
         visible: layer.visible,
         mode: layer.animation?.mode ?? 'none',
         items: layerTimelineItems(layer, sceneDuration),
+        tracks: layerTrackRows(layer, sceneDuration),
       });
       if (layer.type === 'group') walk(layer.children, depth + 1);
     }
@@ -204,12 +270,27 @@ function selectionByLayer(
     if (!parsed) continue;
     const layer = layers.get(parsed.layerId);
     if (!layer || layer.locked || out.has(layer.id)) continue;
-    const items = layerTimelineItems(layer, sceneDuration).filter(
-      (item) => item.movable && wanted.has(item.key),
-    );
+    const items = [
+      ...layerTimelineItems(layer, sceneDuration),
+      ...layerTrackRows(layer, sceneDuration).flatMap((track) => track.items),
+    ].filter((item) => item.movable && wanted.has(item.key));
     if (items.length > 0) out.set(layer.id, { layer, items });
   }
   return out;
+}
+
+/** Whether a selection covers one property's keyframe, directly or through the
+ * pose at its time. */
+function coversKey(
+  items: readonly TimelineItem[],
+  prop: TrackProp,
+  time: number,
+): boolean {
+  return items.some(
+    (item) =>
+      item.start === time &&
+      (item.kind === 'pose' || (item.kind === 'key' && item.prop === prop)),
+  );
 }
 
 export interface DeltaRange {
@@ -259,18 +340,19 @@ export function moveDeltaRange(
         const ceiling = (exit?.start ?? sceneDuration) - MIN_POSE_GAP_MS;
         limit(anchor - spans.emphasis.start, ceiling - spans.emphasis.start);
       }
-    } else if (isEditableMotion(animation, sceneDuration)) {
-      const times = poseTimes(animation, sceneDuration);
-      const selected = new Set(items.map((item) => item.start));
+    }
+    for (const track of propertyTracks(animation, sceneDuration)) {
+      const times = track.keyframes.map((k) => k.time);
+      const selected = times.map((time) => coversKey(items, track.prop, time));
       times.forEach((time, index) => {
-        if (!selected.has(time)) return;
+        if (!selected[index]) return;
         let prev = index - 1;
-        while (prev >= 0 && selected.has(times[prev])) prev -= 1;
+        while (prev >= 0 && selected[prev]) prev -= 1;
         let next = index + 1;
-        while (next < times.length && selected.has(times[next])) next += 1;
-        const lo = (prev >= 0 ? times[prev] : 0) + MIN_POSE_GAP_MS;
+        while (next < times.length && selected[next]) next += 1;
+        const lo = prev >= 0 ? times[prev] + MIN_POSE_GAP_MS : 0;
         const hi =
-          (next < times.length ? times[next] : sceneDuration) - MIN_POSE_GAP_MS;
+          next < times.length ? times[next] - MIN_POSE_GAP_MS : sceneDuration;
         limit(lo - time, hi - time);
       });
     }
@@ -305,14 +387,15 @@ export function snapDelta(
   const sceneDuration = sceneDurationOfArtboard(artboard);
   const selected = new Set(keys);
   const edges: number[] = [];
-  const targets = new Set<number>([
+  const fixed = new Set<number>([
     0,
     sceneDuration,
     Math.round(options.playheadMs),
   ]);
-  for (const t of options.extraTargets ?? []) targets.add(Math.round(t));
+  for (const t of options.extraTargets ?? []) fixed.add(Math.round(t));
+  const targets = new Set(fixed);
   for (const row of buildTimelineRows(artboard)) {
-    for (const item of row.items) {
+    for (const item of [...row.items, ...row.tracks.flatMap((t) => t.items)]) {
       if (selected.has(item.key)) {
         edges.push(item.start);
         if (item.end !== item.start) edges.push(item.end);
@@ -322,6 +405,10 @@ export function snapDelta(
       }
     }
   }
+  // A selected keyframe also has a pose, and the other way round. Neither is a
+  // place to snap back to.
+  for (const edge of edges)
+    if (!fixed.has(edge)) targets.delete(edge);
   let best: SnapResult = { delta: rawDelta, target: null };
   let bestDistance = options.thresholdMs;
   for (const edge of edges) {
@@ -358,37 +445,34 @@ function shiftPreset(
   return next;
 }
 
-function shiftPoses(
-  animation: CustomAnimation,
+/** Move the selected keyframes of every property they cover. */
+function shiftKeys(
+  animation: LayerAnimation,
   sceneDuration: number,
-  times: ReadonlySet<number>,
+  items: readonly TimelineItem[],
   delta: number,
-): CustomAnimation {
-  const indexes = new Set(
-    poseTimes(animation, sceneDuration)
-      .map((time, index) => (times.has(time) ? index : -1))
-      .filter((index) => index >= 0),
-  );
-  return {
-    mode: 'custom',
-    windows: animation.windows.map((window) => ({
-      start: window.start,
-      duration: window.duration,
-      tracks: window.tracks.map((track): Track => ({
-        prop: track.prop,
-        keyframes: track.keyframes.map((keyframe, index) =>
-          indexes.has(index)
-            ? {
-                ...keyframe,
-                t:
-                  Math.round(keyframe.t * sceneDuration + delta) /
-                  sceneDuration,
-              }
-            : { ...keyframe },
-        ),
-      })),
-    })),
+): LayerAnimation {
+  const next: LayerAnimation = isEditableMotion(animation, sceneDuration)
+    ? cloneMotion(animation)
+    : { ...animation, ...copyPaint(animation) };
+  const shift = (prop: TrackProp, keyframes: { t: number }[]) => {
+    for (const keyframe of keyframes) {
+      const time = Math.round(keyframe.t * sceneDuration);
+      if (coversKey(items, prop, time))
+        keyframe.t = Math.max(
+          0,
+          Math.min(
+            1,
+            Math.round(keyframe.t * sceneDuration + delta) / sceneDuration,
+          ),
+        );
+    }
   };
+  if (isEditableMotion(next, sceneDuration))
+    for (const track of next.windows[0].tracks)
+      shift(track.prop as TrackProp, track.keyframes);
+  for (const track of next.paint ?? []) shift(track.prop, track.keyframes);
+  return next;
 }
 
 /**
@@ -407,27 +491,29 @@ export function planTimelineMove(
   const nextKeys = new Set(keys);
   if (applied === 0) return { delta: 0, animations, keys: [...nextKeys] };
   for (const { layer, items } of selectionByLayer(artboard, keys).values()) {
-    const animation = layer.animation!;
+    let animation = layer.animation!;
     if (animation.mode === 'preset') {
-      animations.set(
-        layer.id,
-        shiftPreset(
-          animation,
-          new Set(items.map((item) => item.kind)),
-          applied,
-        ),
+      animation = shiftPreset(
+        animation,
+        new Set(items.map((item) => item.kind)),
+        applied,
       );
-    } else if (isEditableMotion(animation, sceneDuration)) {
-      const times = new Set(items.map((item) => item.start));
-      animations.set(
-        layer.id,
-        shiftPoses(animation, sceneDuration, times, applied),
-      );
-      for (const time of times) {
-        nextKeys.delete(itemKey(layer.id, 'pose', time));
-        nextKeys.add(itemKey(layer.id, 'pose', time + applied));
-      }
     }
+    const keyItems = items.filter(
+      (item) => item.kind === 'pose' || item.kind === 'key',
+    );
+    if (keyItems.length)
+      animation = shiftKeys(animation, sceneDuration, keyItems, applied);
+    animations.set(layer.id, animation);
+    // All the old keys go before any new one arrives: a keyframe may land where
+    // another selected one just was.
+    for (const item of keyItems) nextKeys.delete(item.key);
+    for (const item of keyItems)
+      nextKeys.add(
+        item.prop
+          ? trackItemKey(layer.id, item.prop, item.start + applied)
+          : itemKey(layer.id, 'pose', item.start + applied),
+      );
   }
   return { delta: applied, animations, keys: [...nextKeys] };
 }
@@ -457,11 +543,14 @@ function staggerKeys(layer: CalqoLayer, sceneDuration: number): string[] {
   const items = layerTimelineItems(layer, sceneDuration).filter(
     (item) => item.movable,
   );
-  if (layer.animation?.mode === 'preset') {
-    const lead = items.find((item) => item.kind === 'enter') ?? items[0];
-    return lead ? [lead.key] : [];
-  }
-  return items.map((item) => item.key);
+  const lead =
+    items.find((item) => item.kind === 'enter') ??
+    items.find((item) => item.kind !== 'pose');
+  if (lead) return [lead.key];
+  // A keyframe on a scene bound holds a value, so it is not a start.
+  return items
+    .filter((item) => item.start > 0 && item.start < sceneDuration)
+    .map((item) => item.key);
 }
 
 /** When a layer visibly starts moving, or null when it has nothing to stagger. */

@@ -397,25 +397,39 @@ describe('rasterReasonForLayer', () => {
 
 describe('styleConversions', () => {
   it('converts fills and text styles to CSS', () => {
-    expect(fillToCss({ type: 'solid', color: '#123456' })).toBe('#123456');
+    expect(fillToCss({ type: 'solid', color: '#123456' }, 10, 10)).toBe('#123456');
+    // The gradient ends where the canvas ends it: half of the longer side.
+    for (const [w, h, radius] of [
+      [200, 200, 100],
+      [300, 120, 150],
+      [1080, 1920, 960],
+    ])
+      expect(
+        fillToCss(
+          {
+            type: 'radial',
+            stops: [
+              { offset: 0, color: '#000' },
+              { offset: 1, color: '#fff' },
+            ],
+          },
+          w,
+          h,
+        ),
+      ).toBe(`radial-gradient(circle ${radius}px, #000 0%, #fff 100%)`);
     expect(
-      fillToCss({
-        type: 'radial',
-        stops: [
-          { offset: 0, color: '#000' },
-          { offset: 1, color: '#fff' },
-        ],
-      }),
-    ).toBe('radial-gradient(circle, #000 0%, #fff 100%)');
-    expect(
-      fillToCss({
-        type: 'pattern',
-        pattern: 'dots',
-        color: '#000',
-        background: '#fff',
-        scale: 1,
-        angle: 0,
-      }),
+      fillToCss(
+        {
+          type: 'pattern',
+          pattern: 'dots',
+          color: '#000',
+          background: '#fff',
+          scale: 1,
+          angle: 0,
+        },
+        10,
+        10,
+      ),
     ).toBeNull();
     const css = textStyleToCss({
       fontFamily: 'Inter',

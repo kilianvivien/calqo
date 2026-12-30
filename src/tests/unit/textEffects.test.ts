@@ -418,7 +418,7 @@ describe('text effect editing', () => {
     );
   });
 
-  it('animates effect text as one unit', () => {
+  it('reveals effect text piece by piece', () => {
     const layer = textLayer({
       textEffects: { outlines: [{ color: '#000000', width: 2 }] },
       animation: {
@@ -440,11 +440,10 @@ describe('text effect editing', () => {
       } as never,
       locale: 'en',
       fps: 30,
-      measurerFor: () => ({ measure: (text: string) => text.length * 10 }),
+      textMetrics: { width: (text: string) => text.length * 10 },
     });
-    expect(result.clip.fragments).toBeUndefined();
-    // The reveal falls back to a whole-layer enter window.
-    expect(result.clip.layers).toHaveLength(1);
+    expect(result.clip.fragments).toHaveLength(1);
+    expect(result.clip.layers).toHaveLength(0);
   });
 });
 
@@ -514,4 +513,19 @@ describe('fitted curve presets', () => {
       textEffects: { shape },
     });
   });
+});
+
+it('extrudes editable glyphs back to front in the canvas and SVG', () => {
+  const extrusion = { angle: 90, depth: 4, color: '#334455' };
+  const layer = textLayer({ textEffects: { extrusion } });
+  const specs = textNodeSpecs(layer, 'fr', null, measure);
+  expect(specs.map(s => s.config.y)).toEqual([4, 3, 2, 1, 0]);
+  expect(specs[0].config.fill).toBe(extrusion.color);
+  expect(specs.at(-1)?.key).toBe('main');
+  expect(textEffectsSvg(layer, 'fr', [], measure)).toContain('translate(0 4)');
+  expect(textLayerSchema.safeParse({ ...layer, textEffects: {
+    extrusion: { ...extrusion, depth: 5000 },
+  } }).success).toBe(false);
+  applyLayerPatch(layer, { textEffects: { extrusion: undefined } });
+  expect(layer.textEffects).toBeUndefined();
 });

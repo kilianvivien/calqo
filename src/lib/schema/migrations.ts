@@ -28,9 +28,20 @@ export function migrateV2ToV3(
   return { ...structuredClone(raw), schemaVersion: 3 };
 }
 
+/** v3 → v4 (Calqo 1.4). An easing can now also be a custom curve or a spring.
+ * Every v3 easing is still valid, so only the version stamp changes. The bump
+ * lets 1.3 say that a file comes from a newer Calqo instead of calling it
+ * damaged. */
+export function migrateV3ToV4(
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  return { ...structuredClone(raw), schemaVersion: 4 };
+}
+
 const migrations: Record<number, Migration> = {
   1: migrateV1ToV2,
   2: migrateV2ToV3,
+  3: migrateV3ToV4,
 };
 
 export function detectSchemaVersion(raw: unknown): number {
@@ -113,7 +124,7 @@ export function safeImportProject(raw: unknown): ImportResult {
 }
 
 // ---------------------------------------------------------------------------
-// v3 → v1 downgrade (explicit, opt-in compatibility export — §4.4 / AN-0.3)
+// v4 → v1 downgrade (explicit, opt-in compatibility export — §4.4 / AN-0.3)
 //
 // A project can only be written as a v1-compatible document when it carries
 // no v2-only data (layer animation, scene timing, clip settings) and no v3-only
@@ -124,7 +135,7 @@ export function safeImportProject(raw: unknown): ImportResult {
 
 function anyLayerAnimated(layers: CalqoLayer[]): boolean {
   return layers.some((layer) => {
-    if (layer.animation) return true;
+    if (layer.animation || layer.space?.surface) return true;
     if (layer.type === 'group') return anyLayerAnimated(layer.children);
     return false;
   });
@@ -167,7 +178,7 @@ export function canDowngradeToV1(project: CalqoProject): boolean {
  * the input. Returns `null` when the project carries edits that a v1
  * client could not represent (callers should surface a warning instead of
  * silently dropping data). The returned value is a raw document (not re-parsed
- * against the current schema, whose version literal is now 3). */
+ * against the current schema, whose version literal has moved on). */
 export function toV1CompatibleDocument(
   project: CalqoProject,
 ): Record<string, unknown> | null {

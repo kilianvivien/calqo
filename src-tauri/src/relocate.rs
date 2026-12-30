@@ -93,7 +93,7 @@ pub fn move_to_applications(app: tauri::AppHandle, replace: bool) -> Result<(), 
             .arg(&target)
             .spawn()
             .map_err(|e| e.to_string())?;
-        crate::closing::finish_quit(app);
+        crate::closing::agree(&app, &crate::windows::front(&app));
         Ok(())
     }
     #[cfg(not(target_os = "macos"))]

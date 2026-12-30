@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { isAbort } from '@/lib/state/progressStore';
 import { useTranslation } from 'react-i18next';
-import { Download, FileDown, ImagePlus, Upload } from 'lucide-react';
+import { Download, FileDown, History, ImagePlus, Upload } from 'lucide-react';
 import {
   exportProjectFile,
   importProjectFile,
@@ -100,6 +100,14 @@ export function ImportExportSheet({ open, onClose, project }: ImportExportSheetP
         >
           <FileDown size={15} />
           {t('interchange.export')}
+        </GlassButton>
+        <GlassButton
+          className="w-full"
+          onClick={() => openTool({ kind: 'versions' })}
+          disabled={busy}
+        >
+          <History size={15} />
+          {t('versions.open')}
         </GlassButton>
       </div>
 

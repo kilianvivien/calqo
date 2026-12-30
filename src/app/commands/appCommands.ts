@@ -1,7 +1,17 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
+import { addChart } from '@/editor/commands/chartCommands';
 import { requestTabClose, requestQuit } from './documentClose';
 import { findLayer } from '@/editor/utils/layers';
+import { animationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import i18n from '@/lib/i18n';
-import { clipboard, files, type RichClipboard } from '@/lib/adapters';
+import {
+  appWindow,
+  clipboard,
+  files,
+  windowLink,
+  type RichClipboard,
+} from '@/lib/adapters';
+import { openPlayback } from '@/app/playback/playbackLink';
 import { copyLayers, pasteContent } from '@/editor/clipboard/paste';
 import { isTauri } from '@/lib/platform/runtime';
 import { ZOOM_STEP } from '@/editor/canvas/viewport';
@@ -53,6 +63,9 @@ export type AppCommandId =
   | 'app.settings'
   | 'app.checkUpdates'
   | 'app.quit'
+  | 'file.newWindow'
+  | 'file.versions'
+  | 'file.exports'
   | 'file.new'
   | 'file.open'
   | 'file.manage'
@@ -96,6 +109,8 @@ export type AppCommandId =
   | 'insert.imageFromClipboard'
   | 'insert.svg'
   | 'insert.qr'
+  | 'insert.chart'
+  | 'insert.counter'
   | 'insert.brushes'
   | 'object.group'
   | 'object.ungroup'
@@ -124,7 +139,11 @@ export type AppCommandId =
   | 'view.review'
   | 'view.fit'
   | 'view.toggleSnap'
+  | 'view.animate'
+  | 'view.play'
   | 'view.theme'
+  | 'window.moveTab'
+  | 'window.playback'
   | 'ai.design'
   | 'ai.translate'
   | 'ai.toggleAgentDrawing'
@@ -170,6 +189,12 @@ export const appCommandDefinitions: CommandDefinition[] = [
     accelerator: 'CmdOrCtrl+N',
   },
   {
+    id: 'file.newWindow',
+    labelKey: 'editor:windows.new',
+    // Browsers keep ⇧⌘N for a private window.
+    ...(isTauri && { accelerator: 'CmdOrCtrl+Shift+N' }),
+  },
+  {
     id: 'file.open',
     labelKey: 'common:actions.open',
     accelerator: 'CmdOrCtrl+O',
@@ -212,6 +237,16 @@ export const appCommandDefinitions: CommandDefinition[] = [
   },
   { id: 'file.placeDesign', labelKey: 'editor:interchange.place' },
   { id: 'file.exportEditable', labelKey: 'editor:interchange.export' },
+  {
+    id: 'file.versions',
+    labelKey: 'editor:versions.open',
+    keywords: 'history restore compare snapshot historique restaurer comparer',
+  },
+  {
+    id: 'file.exports',
+    labelKey: 'editor:exports.title',
+    keywords: 'queue render file attente rendu',
+  },
   {
     id: 'file.campaign',
     labelKey: 'editor:campaign.open',
@@ -295,6 +330,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
   },
   { id: 'insert.svg', labelKey: 'editor:tools.svg' },
   { id: 'insert.qr', labelKey: 'editor:qr.insert' },
+  { id: 'insert.chart', labelKey: 'editor:chart.title' },
+  { id: 'insert.counter', labelKey: 'editor:chart.kinds.counter' },
   { id: 'insert.brushes', labelKey: 'editor:brushes.open' },
   {
     id: 'object.group',
@@ -363,6 +400,8 @@ export const appCommandDefinitions: CommandDefinition[] = [
     accelerator: 'CmdOrCtrl+0',
   },
   { id: 'view.toggleSnap', labelKey: 'editor:status.snap' },
+  { id: 'view.animate', labelKey: 'editor:animate.mode.animate' },
+  { id: 'view.play', labelKey: 'editor:animate.transport.toggle' },
   { id: 'view.theme', labelKey: 'common:theme.toggle' },
   {
     id: 'ai.design',
@@ -374,6 +413,12 @@ export const appCommandDefinitions: CommandDefinition[] = [
     id: 'ai.toggleAgentDrawing',
     labelKey: 'common:settings.agentDrawing.enable',
   },
+  {
+    id: 'window.playback',
+    labelKey: 'editor:playback.open',
+    keywords: 'preview present second display aperçu présenter écran',
+  },
+  { id: 'window.moveTab', labelKey: 'editor:windows.move' },
   {
     id: 'window.shortcuts',
     labelKey: 'common:shortcuts.open',
@@ -410,6 +455,11 @@ function activeArtboard() {
         project.artboards[0] ??
         null)
     : null;
+}
+
+export function inAnimateMode(): boolean {
+  const id = activeProjectId();
+  return id !== null && useWorkspaceStore.getState().modeByProject[id] === 'animate';
 }
 
 function modalOpen(): boolean {
@@ -561,14 +611,20 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
   if (
     id === 'view.review' ||
     id === 'view.overview' ||
+    id === 'view.animate' ||
+    id === 'view.play' ||
     id.startsWith('file.') ||
     id.startsWith('edit.') ||
     id.startsWith('object.') ||
     id.startsWith('ai.') ||
+    id === 'window.playback' ||
+    id === 'window.moveTab' ||
     id === 'help.diagnostics'
   ) {
     if (
       id === 'file.new' ||
+      id === 'file.newWindow' ||
+      id === 'file.exports' ||
       id === 'file.open' ||
       id === 'file.manage' ||
       id === 'file.openDesign'
@@ -578,6 +634,11 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
     // A new AI design makes its own project, so it needs none open.
     if (!project && id !== 'ai.design') return { enabled: false };
   }
+  if (id === 'window.moveTab')
+    return {
+      enabled:
+        windowLink.supported && useWorkspaceStore.getState().openTabIds.length > 1,
+    };
   if (
     id === 'insert.generateImage' &&
     !canGenerateImages(aiSettingsStore.getState().settings)
@@ -590,6 +651,10 @@ export function getAppCommandState(id: AppCommandId): { enabled: boolean } {
         useWorkspaceStore.getState().modeByProject[project.id] !== 'animate',
       ),
     };
+  if (id === 'view.play') {
+    const board = activeArtboard();
+    return { enabled: inAnimateMode() && !!board && isArtboardAnimatable(board) };
+  }
   if (id === 'edit.paste') return { enabled: true };
   if (id === 'edit.copyStyle') return { enabled: selectedCount === 1 };
   if (id === 'edit.pasteStyle' || id === 'edit.pasteStyleParts')
@@ -664,7 +729,9 @@ export type CommandReason =
   | 'selectThree'
   | 'selectGroup'
   | 'empty'
-  | 'done';
+  | 'animation'
+  | 'done'
+  | 'onlyTab';
 
 export function getCommandReason(id: AppCommandId): CommandReason | null {
   if (getAppCommandState(id).enabled) return null;
@@ -677,6 +744,8 @@ export function getCommandReason(id: AppCommandId): CommandReason | null {
   )
     return 'imageAi';
   if (id.startsWith('insert.')) return 'design';
+  if (id === 'view.play') return 'animation';
+  if (id === 'window.moveTab') return 'onlyTab';
   if (id === 'edit.undo') return 'undo';
   if (id === 'edit.redo') return 'redo';
   if (id === 'edit.copyStyle') return 'selectOne';
@@ -736,15 +805,26 @@ async function openImageFiles(): Promise<void> {
 }
 
 async function pasteImageFromClipboard(): Promise<void> {
+  if (!activeProject() || !clipboard.readImage) return;
+  const blob = await clipboard.readImage();
+  if (blob)
+    await insertImage(
+      blob,
+      `Clipboard image ${new Date().toLocaleTimeString()}`,
+      'image/png',
+    );
+}
+
+/** Put a picture on the active artboard, in a project that is open. */
+export async function insertImage(
+  blob: Blob,
+  name: string,
+  mimeType = blob.type,
+): Promise<void> {
   const project = activeProject();
   const artboard = activeArtboard();
-  if (!project || !artboard || !clipboard.readImage) return;
-  const blob = await clipboard.readImage();
-  if (!blob) return;
-  const asset = await saveImageBlobAsset(project.id, blob, {
-    name: `Clipboard image ${new Date().toLocaleTimeString()}`,
-    mimeType: 'image/png',
-  });
+  if (!project || !artboard) return;
+  const asset = await saveImageBlobAsset(project.id, blob, { name, mimeType });
   addImportedAssetLayer(
     project.id,
     asset,
@@ -789,6 +869,24 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     case 'file.new':
       context?.openNewProject();
+      return;
+    case 'file.newWindow':
+      await appWindow.openWindow();
+      return;
+    case 'window.moveTab': {
+      const { openInNewWindow } = await import('@/app/windows');
+      if (projectId) await openInNewWindow(projectId);
+      return;
+    }
+    case 'window.playback':
+      if (!(await openPlayback()))
+        ui.setToast(i18n.t('editor:playback.blocked'));
+      return;
+    case 'file.versions':
+      ui.setToolDialog({ kind: 'versions' });
+      return;
+    case 'file.exports':
+      ui.setToolDialog({ kind: 'exports' });
       return;
     case 'file.open':
       if (isTauri)
@@ -851,6 +949,11 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
       return;
     case 'insert.qr':
       ui.setToolDialog({ kind: 'qr' });
+      return;
+    case 'insert.chart':
+    case 'insert.counter':
+      if (projectId)
+        addChart(projectId, id === 'insert.chart' ? 'column' : 'counter');
       return;
     case 'insert.brushes':
       ui.setToolDialog({ kind: 'brushes' });
@@ -1066,6 +1169,18 @@ export async function invokeAppCommand(id: AppCommandId): Promise<void> {
     case 'view.toggleSnap':
       ui.setSnapEnabled(!ui.snapEnabled);
       return;
+    case 'view.animate':
+      if (projectId)
+        useWorkspaceStore
+          .getState()
+          .setMode(projectId, inAnimateMode() ? 'design' : 'animate');
+      return;
+    case 'view.play': {
+      const playback = animationPlaybackStore.getState();
+      if (playback.status === 'playing') playback.pause();
+      else playback.play();
+      return;
+    }
     case 'view.theme':
       ui.toggleTheme();
       return;

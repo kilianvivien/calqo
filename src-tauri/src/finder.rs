@@ -34,11 +34,9 @@ pub fn enqueue(app: &tauri::AppHandle, urls: &[tauri::Url]) {
         let _ = scope.allow_file(path);
     }
     app.state::<PendingFiles>().0.lock().unwrap().extend(paths);
-    let _ = app.emit_to("main", "calqo-open-files", ());
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
+    let front = crate::windows::front(app);
+    let _ = app.emit_to(front.as_str(), "calqo-open-files", ());
+    crate::windows::show(app, &front);
 }
 
 #[cfg(all(test, target_os = "macos"))]

@@ -32,11 +32,11 @@ describe('animation export preflight', () => {
     artboard.layers.push(layer);
     const issues = animationPreflight(artboard, 30);
     const gif = preflightForFormat(issues, 'gif');
-    expect(gif.find((issue) => issue.code === 'gifTooLong')).toMatchObject({
+    expect(gif.find((issue) => issue.code === 'imageTooLong')).toMatchObject({
       blocking: true,
       suggest: 'mp4',
     });
-    expect(gif.find((issue) => issue.code === 'gifFrameRate')?.blocking).toBe(
+    expect(gif.find((issue) => issue.code === 'imageFrameRate')?.blocking).toBe(
       false,
     );
     expect(
@@ -71,7 +71,7 @@ describe('animation export preflight', () => {
     ]);
   });
 
-  it('notes a text reveal that plays as one unit', () => {
+  it('has nothing to say about a reveal of styled text', () => {
     const project = createDefaultProject();
     const artboard = project.artboards[0];
     const text = createTextLayer(project, 0, 0);
@@ -83,6 +83,6 @@ describe('animation export preflight', () => {
     };
     artboard.layers.push(text);
     const issues = animationPreflight(artboard, 24);
-    expect(issues.map((issue) => issue.code)).toContain('revealAsUnit');
+    expect(preflightForFormat(issues, 'mp4')).toEqual([]);
   });
 });

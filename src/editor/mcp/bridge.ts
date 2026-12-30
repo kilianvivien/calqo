@@ -1,5 +1,7 @@
 import { checkChat, scopeRequest } from '../agents/access';
+import { windowLink } from '@/lib/adapters/window/windowLink';
 import { isTauri } from '@/lib/platform/runtime';
+import { listenHere } from '@/lib/platform/tauriEvents';
 import {
   MCP_DEFAULT_PORT,
   mcpStore,
@@ -439,23 +441,14 @@ export function initAgentDrawing(): () => void {
   const unlisteners: Array<() => void> = [];
 
   void (async () => {
-    // Settings I/O and loading Tauri's event module are independent. Doing
-    // both together shortens the persisted auto-start path without changing
-    // when the server becomes reachable (listeners still attach first).
-    const [, { listen }] = await Promise.all([
-      mcpStore.getState().load(),
-      import('@tauri-apps/api/event'),
-    ]);
-    const unlistenRequest = await listen<McpBridgeRequest>(
+    await mcpStore.getState().load();
+    const unlistenRequest = await listenHere<McpBridgeRequest>(
       'calqo-mcp-request',
-      (event) => {
-        void handleBridgeRequest(event.payload);
-      },
+      (request) => void handleBridgeRequest(request),
     );
-    const unlistenStatus = await listen<McpServerStatusEvent>(
+    const unlistenStatus = await listenHere<McpServerStatusEvent>(
       'calqo-mcp-status',
-      (event) => {
-        const { running, port, error } = event.payload;
+      ({ running, port, error }) => {
         if (running)
           mcpStore.getState().setServerStatus('running', port ?? null);
         else
@@ -469,8 +462,15 @@ export function initAgentDrawing(): () => void {
       unlistenStatus();
       return;
     }
-    unlisteners.push(unlistenRequest, unlistenStatus);
-    await syncMcpServer();
+    unlisteners.push(
+      unlistenRequest,
+      unlistenStatus,
+      // One window starts the server for all of them.
+      windowLink.whenFirst('agents', () => {
+        void syncMcpServer();
+        return () => {};
+      }),
+    );
   })();
 
   return () => {

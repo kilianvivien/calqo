@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { CURRENT_SCHEMA_VERSION, type CalqoProject } from '@/lib/schema';
 import {
   exportAnimatedSceneVideo,
-  exportAnimatedSceneGif,
 } from '@/editor/export/animatedSceneExport';
 import { resolveSequence } from '@/editor/animation/sceneSequence';
 import type { SceneSequenceRenderer } from '@/editor/rendering/sceneSequenceRenderer';
@@ -11,7 +10,8 @@ import type {
   VideoExportAdapter,
   VideoExportSession,
 } from '@/lib/adapters/video/VideoExportAdapter';
-import type { GifEncoderClient } from '@/editor/export/gif/gifExport';
+import type { FrameEncoder } from '@/editor/export/frames/frameEncoder';
+import { exportAnimatedSceneImage } from '@/editor/export/animatedImageExport';
 
 const ISO = '2026-07-20T00:00:00.000Z';
 
@@ -146,7 +146,7 @@ describe('multi-scene GIF export (AN-4.2c)', () => {
   it('encodes capped frames and reports gif caps when reduced', async () => {
     const p = project();
     const renderer = fakeRenderer(p, []);
-    const encoder: GifEncoderClient & { frames: number } = {
+    const encoder: FrameEncoder & { frames: number } = {
       frames: 0,
       init: vi.fn(),
       addFrame: vi.fn(async function (this: { frames: number }) {
@@ -156,7 +156,7 @@ describe('multi-scene GIF export (AN-4.2c)', () => {
       cancel: vi.fn(),
     };
 
-    const result = await exportAnimatedSceneGif({
+    const result = await exportAnimatedSceneImage({
       project: p,
       locale: 'en',
       createRenderer: vi.fn(async () => renderer),
@@ -165,7 +165,7 @@ describe('multi-scene GIF export (AN-4.2c)', () => {
     });
 
     // 1080 long edge > 720 cap and 30fps > 15fps cap -> adjusted.
-    expect(result.warnings.some((w) => w.code === 'gifCaps')).toBe(true);
+    expect(result.warnings.some((w) => w.code === 'imageCaps')).toBe(true);
     expect(result.width).toBeLessThanOrEqual(720);
     expect(result.fps).toBeLessThanOrEqual(15);
     expect(result.blob.type).toBe('image/gif');

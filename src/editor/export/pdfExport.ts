@@ -1,4 +1,5 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import { isRichText } from '@/editor/typography/richText';
 import { exportBudget } from './exportBudget';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
@@ -9,6 +10,7 @@ import type { CalqoArtboard, CalqoLayer, TextLayer } from '@/lib/schema';
 import { assertRasterBudget } from '@/lib/schema/budgets';
 import { placeTextLines } from '@/editor/typography/textLines';
 import { resolveLocaleValue } from '@/editor/i18n-content/translationPipeline';
+import { isTilted } from '@/editor/animation/space';
 import { exportArtboardRaster } from './rasterExport';
 
 function color(hex: string) {
@@ -20,6 +22,7 @@ function color(hex: string) {
 function plain(layer: CalqoLayer) {
   return (
     !layer.rotation &&
+    !isTilted(layer.space) &&
     !layer.layerMask &&
     !layer.sticker &&
     !layer.effects &&
@@ -35,7 +38,7 @@ export async function exportPdf(
   signal?: AbortSignal,
 ) {
   if (!sources.length) throw Error('Empty PDF');
-  const boards = sources.map((board) => artboardForLocale(board, locale));
+  const boards = sources.map((board) => boardWithoutCharts(artboardForLocale(board, locale), locale));
   const budget = exportBudget();
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);

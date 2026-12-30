@@ -214,6 +214,8 @@ export function normalizeLayer(
       normalized.marker = { kind: 'bullet', color: '#111827' };
     }
     normalized.style = normalizeTextStyle(normalized.style, input);
+  } else if (normalized.type === 'chart') {
+    normalized.style = normalizeTextStyle(normalized.style, input);
   } else if (normalized.type === 'shape') {
     const shape = stringValue(normalized.shape, normalized.kind) ?? 'rect';
     normalized.shape = shape === 'circle' ? 'ellipse' : shape;

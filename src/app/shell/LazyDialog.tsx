@@ -22,6 +22,9 @@ export const AppSettingsModal = lazy(() =>
 export const ExportDialog = lazy(() =>
   loaders.export().then((m) => ({ default: m.ExportDialog })),
 );
+export const ExportQueueDialog = lazy(() =>
+  loaders.exports().then((m) => ({ default: m.ExportQueueDialog })),
+);
 export const AiDesignDialog = lazy(() =>
   loaders.aiDesign().then((m) => ({ default: m.AiDesignDialog })),
 );
@@ -75,4 +78,7 @@ export const MediaDialog = lazy(() =>
 );
 export const CampaignDialog = lazy(() =>
   loaders.campaign().then((m) => ({ default: m.CampaignDialog })),
+);
+export const VersionsDialog = lazy(() =>
+  loaders.versions().then((m) => ({ default: m.VersionsDialog })),
 );

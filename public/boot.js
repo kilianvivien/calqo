@@ -26,6 +26,9 @@
     var image = document.getElementById('boot-preview');
     if (
       image &&
+      // Another window has its own project, or none.
+      !/[?&](window|playback)=/.test(location.search) &&
+      (sessionStorage.getItem('calqo-window-id') || 'main') === 'main' &&
       workspace &&
       preview &&
       preview.projectId === workspace.activeProjectId &&

@@ -3,6 +3,7 @@ import {
   type CalqoArtboard,
   type CalqoLayer,
   type CalqoProject,
+  type ChartLayer,
   type LayerRole,
   type StackEffect,
   type TextLayer,
@@ -250,6 +251,7 @@ class Restyler {
       layer.type === 'image' || roles.get(layer.id) === 'logo';
 
     const editable: Colored[] = [];
+    const charts: Draft<ChartLayer>[] = [];
     const groups: Draft<CalqoLayer>[] = [];
     const visit = (layers: CalqoLayer[]) => {
       for (const layer of layers) {
@@ -258,7 +260,8 @@ class Restyler {
         else if (layer.type === 'group') {
           groups.push(layer as Draft<CalqoLayer>);
           visit(layer.children);
-        } else if (layer.type !== 'image') editable.push(layer);
+        } else if (layer.type === 'chart') charts.push(layer);
+        else if (layer.type !== 'image') editable.push(layer);
       }
     };
     visit(board.layers as CalqoLayer[]);
@@ -497,6 +500,13 @@ class Restyler {
         layer.opacity = 1;
     }
 
+    for (const layer of charts) {
+      const me = now.find((p) => p.layer.id === layer.id);
+      if (!me || overPhoto(layer.id)) continue;
+      const behind = colorBehind(ground, now, me, me.box);
+      this.chart(layer, behind ? toHex(behind) : this.colors.background);
+    }
+
     // Spacing of auto-layout groups.
     for (const group of groups) {
       if (group.type !== 'group' || !group.layout?.gap || group.component)
@@ -515,6 +525,45 @@ class Restyler {
       this.touched.add(group.id);
       bindSlot(group as CalqoLayer, 'gap', { id, name: '', value });
     }
+  }
+
+  /** Words that read, and bars that stand out from what is behind them. */
+  private chart(layer: Draft<ChartLayer>, ground: string) {
+    const { type } = this.options.theme;
+    const against = (slot: ThemeSlot) => contrast(this.colors[slot], ground);
+    this.touched.add(layer.id);
+    const words = (['text', 'background', 'onAccent', 'surface'] as const).find(
+      (slot) => against(slot) >= 4.5,
+    );
+    if (!this.brand(layer as ChartLayer, 'text')) {
+      if (words) this.paint(layer as ChartLayer, 'text', words);
+      else {
+        bindSlot(layer as ChartLayer, 'text', null);
+        layer.style.color =
+          contrast('#000000', ground) > contrast('#FFFFFF', ground)
+            ? '#000000'
+            : '#FFFFFF';
+      }
+    }
+    const single = layer.chart === 'counter' || layer.chart === 'countdown';
+    const { fontSize, lineHeight } = layer.style;
+    Object.assign(
+      layer.style,
+      typeStyle(type[single ? 'headline' : 'supporting'], fontSize),
+      { lineHeight },
+    );
+    const vivid = (['accent', 'accent2', 'muted', 'text'] as const)
+      .filter((slot) => against(slot) >= 1.8)
+      .map((slot) => this.colors[slot]);
+    const known = [...new Set(vivid.length ? vivid : [layer.style.color])];
+    // More series than colors: the same ones again, closer to the ground.
+    layer.colors = Array.from({ length: Math.max(6, layer.colors.length) }, (_, i) =>
+      mixColors(
+        known[i % known.length],
+        ground,
+        Math.max(0.4, 1 - 0.3 * Math.floor(i / known.length)),
+      ),
+    );
   }
 
   /** The far color of a gradient, still readable for text on the near one. */

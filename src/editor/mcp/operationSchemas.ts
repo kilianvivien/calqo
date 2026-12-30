@@ -1,8 +1,13 @@
+import { MOTION_PROPS } from '@/editor/animation/keyframes';
+import { BASIC_SHAPES, type BasicShape } from '@/editor/animation/morph';
+import { PAINT_PROPS } from '@/editor/animation/paint';
+import type { TrackProp } from '@/editor/animation/tracks';
 import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
 import { flattenLayers } from '@/editor/utils/layers';
 import { z } from 'zod';
 import { MAX_SVG_MARKUP_LENGTH } from '@/lib/utils/svg';
 import {
+  MOTION_INTENSITY,
   MOTION_PACE,
   pathSegmentsSchema,
   cornerRadiiSchema,
@@ -13,6 +18,9 @@ import {
   autoLayoutSchema,
   layoutItemSchema,
   resizeHintsSchema,
+  cameraSchema,
+  layerSpaceSchema,
+  LAYER_DISTANCE,
   imageFiltersSchema,
   layerMaskSchema,
   blendModeSchema,
@@ -30,12 +38,17 @@ import {
   presetInstanceSchema,
   trackWindowSchema,
   easingSchema,
+  gradientFillSchema,
   sceneEntrySchema,
   MIN_SCENE_DURATION_MS,
   MAX_SCENE_DURATION_MS,
   MAX_TRANSITION_MS,
   SCENE_TRANSITION_KINDS,
   type ArtboardPresetId,
+  CHART_KINDS,
+  chartDataSchema,
+  chartFormatSchema,
+  chartLayerSchema,
 } from '@/lib/schema';
 
 /** Contract between MCP agents and the in-app executor: a batch of
@@ -85,6 +98,12 @@ export const layerPatchSchema = z
     name: z.string().min(1),
     /** What themes take the layer for (1.3); null goes back to automatic. */
     role: layerRoleSchema.nullable(),
+    /** Animation themes leave the layer still (1.4). */
+    still: z.boolean(),
+    /** Its pose in space (1.4); null lays it flat. */
+    space: layerSpaceSchema.strict().nullable(),
+    /** Inside a group: on its back, which makes the group a card (1.4). */
+    back: z.boolean(),
     x: z.number(),
     y: z.number(),
     w: z.number(),
@@ -133,6 +152,16 @@ export const layerPatchSchema = z
     items: z.array(listItemSchema).min(1),
     marker: patchOf(listMarkerSchema),
     markerGap: z.number(),
+    // Chart fields (1.4).
+    chart: z.enum(CHART_KINDS),
+    data: chartDataSchema,
+    format: chartFormatSchema,
+    colors: chartLayerSchema.shape.colors,
+    max: z.number().positive().max(1e15).nullable(),
+    from: z.number().min(-1e15).max(1e15).nullable(),
+    showValues: z.boolean(),
+    showLabels: z.boolean(),
+    showLegend: z.boolean(),
   })
   .partial()
   .strict();
@@ -254,6 +283,12 @@ export const applyMotionThemeOperationSchema = z
       .number()
       .min(MOTION_PACE.min)
       .max(MOTION_PACE.max)
+      .default(100),
+    /** % of the theme's own movement: 50 is half as strong. */
+    intensity: z
+      .number()
+      .min(MOTION_INTENSITY.min)
+      .max(MOTION_INTENSITY.max)
       .default(100),
     /** Replace motion set by hand. Ask the user first. */
     replaceCustom: z.boolean().default(false),
@@ -380,11 +415,81 @@ export const deleteLayerMotionKeyframeOperationSchema = z
   })
   .strict();
 
+const trackPropSchema = z.enum([...MOTION_PROPS, ...PAINT_PROPS] as [
+  TrackProp,
+  ...TrackProp[],
+]);
+
+/** Set one property at one time, on its own track. Works beside presets and
+ * keyframe poses: colors, outlines, masks, photo adjustments, letter spacing,
+ * blur and shapes. */
+export const setLayerPropertyKeyframeOperationSchema = z
+  .object({
+    type: z.literal('setLayerPropertyKeyframe'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+    timeMs: z.number().nonnegative(),
+    /** A number, a color, a gradient fill or path segments, as the property
+     * needs. Omit to hold the value the layer shows at that time. */
+    value: z
+      .union([z.number(), z.string(), gradientFillSchema, pathSegmentsSchema])
+      .optional(),
+    /** For `path` only: become a basic shape, or the outline of another layer. */
+    morphTo: z
+      .union([
+        z.object({ shape: z.enum(BASIC_SHAPES as [BasicShape, ...BasicShape[]]) }).strict(),
+        z.object({ layerId: z.string().min(1) }).strict(),
+      ])
+      .optional(),
+    easing: easingSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (op) => !op.morphTo || (op.prop === 'path' && op.value === undefined),
+    'morphTo goes with prop "path" and without a value.',
+  );
+
+export const deleteLayerPropertyKeyframeOperationSchema = z
+  .object({
+    type: z.literal('deleteLayerPropertyKeyframe'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+    timeMs: z.number().nonnegative(),
+  })
+  .strict();
+
+/** Stop animating one property. */
+export const removeLayerPropertyTrackOperationSchema = z
+  .object({
+    type: z.literal('removeLayerPropertyTrack'),
+    layerId: z.string().min(1),
+    prop: trackPropSchema,
+  })
+  .strict();
+
 /** Remove all animation from a layer. */
 export const clearLayerAnimationOperationSchema = z
   .object({
     type: z.literal('clearLayerAnimation'),
     layerId: z.string().min(1),
+  })
+  .strict();
+
+/** Move the camera during a scene (1.4); null keeps it still. */
+export const setCameraOperationSchema = z
+  .object({
+    type: z.literal('setCamera'),
+    camera: cameraSchema.omit({ theme: true }).strict().nullable(),
+    artboardId: z.string().min(1).optional(),
+  })
+  .strict();
+
+/** px in front of the board, or behind it when negative (1.4). */
+export const setLayerDistanceOperationSchema = z
+  .object({
+    type: z.literal('setLayerDistance'),
+    layerId: z.string().min(1),
+    distance: z.number().min(LAYER_DISTANCE.min).max(LAYER_DISTANCE.max),
   })
   .strict();
 
@@ -455,7 +560,12 @@ export const mcpOperationSchema = z.discriminatedUnion('type', [
   setLayerCustomWindowsOperationSchema,
   setLayerMotionKeyframeOperationSchema,
   deleteLayerMotionKeyframeOperationSchema,
+  setLayerPropertyKeyframeOperationSchema,
+  deleteLayerPropertyKeyframeOperationSchema,
+  removeLayerPropertyTrackOperationSchema,
   clearLayerAnimationOperationSchema,
+  setCameraOperationSchema,
+  setLayerDistanceOperationSchema,
   setSceneDurationOperationSchema,
   setClipFpsOperationSchema,
   setClipScenesOperationSchema,

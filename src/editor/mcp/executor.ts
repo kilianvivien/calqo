@@ -10,6 +10,7 @@ import {
   type CalqoProject,
   type GroupLayer,
   type LayerAnimation,
+  type PaintValue,
 } from '@/lib/schema';
 import { DOCUMENT_LIMITS } from '@/lib/schema/budgets';
 import { collectAssetUsage } from '@/editor/assets/missingAssets';
@@ -31,8 +32,21 @@ import {
   type AnimationValidationCode,
 } from '@/editor/animation/validate';
 import type { PresetLayerKind, PresetSlot } from '@/editor/animation/presets';
+import { basicOutline, outlineOfLayer } from '@/editor/animation/morph';
+import { paintPropsFor } from '@/editor/animation/paint';
+import {
+  isEmptyAnimation,
+  withDistance,
+  isMotionProp,
+  propertyValueAt,
+  removePropertyKeyframe,
+  removePropertyTrack,
+  setPropertyKeyframe,
+  type TrackEdit,
+} from '@/editor/animation/tracks';
 import { validateSceneSequence } from '@/editor/animation/sceneSequence';
 import {
+  copyPaint,
   hasMotionKeyframeAt,
   isEditableMotion,
   motionKeyframeTimes,
@@ -144,6 +158,9 @@ function collectUsedIds(project: CalqoProject): Set<string> {
       used.add(layer.id);
       if (layer.type === 'list')
         layer.items.forEach((item) => used.add(item.id));
+      if (layer.type === 'chart')
+        for (const { id } of [...layer.data.columns, ...layer.data.rows])
+          used.add(id);
     }
   }
   return used;
@@ -172,6 +189,10 @@ function reassignCollidingIds(
     layer.items.forEach((item) => {
       item.id = claim(item.id, 'item');
     });
+  }
+  if (layer.type === 'chart') {
+    for (const column of layer.data.columns) column.id = claim(column.id, 'col');
+    for (const row of layer.data.rows) row.id = claim(row.id, 'row');
   }
   if (isGroupLayer(layer)) {
     layer.children.forEach((child) => reassignCollidingIds(child, used, idMap));
@@ -324,6 +345,29 @@ function presetValidationMessage(
     case 'invalid':
     default:
       return `The animation is invalid${where}.`;
+  }
+}
+
+/** Agent-facing message when a property track cannot take an edit. */
+function trackEditMessage(
+  reason: Extract<TrackEdit, { ok: false }>['reason'],
+  prop: string,
+): string {
+  switch (reason) {
+    case 'kind':
+      return 'Only closed shapes and paths can morph. Lines, arrows and brush strokes have no outline.';
+    case 'open':
+      return 'One outline is open and the other is closed, so they cannot morph into each other.';
+    case 'parts':
+      return 'The outlines have a different number of separate parts (such as holes), so they cannot morph into each other.';
+    case 'points':
+      return 'The two outlines together have too many points to morph.';
+    case 'unsupported':
+      return `This layer does not have the property "${prop}", or the value has the wrong type.`;
+    case 'last':
+      return 'A track keeps a keyframe at its start and end. Use removeLayerPropertyTrack to stop animating the property.';
+    case 'missing':
+      return `There is no such keyframe for "${prop}" on this layer.`;
   }
 }
 
@@ -600,6 +644,7 @@ export function applyBatchToProject(
           applyMotionToDraft(project, {
             theme: MOTION_THEMES.find((item) => item.id === operation.theme)!,
             pace: operation.pace,
+            intensity: operation.intensity,
             artboardIds: operation.artboardIds,
             replaceCustom: operation.replaceCustom,
           });
@@ -690,10 +735,10 @@ export function applyBatchToProject(
         const candidate: Extract<LayerAnimation, { mode: 'preset' }> =
           layer.animation?.mode === 'preset'
             ? { ...layer.animation }
-            : { mode: 'preset' };
+            : { mode: 'preset', ...copyPaint(layer.animation) };
         if (operation.preset) candidate[operation.slot as PresetSlot] = operation.preset;
         else delete candidate[operation.slot as PresetSlot];
-        const empty = !candidate.enter && !candidate.emphasis && !candidate.exit;
+        const empty = isEmptyAnimation(candidate);
         if (!empty) {
           const validation = validatePresetAnimation(
             candidate,
@@ -720,7 +765,11 @@ export function applyBatchToProject(
         if (!layer) {
           opFail('LAYER_NOT_FOUND', `Layer "${layerId}" not found on this artboard.`);
         }
-        const candidate: LayerAnimation = { mode: 'custom', windows: operation.windows };
+        const candidate: LayerAnimation = {
+          mode: 'custom',
+          windows: operation.windows,
+          ...copyPaint(layer.animation),
+        };
         const parsed = layerAnimationSchema.safeParse(candidate);
         if (!parsed.success) {
           opFail('VALIDATION_FAILED', `Custom windows are invalid: ${parsed.error.issues[0]?.message ?? 'schema error'}.`);
@@ -754,7 +803,11 @@ export function applyBatchToProject(
             `timeMs ${operation.timeMs} falls outside the ${sceneDur}ms scene.`,
           );
         }
-        if (layer.animation && !isEditableMotion(layer.animation, sceneDur)) {
+        if (
+          layer.animation &&
+          !isEmptyAnimation({ ...layer.animation, paint: undefined }) &&
+          !isEditableMotion(layer.animation, sceneDur)
+        ) {
           opFail('VALIDATION_FAILED', motionModeConflictMessage(layer.animation));
         }
         // Unspecified properties inherit the pose the layer already shows at
@@ -818,6 +871,89 @@ export function applyBatchToProject(
         outcome.changedLayerIds.push(layerId);
         break;
       }
+      case 'setLayerPropertyKeyframe':
+      case 'deleteLayerPropertyKeyframe':
+      case 'removeLayerPropertyTrack': {
+        const layerId = mappedId(operation.layerId, batch.idMap);
+        const layer = findLayerDeep(layers(), layerId);
+        if (!layer) {
+          opFail('LAYER_NOT_FOUND', `Layer "${layerId}" not found on this artboard.`);
+        }
+        const sceneDur = sceneDurationOfArtboard(artboard);
+        const { prop } = operation;
+        if ('timeMs' in operation && operation.timeMs > sceneDur) {
+          opFail(
+            'VALIDATION_FAILED',
+            `timeMs ${operation.timeMs} falls outside the ${sceneDur}ms scene.`,
+          );
+        }
+        if (
+          isMotionProp(prop) &&
+          layer.animation &&
+          !isEmptyAnimation({ ...layer.animation, paint: undefined }) &&
+          !isEditableMotion(layer.animation, sceneDur)
+        ) {
+          opFail('VALIDATION_FAILED', motionModeConflictMessage(layer.animation));
+        }
+        let edit: TrackEdit;
+        if (operation.type === 'setLayerPropertyKeyframe') {
+          let value: PaintValue | null =
+            operation.value ??
+            propertyValueAt(layer, prop, sceneDur, operation.timeMs);
+          if (operation.morphTo) {
+            if ('shape' in operation.morphTo)
+              value = basicOutline(operation.morphTo.shape);
+            else {
+              const target = findLayerDeep(
+                layers(),
+                mappedId(operation.morphTo.layerId, batch.idMap),
+              );
+              value = target ? outlineOfLayer(target) : null;
+              if (!value) opFail('VALIDATION_FAILED', trackEditMessage('kind', prop));
+            }
+          }
+          edit =
+            value === null
+              ? { ok: false, reason: 'unsupported' }
+              : setPropertyKeyframe(
+                  layer,
+                  prop,
+                  sceneDur,
+                  operation.timeMs,
+                  value,
+                  operation.easing,
+                );
+        } else if (operation.type === 'deleteLayerPropertyKeyframe') {
+          edit = removePropertyKeyframe(
+            layer.animation,
+            prop,
+            sceneDur,
+            operation.timeMs,
+          );
+        } else edit = removePropertyTrack(layer.animation, prop, sceneDur);
+        if (!edit.ok) {
+          const supported = paintPropsFor(layer);
+          opFail(
+            'VALIDATION_FAILED',
+            trackEditMessage(edit.reason, prop),
+            edit.reason === 'unsupported' ? { supported } : undefined,
+          );
+        }
+        const { animation } = edit;
+        const parsed = animation && layerAnimationSchema.safeParse(animation);
+        if (parsed && !parsed.success) {
+          opFail(
+            'VALIDATION_FAILED',
+            `The value does not fit "${prop}": ${parsed.error.issues[0]?.message ?? 'schema error'}.`,
+          );
+        }
+        updateLayer(layers(), layerId, (target) => {
+          if (parsed) target.animation = parsed.data;
+          else delete target.animation;
+        });
+        outcome.changedLayerIds.push(layerId);
+        break;
+      }
       case 'clearLayerAnimation': {
         const layerId = mappedId(operation.layerId, batch.idMap);
         const updated = updateLayer(layers(), layerId, (target) => {
@@ -826,6 +962,29 @@ export function applyBatchToProject(
         if (!updated) {
           opFail('LAYER_NOT_FOUND', `Layer "${layerId}" not found on this artboard.`);
         }
+        outcome.changedLayerIds.push(layerId);
+        break;
+      }
+      case 'setCamera': {
+        const abId = operation.artboardId ?? artboard.id;
+        const target = project.artboards.find((a) => a.id === abId);
+        if (!target)
+          opFail('ARTBOARD_NOT_FOUND', `Artboard "${abId}" does not exist.`);
+        if (operation.camera) target.camera = operation.camera;
+        else delete target.camera;
+        break;
+      }
+      case 'setLayerDistance': {
+        const layerId = mappedId(operation.layerId, batch.idMap);
+        const layer = layers().find((own) => own.id === layerId);
+        if (!layer)
+          opFail(
+            'LAYER_NOT_FOUND',
+            `Layer "${layerId}" is not a top-level layer of this artboard.`,
+          );
+        const next = withDistance(layer.animation, operation.distance);
+        if (next) layer.animation = next;
+        else delete layer.animation;
         outcome.changedLayerIds.push(layerId);
         break;
       }

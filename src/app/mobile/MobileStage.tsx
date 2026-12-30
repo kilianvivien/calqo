@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Group, Layer, Stage, Transformer } from 'react-konva';
+import { Circle, Layer, Stage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import {
   addLayerToActiveArtboard,
@@ -23,18 +23,11 @@ import {
 import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
-import {
-  LayerRenderer,
-  type NodeRegistry,
-} from '@/editor/canvas/LayerRenderer';
+import type { NodeRegistry } from '@/editor/canvas/LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { endTextResize, reflowTextBox, textResizePatch } from '@/editor/canvas/liveTextBox';
 import { useStableLayerHandlers } from '@/editor/canvas/useStableLayerHandlers';
-import {
-  installContentSurface,
-  LAYER_WRAPPER,
-  type ContentSurface,
-} from '@/editor/canvas/contentSurface';
-import { ArtboardBackground } from '@/editor/canvas/ArtboardBackground';
+import type { ContentSurface } from '@/editor/canvas/contentSurface';
 import { computeSnap, SNAP_DISTANCE } from '@/editor/canvas/snapping';
 import {
   appendPressure,
@@ -48,6 +41,8 @@ import {
 } from '@/editor/canvas/lineGeometry';
 import { findLayerInArtboard, flattenLayers } from '@/editor/utils/layers';
 import { useCanvasFontsReady } from '@/editor/canvas/canvasFonts';
+import { useAnimationPlayback } from '@/editor/animation/useAnimationPlayback';
+import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 
 interface MobileStageProps {
   project: CalqoProject;
@@ -56,6 +51,8 @@ interface MobileStageProps {
   onEditText: (layer: CalqoLayer) => void;
   /** Open the crop & reframe editor (double-tap on an image). */
   onCropImage: (layer: CalqoLayer) => void;
+  /** Play the animation instead of only showing the design. */
+  animate?: boolean;
   /** When true, one-finger drags paint a freehand stroke instead of selecting. */
   brush?: boolean;
 }
@@ -154,7 +151,7 @@ function commitNode(projectId: string, layer: CalqoLayer, node: Konva.Node): voi
   });
 }
 
-/** Touch-first single-artboard canvas. Reuses the desktop {@link LayerRenderer}
+/** Touch-first single-artboard canvas. Reuses the desktop artwork renderer
  * but provides finger-sized transform handles, two-finger pinch-zoom / pan
  * (the canvas is the only zoomable surface — page zoom is suppressed), and
  * lazily mounts only the active artboard (PRD §5.9). */
@@ -164,6 +161,7 @@ export function MobileStage({
   onEditText,
   onCropImage,
   brush = false,
+  animate = false,
 }: MobileStageProps) {
   const pageView = useMemo(
     () => carouselView(project, artboard),
@@ -176,13 +174,31 @@ export function MobileStage({
   const surface = useRef<ContentSurface | null>(null);
   const surfaceRef = useCallback((node: Konva.Layer | null) => {
     surface.current?.uninstall();
-    surface.current = node && installContentSurface(node);
+    surface.current = node && editingRenderer.attach(node);
   }, []);
   const fontsReady = useCanvasFontsReady(artboard);
   const { t } = useTranslation('editor');
   const containerRef = useRef<HTMLDivElement>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
   const nodeRefs = useRef<NodeRegistry>(new Map());
+  const stageRef = useRef<Konva.Stage>(null);
+  const wrapperRefs = useRef<Map<string, Konva.Group>>(new Map());
+  // Playback moves the wrappers without React, so nothing can be reused.
+  useEffect(() => {
+    surface.current?.setEnabled(!animate);
+  }, [animate, fontsReady]);
+  useAnimationPlayback({
+    project,
+    artboard,
+    enabled: animate,
+    nodeRefs,
+    wrapperRefs,
+    stageRef,
+  });
+  /** An edit starts from the design, not from a moment of the animation. */
+  const rest = () => {
+    if (animate) useAnimationPlaybackStore.getState().stopAndReset();
+  };
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [view, setView] = useState<View | null>(null);
   const [pinching, setPinching] = useState(false);
@@ -537,13 +553,13 @@ export function MobileStage({
 
   const layerHandlers = useStableLayerHandlers({
     onSelect: (target) => selectOne(target.id),
-    onDragStart: () => {},
+    onDragStart: rest,
     onDragMove: snapNode,
     onDragEnd: (target, node) => {
       commitNode(project.id, target, node);
       setGuides([]);
     },
-    onTransformStart: () => {},
+    onTransformStart: rest,
     onTransform: reflowTextBox,
     onTransformEnd: (target, node) => commitNode(project.id, target, node),
     onTextEdit: (target) => {
@@ -572,6 +588,7 @@ export function MobileStage({
     >
       {scale > 0 && fontsReady && (
         <Stage
+          ref={stageRef}
           width={size.width}
           height={size.height}
           onMouseDown={onPointerDown}
@@ -594,21 +611,21 @@ export function MobileStage({
             clipHeight={artboard.height}
             listening={!pinching && !brush}
           >
-            <ArtboardBackground
+            <editingRenderer.Background
               background={pageView.background}
               width={artboard.width}
               height={artboard.height}
             />
             {renderedLayers.map((layer) => (
-              <Group key={layer.id} name={LAYER_WRAPPER}>
-                <LayerRenderer
-                  layer={layer}
-                  interactive={layer.id !== 'carousel-bg-' + artboard.id}
-                  activeLocale={project.activeContentLocale}
-                  nodeRefs={nodeRefs}
-                  {...layerHandlers}
-                />
-              </Group>
+              <editingRenderer.Artwork
+                key={layer.id}
+                wrappers={wrapperRefs}
+                layer={layer}
+                interactive={layer.id !== 'carousel-bg-' + artboard.id}
+                activeLocale={project.activeContentLocale}
+                nodeRefs={nodeRefs}
+                {...layerHandlers}
+              />
             ))}
             <CarouselGuides artboard={artboard} />
             <Transformer

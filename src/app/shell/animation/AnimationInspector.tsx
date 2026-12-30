@@ -1,9 +1,11 @@
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { GlassSlider } from '@/components/glass';
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Diamond, Trash2 } from 'lucide-react';
 import { Section } from '../inspector/inspectorFields';
 import { cn } from '@/lib/utils/cn';
+import { useReducedMotion } from '@/lib/utils/reducedMotion';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
 import { useSelectionStore } from '@/lib/state/selectionStore';
 import { useUiStore } from '@/lib/state/uiStore';
@@ -24,20 +26,22 @@ import {
 import {
   EMPHASIS_PRESET_KINDS,
   ENTER_EXIT_PRESET_KINDS,
+  PRESET_STRENGTH,
   TEXT_PRESET_KINDS,
   MAX_SCENE_DURATION_MS,
   MIN_SCENE_DURATION_MS,
-  type CalqoLayer,
   type ClipSettings,
   type Easing,
   type LayerAnimation,
   type PresetInstance,
   type PresetKind,
+  type RevealSplit,
 } from '@/lib/schema';
 import {
   PRESET_CATALOG,
   isPresetEnabled,
   presetSupportsLayerKind,
+  resolvePreset,
   type PresetDirection,
   type PresetLayerKind,
   type PresetSlot,
@@ -52,9 +56,13 @@ import {
 import { ScenesPanel } from './ScenesPanel';
 import { EasingPicker } from './EasingCurve';
 import { ThemeButtons } from '../themes/ThemeButtons';
+import { CameraControls, LayerDepth } from './CameraControls';
+import { AnimatedProperties } from './AnimatedProperties';
 import { MotionReuse } from './MotionReuse';
+import { FormatMotion } from './FormatMotion';
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
+const REVEAL_SPLITS: RevealSplit[] = ['line', 'word', 'letter'];
 const DIRECTIONS: PresetDirection[] = ['up', 'down', 'left', 'right'];
 const FPS_OPTIONS: ClipSettings['fps'][] = [24, 30, 60];
 type AuthoringMode = 'effects' | 'keyframes';
@@ -64,20 +72,6 @@ const MIN_PRESET_DURATION_MS = 100;
 /** Sliders step in 50 ms up to this span, then in 100 ms so a long scene stays
  * draggable end to end. */
 const COARSE_STEP_ABOVE_MS = 10_000;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
-
-function isAnimated(layers: CalqoLayer[]): boolean {
-  return layers.some(
-    (layer) =>
-      layer.animation || (layer.type === 'group' && isAnimated(layer.children)),
-  );
-}
 
 /** The Animate-mode inspector: scene timing + per-slot preset authoring for the
  * selected layer. Preset knowledge is read from `PRESET_CATALOG`, never
@@ -92,6 +86,7 @@ export function AnimationInspector() {
   const play = useAnimationPlaybackStore((s) => s.play);
   const seek = useAnimationPlaybackStore((s) => s.seek);
   const stopAndReset = useAnimationPlaybackStore((s) => s.stopAndReset);
+  const reduced = useReducedMotion();
   const [authoringChoice, setAuthoringChoice] = useState<{
     layerId: string;
     mode: AuthoringMode;
@@ -128,15 +123,20 @@ export function AnimationInspector() {
       if (!layer) return;
       const instance = defaultPresetInstance(kind);
       setPreview({ layerId: layer.id, slot, instance });
-      if (!prefersReducedMotion()) play();
+      if (!reduced) play();
     },
-    [layer, setPreview, play],
+    [layer, setPreview, play, reduced],
   );
 
   const endPreview = useCallback(() => {
     setPreview(null);
     stopAndReset();
   }, [setPreview, stopAndReset]);
+
+  // A hover preview started by itself, so it stops with Reduce Motion.
+  useEffect(() => {
+    if (reduced && useAnimationPlaybackStore.getState().preview) endPreview();
+  }, [reduced, endPreview]);
 
   if (!project || !artboard) {
     return (
@@ -148,7 +148,7 @@ export function AnimationInspector() {
 
   const sceneDuration = artboard.timing?.duration ?? 5000;
   const fps = project.clipSettings?.fps ?? 30;
-  const animated = isAnimated(artboard.layers);
+  const animated = isArtboardAnimatable(artboard);
   const editableMotion = isEditableMotion(layer?.animation, sceneDuration);
 
   return (
@@ -199,6 +199,17 @@ export function AnimationInspector() {
           </label>
         </div>
       </Section>
+
+      {!layer && (
+        <CameraControls
+          projectId={project.id}
+          artboard={artboard}
+          sceneDuration={sceneDuration}
+        />
+      )}
+      {!layer && animated && (
+        <FormatMotion project={project} artboard={artboard} />
+      )}
 
       {/* Per-layer slots --------------------------------------------------- */}
       {!layer ? (
@@ -361,7 +372,17 @@ export function AnimationInspector() {
               )}
             </section>
           )}
-          {layer.animation && (
+          <AnimatedProperties
+            key={layer.id}
+            project={project}
+            artboard={artboard}
+            layer={layer}
+            sceneDuration={sceneDuration}
+          />
+          {artboard.layers.some(({ id }) => id === layer.id) && (
+            <LayerDepth projectId={project.id} layer={layer} />
+          )}
+          {(layer.animation || layer.space?.surface) && (
             <button
               type="button"
               onClick={() => clearLayerAnimation(project.id, layer.id)}
@@ -451,7 +472,11 @@ function SlotSection({
       (kind) =>
         isPresetEnabled(kind) && presetSupportsLayerKind(kind, layerKind),
     );
-    return [...ENTER_EXIT_PRESET_KINDS, ...textReveals];
+    return [
+      ...(presetSupportsLayerKind('grow', layerKind) ? ['grow' as const] : []),
+      ...ENTER_EXIT_PRESET_KINDS,
+      ...textReveals,
+    ];
   }, [slot, layerKind]);
   const meta = current ? PRESET_CATALOG[current.kind] : null;
 
@@ -526,6 +551,40 @@ function SlotSection({
                     onParamChange({ distance: value }, coalesce)
                   }
                 />
+              )}
+              {meta.usesStrength && (
+                <SliderRow
+                  label={t('animate.params.strength')}
+                  value={current.strength ?? 100}
+                  min={PRESET_STRENGTH.min}
+                  max={PRESET_STRENGTH.max}
+                  step={5}
+                  display={`${Math.round(current.strength ?? 100)}%`}
+                  onChange={(value, coalesce) =>
+                    onParamChange({ strength: value }, coalesce)
+                  }
+                />
+              )}
+              {(TEXT_PRESET_KINDS as readonly PresetKind[]).includes(current.kind) && (
+                <ParamRow label={t('animate.params.split')}>
+                  <select
+                    aria-label={t('animate.params.split')}
+                    value={resolvePreset(current).split}
+                    onChange={(e) =>
+                      onParamChange(
+                        { split: e.target.value as RevealSplit },
+                        false,
+                      )
+                    }
+                    className="field px-2 py-1 text-[12px] text-[var(--calqo-text)]"
+                  >
+                    {REVEAL_SPLITS.map((split) => (
+                      <option key={split} value={split}>
+                        {t(`animate.splits.${split}`)}
+                      </option>
+                    ))}
+                  </select>
+                </ParamRow>
               )}
               <SliderRow
                 label={t('animate.params.duration')}

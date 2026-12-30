@@ -1,6 +1,6 @@
 # Spike: GPU adjustment shader vs Konva filters
 
-**Status:** Open · **Feeds:** Batch 1 · **Roadmap:** §4.1, B1 "done when"
+**Status:** Prototype written, speed on a Mac open · **Feeds:** Batch 1 · **Roadmap:** §4.1, B1 "done when"
 
 ## Question
 
@@ -30,8 +30,21 @@ CPU filters, or do they need a WebGPU/WebGL shader path?
 
 ## Results
 
-_To measure._
+All three candidates now draw the same picture. Over a 4K photo with the stack above plus
+sharpen, clarity and grain, WebGL and WebGPU each differ from the CPU by 0.2 out of 255
+on average, and no pixel is off by more than 16 (headless Chromium 159 on Linux,
+2026-12-27).
+
+| Candidate | What each change sends |
+| --- | --- |
+| CPU | Nothing, but it computes every pixel |
+| WebGL 2, in use today (`photoFilter.ts`) | The whole photo there and back, because Konva filters work in CPU memory |
+| WebGPU (`photoAdjuster.ts`) | Only the color table. The photo is uploaded once |
+
+**Speed is not measured yet.** That machine has no GPU. `pnpm bench --renderer`, or
+**Compare renderers** in the packaged app, records the drag on a real one.
 
 ## Decision
 
-_Pending._
+Pending the Mac numbers. Keep WebGL until then. Adopt WebGPU for live adjustments only if
+it passes the bar above and beats WebGL. See the [renderer decision](gpu-renderer.md).

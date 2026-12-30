@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Bookmark, ClipboardPaste, Copy, Play, Trash2 } from 'lucide-react';
 import type { CalqoArtboard, CalqoProject, LayerAnimation } from '@/lib/schema';
 import { cn } from '@/lib/utils/cn';
+import { useReducedMotion } from '@/lib/utils/reducedMotion';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { useTimelineStore } from '@/lib/state/timelineStore';
@@ -19,13 +20,6 @@ import {
   planMotionPreset,
   useMotionPresetStore,
 } from '@/editor/animation/motionPresetStore';
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
 
 function toPreview(plan: TransferPlan): Record<string, LayerAnimation> {
   const preview: Record<string, LayerAnimation> = {};
@@ -68,6 +62,7 @@ export function MotionReuse({
   const play = useAnimationPlaybackStore((s) => s.play);
   const pause = useAnimationPlaybackStore((s) => s.pause);
 
+  const reduced = useReducedMotion();
   const [pasteMode, setPasteMode] = useState<TimingMode | null>(null);
   const [saving, setSaving] = useState(false);
   const [presetName, setPresetName] = useState('');
@@ -96,8 +91,14 @@ export function MotionReuse({
     if (!pastePlan) return;
     setPreviewAnimations(toPreview(pastePlan));
     seek(0);
-    if (!prefersReducedMotion()) play();
-  }, [pastePlan, setPreviewAnimations, seek, play]);
+    if (reduced) pause();
+    else play();
+  }, [pastePlan, setPreviewAnimations, seek, play, pause, reduced]);
+  // The preview of a saved preset stops with Reduce Motion too.
+  useEffect(() => {
+    if (reduced && useAnimationPlaybackStore.getState().previewAnimations)
+      pause();
+  }, [reduced, pause]);
   useEffect(() => () => setPreviewAnimations(null), [setPreviewAnimations]);
 
   const endPreview = () => {
@@ -149,7 +150,7 @@ export function MotionReuse({
       toPreview(planMotionPreset(preset, artboard, selectedIds)),
     );
     seek(0);
-    if (!prefersReducedMotion()) play();
+    if (!reduced) play();
   };
 
   const applyPreset = (id: string) => {

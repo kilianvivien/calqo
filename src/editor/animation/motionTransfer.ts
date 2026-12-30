@@ -1,18 +1,21 @@
 import type {
   CalqoArtboard,
   CalqoLayer,
+  Easing,
   LayerAnimation,
+  PaintKeyframe,
   PresetInstance,
 } from '@/lib/schema';
-import { ANIM_CAPS } from '@/lib/schema';
+import { ANIM_CAPS, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import {
+  copyPaint,
   createEditableMotion,
   isEditableMotion,
-  motionKeyframeTimes,
   motionPoseAt,
-  motionPoseAtIndex,
-  upsertMotionKeyframe,
+  type MotionProp,
 } from './keyframes';
+import { paintTrackApplies, paintTrackValue } from './paint';
+import { isEmptyAnimation } from './tracks';
 import {
   presetSupportsLayerKind,
   type PresetLayerKind,
@@ -38,6 +41,9 @@ export interface AdaptOptions {
   /** Multiplier for travel distances and pose offsets (format changes). */
   offsetScale?: number;
   layerKind: PresetLayerKind;
+  /** The target layer. Without it, animated colors, masks and the like are left
+   * out: whether they fit depends on the layer. */
+  layer?: CalqoLayer;
 }
 
 const SLOTS: PresetSlot[] = ['enter', 'emphasis', 'exit'];
@@ -81,6 +87,51 @@ function adaptPresetInstance(
   return next;
 }
 
+/** Keep keyframes at their time in ms in a scene of another length: those past
+ * the new end go, and a last keyframe holds the value reached there. */
+function keepTimes<T extends { t: number; value: unknown; easing?: Easing }>(
+  keyframes: readonly T[],
+  endValue: T['value'],
+  { fromScene, toScene }: AdaptOptions,
+): T[] {
+  const kept = keyframes.flatMap((keyframe) => {
+    const time = Math.round(keyframe.t * fromScene);
+    return time < toScene ? [{ ...keyframe, t: time / toScene }] : [];
+  });
+  const last = keyframes[keyframes.length - 1];
+  return [
+    ...kept,
+    { ...last, t: 1, value: endValue, easing: last.easing ?? 'ease-in-out' },
+  ];
+}
+
+/** The paint tracks that the target layer can show, in its scene's time. */
+function adaptPaint(
+  animation: LayerAnimation,
+  options: AdaptOptions,
+): Pick<LayerAnimation, 'paint'> {
+  const scale = options.offsetScale ?? 1;
+  const paint = (copyPaint(animation).paint ?? []).flatMap((track) => {
+    if (!options.layer || !paintTrackApplies(options.layer, track)) return [];
+    if (track.prop === 'corner-radius' || track.prop === 'letter-spacing') {
+      const { min, max } = PAINT_NUMBER_RANGE[track.prop];
+      for (const k of track.keyframes)
+        k.value = Math.max(min, Math.min(max, k.value * scale));
+    }
+    if (options.mode === 'preserve' && options.fromScene !== options.toScene)
+      track.keyframes = keepTimes<PaintKeyframe>(
+        track.keyframes,
+        paintTrackValue(
+          track,
+          Math.min(1, options.toScene / options.fromScene),
+        ),
+        options,
+      ) as typeof track.keyframes;
+    return [track];
+  });
+  return paint.length ? { paint } : {};
+}
+
 function adaptCustom(
   animation: Extract<LayerAnimation, { mode: 'custom' }>,
   options: AdaptOptions,
@@ -121,35 +172,20 @@ function adaptCustom(
         ],
       });
     }
-    // Preserve absolute times: keep poses that still fit and close the motion
-    // with the pose reached at the new scene end (holding the last pose when
-    // the destination is longer).
-    const times = motionKeyframeTimes(animation, options.fromScene);
-    let next = createEditableMotion(options.toScene);
-    times.forEach((time, index) => {
-      if (time >= options.toScene) return;
-      const easing = animation.windows[0].tracks[0].keyframes[index].easing;
-      next = upsertMotionKeyframe(
-        next,
-        options.toScene,
-        time,
-        motionPoseAtIndex(animation, index),
-        easing,
-      );
-    });
-    const endPose = motionPoseAt(
+    // Preserve absolute times, one property at a time.
+    const next = createEditableMotion(options.toScene);
+    const end = motionPoseAt(
       animation,
       options.fromScene,
       Math.min(options.toScene, options.fromScene),
     );
-    const lastEasing = animation.windows[0].tracks[0].keyframes.at(-1)?.easing;
-    next = upsertMotionKeyframe(
-      next,
-      options.toScene,
-      options.toScene,
-      endPose,
-      lastEasing,
-    );
+    for (const track of next.windows[0].tracks)
+      track.keyframes = keepTimes(
+        animation.windows[0].tracks.find((own) => own.prop === track.prop)!
+          .keyframes,
+        end[track.prop as MotionProp],
+        options,
+      );
     return scaleOffsets(next);
   }
 
@@ -178,15 +214,22 @@ export function adaptAnimation(
   animation: LayerAnimation,
   options: AdaptOptions,
 ): LayerAnimation | null {
-  if (animation.mode === 'custom') return adaptCustom(animation, options);
-  const next: Extract<LayerAnimation, { mode: 'preset' }> = { mode: 'preset' };
+  const paint = adaptPaint(animation, options);
+  if (animation.mode === 'custom') {
+    const custom = adaptCustom(animation, options);
+    return custom && { ...custom, ...paint };
+  }
+  const next: Extract<LayerAnimation, { mode: 'preset' }> = {
+    mode: 'preset',
+    ...paint,
+  };
   for (const slot of SLOTS) {
     const instance = animation[slot];
     if (!instance || !presetSupportsLayerKind(instance.kind, options.layerKind))
       continue;
     next[slot] = adaptPresetInstance(instance, slot, options);
   }
-  if (!next.enter && !next.emphasis && !next.exit) return null;
+  if (isEmptyAnimation(next)) return null;
   const validation = validatePresetAnimation(
     next,
     options.layerKind,
@@ -246,6 +289,7 @@ export function planMotionTransfer(
           mode,
           offsetScale,
           layerKind: layer.type as PresetLayerKind,
+          layer,
         });
     if (adapted) animations.set(layer.id, adapted);
     entries.push({

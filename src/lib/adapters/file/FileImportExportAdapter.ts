@@ -46,6 +46,8 @@ export interface NativeSaveOptions {
   defaultPath: string;
   title?: string;
   filters?: { name: string; extensions: string[] }[];
+  /** Whether the chosen file may be replaced. Nothing is written otherwise. */
+  mayWrite?: (path: string) => Promise<boolean>;
 }
 
 export interface NativeBinaryFile {

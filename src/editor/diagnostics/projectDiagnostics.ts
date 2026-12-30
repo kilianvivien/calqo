@@ -53,6 +53,7 @@ const LAYER_TYPES: CalqoLayer['type'][] = [
   'image',
   'svg',
   'list',
+  'chart',
   'group',
 ];
 

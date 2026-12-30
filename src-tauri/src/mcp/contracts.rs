@@ -35,6 +35,12 @@ pub struct LayerCommon {
     /// Non-destructive mask. Keep it separate from an image's own `mask`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer_mask: Option<LayerMaskParam>,
+    /// Pose in space: `{ tiltX, tiltY, pivotX?, pivotY?, perspective?, backface? }`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<Value>,
+    /// Inside a group: on its back, which makes the group a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<bool>,
     /// How the layer reflows when its artboard is resized.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resize_hints: Option<ResizeHintsParam>,
@@ -636,6 +642,30 @@ pub enum LayerParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         auto_fit: Option<bool>,
     },
+    /// A chart, progress bars, a counter or a countdown over a small table.
+    Chart {
+        #[serde(flatten)]
+        common: LayerCommon,
+        chart: ChartKindParam,
+        data: ChartDataParam,
+        /// {"style":"number"|"percent"|"currency"|"time","currency":"EUR","decimals":0,"compact":true,"prefix":"","suffix":""}
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        format: Option<Value>,
+        /// Hex colors: one per column, or per row for parts of a whole.
+        colors: Vec<String>,
+        style: TextStyleParam,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max: Option<f64>,
+        /// Where a counter starts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_values: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_labels: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_legend: Option<bool>,
+    },
     Group {
         #[serde(flatten)]
         common: LayerCommon,
@@ -675,6 +705,39 @@ pub struct ListItemParam {
 }
 
 #[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ChartKindParam {
+    Column,
+    Bar,
+    Line,
+    Pie,
+    Donut,
+    Progress,
+    Counter,
+    Countdown,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartDataParam {
+    pub columns: Vec<ChartColumnParam>,
+    pub rows: Vec<ChartRowParam>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartColumnParam {
+    pub id: String,
+    pub name: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+pub struct ChartRowParam {
+    pub id: String,
+    pub label: BTreeMap<String, String>,
+    /// One value for each column.
+    pub values: Vec<Option<f64>>,
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ListMarkerParam {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -708,6 +771,15 @@ pub struct LayerPatchParam {
     /// What themes take the layer for. `null` goes back to automatic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<LayerRole>,
+    /// Animation themes leave the layer still.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub still: Option<bool>,
+    /// Pose in space: `{ tiltX, tiltY, pivotX?, pivotY?, perspective?, backface? }`. `null` lays it flat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<Value>,
+    /// Inside a group: on its back, which makes the group a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -768,6 +840,25 @@ pub struct LayerPatchParam {
     pub marker: Option<ListMarkerParam>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker_gap: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chart: Option<ChartKindParam>,
+    /// The whole table of a chart, with the ids it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<ChartDataParam>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colors: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_values: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_labels: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_legend: Option<bool>,
     /// Nullable advanced effects/sticker objects are detailed in the guide.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effects: Option<Value>,
@@ -834,10 +925,16 @@ pub enum McpOperationParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         artboard_ids: Option<Vec<String>>,
     },
-    /// Animate by layer role: calm, snap, bounce or editorial.
+    /// Animate by layer role. The guide lists the themes.
     #[serde(rename = "applyMotionTheme")]
     ApplyMotionTheme {
         theme: String,
+        /// % of the theme's own durations, 40-250.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pace: Option<f64>,
+        /// % of the theme's own movement, 30-200.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        intensity: Option<f64>,
         /// Replace motion set by hand. Ask the user first.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         replace_custom: Option<bool>,
@@ -865,7 +962,8 @@ pub enum McpOperationParam {
     SetLayerPreset {
         layer_id: String,
         slot: PresetSlotParam,
-        /// `{ kind, duration, delay, easing?, direction?, distance? }`, or `null`.
+        /// `{ kind, duration, delay, easing?, direction?, distance?, split?, strength? }`, or `null`.
+        /// `easing` takes the same values as in `setLayerMotionKeyframe`.
         preset: Option<Value>,
     },
     #[serde(rename = "setLayerCustomWindows")]
@@ -881,12 +979,47 @@ pub enum McpOperationParam {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pose: Option<BTreeMap<String, f64>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        easing: Option<String>,
+        easing: Option<EasingParam>,
     },
     #[serde(rename = "deleteLayerMotionKeyframe")]
     DeleteLayerMotionKeyframe { layer_id: String, time_ms: f64 },
+    #[serde(rename = "setLayerPropertyKeyframe")]
+    SetLayerPropertyKeyframe {
+        layer_id: String,
+        /// Such as color, stroke-color, gradient, draw, corner-radius, path,
+        /// letter-spacing, blur, tiltX, tiltY, depth, mask-size or photo-brightness. The guide lists all.
+        prop: String,
+        time_ms: f64,
+        /// A number, a hex color, a gradient fill or path segments. Omit to hold.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Value>,
+        /// For `path`: `{ shape }` (rect, ellipse, triangle, hexagon, star) or `{ layerId }`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        morph_to: Option<BTreeMap<String, String>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        easing: Option<EasingParam>,
+    },
+    #[serde(rename = "deleteLayerPropertyKeyframe")]
+    DeleteLayerPropertyKeyframe {
+        layer_id: String,
+        prop: String,
+        time_ms: f64,
+    },
+    #[serde(rename = "removeLayerPropertyTrack")]
+    RemoveLayerPropertyTrack { layer_id: String, prop: String },
     #[serde(rename = "clearLayerAnimation")]
     ClearLayerAnimation { layer_id: String },
+    /// Moves the camera during the scene, or keeps it still with `null`.
+    #[serde(rename = "setCamera")]
+    SetCamera {
+        /// `{ from, to, easing?, back?, lens? }`. Poses take x, y, z, tiltX and tiltY.
+        camera: Option<Value>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artboard_id: Option<String>,
+    },
+    /// px in front of the board, or behind it when negative.
+    #[serde(rename = "setLayerDistance")]
+    SetLayerDistance { layer_id: String, distance: f64 },
     #[serde(rename = "setSceneDuration")]
     SetSceneDuration {
         duration_ms: f64,
@@ -917,6 +1050,26 @@ pub struct CarouselParam {
     pub safe: bool,
 }
 
+/// `linear`, `ease-in`, `ease-out`, `ease-in-out`, `overshoot`, `bounce`, or a
+/// custom curve, spring or steps.
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum EasingParam {
+    Name(String),
+    Custom(CustomEasingParam),
+}
+
+#[derive(Deserialize, Serialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum CustomEasingParam {
+    /// The handles of a CSS `cubic-bezier()`: x in 0–1, y in -1–2.
+    Bezier { x1: f64, y1: f64, x2: f64, y2: f64 },
+    /// `bounce` goes from 0 (no overshoot) to 0.8.
+    Spring { bounce: f64 },
+    /// Moves in `count` jumps, from 2 to 24.
+    Steps { count: u32 },
+}
+
 #[derive(Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum PresetSlotParam {
@@ -941,4 +1094,8 @@ pub enum SceneTransition {
     Cut,
     Fade,
     Slide,
+    Flip,
+    Cube,
+    Stack,
+    Match,
 }

@@ -1,41 +1,46 @@
-import { useEffect, useRef } from 'react';
-import { Group, Layer, Stage } from 'react-konva';
+import { useEffect, useRef, useState } from 'react';
+import { Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { GlassButton } from '@/components/glass';
+import { Layer, Stage } from 'react-konva';
 import type Konva from 'konva';
 import { carouselView } from '@/editor/carousel';
 import { compileClipCached } from '@/editor/animation/compiler';
-import { evaluateClipInto } from '@/editor/animation/evaluator';
-import type { WrapperOverride } from '@/editor/animation/types';
-import {
-  applyWrapperOverride,
-  type LayerBox,
-} from '@/editor/animation/wrapperNode';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
-import { ArtboardBackground } from './ArtboardBackground';
+import { LivePlayer } from '@/editor/rendering/livePlayer';
+import { canvasTextMetrics } from '@/editor/typography/richText';
+import type { CalqoArtboard, CalqoProject } from '@/lib/schema';
+import { useReducedMotion } from '@/lib/utils/reducedMotion';
 import { useCanvasFontsReady } from './canvasFonts';
 import { resolveMasks } from './layerMask';
-import { LayerRenderer, type NodeRegistry } from './LayerRenderer';
+import type { NodeRegistry } from './LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { PreviewScaleContext } from './useAssetImage';
 
 const noop = () => {};
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
 /** An artboard's animation playing in a loop, for choosing a template or an
- * animation theme. Text that reveals word by word shows whole. With reduced
- * motion it stays on the finished scene. */
+ * animation theme. With Reduce Motion it stays on the finished scene, and
+ * `playable` adds a button that plays it once. */
 export function MotionThumbnail({
   project,
   artboard,
   maxWidth,
   maxHeight,
+  playable = false,
+  clock,
 }: {
   project: CalqoProject;
   artboard: CalqoArtboard;
   maxWidth: number;
   maxHeight: number;
+  playable?: boolean;
+  /** Shows this time instead of its own loop. */
+  clock?: () => number;
 }) {
+  const { t } = useTranslation('editor');
+  const reduced = useReducedMotion();
+  const [asked, setAsked] = useState(false);
+  const playing = !reduced || asked || !!clock;
   const view = carouselView(project, artboard);
   const ready = useCanvasFontsReady(artboard);
   const nodeRefs = useRef<NodeRegistry>(new Map());
@@ -48,50 +53,66 @@ export function MotionThumbnail({
   const height = Math.max(1, Math.round(artboard.height * scale));
 
   useEffect(() => {
-    if (!ready || prefersReducedMotion()) return;
-    const boxes = new Map<string, LayerBox>();
-    const collect = (layers: readonly CalqoLayer[]) => {
-      for (const layer of layers) {
-        boxes.set(layer.id, { x: layer.x, y: layer.y, w: layer.w, h: layer.h });
-        if (layer.type === 'group') collect(layer.children);
-      }
-    };
-    collect(artboard.layers);
-    const { clip } = compileClipCached({
-      projectId: project.id,
+    if (!ready || !playing) return;
+    const layer = () => [...wrappers.current.values()][0]?.getLayer();
+    const player = new LivePlayer(() => layer()?.batchDraw());
+    player.load({
       artboard,
+      clip: compileClipCached({
+        projectId: project.id,
+        artboard,
+        locale: project.activeContentLocale,
+        fps: 30,
+        textMetrics: canvasTextMetrics(),
+      }).clip,
       locale: project.activeContentLocale,
-      fps: 30,
+      wrappers: wrappers.current,
+      nodes: nodeRefs.current,
     });
+    player.fadeIntoStart(project.clipSettings?.loopFade);
     const length = artboard.timing?.duration ?? 5000;
-    const overrides = new Map<string, WrapperOverride>();
     const start = performance.now();
     let frame = 0;
+    let shown = -1;
     const tick = () => {
-      const values = evaluateClipInto(
-        clip,
-        (performance.now() - start) % length,
-        overrides,
-      );
-      let stage: Konva.Layer | null = null;
-      for (const { layerId } of clip.layers) {
-        const node = wrappers.current.get(layerId);
-        const box = boxes.get(layerId);
-        const value = values.get(layerId);
-        if (!node || !box || !value) continue;
-        applyWrapperOverride(node, value, box);
-        stage = node.getLayer();
+      if (clock) {
+        const at = clock();
+        if (at !== shown) {
+          player.draw(at);
+          layer()?.batchDraw();
+        }
+        shown = at;
+        frame = requestAnimationFrame(tick);
+        return;
       }
-      stage?.batchDraw();
+      const time = performance.now() - start;
+      if (reduced && time >= length) {
+        setAsked(false);
+        return;
+      }
+      player.draw(time % length);
+      layer()?.batchDraw();
       frame = requestAnimationFrame(tick);
     };
     tick();
-    return () => cancelAnimationFrame(frame);
-  }, [artboard, project.id, project.activeContentLocale, ready]);
+    return () => {
+      cancelAnimationFrame(frame);
+      player.reset();
+    };
+  }, [
+    artboard,
+    project.id,
+    project.activeContentLocale,
+    project.clipSettings?.loopFade,
+    clock,
+    ready,
+    playing,
+    reduced,
+  ]);
 
   if (!ready)
     return <span aria-hidden style={{ width, height, display: 'block' }} />;
-  return (
+  const stage = (
     <Stage
       width={width}
       height={height}
@@ -108,36 +129,42 @@ export function MotionThumbnail({
         clipHeight={artboard.height}
       >
         <PreviewScaleContext.Provider value={scale}>
-          <ArtboardBackground
+          <editingRenderer.Background
             background={view.background}
             width={artboard.width}
             height={artboard.height}
           />
           {resolveMasks(view.layers).map((layer) => (
-            <Group
+            <editingRenderer.Artwork
               key={layer.id}
-              ref={(node) => {
-                if (node) wrappers.current.set(layer.id, node);
-                else wrappers.current.delete(layer.id);
-              }}
-            >
-              <LayerRenderer
-                layer={layer}
-                activeLocale={project.activeContentLocale}
-                interactive={false}
-                nodeRefs={nodeRefs}
-                onSelect={noop}
-                onDragStart={noop}
-                onDragMove={noop}
-                onDragEnd={noop}
-                onTransformStart={noop}
-                onTransformEnd={noop}
-                onTextEdit={noop}
-              />
-            </Group>
+              wrappers={wrappers}
+              layer={layer}
+              activeLocale={project.activeContentLocale}
+              interactive={false}
+              nodeRefs={nodeRefs}
+              onSelect={noop}
+              onDragStart={noop}
+              onDragMove={noop}
+              onDragEnd={noop}
+              onTransformStart={noop}
+              onTransformEnd={noop}
+              onTextEdit={noop}
+            />
           ))}
         </PreviewScaleContext.Provider>
       </Layer>
     </Stage>
+  );
+  if (!playable) return stage;
+  return (
+    <div className="grid justify-items-center gap-2">
+      {stage}
+      {reduced && (
+        <GlassButton disabled={asked} onClick={() => setAsked(true)}>
+          <Play size={12} />
+          {t('themes.playOnce')}
+        </GlassButton>
+      )}
+    </div>
   );
 }

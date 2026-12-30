@@ -33,6 +33,7 @@ import {
   Type,
   Ungroup,
   Unlock,
+  ChartColumn,
 } from 'lucide-react';
 import {
   deleteSelectedLayers,
@@ -59,6 +60,7 @@ const LAYER_ICON = {
   image: ImageIcon,
   svg: Shapes,
   list: List,
+  chart: ChartColumn,
   group: Folder,
 } as const;
 

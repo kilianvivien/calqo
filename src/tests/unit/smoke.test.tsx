@@ -16,7 +16,10 @@ describe('App shell', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Open settings' }));
 
-    expect(await screen.findByText(APP_VERSION, { exact: false })).toBeInTheDocument();
+    // Settings is a lazy chunk and may still be compiling on a cold CI worker.
+    expect(
+      await screen.findByText(APP_VERSION, { exact: false }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'GitHub' }));
     expect(open).toHaveBeenCalledWith(
       APP_REPOSITORY_URL,

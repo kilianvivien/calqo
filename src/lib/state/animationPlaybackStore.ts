@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { LayerAnimation, PresetInstance } from '@/lib/schema';
+import type { Camera, LayerAnimation, PresetInstance } from '@/lib/schema';
 import type { PresetSlot } from '@/editor/animation/presets';
 import type { LoopRange } from '@/editor/animation/timeline';
 
@@ -42,6 +42,9 @@ interface AnimationPlaybackState {
   /** Whole-animation replacements previewed before applying (stagger, pasted
    * motion, saved presets). Never enters the document or history. */
   previewAnimations: Record<string, LayerAnimation | null> | null;
+  /** What a preview changes besides layers: the camera, and the fade into the
+   * first frame (null for none). */
+  previewScene: { camera?: Camera; loopFade?: number | null } | null;
   /** Live-preview loop range; null loops the whole scene. Exports ignore it. */
   loopRange: LoopRange | null;
   /** True while the loop range is the seam check across the scene boundary. */
@@ -60,6 +63,7 @@ interface AnimationPlaybackState {
   setPreview: (preview: PreviewPreset | null) => void;
   setPreviewAnimations: (
     animations: Record<string, LayerAnimation | null> | null,
+    scene?: AnimationPlaybackState['previewScene'],
   ) => void;
   setLoopRange: (range: LoopRange | null, seamCheck?: boolean) => void;
 }
@@ -74,6 +78,7 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
     durationMs: 0,
     preview: null,
     previewAnimations: null,
+    previewScene: null,
     loopRange: null,
     seamCheck: false,
 
@@ -92,6 +97,7 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
         seekEpoch: s.seekEpoch + 1,
         preview: changed ? null : s.preview,
         previewAnimations: changed ? null : s.previewAnimations,
+        previewScene: changed ? null : s.previewScene,
         // A loop range belongs to one scene; a context switch or a shorter
         // scene that no longer contains it drops it.
         loopRange:
@@ -145,13 +151,14 @@ export const useAnimationPlaybackStore = create<AnimationPlaybackState>(
         seekEpoch: seekEpoch + 1,
         preview: null,
         previewAnimations: null,
+        previewScene: null,
       });
     },
 
     setPreview: (preview) => set({ preview }),
 
-    setPreviewAnimations: (previewAnimations) =>
-      set({ previewAnimations, seekEpoch: get().seekEpoch + 1 }),
+    setPreviewAnimations: (previewAnimations, previewScene = null) =>
+      set({ previewAnimations, previewScene, seekEpoch: get().seekEpoch + 1 }),
 
     setLoopRange: (loopRange, seamCheck = false) =>
       set({ loopRange, seamCheck: loopRange ? seamCheck : false }),

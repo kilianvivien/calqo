@@ -189,3 +189,53 @@ test('a WebKit trackpad pinch zooms at the pointer', async ({ page }) => {
   expect(after.pan.x).toBeCloseTo(120 - (120 - before.pan.x) * 1.5, 0);
   expect(after.pan.y).toBeCloseTo(-80 - (-80 - before.pan.y) * 1.5, 0);
 });
+
+test('two fingers on a trackpad turn the selected layer about its centre', async ({
+  page,
+}) => {
+  const { center } = await open(page);
+  const layer = () =>
+    page.evaluate(async () => {
+      const load = (path: string) => import(/* @vite-ignore */ path);
+      const { useProjectStore } = await load('/src/lib/state/projectStore.ts');
+      const [project] = Object.values(
+        useProjectStore.getState().projects,
+      ) as {
+        artboards: {
+          layers: { x: number; y: number; w: number; h: number; rotation: number }[];
+        }[];
+      }[];
+      const { x, y, w, h, rotation } = project.artboards[0].layers[0];
+      const angle = (rotation * Math.PI) / 180;
+      return {
+        rotation,
+        cx: x + (w / 2) * Math.cos(angle) - (h / 2) * Math.sin(angle),
+        cy: y + (w / 2) * Math.sin(angle) + (h / 2) * Math.cos(angle),
+      };
+    });
+  const before = await layer();
+  const { zoom } = await state(page);
+  await page.evaluate(({ x, y }) => {
+    const target = document.querySelector('.konvajs-content')!;
+    const send = (type: string, rotation: number) =>
+      target.dispatchEvent(
+        Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+          scale: 1.01,
+          rotation,
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    send('gesturestart', 0);
+    for (const rotation of [4, 8, 20, 38]) send('gesturechange', rotation);
+    send('gestureend', 38);
+  }, center);
+  // The first 8° only show that this is a turn.
+  await expect.poll(async () => (await layer()).rotation).toBeCloseTo(30, 3);
+  const after = await layer();
+  expect(after.cx).toBeCloseTo(before.cx, 3);
+  expect(after.cy).toBeCloseTo(before.cy, 3);
+  expect((await state(page)).zoom).toBe(zoom);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => (await layer()).rotation).toBe(0);
+});

@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import type { CalqoArtboard, CalqoLayer, CalqoProject } from '@/lib/schema';
+import {
+  cameraSchema,
+  layerSpaceSchema,
+  easingSchema,
+  paintTrackSchema,
+  type CalqoArtboard,
+  type CalqoLayer,
+  type CalqoProject,
+} from '@/lib/schema';
 import { assetStorage } from '@/lib/adapters';
 import { collectAssetIds } from './rasterExport';
 import { exportArtboardHtmlLayout } from './htmlLayoutExport';
@@ -20,19 +28,13 @@ import type { HtmlExportWarning } from './exportWarnings';
  */
 
 /** Bumped independently of the project schema version — a package format change
- * must not require a schema migration and vice-versa. */
-export const ANIMATION_PACKAGE_MANIFEST_VERSION = 1 as const;
+ * must not require a schema migration and vice-versa. Version 2: an easing can
+ * be a `bezier` or `spring` object as well as a name. Version 3: `ir.paint` holds
+ * the tracks of colors, shapes, masks and photo adjustments, with times as a share
+ * of the scene, and a layer can have a `blur` track over the whole scene. */
+export const ANIMATION_PACKAGE_MANIFEST_VERSION = 3 as const;
 
 // --- Manifest schema (validated before download) ----------------------------
-
-const easingSchema = z.enum([
-  'linear',
-  'ease-in',
-  'ease-out',
-  'ease-in-out',
-  'overshoot',
-  'bounce',
-]);
 
 const compiledKeyframeSchema = z.object({
   t: z.number().finite(),
@@ -45,7 +47,10 @@ const compiledTrackSchema = z.object({
   keyframes: z.array(compiledKeyframeSchema).min(1),
 });
 
+const point = z.object({ x: z.number(), y: z.number() });
+
 const compiledWindowSchema = z.object({
+  pivot: point.optional(),
   start: z.number().finite(),
   duration: z.number().finite(),
   tracks: z.array(compiledTrackSchema),
@@ -56,12 +61,37 @@ const compiledClipSchema = z.object({
   sceneDuration: z.number().finite(),
   fps: z.number().finite(),
   compilerVersion: z.number().int(),
+  camera: z.object({
+    width: z.number(),
+    height: z.number(),
+    lens: z.number(),
+    move: cameraSchema.omit({ theme: true }).nullable(),
+  }).optional(),
   layers: z.array(
     z.object({
+      tracks: z.array(compiledTrackSchema).optional(),
+      space: z.object({
+        box: point.extend({ w: z.number(), h: z.number() }),
+        rotation: z.number(),
+        pivot: point,
+        lens: z.number(),
+        tiltX: z.number(),
+        tiltY: z.number(),
+        surface: layerSpaceSchema.shape.surface,
+        strength: layerSpaceSchema.shape.strength,
+        hideBack: z.boolean(),
+        onBoard: z.boolean(),
+        distance: z.number(),
+        covers: z.boolean(),
+      }).optional(),
       layerId: z.string(),
       windows: z.array(compiledWindowSchema),
+      blur: compiledTrackSchema.optional(),
     }),
   ),
+  paint: z
+    .array(z.object({ layerId: z.string(), tracks: z.array(paintTrackSchema) }))
+    .optional(),
 });
 
 const manifestWarningSchema = z.object({
@@ -162,7 +192,7 @@ function backgroundAssetId(artboard: CalqoArtboard): string | null {
 function animatedLayerIds(layers: CalqoLayer[]): Set<string> {
   const ids = new Set<string>();
   for (const l of flattenLayers(layers)) {
-    if (l.animation) ids.add(l.id);
+    if (l.animation || l.space?.surface) ids.add(l.id);
   }
   return ids;
 }
@@ -284,7 +314,7 @@ export async function buildAnimationPackage(
   const readmeText = readme(project, artboard, locale);
   const readmeBytes = encoder.encode(readmeText);
 
-  const manifest: AnimationPackageManifest = {
+  const manifest = animationPackageManifestSchema.parse({
     tool: 'calqo',
     manifestVersion: ANIMATION_PACKAGE_MANIFEST_VERSION,
     clip: {
@@ -311,10 +341,7 @@ export async function buildAnimationPackage(
       layerName: w.layerName,
       reason: w.reason,
     })),
-  };
-
-  // Validate before download — a malformed manifest must never ship.
-  animationPackageManifestSchema.parse(manifest);
+  });
   const manifestBytes = encoder.encode(JSON.stringify(manifest, null, 2));
 
   entries.push({ name: 'index.html', data: indexBytes });

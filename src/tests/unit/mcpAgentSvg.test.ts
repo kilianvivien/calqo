@@ -171,6 +171,7 @@ describe('tool description examples', () => {
       'setArtboardBackground',
       'addLayer',
       'addLayer',
+      'addLayer',
       'updateLayer',
     ]);
     const { simulated } = prepareApplyOperations({ operations: examples });

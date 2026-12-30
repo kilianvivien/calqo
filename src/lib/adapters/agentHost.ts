@@ -1,6 +1,7 @@
 import type { AnyMessage, Stream } from '@agentclientprotocol/sdk';
 import { db } from '@/lib/db/dexie';
 import { isTauri } from '@/lib/platform/runtime';
+import { listenHere } from '@/lib/platform/tauriEvents';
 
 export type AgentId = 'vibe' | 'codex' | 'agy';
 export type Installed = Record<AgentId | 'claude', boolean>;
@@ -55,10 +56,7 @@ export const agentHost = {
   async open(agent: AgentId, signal: AbortSignal) {
     if (!this.available) throw Error('unsupported');
     const id = crypto.randomUUID();
-    const [{ invoke }, { listen }] = await Promise.all([
-      import('@tauri-apps/api/core'),
-      import('@tauri-apps/api/event'),
-    ]);
+    const { invoke } = await import('@tauri-apps/api/core');
     let controller: ReadableStreamDefaultController<AnyMessage>;
     const stream: Stream = {
       readable: new ReadableStream({
@@ -72,9 +70,9 @@ export const agentHost = {
         },
       }),
     };
-    const off = await listen<{ id: string; message: AnyMessage | null }>(
+    const off = await listenHere<{ id: string; message: AnyMessage | null }>(
       'agent-frame',
-      ({ payload }) => {
+      (payload) => {
         if (payload.id !== id || signal.aborted) return;
         if (payload.message) controller.enqueue(payload.message);
         else controller.close();

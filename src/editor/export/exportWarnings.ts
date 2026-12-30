@@ -6,6 +6,7 @@ export const EXPORT_WARNINGS = {
   imageFilters: 'Image filters are not applied in SVG export.',
   strokeLook: 'Expressive stroke looks are approximated in SVG export.',
   stickerOutline: 'Sticker outlines are approximated in SVG export.',
+  tilt: 'Tilted layers are drawn flat where they cannot be a picture.',
   imageFrame: 'Image frame captions and shadows may differ in SVG export.',
 } as const;
 

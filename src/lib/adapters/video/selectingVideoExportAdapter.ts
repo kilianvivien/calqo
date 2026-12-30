@@ -1,3 +1,4 @@
+import { isAlphaCodec } from './VideoExportAdapter';
 import type {
   VideoCapabilities,
   VideoCapabilityProbe,
@@ -24,7 +25,7 @@ import type {
 
 type Backend = 'native' | 'webcodecs';
 
-const CODECS: VideoCodecId[] = ['h264', 'h265'];
+const CODECS: VideoCodecId[] = ['h264', 'h265', 'hevc-alpha', 'prores-4444'];
 
 function mergeCapabilities(
   probe: VideoCapabilityProbe,
@@ -38,8 +39,10 @@ function mergeCapabilities(
     // `webcodecs` forces the WebView encoder. `auto` and `native` both prefer
     // native where it works; they differ only in `begin()`, where `native`
     // retries a native session even for a codec the probe reported unsupported.
+    // Only the native encoder keeps transparency, whatever the preference.
     const useNative =
-      preference !== 'webcodecs' && native.codecs[codec].supported;
+      (preference !== 'webcodecs' || isAlphaCodec(codec)) &&
+      native.codecs[codec].supported;
     if (useNative) {
       routes[codec] = 'native';
       codecs[codec] = native.codecs[codec];
@@ -85,6 +88,8 @@ export function createSelectingVideoExportAdapter(
     },
 
     async begin(config: VideoExportBeginConfig): Promise<VideoExportSession> {
+      // Nothing can stand in for it, so a failure is a failure.
+      if (isAlphaCodec(config.codec)) return native.begin(config);
       const preference = getPreference();
       if (preference === 'webcodecs') return webcodecs.begin(config);
       // `native` tries the native encoder even when the probe reported this

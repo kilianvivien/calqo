@@ -1,13 +1,13 @@
 # Calqo roadmap
 
-> **2026-12-24 · [1.3.0](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0) is the current release.**
-> All phases of its [plan](plan-1.3.0.md) are written. It shipped before the manual checks
-> in its [release checklist](release-1.3.0.md), which are still open. Some manual checks
+> **2026-12-30 · [1.4.0](https://github.com/kilianvivien/calqo/releases/tag/v1.4.0) is the current release.**
+> It shipped before the Mac checks in its [plan](plan-1.4.0.md), which are still open. So are
+> those in the [1.3.0 release checklist](release-1.3.0.md). Some manual checks
 > from 1.2.0 are [still open](#checks-still-open).
 
 ## Roadmap to 1.5.0
 
-> **1.3.1 · Calmer.** Written, not released. One AI
+> **1.3.1 · Calmer.** Released on 2026-12-25. One AI
 > window for creating and editing, one set of inspector controls with rare options in closed
 > groups, PDF next to the other export formats, plain wording in English and French, short
 > transitions, and Mac menus with Align and Arrange submenus. Text wraps live while its box
@@ -15,7 +15,8 @@
 > Image tool. The button that dragged an artboard out as a PNG is gone. Still to check on a Mac: the
 > menus, the dimmed bars of an inactive window, and the glass behind the new controls.
 >
-> Proposed 2026-12-21. 1.3.0 has shipped. Nothing in 1.4.0 or 1.5.0 has.
+> Proposed 2026-12-21. 1.4.0 [shipped](plan-1.4.0.md) on 2026-12-30,
+> with more Mac work in every milestone. Nothing in 1.5.0 has started.
 
 **Where we are going** — Calqo becomes the fastest way to make a social
 graphic on a Mac, still or animated. You start from a sentence, a photo, a
@@ -107,16 +108,20 @@ The [1.3.0 plan](plan-1.3.0.md) details each phase with its steps and acceptance
 **Goal** — Give a still post convincing motion in one click, then let people
 refine it without learning animation software.
 
+> **Started 2026-12-27.** The [1.4.0 plan](plan-1.4.0.md) has the build order and what is done.
+> Items marked *Mac* were added that day to strengthen the Mac app. They work in the
+> ad-hoc signed app, or say what has to be checked first.
+
 **First usable milestone** — Pick an animation theme on a finished post,
 flip one card in 3D, change the pace, and export an MP4 that matches the
 preview.
 
 ### 1. GPU renderer gate · Core
 
-- [ ] Define a renderer interface covering drawing, hit testing, text, blends,
-      masks, effects and frame capture. Put today's Konva renderer behind it
-      without visible changes.
-- [ ] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
+- [x] The editing renderer draws the artwork on desktop, phone and in thumbnails,
+      handles hit testing and captures the canvas. The offscreen interface covers
+      frame rendering and capture for exports. Both keep Konva for artwork.
+- [x] Prototype a WebGPU renderer behind a hidden switch. Draw layers as
       textures and keep Calqo's existing text and path engines as the source
       of shapes, so line breaks and outlines cannot drift. Start with photo
       adjustments and close the open
@@ -127,24 +132,36 @@ preview.
       reference images within the documented tolerance, recovers from a lost
       GPU, and uses no more than 1.25× the memory. Otherwise keep it for photo
       adjustments and 3D effects only, and stay on Konva for the rest.
-- [ ] Keep Konva as the automatic fallback where WebGPU is missing. Never lose
+      [Decided](spikes/gpu-renderer.md) on 2026-12-27: Konva stays, because
+      WebGPU needs 2.6× to 5.6× the drawing memory. Whether it draws photo
+      adjustments and 3D waits for speed measurements on a Mac.
+- [ ] *Mac* — Find out whether the app's web view can draw at 120 Hz on a ProMotion
+      display. The 8.3 ms pan budget only matters if it can. Do less work in Low
+      Power Mode and when the Mac runs hot, and never lower export quality for it.
+      Previews now slow to 30 frames per second. **Check on a Mac.**
+- [x] Keep Konva as the automatic fallback where WebGPU is missing. Never lose
       a design or an export because of the graphics hardware.
 
 ### 2. A timeline that can do more · Core
 
-- [ ] Show a track per property when a layer is expanded. The project format
+- [x] Show a track per property when a layer is expanded. The project format
       already stores tracks separately; today a pose diamond moves position,
       scale, rotation and opacity together. Keep that as the simple view.
-- [ ] Add custom curves and springs. This needs the schema version, migration
+- [x] Add custom curves and springs. This needs the schema version, migration
       and MCP changes listed in the [1.2.0 notes](Old/plan-1.2.0.md#2-refine-motion-on-the-canvas).
-- [ ] Animate color, gradients, corner radius, stroke drawing, masks, blur,
+      Projects are now schema v4, which 1.3 cannot open.
+- [x] Animate color, gradients, corner radius, stroke drawing, masks, blur,
       photo adjustments and letter spacing. Add shape morphing between paths
       with a compatible structure, and explain when two shapes cannot morph.
-- [ ] Animate a group as a whole while its children keep their own motion.
+- [x] Animate a group as a whole while its children keep their own motion.
       Animate the parts of a component once and reuse the motion in every
       instance.
-- [ ] Remove the current limit where styled text reveals as one block. Split
+- [x] Remove the current limit where styled text reveals as one block. Split
       by line, word or letter and keep emphasis, kerning and curved text.
+- [ ] *Mac* — Put **Animate** and **Play or Pause Animation** in the View menu, with a
+      check mark for the mode. Written. **Check on a Mac.**
+- [ ] *Mac* — Pinch the timeline to zoom it, scroll it with two fingers, and feel clips
+      snap to the playhead and to each other. Written. **Check on a Mac.**
 
 ### 3. Animation themes · Core
 
@@ -153,7 +170,7 @@ sets entrances, emphasis, exits, stagger, easing and board transitions by
 **role** (headline, supporting text, photo, logo, button, background), so it
 works on any design. 1.3.0 ships eight themes built on today's presets.
 
-- [ ] Expand to 16 themes. Each must read as a distinct personality:
+- [x] Expand to 16 themes. Each must read as a distinct personality:
 
   | Theme | Character | Ships in |
   | --- | --- | --- |
@@ -174,40 +191,41 @@ works on any design. 1.3.0 ships eight themes built on today's presets.
   | Card deck | Boards that flip and stack *(3D)* | 1.4.0 |
   | Showcase | Slow orbit around tilted cards *(3D)* | 1.4.0 |
 
-- [ ] Preview themes on the user's own design, with **Pace** and **Intensity**
+- [x] Preview themes on the user's own design, with **Pace** and **Intensity**
       controls. Detect roles automatically and let the user correct them.
       Lock layers that should not move.
-- [ ] Keep every result editable in the timeline. Switching themes replaces
+- [x] Keep every result editable in the timeline. Switching themes replaces
       only the motion the theme created and asks before touching manual edits.
-- [ ] Let users save a theme from an animated design and attach one to a brand.
-- [ ] Adapt timing to text length, language and format so that copy stays
+- [x] Let users save a theme from an animated design and attach one to a brand.
+- [x] Adapt timing to text length, language and format so that copy stays
       readable. Reuse the reading-time and loop checks from
       [1.2.0](Old/plan-1.2.0.md#phase-5--design-quality-and-preflight).
+- [x] *Mac* — Stop theme previews that play by themselves as soon as Reduce Motion is
+      turned on, without a restart. Playing one on purpose still works.
 
 ### 4. Light 3D · Core for the first group
 
 Flat layers placed and moved in space. This is not a 3D modeling tool, and
 layers do not cut through each other.
 
-- [ ] **Shared model** — Add tilt X, tilt Y, depth, pivot, perspective and
+- [x] **Shared model** — Add tilt X, tilt Y, depth, pivot, perspective and
       back-face visibility as optional layer properties that can be animated.
       Add one camera per board. Provide an on-canvas tilt handle and a reset.
-- [ ] **First group** — Card flip with a different back, perspective tilt and
+- [x] **First group** — Card flip with a different back, perspective tilt and
       swing, layered depth with camera push or pan, folding panels, and flip,
       cube and stack transitions between boards.
-- [ ] **Photo depth** — Separate the subject from its background, fill the gap
-      behind it and move the two planes. Limit the movement to what the fill
-      can hide.
-- [ ] **3D type** — Letters that turn or fold in one after another, and a
-      layered extrusion with an adjustable angle and color.
-- [ ] **Next** *(needs GPU)* — Page curl, cloth-like waves, a light that moves
-      across tilted cards, depth of field, and a tilted phone or poster mockup
-      that shows another board.
-- [ ] **Rendering check first** — Konva has no perspective transform. Compare a
+- [x] **Photo depth** — After background removal, fill behind the cutout and
+      move the two editable planes in a short loop. See the [limits](plan-1.4.0.md#drawing-and-exports).
+- [x] **3D type** — Letter turns and editable extrusion with depth, angle and side color.
+- [x] **Surface effects** — Page curl, fabric wave, moving light and a shifting
+      band of focus with WebGL 2. Phone and poster mockups use a snapshot of another board.
+- [x] **Rendering check first** — Konva has no perspective transform. Compare a
       textured mesh with a WebGPU plane on a card flip and a tilted photo
       before building the interface. If neither is sharp and fast enough on
       machines without WebGPU, show those effects as unavailable there.
-- [ ] **Export rules** — MP4 and GIF use the same renderer as the preview.
+- [x] *Mac* — Turn the camera or a tilted card with the trackpad, building on two-finger
+      rotation (milestone 7), with a haptic tick when it lies flat.
+- [x] **Export rules** — MP4 and GIF use the same renderer as the preview.
       Animated HTML uses CSS 3D where it matches, or a labeled image fallback.
       PNG captures the chosen frame. SVG and PDF rasterize tilted layers, and
       preflight says so. Reduced motion shows the resting pose.
@@ -219,45 +237,64 @@ order, clicking on a tilted layer, and reopening in EN and FR.
 
 ### 5. Scenes, loops and data · Core
 
-- [ ] **Match move** — When two boards share a layer, component or linked
+- [x] **Match move** — When two boards share a layer, component or linked
       variant, move it from one layout to the next instead of cutting.
-- [ ] **Perfect loop** — Adjust the last pose or crossfade so that a clip
+- [x] **Perfect loop** — Adjust the last pose or crossfade so that a clip
       repeats without a jump. Show the change before applying it.
-- [ ] Copy motion to other formats and languages when resizing. Scale travel
+- [x] Copy motion to other formats and languages when resizing. Scale travel
       with the format and time with the reading length.
-- [ ] Add simple charts, progress bars, counters and countdowns as editable
+- [x] Add simple charts, progress bars, counters and countdowns as editable
       layers. They read from a small table, follow the theme and grow or count
       up when animated. Format numbers for each content language.
+- [x] *Mac* — Paste a range from Numbers or Excel as a chart, or drop a CSV file from
+      Finder on the board.
 
 ### 6. Motion exports · Next
 
-- [ ] Improve GIF color with better palettes and dithering, and show the real
+- [x] Improve GIF color with better palettes and dithering, and show the real
       file size before saving. Add animated WebP and APNG if the encoders pass
       size, license and offline checks.
 - [ ] Export video with transparency from the Mac app, after checking that the
-      result opens in at least two other video apps.
-- [ ] Render several boards, languages and formats in one resumable queue.
-- [ ] Bring presets, animation themes, playback and MP4 export to the phone
+      result opens in at least two other video apps. Written. **Check on a Mac.**
+- [x] Render several boards, languages and formats in one resumable queue.
+- [ ] *Mac* — Keep exporting at full speed behind other windows, and keep an idle Mac
+      awake until the export ends. Written. **Check on a Mac.**
+- [ ] *Mac* — Encode transparent video with the system encoder, as HEVC with alpha or
+      ProRes 4444, and show finished files in Finder. Written. **Check on a Mac.**
+- [ ] *Mac* — Notify when a long export ends in the background. Moved up from 1.5.0,
+      because the queue needs it. Written, with a bouncing Dock icon as the fallback.
+      **Check on a Mac** that notifications work in the ad-hoc signed app.
+- [x] Bring presets, animation themes, playback and MP4 export to the phone
       layout. Keep the full timeline on desktop.
-- [ ] **Research** — Lottie export for the subset that survives accurately.
+- [x] **Research** — Lottie export for the subset that survives accurately.
+      [Not in 1.4.0](spikes/lottie.md).
 
 ### 7. Mac · Core
 
 - [ ] Open projects in separate windows and restore them after a restart.
       Give each project one owner window, so two windows never save over each
-      other. Add a clean playback window for a second display.
-- [ ] Pick colors from anywhere on screen with the system color picker. Insert
-      a photo from an iPhone through the system menu.
+      other. Add a clean playback window for a second display. Written, and tested in the
+      browser. **Check on a Mac.**
+- [ ] Pick colors from anywhere on screen with the system color picker. Written.
+      **Check on a Mac**, including a second display and a wide-gamut color.
+- [ ] Insert a photo from an iPhone through the system menu. Written. **Check on a Mac.**
 - [ ] Add haptic ticks when layers snap, and rotate with two fingers, where the
-      trackpad supports it. Both follow the system settings.
-- [ ] Add named versions with previews, side-by-side comparison and restore.
+      trackpad supports it. Both follow the system settings. Written, and rotation
+      also works in Safari. **Check on a Mac:** direction, thresholds and feel.
+- [ ] Add New, Open Recent and running exports to the Dock icon's menu. Written.
+      **Check on a Mac.**
+- [ ] Go through the app with VoiceOver and with the keyboard alone, starting with the
+      timeline, the curve editor and the 3D controls. These three and the tabs are
+      done for the keyboard. The rest of the app, and VoiceOver itself, are open.
+- [x] Add named versions with previews, side-by-side comparison and restore.
       Restoring creates a new version and never discards the current one.
 
 **Release test** — Animate a finished five-layer post with a theme in under
 60 seconds, starting from the canvas. Adjust one curve, add a card flip and
 turn it into three formats and two languages. Export MP4, GIF and HTML, quit
 during an export, reopen and resume. Run it on a Mac with WebGPU and one
-without.
+without. On the Mac,
+switch to another app during the export and check that it keeps its speed.
 
 ## 1.5.0 · The smart studio
 
@@ -335,7 +372,7 @@ French”, see the proposed result on the canvas and keep it or undo it.
 - [ ] Accept text and images from other apps through the Services menu. Offer
       documented `calqo://` links for opening templates and starting exports
       from Shortcuts. Ask before a link writes a file or starts an AI request.
-- [ ] Notify when a long export or AI task finishes in the background.
+- [ ] Notify when a long AI task finishes in the background. Exports do so from 1.4.0.
 - [ ] **Research** — Test Quick Look previews, Shortcuts actions and Spotlight
       on a downloaded, quarantined, ad-hoc signed build. Ship one only if it
       loads reliably on a second Mac. Otherwise list it as blocked by signing.

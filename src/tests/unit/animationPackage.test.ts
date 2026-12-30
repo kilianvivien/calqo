@@ -71,6 +71,26 @@ describe('buildAnimationPackage (AN-3.4)', () => {
     for (const f of parsed.files) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('keeps the camera and 3D tracks through manifest validation', async () => {
+    const project = structuredClone(v2AllPresetsProject);
+    const board = project.artboards[0];
+    const pose = { x: 0, y: 0, z: 0, tiltX: 0, tiltY: 0 };
+    board.camera = { from: pose, to: { ...pose, z: 150 } };
+    const layer = board.layers[0];
+    layer.space = { tiltX: 15 };
+    layer.animation = {
+      mode: 'preset',
+      paint: [{ prop: 'tiltY', keyframes: [{ t: 0, value: 0 }, { t: 1, value: 180 }] }],
+    };
+    const { entries } = await buildAnimationPackage(project, board, 'en');
+    const raw = JSON.parse(decoder.decode(entry(entries, 'manifest.json')!.data));
+    const { ir } = animationPackageManifestSchema.parse(raw);
+    expect(ir.camera?.move?.to.z).toBe(150);
+    const compiled = ir.layers.find(l => l.layerId === layer.id);
+    expect(compiled?.space?.tiltX).toBe(15);
+    expect(compiled?.tracks?.[0].keyframes.at(-1)?.value).toBe(180);
+  });
+
   it('carries no secrets, keys, local paths, or history', async () => {
     const { entries } = await buildAnimationPackage(
       v2AllPresetsProject,

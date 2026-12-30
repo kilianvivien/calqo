@@ -16,7 +16,11 @@ function blobToDataUrl(blob: Blob): Promise<string | null> {
 function collectFontFamilies(artboard: CalqoArtboard): Set<string> {
   const families = new Set<string>();
   const visit = (layer: CalqoLayer) => {
-    if (layer.type === 'text' || layer.type === 'list') {
+    if (
+      layer.type === 'text' ||
+      layer.type === 'list' ||
+      layer.type === 'chart'
+    ) {
       families.add(layer.style.fontFamily);
       if (layer.type === 'text')
         for (const runs of Object.values(layer.runs ?? {}))

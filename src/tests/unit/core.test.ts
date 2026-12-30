@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { coreSourceHash } from '../../../scripts/build-core.mjs';
 import { loadCore, type Core } from '@/lib/core';
 import { packbitsPlanes } from '@/editor/compute/packbits';
-import { createGifStream } from '@/editor/export/gif/gifEncode';
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import { crc32 } from '@/editor/export/zip';
 import { removeBackgroundFromImageData } from '@/editor/images/raster/ops/colorKey';
 import { heal } from '@/editor/images/raster/ops/retouch';
@@ -176,10 +176,14 @@ describe('shared core', () => {
   });
 
   it('writes the same GIF as gifenc', () => {
-    const stream = createGifStream({ width: W, height: H, frameDelayMs: 40 });
+    const gif = GIFEncoder();
     const frames = [photo(), photo().reverse()];
-    frames.forEach((frame) => stream.addFrame(frame));
-    const expected = fixture('animation.gif', stream.finish());
+    frames.forEach((frame) => {
+      const palette = quantize(frame, 256);
+      gif.writeFrame(applyPalette(frame, palette), W, H, { palette, delay: 40 });
+    });
+    gif.finish();
+    const expected = fixture('animation.gif', gif.bytes());
     const bytes = Buffer.concat([
       Buffer.from('GIF89a'),
       ...frames.map((frame, i) => core.gifFrame(frame, W, H, 40, 0, i === 0)),

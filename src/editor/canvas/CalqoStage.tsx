@@ -1,3 +1,4 @@
+import { addChartFromFile, isTableFile } from '@/editor/commands/chartCommands';
 import { isDesignFile } from '@/editor/interchange/accept';
 import { BrushDraft } from '@/editor/canvas/BrushDraft';
 import { GuideLines } from './GuideLines';
@@ -12,6 +13,8 @@ import { linkedLayerIds, previewTypography } from '@/editor/typography/typograph
 import { carouselView } from '@/editor/carousel';
 import { PathOverlay } from './PathOverlay';
 import { MaskOverlay } from './MaskOverlay';
+import { IDENTITY_OVERRIDE } from '@/editor/animation/types';
+import { layerWrapper } from '@/editor/rendering/livePlayer';
 import { MotionPathOverlay } from './MotionPathOverlay';
 import { resolveMasks } from '@/editor/canvas/layerMask';
 import {
@@ -24,7 +27,6 @@ import {
 } from 'react';
 import {
   Arrow,
-  Group,
   Image as KonvaImage,
   Layer,
   Line,
@@ -93,32 +95,33 @@ import {
   type Point,
   type Viewport,
 } from './viewport';
-import { appWindow } from '@/lib/adapters';
+import { appWindow, desktop } from '@/lib/adapters';
 import { createViewportCamera } from './viewportCamera';
 import { useCoarsePointer } from '@/lib/hooks/useResponsiveMode';
 import { saveImageAsset } from '@/lib/utils/imageAsset';
 import { isSvgFile } from '@/lib/utils/svg';
 import { TextEditOverlay } from './TextEditOverlay';
-import {
-  LayerRenderer,
-  type NodeRegistry,
-} from './LayerRenderer';
+import type { LayerClickInfo, NodeRegistry } from './LayerRenderer';
+import { editingRenderer } from '@/editor/rendering/editingRenderer';
 import { endTextResize, reflowTextBox, textResizePatch } from './liveTextBox';
 import { useStableLayerHandlers } from './useStableLayerHandlers';
 import {
   ignoreStageWheel,
-  installContentSurface,
-  LAYER_WRAPPER,
   type ContentSurface,
 } from './contentSurface';
-import { ArtboardBackground } from './ArtboardBackground';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { registerStageSampler } from './stageSampler';
 import { registerStagePoint } from './stagePoint';
 import { useAssetImage } from './useAssetImage';
 import { useCanvasFontsReady } from './canvasFonts';
 import { computeSnap, SNAP_DISTANCE } from './snapping';
+import {
+  trackpadIntent,
+  turnedAngle,
+  type TrackpadIntent,
+} from './trackpadRotate';
 import { polygonAspect } from '@/editor/utils/shapeParams';
+import { TiltHandle } from './TiltHandle';
 import { ShapeHandlesOverlay } from './ShapeHandlesOverlay';
 import {
   applyMarquee,
@@ -129,7 +132,6 @@ import {
   type MarqueeMode,
   type MarqueeOp,
 } from './selectionHits';
-import type { LayerClickInfo } from './LayerRenderer';
 import {
   draftMeasure,
   isLinearShape,
@@ -230,8 +232,24 @@ const TAP_SLOP = 4;
  * the same gesture as a wheel event with `ctrlKey`. */
 type WebKitGestureEvent = UIEvent & {
   scale: number;
+  /** Degrees since the start, clockwise. */
+  rotation: number;
   clientX: number;
   clientY: number;
+};
+
+interface TrackpadTurn {
+  /** Whether a turn would rotate something. */
+  ready: () => boolean;
+  begin: () => boolean;
+  turn: (degrees: number) => void;
+  end: () => void;
+}
+const IDLE_TURN: TrackpadTurn = {
+  ready: () => false,
+  begin: () => false,
+  turn: () => {},
+  end: () => {},
 };
 
 function touchDistance(a: Touch, b: Touch): number {
@@ -331,7 +349,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const attachContentLayer = useCallback((node: Konva.Layer | null) => {
     contentSurface.current?.uninstall();
     contentLayerRef.current = node;
-    contentSurface.current = node && installContentSurface(node);
+    contentSurface.current = node && editingRenderer.attach(node);
   }, []);
   /** Positions of the nodes in an in-flight move, so Escape can put them back. */
   const moveOrigins = useRef<
@@ -465,7 +483,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return false;
     }
     if (motionTransformEdit.current?.layerId === layer.id) return true;
-    const wrapper = wrapperRefs.current.get(layer.id);
+    const wrapper = layerWrapper(
+      layer.id,
+      wrapperRefs.current,
+      nodeRefs.current,
+    );
     if (!wrapper) return false;
 
     animationPlaybackStore.getState().pause();
@@ -518,7 +540,11 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     if (!edit || edit.layerId !== layer.id) return false;
     motionTransformEdit.current = null;
 
-    const wrapper = wrapperRefs.current.get(layer.id);
+    const wrapper = layerWrapper(
+      layer.id,
+      wrapperRefs.current,
+      nodeRefs.current,
+    );
     if (!wrapper) return false;
     const relative = node
       .getTransform()
@@ -537,7 +563,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     setLayerMotionKeyframe(project.id, layer.id, edit.timeMs, pose);
     applyWrapperOverride(
       wrapper,
-      { ...pose, wipeProgress: 1, blur: 0 },
+      { ...IDENTITY_OVERRIDE, ...pose },
       { x: layer.x, y: layer.y, w: layer.w, h: layer.h },
     );
     node.getLayer()?.batchDraw();
@@ -661,6 +687,9 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     cropIh,
   };
 
+  // Two-finger rotation, set below once the layer handlers exist.
+  const trackpadTurn = useRef<TrackpadTurn>(IDLE_TURN);
+
   const [camera] = useState(() =>
     createViewportCamera(() => {
       const s = pinchState.current;
@@ -719,6 +748,8 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     let gesture: { dist: number; center: Point; view: Viewport } | null = null;
     let cropDist = 0;
     let gestureScale = 1;
+    let trackpad: TrackpadIntent | null = null;
+    let turnedBefore = 0;
     const wheelIntent = createWheelClassifier();
 
     const localPoint = (clientX: number, clientY: number): Point => {
@@ -765,16 +796,33 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       else camera.stepBy(factor, anchor);
     };
 
-    // WebKit trackpad pinch. Touch screens fire these alongside touch events,
-    // which own the gesture there.
-    const onGestureStart = (event: Event) => {
+    // WebKit trackpad pinch and turn. Touch screens fire these alongside touch
+    // events, which own the gesture there. Turning rotates the selected layer;
+    // with nothing to rotate, the whole gesture zooms from the first move.
+    const onGestureEnd = (event: Event) => {
       event.preventDefault();
+      if (trackpad === 'rotate') trackpadTurn.current.end();
       gestureScale = 1;
+      trackpad = null;
     };
     const onGestureChange = (event: Event) => {
       event.preventDefault();
-      const { scale, clientX, clientY } = event as WebKitGestureEvent;
+      const { scale, rotation, clientX, clientY } = event as WebKitGestureEvent;
       if (gesture || !(scale > 0)) return;
+      if (!trackpad) {
+        const canTurn = !isCropping() && trackpadTurn.current.ready();
+        trackpad = canTurn ? trackpadIntent(scale, rotation || 0) : 'zoom';
+        if (!trackpad) return;
+        if (trackpad === 'rotate') {
+          // Start from here, so that the layer does not jump by the threshold.
+          turnedBefore = rotation;
+          if (!trackpadTurn.current.begin()) trackpad = 'zoom';
+        }
+      }
+      if (trackpad === 'rotate') {
+        trackpadTurn.current.turn(rotation - turnedBefore);
+        return;
+      }
       const factor = scale / gestureScale;
       gestureScale = scale;
       if (isCropping()) zoomCrop(factor);
@@ -846,18 +894,18 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('gesturestart', onGestureStart);
+    el.addEventListener('gesturestart', onGestureEnd);
     el.addEventListener('gesturechange', onGestureChange);
-    el.addEventListener('gestureend', onGestureStart);
+    el.addEventListener('gestureend', onGestureEnd);
     el.addEventListener('touchstart', onStart, { passive: false });
     el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd);
     el.addEventListener('touchcancel', onEnd);
     return () => {
       el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturestart', onGestureEnd);
       el.removeEventListener('gesturechange', onGestureChange);
-      el.removeEventListener('gestureend', onGestureStart);
+      el.removeEventListener('gestureend', onGestureEnd);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
@@ -1210,7 +1258,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       return;
     }
     try {
-      const sampled = stage.toCanvas({
+      const sampled = editingRenderer.capture(stage, {
         x: pointer.x,
         y: pointer.y,
         width: 1,
@@ -1253,6 +1301,12 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     );
     if (design) {
       useUiStore.getState().setToolDialog({ kind: 'place', file: design });
+      return;
+    }
+    const table = Array.from(files).find(({ name }) => isTableFile(name));
+    if (table) {
+      const bytes = new Uint8Array(await table.arrayBuffer());
+      if (addChartFromFile(project.id, bytes, point)) setActiveTool('select');
       return;
     }
     const file = Array.from(files).find(
@@ -1519,7 +1573,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
     const pointer = stage?.getPointerPosition();
     if (!stage || !pointer) return [];
     const stack: string[] = [];
-    for (const shape of [...stage.getAllIntersections(pointer)].reverse()) {
+    for (const shape of [...editingRenderer.intersections(stage, pointer)].reverse()) {
       const id = layerChainFor(shape).at(-1);
       const layer = id ? artboard.layers.find((l) => l.id === id) : undefined;
       if (
@@ -1565,7 +1619,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
   const updateHover = (evt: MouseEvent) => {
     const stage = stageRef.current;
     const pointer = stage?.getPointerPosition();
-    const shape = stage && pointer ? stage.getIntersection(pointer) : null;
+    const shape = stage && pointer ? editingRenderer.hitTest(stage, pointer) : null;
     const id = shape
       ? evt.altKey
         ? null
@@ -1730,6 +1784,80 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
       }
     },
   });
+
+  // Turn the selected layer about its centre with two fingers. It goes through
+  // the same handlers as the rotation handle, so it is one undo and edits the
+  // pose of an animated layer.
+  const activeTurn = useRef<{
+    layer: CalqoLayer;
+    node: Konva.Node;
+    from: { x: number; y: number; rotation: number };
+    /** Centre of the box in the node's own coordinates, and on its parent. */
+    middle: Point;
+    centre: Point;
+    snapped: boolean;
+  } | null>(null);
+  const turnable = () => {
+    const layer = selectedLayers.length === 1 ? selectedLayers[0] : null;
+    const node = layer && nodeRefs.current.get(layer.id);
+    return node &&
+      !layer.locked &&
+      layer.visible &&
+      activeTool === 'select' &&
+      !editingTextId &&
+      playbackStatus !== 'playing'
+      ? { layer, node }
+      : null;
+  };
+  trackpadTurn.current = {
+    ready: () => turnable() !== null,
+    begin: () => {
+      const target = turnable();
+      if (!target || target.node.isDragging()) return false;
+      const { layer, node } = target;
+      layerHandlers.onTransformStart(layer, node);
+      // Read these after the start, which may show the pose of an animation.
+      const centred =
+        layer.type === 'shape' && layer.shape === 'ellipse' && !layer.sticker;
+      const middle = centred
+        ? { x: 0, y: 0 }
+        : { x: layer.w / 2, y: layer.h / 2 };
+      activeTurn.current = {
+        layer,
+        node,
+        from: { x: node.x(), y: node.y(), rotation: node.rotation() },
+        middle,
+        centre: node.getTransform().point(middle),
+        snapped: false,
+      };
+      return true;
+    },
+    turn: (degrees) => {
+      const active = activeTurn.current;
+      if (!active) return;
+      const { node, middle, centre } = active;
+      const { angle, snapped } = turnedAngle(
+        active.from.rotation,
+        degrees,
+        snapEnabled,
+      );
+      node.rotation(angle);
+      const moved = node.getTransform().point(middle);
+      node.position({
+        x: node.x() + centre.x - moved.x,
+        y: node.y() + centre.y - moved.y,
+      });
+      if (snapped && !active.snapped)
+        void desktop.tick().catch(() => undefined);
+      active.snapped = snapped;
+      node.getLayer()?.batchDraw();
+    },
+    end: () => {
+      const active = activeTurn.current;
+      activeTurn.current = null;
+      if (active) layerHandlers.onTransformEnd(active.layer, active.node);
+    },
+  };
 
   // Pressing or releasing Shift/Alt/⌘ mid-drag re-resolves the draft without
   // waiting for the pointer to move; Escape cancels it.
@@ -2196,7 +2324,7 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             listening={!pinching && layersInteractive}
           >
             {/* Blend modes sample only pixels in the same canvas. */}
-            <ArtboardBackground
+            <editingRenderer.Background
               background={previewView.background}
               width={artboard.width}
               height={artboard.height}
@@ -2204,28 +2332,17 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
             {renderedLayers
               .filter((l) => !pathMode || l.id !== editingPath?.id)
               .map((layer) => (
-                // Transient animation wrapper (§4.2): identity in Design mode, driven
-                // by the evaluator during Animate playback. The base node still
-                // registers itself in `nodeRefs`, so selection/transform are
-                // unaffected by this extra group.
-                <Group
+                <editingRenderer.Artwork
                   key={layer.id}
-                  name={LAYER_WRAPPER}
-                  ref={(node) => {
-                    if (node) wrapperRefs.current.set(layer.id, node);
-                    else wrapperRefs.current.delete(layer.id);
-                  }}
-                >
-                  <LayerRenderer
-                    layer={layer}
-                    zoom={hitZoom}
-                    selectedIds={selectedLayerIds}
-                    interactive={layer.id !== 'carousel-bg-' + artboard.id}
-                    activeLocale={project.activeContentLocale}
-                    nodeRefs={nodeRefs}
-                    {...layerHandlers}
-                  />
-                </Group>
+                  wrappers={wrapperRefs}
+                  layer={layer}
+                  zoom={hitZoom}
+                  selectedIds={selectedLayerIds}
+                  interactive={layer.id !== 'carousel-bg-' + artboard.id}
+                  activeLocale={project.activeContentLocale}
+                  nodeRefs={nodeRefs}
+                  {...layerHandlers}
+                />
               ))}
             <CarouselGuides artboard={artboard} />
             <LayoutGridOverlay artboard={artboard} zoom={zoom} />
@@ -2624,6 +2741,23 @@ export function CalqoStage({ project, artboard }: CalqoStageProps) {
           <ShapeHandlesOverlay
             projectId={project.id}
             layer={artboard.layers.find((l) => l.id === selectedLayerIds[0])}
+            x={artboardX}
+            y={artboardY}
+            zoom={zoom}
+          />
+        )}
+      {!animateMode &&
+        activeTool === 'select' &&
+        selectedLayers.length === 1 &&
+        selectedLayers[0].space &&
+        !selectedLayers[0].locked &&
+        !croppingLayerId &&
+        !editingTextId &&
+        artboard.layers.includes(selectedLayers[0]) && (
+          <TiltHandle
+            key={selectedLayers[0].id}
+            projectId={project.id}
+            layer={selectedLayers[0]}
             x={artboardX}
             y={artboardY}
             zoom={zoom}

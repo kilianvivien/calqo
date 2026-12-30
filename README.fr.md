@@ -61,6 +61,37 @@ Choisissez un aperçu pour examiner son fichier de projet, ou
 [parcourez les 90 modèles](public/starters/). Dans Calqo, ouvrez un modèle et
 remplacez les textes, couleurs et images d’exemple par les vôtres.
 
+## Nouveautés de la 1.4.0
+
+- **3D et relief** — Inclinez et retournez les calques, déplacez une caméra, extrudez du texte, donnez du relief aux photos et placez un design dans un téléphone ou une affiche.
+- **Animation** — Dessinez vos courbes et vos ressorts, animez chaque propriété sur sa piste et changez de style avec les thèmes, le rythme et l’intensité.
+- **Scènes et données** — Reliez les calques de deux plans, créez des boucles parfaites et transformez un tableau collé ou un fichier CSV en graphique animé.
+- **Exports** — Mettez les exports en file d’attente et reprenez-les après une interruption, avec davantage de formats animés.
+- **Fenêtres et versions** — Travaillez dans plusieurs fenêtres, montrez un design dans une fenêtre de lecture et revenez à une version nommée. L’app Mac retient la taille et la position de ses fenêtres.
+
+**Faites une sauvegarde avant la mise à jour** dans **Réglages → Sauvegarde**. La
+version 1.3 ne peut pas ouvrir les projets enregistrés par la 1.4.0.
+
+### Essayer la 3D et le relief
+
+Sélectionnez un calque et ouvrez **3D** dans les propriétés. Pour un texte,
+cochez **Extruder le texte** et réglez la profondeur, l’angle et la couleur des
+côtés. Pour une photo, supprimez le fond puis choisissez **Ajouter du relief**.
+Le sujet et le fond ont chacun leur mouvement. Choisissez un effet de **Surface**
+et lancez la lecture dans **Animation**. Ces effets nécessitent WebGL 2 et
+restent fixes en HTML.
+
+Avec deux plans de travail, ouvrez **Maquette** dans les réglages du plan pour
+insérer une capture de l’autre plan dans un téléphone ou une affiche.
+Consultez les [notes de la 1.4.0](docs/plan-1.4.0.md) pour les limites et les
+vérifications sur Mac.
+
+## Nouveautés de la 1.3.1
+
+- Faites glisser le côté d’un bloc de texte pour voir les lignes se réorganiser en direct. Tirez sur un coin pour agrandir ou réduire le texte.
+- Créez et modifiez vos visuels dans la même fenêtre IA. Générez des images depuis l’outil Image.
+- Retrouvez les réglages courants dans l’inspecteur et le PDF parmi les autres formats d’export. Le bouton de glisser-déposer a disparu. Pour enregistrer un PNG, choisissez Exporter.
+
 ## Nouveautés de la 1.3.0
 
 - **Vitesse** — Déplacer, annuler et zoomer ne redessinent que ce qui change. Les grandes photos et les exports ne bloquent plus l’éditeur.
@@ -162,7 +193,7 @@ Les notes des versions précédentes se trouvent sur la
 
 ## Télécharger
 
-**[Télécharger Calqo 1.3.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
+**[Télécharger Calqo 1.4.0 pour Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.4.0)** · [Toutes les versions](https://github.com/kilianvivien/calqo/releases)
 
 L’app Mac est signée ad hoc et n’est pas notarisée. Au premier lancement, macOS
 peut vous demander de l’autoriser dans **Réglages Système → Confidentialité et

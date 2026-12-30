@@ -15,7 +15,7 @@ export interface FieldHint {
 const STYLE_KEYS = new Set(Object.keys(textStyleSchema.shape));
 /** Patch fields that also exist outside `style` for other layer types. */
 const SHARED_PATCH_KEYS = new Set(['color', 'stroke']);
-const STYLED_TYPES = new Set(['text', 'list']);
+const STYLED_TYPES = new Set(['text', 'list', 'chart']);
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>

@@ -88,7 +88,7 @@ export async function createProjectFromStarter(
 
 /** Render a small PNG thumbnail data URL of a project's first artboard. Fails
  * soft (undefined) where no canvas is available. */
-async function renderStarterThumbnail(
+export async function renderProjectThumbnail(
   project: CalqoProject,
 ): Promise<string | undefined> {
   const artboard = project.artboards[0];
@@ -132,7 +132,7 @@ export async function saveProjectAsStarter(
     createdAt: now,
     updatedAt: now,
     envelope,
-    thumbnail: await renderStarterThumbnail(project),
+    thumbnail: await renderProjectThumbnail(project),
   };
   await starterLibrary.saveStarter(record);
   return record;

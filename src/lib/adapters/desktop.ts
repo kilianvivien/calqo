@@ -1,4 +1,5 @@
 import { isTauri } from '@/lib/platform/runtime';
+import { listenHere as listen } from '@/lib/platform/tauriEvents';
 
 /** Mac features with no direct web counterpart. Every method is safe to call
  * in the browser, where it reports that the feature is unavailable. */
@@ -26,11 +27,6 @@ async function invoke<T>(
 ): Promise<T> {
   const core = await import('@tauri-apps/api/core');
   return core.invoke<T>(command, args, headers && { headers });
-}
-
-async function listen<T>(event: string, run: (payload: T) => void) {
-  const { listen } = await import('@tauri-apps/api/event');
-  return listen<T>(event, ({ payload }) => run(payload));
 }
 
 const isMac =
@@ -68,6 +64,48 @@ export const desktop = {
             progress: Math.round(Math.min(1, Math.max(0, fraction)) * 100),
           },
     );
+  },
+  /** Stay awake, and at full speed behind other windows, during long work. */
+  async setBusy(busy: boolean): Promise<void> {
+    if (isMac) await invoke('set_busy', { busy });
+  },
+  /** List the exports that are not finished in the Dock icon's menu. */
+  async setDockExports(lines: string[]): Promise<void> {
+    if (isMac) await invoke('set_dock_exports', { lines });
+  },
+  /** A photo or a scan taken with an iPhone or iPad, from the Insert menu. */
+  async onDevicePhoto(run: (photo: Blob) => void): Promise<() => void> {
+    if (!isMac) return () => {};
+    return listen('calqo-device-photo', async () => {
+      const bytes = await invoke<ArrayBuffer>('take_device_photo');
+      const png = new Uint8Array(bytes)[0] === 0x89;
+      if (bytes.byteLength)
+        run(new Blob([bytes], { type: png ? 'image/png' : 'image/jpeg' }));
+    });
+  },
+  /** Ask macOS once whether Calqo may show notifications. */
+  async allowNotifications(): Promise<boolean> {
+    return isMac ? invoke<boolean>('allow_notifications') : false;
+  },
+  /** Say that long work ended, while the person is in another app. */
+  async notify(title: string, body: string): Promise<void> {
+    if (isMac) await invoke('notify', { title, body });
+  },
+  /** Whether the Mac asks for less work: Low Power Mode, or running hot. */
+  async savingPower(): Promise<boolean> {
+    return isMac ? invoke<boolean>('saving_power') : false;
+  },
+  async onSavingPower(run: (saving: boolean) => void): Promise<() => void> {
+    return isMac ? listen('calqo-power', run) : () => {};
+  },
+  /** Read a color anywhere on screen with the system picker. Null when the
+   * user cancels. */
+  async pickColor(): Promise<string | null> {
+    return invoke<string | null>('pick_screen_color');
+  },
+  /** A light tap on trackpads that support it, when something snaps. */
+  async tick(): Promise<void> {
+    if (isMac) await invoke('haptic_tick');
   },
   async reveal(path: string): Promise<void> {
     if (!isTauri) return;

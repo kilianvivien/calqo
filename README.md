@@ -45,7 +45,7 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 | **Resize** | Turn one post into several formats at once. Review the copies, or undo the batch in one step. |
 | **Localize** | Write several versions of each text layer. Change the content language independently of the editor interface. |
 | **Animate** | Reveal a headline word by word, add a transition between artboards and preview the result on the canvas. |
-| **Export** | Save PNG, JPEG, WebP, SVG, PDF, editable HTML, MP4 or GIF. Group artboards into a carousel and export one PDF per language. [Compare export formats →](docs/export-fidelity.md) |
+| **Export** | Save PNG, JPEG, WebP, SVG, PDF, editable HTML, MP4, GIF, animated WebP or animated PNG. Group artboards into a carousel and export one PDF per language. [Compare export formats →](docs/export-fidelity.md) |
 | **Keep your work** | Store projects on your device, move them as open JSON files with embedded assets, or back up your whole library. |
 
 ## Starter gallery
@@ -58,6 +58,34 @@ together in one editable `.calqo` file. Export a ZIP with a folder for each lang
 
 Pick a preview to inspect its project file, or [browse all 90 templates](public/starters/).
 In Calqo, open a template and replace the sample copy, colors and images with your own.
+
+## What's new in 1.4.0
+
+- **3D and depth** — Tilt and flip layers, move a camera, extrude text, give photos depth and place a design in a phone or poster.
+- **Animation** — Draw your own curves and springs, animate each property on its own track and restyle motion with themes, pace and intensity.
+- **Scenes and data** — Match layers between boards, make seamless loops and turn a pasted table or CSV file into an animated chart.
+- **Exports** — Queue exports and resume them after an interruption, with more motion formats.
+- **Windows and versions** — Work in several windows, show a design in a playback window and return to named versions. The Mac app remembers the size and position of its windows.
+
+**Back up before you update** under **Settings → Backup**. Version 1.3 cannot open projects saved by 1.4.0.
+
+### Try 3D and depth
+
+Select a layer and open **3D** in Properties. On text, turn on **Extrude text**
+to set the depth, angle and side color. On a photo, remove the background first,
+then choose **Add photo depth** to create two layers with editable motion.
+Choose a **Surface** effect and press Play in Animate to see it loop.
+Surface effects need WebGL 2 and appear as still images in HTML.
+
+With two boards, open **Artboard settings → Board mockup** to put a snapshot
+of one design inside a phone or poster on the other. See the
+[1.4.0 notes](docs/plan-1.4.0.md) for export limits and outstanding Mac checks.
+
+## What's new in 1.3.1
+
+- Drag a text box by its side to wrap the lines as you resize. Drag a corner to scale the text.
+- Create and edit designs in one AI window. Generate pictures from the Image tool.
+- Find common settings together in the inspector and PDF alongside the other export formats. Use Export to save a PNG now that the drag-out button is gone.
 
 ## What's new in 1.3.0
 
@@ -148,7 +176,7 @@ Notes for earlier versions are on the
 
 ## Download
 
-**[Get Calqo 1.3.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.3.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
+**[Get Calqo 1.4.0 for Apple Silicon](https://github.com/kilianvivien/calqo/releases/tag/v1.4.0)** · [All releases](https://github.com/kilianvivien/calqo/releases)
 
 The Mac app is ad-hoc signed and unnotarized. On first launch, macOS may
 ask you to approve it under **System Settings → Privacy & Security → Open Anyway**.
@@ -353,10 +381,12 @@ each can be undone.
 
 ## Animate mode
 
-On desktop, switch from **Design** to **Animate** and select a layer.
+Switch from **Design** to **Animate** and select a layer.
 Combine an entrance, an emphasis and an exit, or use pose keyframes for
-more control. Scrub the preview, then export locally to MP4, GIF or
-self-contained animated HTML.
+more control. Scrub the preview, then export locally to MP4, GIF,
+animated WebP, animated PNG or self-contained animated HTML. Several boards, languages
+and formats go in one queue, which goes on after a restart. On a phone, the timeline is
+not available.
 
 Expand the timeline to see every layer on one playhead. Drag or nudge
 timing, stagger several layers, loop a range and check the loop seam.
@@ -375,12 +405,11 @@ motion.
 | Exit | Fade, slide, pop, wipe, blur |
 
 Adjust timing, direction, distance and easing without changing the static layout.
-Clips run up to 60 seconds. GIF has additional size, duration and frame-rate
-limits. The export dialog shows any adjustments.
+Clips run up to 60 seconds. Animated images have additional size, duration and
+frame-rate limits. The export dialog shows any adjustments.
 
 On Apple Silicon, Calqo uses VideoToolbox for hardware encoding and falls
 back to WebCodecs when needed. Choose a preference in **Settings → Video encoder**.
-Phone editing is limited to static designs.
 
 </details>
 

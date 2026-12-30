@@ -10,6 +10,8 @@ import {
 } from '@/editor/commands/projectCommands';
 import { projectStore } from '@/lib/state/projectStore';
 import { selectionStore } from '@/lib/state/selectionStore';
+import { pastedRange } from '@/editor/charts/chartData';
+import { addChart, kindForTable } from '@/editor/commands/chartCommands';
 import { saveImageBlobAsset } from '@/lib/utils/imageAsset';
 import { collectLayerText } from './layerText';
 import { parseStyledText } from './styledText';
@@ -46,6 +48,7 @@ function target(projectId: string) {
     project.artboards[0];
   return {
     board,
+    locale: project.activeContentLocale,
     point: artboardPointAtPointer() ?? {
       x: Math.round(board.width * 0.15),
       y: Math.round(board.height * 0.15),
@@ -54,7 +57,7 @@ function target(projectId: string) {
 }
 
 /** Paste by a fixed order, so the same clipboard always gives the same result:
- * layers copied in Calqo, then an image, SVG, styled text and plain text. */
+ * layers copied in Calqo, then SVG, spreadsheet cells, an image, styled text and plain text. */
 export async function pasteContent(
   projectId: string,
   content: RichClipboard,
@@ -69,11 +72,17 @@ export async function pasteContent(
   }
   const place = target(projectId);
   if (!place) return false;
-  const { board, point } = place;
+  const { board, point, locale } = place;
   const markup = svg ?? (text && SVG_TEXT.test(text) ? text : null);
   if (markup) {
     const file = new File([markup], 'Pasted.svg', { type: 'image/svg+xml' });
     await importSvgFile(projectId, board.id, file, { point });
+    return true;
+  }
+  // Spreadsheets add a picture of the cells as well. The cells make a chart.
+  const range = text && pastedRange(text, locale);
+  if (range) {
+    addChart(projectId, kindForTable(range), { read: range });
     return true;
   }
   // Word processors add a picture of the copied text. The text is what counts.

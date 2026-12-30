@@ -7,6 +7,8 @@ import { blurPadding } from './layerBlur';
 /** Name of the group that wraps one top-level artwork layer. Everything else in
  * the Konva layer (background, guides, transformer) is drawn as usual. */
 export const LAYER_WRAPPER = 'calqo-layer';
+/** The same around a layer inside a group. */
+export const PART_WRAPPER = 'calqo-part';
 
 /** Fired on a Konva layer when the pixels of one of its nodes changed without
  * the node moving: a re-rendered layer, a loaded photo, a rebuilt filter. */
@@ -85,13 +87,13 @@ export interface ContentSurface {
   uninstall(): void;
 }
 
-function usesBlendMode(node: Konva.Node): boolean {
+export function usesBlendMode(node: Konva.Node): boolean {
   if (node.globalCompositeOperation() !== 'source-over') return true;
   return node instanceof Konva.Container && node.getChildren().some(usesBlendMode);
 }
 
 /** How far a node may paint outside its Konva bounds, in its own units. */
-function overhang(node: Konva.Node): number {
+export function overhang(node: Konva.Node): number {
   let pad = blurPadding(node);
   if (node instanceof Konva.Text) pad += node.fontSize();
   if (node instanceof Konva.Container)

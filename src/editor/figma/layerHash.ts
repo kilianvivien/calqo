@@ -120,7 +120,10 @@ export function hashLayer(
   else if (layer.type === 'shape' && layer.fill.type === 'image')
     content = take('fill');
   else if (layer.type === 'svg') content = take('assetId');
-  else if (layer.type === 'list') {
+  else if (layer.type === 'chart') {
+    take('data');
+    content = 'data' in layer ? layer.data : null;
+  } else if (layer.type === 'list') {
     take('items');
     content = 'items' in layer ? layer.items : null;
   }

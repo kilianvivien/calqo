@@ -1,5 +1,6 @@
 import type { CalqoArtboard } from '@/lib/schema';
 import { flattenLayers } from '@/editor/utils/layers';
+import type { ImageFormat } from './frames/frame';
 import type {
   VideoCapabilities,
   VideoCodecId,
@@ -16,7 +17,7 @@ export type AnimExportWarningCode =
   | 'unsupportedCodec'
   | 'softwareEncoding'
   | 'oddDimensionAdjusted'
-  | 'gifCaps'
+  | 'imageCaps'
   | 'unsupportedEffect'
   | 'missingAsset'
   | 'memoryFallback'
@@ -37,53 +38,60 @@ export function animWarningIdentity(warning: AnimExportWarning): string {
 // Eligibility
 // ---------------------------------------------------------------------------
 
-/** True when any layer in the artboard carries an animation block — the gate for
- * offering MP4/GIF for this artboard. */
+/** True when any layer in the artboard carries an animation block, or the camera
+ * moves, or a surface loops. Shared by playback and export. */
 export function isArtboardAnimatable(artboard: CalqoArtboard): boolean {
-  return flattenLayers(artboard.layers).some((l) => l.animation !== undefined);
+  return (
+    !!artboard.camera ||
+    flattenLayers(artboard.layers).some((l) => l.animation !== undefined || !!l.space?.surface)
+  );
 }
 
 // ---------------------------------------------------------------------------
-// GIF caps (plan §6.3 / AN-0.5.5)
+// Limits of animated images
 // ---------------------------------------------------------------------------
 
-export const GIF_CAPS = {
-  maxDurationMs: 15_000,
-  maxLongEdge: 720,
-  maxFps: 15,
-} as const;
+export const IMAGE_CAPS: Record<
+  ImageFormat,
+  { maxDurationMs: number; maxLongEdge: number; maxFps: number }
+> = {
+  gif: { maxDurationMs: 15_000, maxLongEdge: 720, maxFps: 15 },
+  webp: { maxDurationMs: 30_000, maxLongEdge: 1080, maxFps: 30 },
+  // Exact colors make large files.
+  apng: { maxDurationMs: 15_000, maxLongEdge: 720, maxFps: 20 },
+};
 
-export interface GifOutputPlan {
+export interface ImageOutputPlan {
   width: number;
   height: number;
   fps: number;
   durationMs: number;
-  /** Frame delay (ms) written into each GIF frame. */
-  frameDelayMs: number;
   frameCount: number;
-  /** Set when a cap changed the source request (surfaced as a `gifCaps` note). */
+  /** Set when a limit changed the request (surfaced as an `imageCaps` note). */
   adjusted: boolean;
 }
 
-/** Clamp a requested GIF export to the hard caps, preserving aspect ratio, and
- * report whether anything was reduced. */
-export function planGifOutput(
+/** Bring a request within the limits of the format, keep the proportions, and
+ * say whether anything was reduced. */
+export function planImageOutput(
+  format: ImageFormat,
   srcWidth: number,
   srcHeight: number,
   srcFps: number,
   srcDurationMs: number,
-): GifOutputPlan {
-  const fps = Math.max(1, Math.min(srcFps, GIF_CAPS.maxFps));
-  const durationMs = Math.min(srcDurationMs, GIF_CAPS.maxDurationMs);
-  const longEdge = Math.max(srcWidth, srcHeight);
-  const scale = longEdge > GIF_CAPS.maxLongEdge ? GIF_CAPS.maxLongEdge / longEdge : 1;
-  const width = Math.max(1, Math.round(srcWidth * scale));
-  const height = Math.max(1, Math.round(srcHeight * scale));
-  const frameDelayMs = Math.round(1000 / fps);
-  const frameCount = Math.max(1, Math.round((durationMs / 1000) * fps));
-  const adjusted =
-    fps !== srcFps || durationMs !== srcDurationMs || scale !== 1;
-  return { width, height, fps, durationMs, frameDelayMs, frameCount, adjusted };
+): ImageOutputPlan {
+  const caps = IMAGE_CAPS[format];
+  const fps = Math.max(1, Math.min(srcFps, caps.maxFps));
+  const durationMs = Math.min(srcDurationMs, caps.maxDurationMs);
+  const scale = Math.min(1, caps.maxLongEdge / Math.max(srcWidth, srcHeight));
+  return {
+    width: Math.max(1, Math.round(srcWidth * scale)),
+    height: Math.max(1, Math.round(srcHeight * scale)),
+    fps,
+    durationMs,
+    frameCount: Math.max(1, Math.round((durationMs / 1000) * fps)),
+    adjusted: fps !== srcFps || durationMs !== srcDurationMs || scale !== 1,
+  };
 }
 
 // ---------------------------------------------------------------------------

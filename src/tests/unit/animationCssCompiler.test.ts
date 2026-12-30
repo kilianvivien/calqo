@@ -103,6 +103,29 @@ describe('animationCssCompiler', () => {
     expect(css).toContain('opacity:0;');
   });
 
+  it('writes a spring as sampled stops that pass the target', () => {
+    const artboard = fadeArtboard();
+    (artboard.layers[0] as { animation: unknown }).animation = {
+      mode: 'preset',
+      enter: {
+        kind: 'pop',
+        duration: 500,
+        delay: 0,
+        easing: { type: 'spring', bounce: 0.6 },
+      },
+    };
+    const { clip } = compileClip({ projectId: 'p', artboard, locale: 'en', fps: 60 });
+    const { css } = compileAnimationCss({
+      clip,
+      boxes: boxesFor(artboard),
+      sceneDurationMs: 2000,
+      scopeId: 'sp',
+    });
+    const scales = [...css.matchAll(/scale\(([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(Math.max(...scales)).toBeGreaterThan(1.02);
+    expect(css).not.toContain('NaN');
+  });
+
   it('maps wipe to clip-path and blur to filter', () => {
     const artboard = fadeArtboard();
     // Swap the fade for a wipe enter + blur-in exit.

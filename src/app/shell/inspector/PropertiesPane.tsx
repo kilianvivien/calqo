@@ -7,11 +7,15 @@ import {
 } from './choiceIcons';
 import { BrushSample } from './BrushSample';
 import { CampaignLocks } from './CampaignLocks';
+import { isTilted } from '@/editor/animation/space';
 import { qrLabel } from '@/editor/qr/qr';
 import { carouselBackground } from '@/editor/carousel';
 import { ResizeConstraints } from '@/app/shell/inspector/MagicResize';
 import { PathControls } from './PathControls';
 import { CutoutPanel } from './CutoutPanel';
+import { canMakeCard } from '@/editor/commands/spaceCommands';
+import { MockupControls } from '../space/DepthControls';
+import { MakeCardButton, SpaceControls } from '../space/SpaceControls';
 import { MaskControls } from './MaskControls';
 import { GlassIconButton } from '@/components/glass';
 import { BLEND_MODES, type StackEffect } from '@/lib/schema';
@@ -104,6 +108,7 @@ import {
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
   ChevronRight,
+  ChartColumn,
 } from 'lucide-react';
 import { assetStorage } from '@/lib/adapters';
 import {
@@ -160,7 +165,7 @@ import type {
 } from '@/lib/schema';
 import { LAYER_ROLES, TEXT_WARP_PRESETS } from '@/lib/schema';
 import { owningInstance } from '@/editor/components/components';
-import { setLayerRole } from '@/editor/commands/themeCommands';
+import { setLayerRole, setLayerStill } from '@/editor/commands/themeCommands';
 import { detectRoles } from '@/editor/themes/roles';
 import {
   BACKGROUND_FILL_TYPE_OPTIONS,
@@ -192,6 +197,7 @@ import { placeTextOnPath } from '@/editor/commands/projectCommands';
 import { FRAME_PRESET_IDS, framePreset } from '@/editor/images/framePresets';
 import { STROKE_LOOK_IDS, strokeLookStyle, type StrokeLookId } from '@/editor/canvas/strokePresets';
 import { ColorPickerPopover } from './ColorPickerPopover';
+import { ChartControls } from './ChartControls';
 import { TextVariants } from './ContentControls';
 import { useFontOptions } from '@/lib/hooks/useFontOptions';
 import { useFontVariants } from '@/lib/hooks/useFontVariants';
@@ -216,6 +222,7 @@ const LAYER_TYPE_ICON: Record<CalqoLayer['type'], LucideIcon> = {
   image: ImageIcon,
   svg: Shapes,
   list: List,
+  chart: ChartColumn,
   group: Folder,
 };
 
@@ -1326,6 +1333,7 @@ function layerSubtitle(
     image: 'properties.image',
     svg: 'properties.svg',
     list: 'properties.list',
+    chart: 'chart.title',
     group: 'panels.layers',
   };
   return t(typeKey[layer.type]);
@@ -1529,6 +1537,7 @@ function MultiControls({
     targets = ids,
   ) => updateLayersInActiveArtboard(projectId, targets, patch);
 
+  const boardLayers = useActiveArtboard()?.layers ?? [];
   const allVisible = layers.every((l) => l.visible);
   const allLocked = layers.every((l) => l.locked);
   // Arrange acts on the unlocked, visible subset — distribute needs ≥3.
@@ -1559,6 +1568,9 @@ function MultiControls({
       />
 
       {onlyPhotos && photoTools}
+      {canMakeCard(boardLayers, ids) && (
+        <MakeCardButton projectId={projectId} layerIds={ids} />
+      )}
       {arrangeableCount >= 2 && (
         <Section title={t('properties.arrange')}>
           <div className="grid grid-cols-6 gap-1 p-1">
@@ -1803,6 +1815,7 @@ function ArtboardControls({
           }
         />
       </Section>
+      <MockupControls projectId={projectId} boardId={artboardId} />
       <LayoutGridControls projectId={projectId} artboard={artboard} />
       {locale && (
         <SpacingSuggestionsControls projectId={projectId} artboard={artboard} locale={locale} />
@@ -1851,6 +1864,17 @@ function RoleControl({
           setLayerRole(projectId, layer.id, (role || null) as LayerRole | null)
         }
       />
+      <label className="flex items-center gap-2 px-2 py-1 text-[12px] text-[var(--calqo-text-2)]">
+        <input
+          type="checkbox"
+          checked={layer.still ?? false}
+          onChange={(event) =>
+            setLayerStill(projectId, layer.id, event.target.checked)
+          }
+          className="accent-[var(--calqo-accent)]"
+        />
+        {t('themes.still')}
+      </label>
     </Section>
   );
 }
@@ -1941,6 +1965,11 @@ function LayerControls({
           onChange={(opacity) => update({ opacity: opacity / 100 })}
         />
       </Section>
+  );
+  const inSpace = (
+    <SpaceControls projectId={projectId} layer={layer} inGroup={!!parent}>
+      {layer.type === 'text' && <ExtrusionControls layer={layer} update={update} />}
+    </SpaceControls>
   );
   return (
     <>
@@ -2102,6 +2131,21 @@ function LayerControls({
         />
       )}
 
+      {layer.type === 'chart' && (
+        <>
+          <ChartControls
+            key={layer.id}
+            projectId={projectId}
+            layer={layer}
+            locale={locale}
+          />
+          <TypographyControls
+            style={layer.style}
+            onChange={(style) => update({ style })}
+          />
+        </>
+      )}
+
       {layer.type === 'list' && (
         <ListControls
           projectId={projectId}
@@ -2158,6 +2202,7 @@ function LayerControls({
       )}
 
       {layout}
+      {inSpace}
       {ownLayout && <AutoLayoutControls projectId={projectId} group={layer} />}
       {parent?.layout && <LayoutItemControls layer={layer} parent={parent} update={update} />}
       {used.mask && mask}
@@ -2215,6 +2260,7 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
     warnings.push(t('properties.warnBlend'));
   if (layer.effects?.stack?.length || layer.effects?.blur || layer.effects?.shadow)
     warnings.push(t('fx.warnRaster'));
+  if (isTilted(layer.space)) warnings.push(t('space.warnRaster'));
   if (layer.type === 'image') {
     if (layer.mask) warnings.push(t('properties.warnMask'));
     if (hasActiveFilters(layer.filters))
@@ -2228,7 +2274,7 @@ function ExportWarnings({ layer }: { layer: CalqoLayer }) {
   if (layer.type === 'text' && layer.textEffects) {
     const fill = layer.textEffects.fill?.type;
     if (fill === 'image' || fill === 'pattern') warnings.push(t('textFx.warnFill'));
-    if (layer.textEffects.shape || layer.textEffects.outlines?.length)
+    if (layer.textEffects.extrusion || layer.textEffects.shape || layer.textEffects.outlines?.length)
       warnings.push(t('textFx.warnHtml'));
   }
   if (layer.type === 'shape' && layer.stroke?.look &&
@@ -3054,6 +3100,57 @@ function TextControls({
         </TypographyStyleControls>
       )}
     </>
+  );
+}
+
+function ExtrusionControls({
+  layer,
+  update,
+}: {
+  layer: TextLayer;
+  update: LayerUpdate;
+}) {
+  const { t } = useTranslation('editor');
+  const side = layer.textEffects?.extrusion;
+  const set = (extrusion: TextEffects['extrusion']) =>
+    update({ textEffects: { ...layer.textEffects, extrusion } });
+  return (
+    <div className="border-t border-[var(--calqo-divider)] pt-1">
+      <label className="flex items-center justify-between px-2 py-1 text-[12px]">
+        {t('textFx.extrusion')}
+        <input
+          type="checkbox"
+          checked={!!side}
+          className="accent-[var(--calqo-accent)]"
+          onChange={(event) =>
+            set(event.target.checked ? { depth: 8, angle: 45, color: '#334155' } : undefined)
+          }
+        />
+      </label>
+      {side && (
+        <>
+          <SliderField
+            label={t('textFx.depth')}
+            min={1}
+            max={48}
+            value={side.depth}
+            onChange={(depth) => set({ ...side, depth: Math.round(depth) })}
+          />
+          <SliderField
+            label={t('textFx.angle')}
+            min={-180}
+            max={180}
+            value={side.angle}
+            onChange={(angle) => set({ ...side, angle })}
+          />
+          <ColorField
+            label={t('textFx.sideColor')}
+            value={side.color}
+            onChange={(color) => set({ ...side, color })}
+          />
+        </>
+      )}
+    </div>
   );
 }
 

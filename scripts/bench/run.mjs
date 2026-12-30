@@ -5,6 +5,7 @@
 //   pnpm bench --full                   recorded baseline: five cold opens each
 //   pnpm bench poster vectors           only these fixtures
 //   pnpm bench --core                   Rust core against TypeScript
+//   pnpm bench --renderer               WebGPU prototype against Konva
 //   pnpm bench --update-references      rewrite the reference renders
 //   --chrome <path>  --headed  --out <file>
 import { execFile, execFileSync } from 'node:child_process';
@@ -36,12 +37,13 @@ const { values: flags, positionals } = parseArgs({
     full: { type: 'boolean', default: false },
     headed: { type: 'boolean', default: false },
     core: { type: 'boolean', default: false },
+    renderer: { type: 'boolean', default: false },
     'update-references': { type: 'boolean', default: false },
     chrome: { type: 'string' },
     out: { type: 'string' },
   },
 });
-const ids = flags.core
+const ids = flags.core || flags.renderer
   ? []
   : positionals.length
     ? positionals
@@ -104,7 +106,21 @@ async function withPage(task) {
     deviceScaleFactor: 1,
     serviceWorkers: 'block',
     // `gc` for the memory check, and precise heap sizes instead of rounded ones.
-    args: ['--js-flags=--expose-gc', '--enable-precise-memory-info'],
+    args: [
+      '--js-flags=--expose-gc',
+      '--enable-precise-memory-info',
+      // Linux containers have no GPU, so WebGPU runs on the CPU there. That can
+      // compare pictures, but says nothing about speed.
+      ...(flags.renderer && process.platform === 'linux'
+        ? [
+            '--enable-unsafe-webgpu',
+            '--use-webgpu-adapter=swiftshader',
+            '--enable-features=Vulkan',
+            '--use-angle=vulkan',
+            '--use-vulkan=swiftshader',
+          ]
+        : []),
+    ],
   });
   let peak = 0;
   let sampling = true;
@@ -171,6 +187,15 @@ try {
     report.browser = version;
     report.core = value;
     console.log(JSON.stringify(value, null, 2));
+  }
+  if (flags.renderer) {
+    const { value, version } = await withPage((page) =>
+      page.evaluate(() => window.calqoBench.renderer()),
+    );
+    report.browser = version;
+    report.renderer = value;
+    console.log(JSON.stringify(value, null, 2));
+    failed = !value.passed;
   }
   for (const id of ids) {
     if (flags['update-references']) {

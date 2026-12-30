@@ -8,6 +8,8 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const DIR = 'src/tests/fixtures/calqo-1.2.1/';
 const backup = readFileSync(`${DIR}library.calqobackup`, 'utf8');
 const [saved] = JSON.parse(backup).projects as Any[];
+/** What this version makes of it: only the schema version moves on. */
+const migrated = { ...saved.project, schemaVersion: 4 };
 const pictures = [1, 2].flatMap((board) =>
   ['en', 'fr'].map((locale) =>
     readFileSync(`${DIR}board-${board}-${locale}.png`).toString('base64'),
@@ -153,7 +155,7 @@ test('a library saved by 1.2.1 opens in place and still looks the same', async (
 
   await page.goto('/');
   const [project] = await stored(page);
-  expect(project).toEqual(saved.project);
+  expect(project).toEqual(migrated);
   // Fonts and glyph edges can differ slightly between browser versions.
   expect(await difference(page)).toBeLessThan(LIMIT);
 
@@ -171,7 +173,7 @@ test('a library saved by 1.2.1 opens in place and still looks the same', async (
   await page.reload();
   const [renamed] = await stored(page);
   expect(content(renamed)).toEqual({
-    ...content(saved.project),
+    ...content(migrated),
     name: 'Renamed',
   });
 });
@@ -209,7 +211,7 @@ test('a 1.2.1 backup restores twice without mixing its copies', async ({
   const projects = await stored(page);
   expect(projects).toHaveLength(2);
   for (const project of projects)
-    expect(content(project)).toEqual(content(saved.project));
+    expect(content(project)).toEqual(content(migrated));
   const ids = projects.flatMap((project) => [
     project.id,
     ...project.assets.map((asset: Any) => asset.id),
@@ -225,12 +227,12 @@ test('a 1.2.1 clip keeps its size, length and frames', async ({ page }) => {
       import(/* @vite-ignore */ path);
     const { importProjectText } = await load('/src/editor/export/calqoFile.ts');
     const { projectStore } = await load('/src/lib/state/projectStore.ts');
-    const { exportAnimatedSceneGif } = await load(
-      '/src/editor/export/animatedSceneExport.ts',
+    const { exportAnimatedSceneImage } = await load(
+      '/src/editor/export/animatedImageExport.ts',
     );
     const id = await importProjectText(JSON.stringify(file));
     const { width, height, fps, frameCount, sceneCount } =
-      await exportAnimatedSceneGif({
+      await exportAnimatedSceneImage({
         project: projectStore.getState().projects[id],
         locale: 'fr',
       });

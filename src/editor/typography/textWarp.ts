@@ -20,6 +20,9 @@ export interface WarpGlyph {
   rotation: number;
   width: number;
   scaleY: number;
+  /** Line, and place in it counting spaces. */
+  line: number;
+  at: number;
 }
 
 export interface WarpLayout {
@@ -252,7 +255,7 @@ export function layoutShapedText(
     shape.kind === 'warp' && shape.preset === 'bulge' ? shape.bend : 0;
   const glyphs: WarpGlyph[] = [];
   const offsets: number[] = [];
-  for (const line of lines) {
+  for (const [lineIndex, line] of lines.entries()) {
     const run = line.natural * scale;
     const startOffset =
       line.closed || style.align === 'center'
@@ -291,6 +294,8 @@ export function layoutShapedText(
         rotation,
         width,
         scaleY,
+        line: lineIndex,
+        at: i,
       });
     }
   }

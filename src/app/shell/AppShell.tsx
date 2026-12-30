@@ -22,6 +22,7 @@ import {
   AppSettingsModal,
   EmojiPickerDialog,
   ExportDialog,
+  ExportQueueDialog,
   ExportEditableDialog,
   ThemesDialog,
   GenerateImageDialog,
@@ -33,6 +34,7 @@ import {
   BrushLibraryDialog,
   MediaDialog,
   CampaignDialog,
+  VersionsDialog,
   NewProjectModal,
   OptimizeAssetsModal,
   ProjectManagerModal,
@@ -260,11 +262,17 @@ export function AppShell() {
       <LazyDialog open={toolDialog === 'brushes'}>
         <BrushLibraryDialog />
       </LazyDialog>
+      <LazyDialog open={toolDialog === 'exports'}>
+        <ExportQueueDialog />
+      </LazyDialog>
       <LazyDialog open={toolDialog === 'media'}>
         <MediaDialog />
       </LazyDialog>
       <LazyDialog open={toolDialog === 'campaign'}>
         <CampaignDialog />
+      </LazyDialog>
+      <LazyDialog open={toolDialog === 'versions'}>
+        <VersionsDialog />
       </LazyDialog>
       <ReportPanel />
       <AppToast />

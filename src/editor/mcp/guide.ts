@@ -1,5 +1,5 @@
 import { DESIGN_THEME_IDS, MOTION_THEME_IDS } from '@/editor/themes/catalog';
-import { BLEND_MODES, MOTION_PACE } from '@/lib/schema';
+import { BLEND_MODES, MOTION_INTENSITY, MOTION_PACE } from '@/lib/schema';
 import {
   MAX_AGENT_IMAGE_BYTES,
   MAX_LAYERS_PER_ARTBOARD,
@@ -122,7 +122,9 @@ Both return new artboard ids in \`createdArtboardIds\` where they create any.
 locked layers and brand-linked layers alone. Themes: ${DESIGN_THEME_IDS.join(', ')}.
 Raise \`shuffle\` for another arrangement of the theme's colors. \`applyMotionTheme\`
 animates by role (${MOTION_THEME_IDS.join(', ')}) and lengthens scenes for reading;
-\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations.
+\`pace\` (${MOTION_PACE.min}-${MOTION_PACE.max}, default 100) is a percentage of its durations and
+\`intensity\` (${MOTION_INTENSITY.min}-${MOTION_INTENSITY.max}, default 100) of how far things move. Patch \`still\` to true
+on a layer that must not move.
 Both go by each layer's role; correct one with the \`role\` patch field:
 "headline"|"supporting"|"photo"|"logo"|"button"|"background".
 
@@ -192,6 +194,36 @@ List layer (bullet lists / agendas):
 }
 \`\`\`
 
+Chart layer (1.4), an editable chart, progress bars, a counter or a countdown.
+\`chart\` is \`column\`, \`bar\`, \`line\`, \`pie\`, \`donut\`, \`progress\`, \`counter\`
+or \`countdown\`. Every row has one value per column (at most 24 rows and 6
+columns). A counter and a countdown show the first value:
+
+\`\`\`json
+{
+  "id": "layer_sales", "name": "Sales", "type": "chart", "chart": "column",
+  "x": 96, "y": 400, "w": 888, "h": 480,
+  "rotation": 0, "opacity": 1, "visible": true, "locked": false,
+  "data": {
+    "columns": [{ "id": "col_1", "name": { "en": "Sales" } }],
+    "rows": [
+      { "id": "row_1", "label": { "en": "2024" }, "values": [38] },
+      { "id": "row_2", "label": { "en": "2025" }, "values": [61] }
+    ]
+  },
+  "format": { "style": "currency", "currency": "EUR" },
+  "colors": ["#2563EB", "#F59E0B"],
+  "style": { "fontFamily": "Inter", "fontSize": 36, "fontWeight": 600,
+    "color": "#111827", "align": "center", "lineHeight": 1.25, "letterSpacing": 0 }
+}
+\`\`\`
+
+\`format.style\` is \`number\`, \`percent\` (42 is 42 %), \`currency\` or \`time\`
+(seconds), written the way of each content locale, with optional \`decimals\`,
+\`compact\`, \`prefix\` and \`suffix\`. \`max\` sets the full scale and \`from\` where a
+counter starts. \`showValues\`, \`showLabels\` and \`showLegend\` can be false. The
+\`grow\` entrance makes bars grow and numbers count up.
+
 ## Animating a design (Animate mode)
 
 Calqo turns a static design into a short clip (≤ 60 s) by animating layers with
@@ -205,17 +237,28 @@ custom, never both.
 
 Preset kinds by slot:
 
-- enter / exit: \`fade\`, \`slide\`, \`pop\`, \`rise\`, \`wipe\`, \`blur-in\`.
-  \`slide\`, \`rise\`, \`wipe\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
-  \`slide\`/\`rise\` also take a \`distance\` in px.
-- emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`.
-- text reveals (enter slot, text layers only): \`typewriter\` reveals character
-  by character, \`word-rise\` lifts words in sequence.
+- enter / exit: \`fade\`, \`slide\`, \`pop\`, \`rise\`, \`wipe\`, \`blur-in\`,
+  \`toss\` (lands leaning, then settles), \`zoom\` (from very large),
+  \`flicker\`, \`flip\` (turns in space, a card from its back), \`fold\` (opens
+  like a flap). \`slide\`, \`rise\`, \`wipe\`, \`toss\`, \`flip\`, \`fold\` take a \`direction\` (\`up\`|\`down\`|\`left\`|\`right\`);
+  \`slide\`/\`rise\`/\`toss\` also take a \`distance\` in px.
+- emphasis (loop, settles to identity): \`pulse\`, \`wiggle\`, \`float\`,
+  \`flicker\`, \`shine\` (a band of light crosses the layer), \`sway\` (a gentle
+  tilt), \`turn\` (a full turn that rests on each side).
+- text reveals (enter slot, text and list layers): \`typewriter\` shows one piece
+  after another, \`word-rise\` lifts them in sequence, \`letter-turn\` stands
+  them up from the base line. Optional \`split\`:
+  \`line\`|\`word\`|\`letter\`. Styled and curved text keeps its look.
+- charts (enter slot): \`grow\`. A countdown takes \`linear\` and a duration as
+  long as the time it counts.
 
 Preset instance fields: \`kind\` (required), \`duration\` ms (required),
 \`delay\` ms from the slot anchor (required), optional \`easing\`
-(\`linear\`|\`ease-in\`|\`ease-out\`|\`ease-in-out\`|\`overshoot\`|\`bounce\`),
-optional \`direction\`/\`distance\` where the kind supports them. An enter window
+(\`linear\`|\`ease-in\`|\`ease-out\`|\`ease-in-out\`|\`overshoot\`|\`bounce\`, or a
+custom curve or spring, see **Custom easing** below),
+optional \`direction\`/\`distance\` where the kind supports them, optional
+\`strength\` (10-200 %) for \`pop\`, \`blur-in\`, \`toss\`, \`zoom\`, \`flicker\`,
+\`pulse\`, \`wiggle\`, \`fold\` and \`sway\`. An enter window
 (delay + duration) must fit the scene; an exit window must not start before it;
 enter and exit must not overlap.
 
@@ -283,19 +326,81 @@ must fit inside the scene and no two may overlap on the same property. Windows
 written this way are *not* editable in the user's keyframe lane, so prefer
 \`setLayerMotionKeyframe\` for ordinary transform motion.
 
+### Animating other properties
+
+\`setLayerPropertyKeyframe\` animates one property on its own track, beside
+presets or keyframes:
+
+\`\`\`json
+{ "type": "setLayerPropertyKeyframe", "layerId": "layer_badge", "prop": "color",
+  "timeMs": 1500, "value": "#2255FF", "easing": "ease-out" }
+\`\`\`
+
+- \`prop\`: \`color\`, \`stroke-color\` (hex); \`gradient\` (a fill with the layer's
+  gradient type and number of stops); \`draw\` (0–1, share of the outline or line
+  drawn); \`corner-radius\`, \`letter-spacing\`, \`blur\` (px); \`mask-angle\`,
+  \`mask-size\`, \`mask-feather\` on layers with a mask; \`photo-brightness\`,
+  \`photo-contrast\`, \`photo-saturation\` and the other photo adjustments on
+  images; \`path\` (shape morph); \`tiltX\`, \`tiltY\` (degrees) and \`depth\` (px
+  towards the viewer) in space. The transform props \`dx\`, \`dy\`, \`scaleX\`,
+  \`scaleY\`, \`rotation\`, \`opacity\` get keyframes of their own this way too.
+- The first keyframe makes the track: the layer starts as designed and keeps the
+  new value to the end. A first keyframe at 0 ms returns to the design instead.
+- To morph, use \`"prop": "path"\` with \`"morphTo": {"shape": "star"}\` (rect,
+  ellipse, triangle, hexagon, star) or \`"morphTo": {"layerId": "…"}\`. Lines and
+  brush strokes cannot morph.
+- \`deleteLayerPropertyKeyframe\` removes one keyframe;
+  \`removeLayerPropertyTrack\` stops animating the property.
+
+### Layers in space
+
+- Patch \`space\` to tilt a layer in the design itself: \`{ "tiltX": 0, "tiltY": 25 }\`
+  in degrees, optional \`pivotX\`/\`pivotY\` (0-1), \`perspective\` (0.6-10, smaller
+  is stronger), \`backface\` ("visible"|"hidden"). \`null\` lays it flat. Keep text
+  under about 30 degrees.
+- A WebGL 2 surface loops once per scene: \`space.surface\` ("wave", "curl",
+  "light" or "focus") with optional \`strength\` (0-1). HTML uses a still surface with layer motion.
+- Extrude editable type with \`textEffects.extrusion\`: \`{ "depth": 8, "angle": 45,
+  "color": "#334155" }\`. Depth is 1-48 whole pixels and angle is -180 to 180 degrees.
+- A card is a group in which some children have \`"back": true\`. It shows one side
+  at a time; \`flip\` and \`turn\` show both. Give each side its own background.
+- \`setCamera\` moves the camera during the scene: \`{ "type": "setCamera", "camera":
+  { "from": { "z": 0 }, "to": { "z": 200, "tiltY": 10 }, "back": true } }\`. Poses take
+  \`x\`, \`y\`, \`z\` (px, positive z is closer) and \`tiltX\`, \`tiltY\` (-60 to 60).
+  \`back\` returns to the start, for loops. \`null\` keeps it still.
+- \`setLayerDistance\` puts a top-level layer in front of the board (px) or behind it
+  (negative), so that it moves more or less than the others. The still design
+  never shows the camera or the distance.
+- Between scenes, \`flip\`, \`cube\` and \`stack\` are transitions in space, and
+  \`match\` moves the layers that both boards share (same content or name).
+
+### Custom easing
+
+Wherever an \`easing\` is accepted, it can also be an object:
+
+- \`{ "type": "bezier", "x1": 0.2, "y1": 0, "x2": 0, "y2": 1 }\` — the two
+  handles of a CSS \`cubic-bezier()\`. x stays in 0–1; y can go from -1 to 2 to
+  pull back first or pass the target.
+- \`{ "type": "spring", "bounce": 0.3 }\` — a spring that settles at the end of
+  the move. \`bounce\` goes from 0 (no overshoot) to 0.8 (lively).
+- \`{ "type": "steps", "count": 4 }\` — moves in 2 to 24 jumps, like stop motion.
+
+Prefer a named easing unless the user asks for a particular feel.
+
 ### Reading existing animation
 
 Layer summaries carry an \`animation\` field so you can refine motion instead of
 overwriting it: \`{"mode":"preset", …}\` with the instances,
 \`{"mode":"keyframes","times":[0,1200,4000],"poses":[…]}\` for a compact lane, or
-\`{"mode":"custom","windows":[…]}\` for raw windows. Artboards report
+\`{"mode":"custom","windows":[…]}\` for raw windows. Other animated properties
+are listed in \`properties\`. Artboards report
 \`sceneDurationMs\`, and the project reports \`clip\` (fps and scenes).
 
 Multi-scene clips (an ordered set of artboards joined by transitions):
 
 - \`setClipScenes\` replaces the ordered list:
   \`{ "type": "setClipScenes", "scenes": [ { "artboardId": "ab1" }, { "artboardId": "ab2", "transition": "fade", "transitionDurationMs": 500 } ] }\`.
-  The transition plays *into* a scene from the previous one (\`cut\`|\`fade\`|\`slide\`;
+  The transition plays *into* a scene from the previous one (\`cut\`|\`fade\`|\`slide\`|\`match\`;
   the first scene's is ignored). All scenes share the clip's dimensions and the
   total (scene durations + transitions) must stay ≤ 60 s.
 - \`reorderScene\` moves a scene by index; \`setSceneTransition\` sets the

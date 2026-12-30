@@ -30,6 +30,9 @@ pub struct VtProbeResult {
     pub available: bool,
     pub h264: bool,
     pub h265: bool,
+    /// Transparent video, in a QuickTime file.
+    pub hevc_alpha: bool,
+    pub prores4444: bool,
     pub power_efficient: bool,
 }
 
@@ -39,6 +42,21 @@ pub struct VtProbeResult {
 pub struct VtFinalizeResult {
     pub path: String,
     pub byte_length: u64,
+}
+
+/// Canvas pixels are straight; transparent video wants them multiplied.
+#[cfg(any(test, all(target_os = "macos", feature = "video-toolbox")))]
+fn premultiply([r, g, b, a]: [u8; 4]) -> [u8; 4] {
+    let by = |value: u8| ((u32::from(value) * u32::from(a) + 127) / 255) as u8;
+    [by(r), by(g), by(b), a]
+}
+
+#[cfg(test)]
+#[test]
+fn premultiplies_colors_only() {
+    assert_eq!(premultiply([255, 128, 0, 255]), [255, 128, 0, 255]);
+    assert_eq!(premultiply([255, 128, 0, 128]), [128, 64, 0, 128]);
+    assert_eq!(premultiply([255, 255, 255, 0]), [0, 0, 0, 0]);
 }
 
 /// Live encode sessions, keyed by the id the web side mints per export.

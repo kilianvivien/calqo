@@ -7,6 +7,7 @@ import { useSelectionStore } from '@/lib/state/selectionStore';
 import { isAbort } from '@/lib/state/progressStore';
 import { useUiStore } from '@/lib/state/uiStore';
 import { addImportedAssetLayer, importSvgFile } from '@/editor/commands/projectCommands';
+import { addChartFromFile, isTableFile } from '@/editor/commands/chartCommands';
 import { openNativeProjectPath } from '@/editor/export/calqoFile';
 import { isDesignFile } from '@/editor/interchange/accept';
 import { artboardPointAt } from '@/editor/canvas/stagePoint';
@@ -113,6 +114,12 @@ async function handlePath(
     const bytes = await files.readBinaryFileFromDisk(path);
     const file = new File([blobPart(bytes)], nameFromPath(path));
     useUiStore.getState().setToolDialog({ kind: point ? 'place' : 'open', file });
+    return;
+  }
+  const projectId = useWorkspaceStore.getState().activeProjectId;
+  if (point && projectId && isTableFile(path) && files.readBinaryFileFromDisk) {
+    const bytes = await files.readBinaryFileFromDisk(path);
+    addChartFromFile(projectId, bytes, point);
     return;
   }
   if (point && /\.(png|jpe?g|webp|svg)$/.test(lower))

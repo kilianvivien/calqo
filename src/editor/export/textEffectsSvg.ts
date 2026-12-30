@@ -2,6 +2,7 @@ import type { Fill, TextLayer } from '@/lib/schema';
 import { fillProps } from '@/editor/canvas/shapeStyle';
 import { placeTextLines } from '@/editor/typography/textLines';
 import {
+  extrusionOffsets,
   layerTextValue,
   richLayout,
   shapedLayout,
@@ -151,6 +152,12 @@ export function textEffectsSvg(
     glyphs(
       ` fill="${esc(color)}" stroke="${esc(color)}" stroke-width="${round(width)}" stroke-linejoin="round" stroke-linecap="round"`,
     );
+  const side = fx.extrusion;
+  if (side) {
+    const face = halo(side.color, reach * 2 + 0.5);
+    for (const { x, y } of extrusionOffsets(side))
+      parts.push(`<g transform="translate(${round(x)} ${round(y)})">${face}</g>`);
+  }
   if (layer.sticker)
     parts.push(halo(layer.sticker.color, reach * 2 + layer.sticker.width * 2));
   for (let k = outlines.length - 1; k >= 0; k--)

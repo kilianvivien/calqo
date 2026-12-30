@@ -1,3 +1,4 @@
+import { scaleBoardMotion } from '@/editor/animation/formatMotion';
 import {
   cloneLayersWithNewIds,
   flattenLayers,
@@ -203,6 +204,9 @@ function reflow(
         undefined,
         layer.layout,
       );
+  } else if (layer.type === 'chart') {
+    layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
+    layer.style.letterSpacing *= k;
   } else if (layer.type === 'text' || layer.type === 'list') {
     layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
     layer.style.letterSpacing *= k;
@@ -258,6 +262,7 @@ export function resizeCopy(
   copy.layers.forEach((layer, i) =>
     reflow(layer, source, copy, locales, suggestions?.[i]),
   );
+  scaleBoardMotion(source, copy);
   // Auto-layout groups re-place their children at the new size. The active
   // locale reflows again after the edit, and every locale reflows when it
   // renders, so a longer translation never overlaps the next child.

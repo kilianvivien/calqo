@@ -1,12 +1,41 @@
-// Calqo has a single document window. Its close button applies to all tabs.
-use std::sync::atomic::{AtomicBool, Ordering};
+// A window's close button applies to all its tabs. Quit reviews every window
+// with unsaved changes in turn; the first Cancel keeps the app open.
+use crate::windows;
+use std::{collections::BTreeSet, sync::Mutex};
 use tauri::{AppHandle, Emitter, RunEvent, WindowEvent};
 
-static EDITED: AtomicBool = AtomicBool::new(false);
+#[derive(Default)]
+struct Review {
+    edited: BTreeSet<String>,
+    /// Windows that already agreed to quit.
+    agreed: BTreeSet<String>,
+}
+
+impl Review {
+    fn next(&self, preferred: &str) -> Option<String> {
+        let mut left = self.edited.difference(&self.agreed);
+        if self.edited.contains(preferred) && !self.agreed.contains(preferred) {
+            return Some(preferred.into());
+        }
+        left.next().cloned()
+    }
+}
+
+static REVIEW: Mutex<Review> = Mutex::new(Review {
+    edited: BTreeSet::new(),
+    agreed: BTreeSet::new(),
+});
 
 #[tauri::command]
 pub fn set_document_edited(window: tauri::WebviewWindow, edited: bool) -> tauri::Result<()> {
-    EDITED.store(edited, Ordering::Release);
+    {
+        let mut review = REVIEW.lock().unwrap();
+        if edited {
+            review.edited.insert(window.label().into());
+        } else {
+            review.edited.remove(window.label());
+        }
+    }
     #[cfg(target_os = "macos")]
     window.clone().run_on_main_thread(move || {
         if let Ok(pointer) = window.ns_window() {
@@ -20,20 +49,59 @@ pub fn set_document_edited(window: tauri::WebviewWindow, edited: bool) -> tauri:
 }
 
 #[tauri::command]
-pub fn finish_quit(app: AppHandle) {
-    EDITED.store(false, Ordering::Release);
-    app.exit(0);
+pub fn finish_quit(app: AppHandle, window: tauri::WebviewWindow) {
+    agree(&app, window.label());
 }
 
-fn request_review(app: &AppHandle) -> bool {
-    if !EDITED.load(Ordering::Acquire) {
-        return false;
+pub fn agree(app: &AppHandle, window: &str) {
+    REVIEW.lock().unwrap().agreed.insert(window.into());
+    if !review_next(app) {
+        *REVIEW.lock().unwrap() = Review::default();
+        app.exit(0);
     }
+}
+
+/// This window agreed to close, so it does without asking again.
+#[tauri::command]
+pub fn finish_close(window: tauri::WebviewWindow) -> tauri::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        // Its place on screen goes with it. The main window keeps its own.
+        let label = window.label().to_owned();
+        if label != "main" {
+            window.run_on_main_thread(move || {
+                if let Some(mtm) = objc2::MainThreadMarker::new() {
+                    objc2_app_kit::NSWindow::removeFrameUsingName(
+                        &objc2_foundation::NSString::from_str(&format!("calqo-{label}")),
+                        mtm,
+                    );
+                }
+            })?;
+        }
+    }
+    window.destroy()
+}
+
+fn ask(app: &AppHandle, label: &str, quitting: bool) {
     // A failed notification is not consent to discard an open document.
-    if let Err(error) = app.emit_to("main", "calqo-review-close", ()) {
+    if let Err(error) = app.emit_to(label, "calqo-review-close", quitting) {
         eprintln!("Could not request close review: {error}");
     }
+}
+
+fn review_next(app: &AppHandle) -> bool {
+    let Some(label) = REVIEW.lock().unwrap().next(&windows::front(app)) else {
+        return false;
+    };
+    windows::show(app, &label);
+    ask(app, &label, true);
     true
+}
+
+/// A new request to quit asks every window again.
+fn request_review(app: &AppHandle) -> bool {
+    REVIEW.lock().unwrap().agreed.clear();
+    review_next(app)
 }
 
 pub fn handle_event(app: &AppHandle, event: &RunEvent) {
@@ -42,7 +110,24 @@ pub fn handle_event(app: &AppHandle, event: &RunEvent) {
             label,
             event: WindowEvent::CloseRequested { api, .. },
             ..
-        } if label == "main" && request_review(app) => api.prevent_close(),
+        } if windows::is_document(label) => {
+            // The last window closes as before 1.4. Any other one first forgets
+            // its tabs, which only the page can do.
+            let edited = REVIEW.lock().unwrap().edited.contains(label);
+            if edited || windows::documents(app).len() > 1 {
+                api.prevent_close();
+                ask(app, label, false);
+            }
+        }
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::Destroyed,
+            ..
+        } => {
+            let mut review = REVIEW.lock().unwrap();
+            review.edited.remove(label);
+            review.agreed.remove(label);
+        }
         RunEvent::ExitRequested {
             api, code: None, ..
         } if request_review(app) => api.prevent_exit(),
@@ -186,4 +271,17 @@ pub async fn confirm_document_close(
             _ => "cancel",
         })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn every_edited_window_is_reviewed_once() {
+    let mut review = Review::default();
+    assert_eq!(review.next("main"), None);
+    review.edited.extend(["doc-1".to_owned(), "main".to_owned()]);
+    assert_eq!(review.next("main").as_deref(), Some("main"));
+    review.agreed.insert("main".into());
+    assert_eq!(review.next("main").as_deref(), Some("doc-1"));
+    review.agreed.insert("doc-1".into());
+    assert_eq!(review.next("doc-1"), None);
 }

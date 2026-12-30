@@ -157,13 +157,18 @@ export function AppSettingsModal({
     setBackupBusy(true);
     setBackupStatus(null);
     try {
-      const { projects, files, tooLarge } = await downloadAppBackup();
+      const { projects, files, tooLarge, withoutVersions } =
+        await downloadAppBackup();
       setBackupStatus(
         [
           t('settings.data.exported', { count: projects }),
           files > 1 && t('settings.data.parts', { count: files }),
           tooLarge.length > 0 &&
             t('settings.data.tooLarge', { names: tooLarge.join(', ') }),
+          withoutVersions.length > 0 &&
+            t('settings.data.withoutVersions', {
+              names: withoutVersions.join(', '),
+            }),
         ]
           .filter(Boolean)
           .join(' '),

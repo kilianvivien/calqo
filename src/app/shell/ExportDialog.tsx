@@ -1,22 +1,12 @@
 import { PageExport } from '@/app/shell/PageExport';
 import { carouselView } from '@/editor/carousel';
 import { rasterBudgetError } from '@/lib/schema/budgets';
-import {
-  collectCanvasFontFaces,
-  loadCanvasFontFaces,
-} from '@/editor/canvas/canvasFonts';
-import { useSelectionStore } from '@/lib/state/selectionStore';
-import { setActiveContentLocale } from '@/editor/commands/projectCommands';
+import { ExportChecks } from '@/app/shell/exports/ExportChecks';
+import { ExportField as Field } from '@/app/shell/exports/ExportField';
+import { MotionExport } from '@/app/shell/exports/MotionExport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  Check,
-  ClipboardCheck,
-  Copy,
-  Download,
-} from 'lucide-react';
-import { useReviewCount } from '@/editor/preflight/useReviewCount';
+import { Check, Copy, Download } from 'lucide-react';
 import {
   GlassSlider,
   GlassButton,
@@ -24,14 +14,7 @@ import {
   ModalHeader,
   ModalOverlay,
 } from '@/components/glass';
-import {
-  assetStorage,
-  clipboard,
-  desktop,
-  files,
-  videoExport,
-} from '@/lib/adapters';
-import type { VideoCapabilities } from '@/lib/adapters';
+import { clipboard, desktop, files } from '@/lib/adapters';
 import {
   exportArtboardRaster,
   rasterFilename,
@@ -48,46 +31,23 @@ import {
   type HtmlExportWarning,
 } from '@/editor/export/exportWarnings';
 import { exportArchive } from '@/editor/export/exportArchive';
-import {
-  collectExportWarnings,
-  collectLayerExportIssues,
-  uniqueArtboardStems,
-} from '@/editor/export/exportReadiness';
-import {
-  animWarningIdentity,
-  evenDimensions,
-  isArtboardAnimatable,
-  isCodecUsable,
-  mp4ConfigWarnings,
-  planGifOutput,
-  GIF_CAPS,
-  type AnimExportWarning,
-} from '@/editor/export/animationExportReadiness';
-import { exportAnimatedVideo } from '@/editor/export/animatedFrameExport';
-import { exportAnimatedGif } from '@/editor/export/gif/gifExport';
+import { uniqueArtboardStems } from '@/editor/export/exportReadiness';
+import { isArtboardAnimatable } from '@/editor/export/animationExportReadiness';
 import { buildAnimationPackage } from '@/editor/export/animationPackage';
-import {
-  exportAnimatedSceneGif,
-  exportAnimatedSceneVideo,
-} from '@/editor/export/animatedSceneExport';
 import { resolveSequence } from '@/editor/animation/sceneSequence';
-import { estimateEnvelopeBytes } from '@/editor/assets/assetHealth';
 import { isAbort, setExportFraction } from '@/lib/state/progressStore';
-import { useMissingAssetsStore } from '@/editor/assets/missingAssetsStore';
 import { localeLabel } from '@/editor/i18n-content/contentLocaleService';
 import { asTranslate } from '@/lib/i18n/translate';
 import { useActiveArtboard, useActiveProject } from '@/lib/state/selectors';
-import { useUiStore } from '@/lib/state/uiStore';
 import { useWorkspaceStore } from '@/lib/state/workspaceStore';
 import type { CalqoArtboard, LocaleCode } from '@/lib/schema';
 import { cn } from '@/lib/utils/cn';
 import {
   animationPreflight,
   preflightForFormat,
-  type AnimExportFormat,
 } from '@/editor/export/animationPreflight';
 
-type Format = RasterFormat | 'svg' | 'html' | 'mp4' | 'gif';
+type Format = RasterFormat | 'svg' | 'html';
 type Scope = 'active' | 'all';
 type HtmlKind = 'wrapper' | 'editable';
 type HtmlMode = 'standalone' | 'snippet';
@@ -95,10 +55,6 @@ type Scale = '1' | '2' | '3';
 
 function isRaster(format: Format): format is RasterFormat {
   return format === 'png' || format === 'jpeg' || format === 'webp';
-}
-
-function isAnimation(format: Format): format is 'mp4' | 'gif' {
-  return format === 'mp4' || format === 'gif';
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -141,8 +97,8 @@ export function ExportDialog({
   const [htmlAnimOutput, setHtmlAnimOutput] = useState<'file' | 'package'>(
     'file',
   );
-  // The format whose motion fallback the author explicitly accepted.
-  const [acceptedFallback, setAcceptedFallback] = useState<string | null>(null);
+  // Whether the author accepted that HTML loses some of the motion.
+  const [acceptedFallback, setAcceptedFallback] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   // Live render counter so a long multi-artboard/multi-locale export shows
@@ -155,42 +111,15 @@ export function ExportDialog({
   const [runtimeFidelityNotes, setRuntimeFidelityNotes] = useState<
     HtmlExportWarning[]
   >([]);
-  // Estimated `.calqo` envelope size (project JSON + base64 assets), plus the
-  // asset names contributing most to it so the warning is actionable.
-  const [envelopeEstimate, setEnvelopeEstimate] = useState<number | null>(null);
-  const [envelopeContributors, setEnvelopeContributors] = useState<string[]>(
-    [],
-  );
-  const thresholds = useUiStore((s) => s.assetHealthThresholds);
-  const setOptimizeAssetsOpen = useUiStore((s) => s.setOptimizeAssetsOpen);
-  const setToolDialog = useUiStore((s) => s.setToolDialog);
-  const missingAssetCount = useMissingAssetsStore((s) =>
-    project ? (s.byProject[project.id]?.length ?? 0) : 0,
-  );
-  // Animation export (MP4/GIF). Eligible when the active artboard is animated
-  // OR the project defines a multi-scene clip (AN-4.2). Animate mode always
-  // exposes both formats but keeps them disabled until one of those holds.
-  // Capabilities are probed lazily only once eligible.
+  // Editable HTML keeps the motion of an animated artboard or clip.
   const clipSequence = useMemo(
     () => (project ? resolveSequence(project) : null),
     [project],
   );
   const hasClip = (clipSequence?.scenes.length ?? 0) >= 2;
   const animatable = (!!artboard && isArtboardAnimatable(artboard)) || hasClip;
-  const [videoCaps, setVideoCaps] = useState<VideoCapabilities | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   /** Cancels a still or package export, which keeps going if the dialog closes. */
   const stillAbortRef = useRef<AbortController | null>(null);
-  // Per-frame progress for the current animated export, plus its structured
-  // warnings (localized at render time).
-  const [animProgress, setAnimProgress] = useState<{
-    done: number;
-    total: number;
-  } | null>(null);
-  const [animExportWarnings, setAnimExportWarnings] = useState<
-    AnimExportWarning[]
-  >([]);
-
   /** Where the last export was saved, to show it in Finder. */
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const saveFile = async (blob: Blob, name: string) => {
@@ -249,10 +178,11 @@ export function ExportDialog({
     setSavedPath(path);
   };
   useEffect(() => {
-    const run = animProgress ?? progress;
-    setExportFraction(run?.total ? run.done / run.total : null);
-  }, [animProgress, progress]);
-  useEffect(() => () => setExportFraction(null), []);
+    // The export queue reports its own progress.
+    if (!progress?.total) return undefined;
+    setExportFraction(progress.done / progress.total);
+    return () => setExportFraction(null);
+  }, [progress]);
 
   // The dialog stays mounted once used, so skip its checks while it is closed.
   // Wait for the closing animation, or the text would change on the way out.
@@ -275,47 +205,6 @@ export function ExportDialog({
       : [project.activeContentLocale];
   }, [project, localeScope]);
 
-  const [fontRevision, setFontRevision] = useState(0);
-  useEffect(() => {
-    if (!open) return;
-    let alive = true;
-    void loadCanvasFontFaces(targets.flatMap(collectCanvasFontFaces)).then(
-      () => {
-        if (alive) setFontRevision((revision) => revision + 1);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [open, targets]);
-  const reviewCount = useReviewCount();
-  const warnings = useMemo(() => {
-    // Read the font revision to invalidate cached measurements when faces load.
-    void fontRevision;
-    const issues = collectLayerExportIssues(
-      targets,
-      localeTargets,
-      format === 'svg',
-    );
-    const base = collectExportWarnings(
-      {
-        project,
-        targets,
-        exportingAll: scope === 'all',
-        locales: localeTargets,
-        includeLayerIssues: false,
-      },
-      asTranslate(t),
-    );
-    return [
-      ...issues.map((issue) => ({
-        key: `${issue.artboardId}:${issue.layerId}:${issue.key}:${issue.locale ?? ''}`,
-        message: t(issue.key, issue.params),
-        issue,
-      })),
-      ...base.map((message) => ({ key: message, message, issue: undefined })),
-    ];
-  }, [project, targets, scope, localeTargets, format, t, fontRevision]);
   const fidelityNotes = useMemo(() => {
     if (format !== 'html' || htmlKind !== 'editable') return [];
     const combined = [...analyzeHtmlFidelity(targets), ...runtimeFidelityNotes];
@@ -326,177 +215,38 @@ export function ExportDialog({
     ];
   }, [format, htmlKind, targets, runtimeFidelityNotes]);
 
-  // Estimate the portable `.calqo` payload while the dialog is open so heavy
-  // projects are flagged before they ship (asset-health soft limit).
-  const projectId = project?.id ?? null;
-  const assetSignature = project?.assets.map((a) => a.id).join('|') ?? '';
-  useEffect(() => {
-    if (!open || !project) return undefined;
-    let alive = true;
-    void (async () => {
-      const bytes = new Map<string, number>();
-      await Promise.all(
-        project.assets.map(async (ref) => {
-          const blob = await assetStorage
-            .getAssetBlob(ref.id)
-            .catch(() => null);
-          if (blob) bytes.set(ref.id, blob.size);
-        }),
-      );
-      if (!alive) return;
-      const jsonBytes = JSON.stringify(project).length;
-      setEnvelopeEstimate(estimateEnvelopeBytes(jsonBytes, bytes));
-      setEnvelopeContributors(
-        [...bytes.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 3)
-          .filter(([, size]) => size > 512 * 1024)
-          .map(
-            ([id, size]) =>
-              `${project.assets.find((ref) => ref.id === id)?.name ?? id} (${(size / (1024 * 1024)).toFixed(1)} MB)`,
-          ),
-      );
-    })();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, projectId, assetSignature]);
-
-  // Probe codec/streaming capabilities once the Animate-mode dialog opens over
-  // an animatable artboard; cached only for this runtime session (§7).
-  const artboardWidth = artboard?.width ?? 0;
-  const artboardHeight = artboard?.height ?? 0;
-  const clipFps = project?.clipSettings?.fps ?? 30;
-  useEffect(() => {
-    if (!open || !animationMode || !animatable) return undefined;
-    let alive = true;
-    void videoExport
-      .capabilities({
-        width: artboardWidth,
-        height: artboardHeight,
-        fps: clipFps,
-      })
-      .then((caps) => {
-        if (alive) setVideoCaps(caps);
-      })
-      .catch(() => {
-        /* leave caps null → UI treats video as unavailable */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [open, animationMode, animatable, artboardWidth, artboardHeight, clipFps]);
-
-  useEffect(() => {
-    if (!open) abortRef.current?.abort();
-  }, [open]);
-
-  // The export surface follows the editor mode. Preserve the selected family
-  // while reopening, but never leave a static format in Animate mode (or an
-  // animation format in Design mode).
-  useEffect(() => {
-    if (!open) return;
-    setFormat((current) => {
-      if (animationMode) return isAnimation(current) ? current : 'mp4';
-      return isAnimation(current) ? 'png' : current;
-    });
-  }, [open, animationMode]);
-
   if (!project || !artboard) return null;
 
-  // Motion that the chosen animated format would lose (roadmap 1.2, Phase 1 §3).
-  const preflightFormat: AnimExportFormat | null = isAnimation(format)
-    ? format
-    : format === 'html' && htmlKind === 'editable' && animatable
-      ? 'html'
-      : null;
+  // Motion that HTML would lose (roadmap 1.2, Phase 1 §3).
   const preflightIssues =
-    preflightFormat && artboard
+    format === 'html' && htmlKind === 'editable' && animatable
       ? preflightForFormat(
-          animationPreflight(artboard, clipFps),
-          preflightFormat,
+          animationPreflight(artboard, project.clipSettings?.fps ?? 30),
+          'html',
         )
       : [];
   const blockingPreflight = preflightIssues.filter((issue) => issue.blocking);
-  const suggestedFormat = blockingPreflight.find(
-    (issue) => issue.suggest,
-  )?.suggest;
   const needsFallbackConsent =
-    blockingPreflight.length > 0 && acceptedFallback !== preflightFormat;
-  const switchToFormat = (next: AnimExportFormat) => {
-    if (next === 'html') return;
-    if (!animationMode) {
-      // MP4/GIF live in Animate mode; switching mode re-targets the dialog.
-      useWorkspaceStore.getState().setMode(project.id, 'animate');
-    }
-    setFormat(next);
-  };
-
-  const envelopeTooBig =
-    envelopeEstimate !== null && envelopeEstimate > thresholds.maxEnvelopeBytes;
+    blockingPreflight.length > 0 && !acceptedFallback;
 
   const transparentSupported = format === 'png' || format === 'webp';
   const qualitySupported = format === 'jpeg' || format === 'webp';
-  // Animation formats export the active artboard only (v1 clips are single
-  // artboard), so they ignore the artboard scope entirely.
-  const animLocaleTargets = localeTargets;
-  // For a multi-scene clip the exported dimensions/duration come from the whole
-  // sequence; otherwise from the single active artboard.
-  const animWidth =
-    hasClip && clipSequence ? clipSequence.width : artboard.width;
-  const animHeight =
-    hasClip && clipSequence ? clipSequence.height : artboard.height;
-  const sceneDurationMs =
-    hasClip && clipSequence
-      ? clipSequence.totalMs
-      : (artboard.timing?.duration ?? 5000);
-  const videoDims = evenDimensions(animWidth, animHeight);
-  const videoFrameCount = Math.max(
-    1,
-    Math.round((sceneDurationMs / 1000) * clipFps),
-  );
-  const gifPlan = planGifOutput(
-    animWidth,
-    animHeight,
-    clipFps,
-    sceneDurationMs,
-  );
-  const unsafeSize = isAnimation(format)
-    ? rasterBudgetError(animWidth, animHeight, 1)
-    : (isRaster(format) || format === 'html') &&
-      targets.some((target) =>
-        rasterBudgetError(target.width, target.height, pixelRatio),
-      );
-  const showIssue = (
-    issue: NonNullable<(typeof warnings)[number]['issue']>,
-  ) => {
-    if (issue.locale) setActiveContentLocale(project.id, issue.locale);
-    useSelectionStore.getState().setActiveArtboard(issue.artboardId);
-    useSelectionStore.getState().selectOne(issue.layerId);
-    useUiStore.getState().setOverviewMode(false);
-    window.dispatchEvent(new CustomEvent('calqo:inspect-layer'));
-    onClose();
-  };
-  const h264Usable = videoCaps ? isCodecUsable(videoCaps, 'h264') : false;
+  const unsafeSize =
+    (isRaster(format) || format === 'html') &&
+    targets.some((target) =>
+      rasterBudgetError(target.width, target.height, pixelRatio),
+    );
   // A batch spanning multiple artboards and/or content locales is bundled into a
   // single .zip so the browser never suppresses the follow-up downloads.
-  const totalOutputs = isAnimation(format)
-    ? animLocaleTargets.length
-    : targets.length * localeTargets.length;
+  const totalOutputs = targets.length * localeTargets.length;
   const bundling = totalOutputs > 1;
-  const animExt = format === 'mp4' ? 'mp4' : 'gif';
   const filename = bundling
     ? `${slug(project.name)}.zip`
-    : isAnimation(format)
-      ? hasClip
-        ? `${slug(project.name)}-clip.${animExt}`
-        : `${slug(project.name)}-${slug(artboard.name)}.${animExt}`
-      : format === 'html'
-        ? `${slug(project.name)}-${slug(artboard.name)}.html`
-        : format === 'svg'
-          ? `${slug(project.name)}-${slug(artboard.name)}.svg`
-          : rasterFilename(project.name, artboard.name, format, pixelRatio);
+    : format === 'html'
+      ? `${slug(project.name)}-${slug(artboard.name)}.html`
+      : format === 'svg'
+        ? `${slug(project.name)}-${slug(artboard.name)}.svg`
+        : rasterFilename(project.name, artboard.name, format, pixelRatio);
 
   const renderRaster = (
     target: CalqoArtboard,
@@ -578,116 +328,6 @@ export function ExportDialog({
   };
 
   /**
-   * Animated MP4/GIF export (plan §6.3). One clip per content locale, rendered
-   * sequentially so a 60 s multi-locale batch never holds every video at once.
-   * A single `AbortController` cancels the whole job; on cancel/error partial
-   * output is discarded (the frame loop cancels its encoder + disposes its
-   * scene). Multiple locales bundle into one ZIP (a single unblocked download).
-   */
-  const handleAnimatedExport = async () => {
-    if (format === 'mp4' && !h264Usable) {
-      setStatus(t('export.videoUnavailable'));
-      return;
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy(true);
-    setStatus(null);
-    setAnimProgress(null);
-    const collected: AnimExportWarning[] = [];
-    setAnimExportWarnings([]);
-    const projectSlug = slug(project.name);
-    const artboardSlug = slug(artboard.name);
-    try {
-      const sceneProject = {
-        ...project,
-        artboards: project.artboards.map((board) =>
-          carouselView(project, board),
-        ),
-      };
-      const sceneBoard = carouselView(project, artboard);
-      const stem = hasClip ? 'clip' : artboardSlug;
-      const render = async (locale: LocaleCode) => {
-        const dir = animLocaleTargets.length > 1 ? `${locale}/` : '';
-        const onProgress = (p: {
-          completedFrames: number;
-          totalFrames: number;
-        }) =>
-          setAnimProgress({ done: p.completedFrames, total: p.totalFrames });
-        if (format === 'mp4') {
-          const result = hasClip
-            ? await exportAnimatedSceneVideo({
-                project: sceneProject,
-                locale,
-                codec: 'h264',
-                signal: controller.signal,
-                onProgress,
-              })
-            : await exportAnimatedVideo({
-                project: sceneProject,
-                artboard: sceneBoard,
-                locale,
-                codec: 'h264',
-                signal: controller.signal,
-                onProgress,
-              });
-          collected.push(...result.warnings);
-          if (!result.blob) throw new Error('The encoder returned no file');
-          return {
-            name: `${dir}${projectSlug}-${stem}.mp4`,
-            blob: result.blob,
-          };
-        } else {
-          const result = hasClip
-            ? await exportAnimatedSceneGif({
-                project: sceneProject,
-                locale,
-                signal: controller.signal,
-                onProgress,
-              })
-            : await exportAnimatedGif({
-                project: sceneProject,
-                artboard: sceneBoard,
-                locale,
-                signal: controller.signal,
-                onProgress,
-              });
-          collected.push(...result.warnings);
-          return {
-            name: `${dir}${projectSlug}-${stem}.gif`,
-            blob: result.blob,
-          };
-        }
-      };
-      await saveOutputs(
-        animLocaleTargets.map((locale) => () => render(locale)),
-        `${projectSlug}.zip`,
-        controller.signal,
-      );
-      // Merge pre-export config notes (codec/dimension) with runtime warnings.
-      const configWarnings =
-        format === 'mp4' && videoCaps
-          ? mp4ConfigWarnings(videoCaps, 'h264', animWidth, animHeight)
-          : [];
-      setAnimExportWarnings(
-        dedupeAnimWarnings([...configWarnings, ...collected]),
-      );
-      setStatus(t('export.done'));
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        setStatus(t('export.videoCancelled'));
-      } else {
-        console.error('[Calqo] animated export failed', error);
-        setStatus(t('export.failed'));
-      }
-    } finally {
-      abortRef.current = null;
-      setBusy(false);
-      setAnimProgress(null);
-    }
-  };
-
-  /**
    * Neutral animation-package export (plan §11 / AN-3.4): the active animated
    * artboard as a ZIP of index.html + assets + manifest.json + README.md, one
    * package per content locale, bundled together when more than one is selected.
@@ -735,10 +375,6 @@ export function ExportDialog({
 
   const handleExport = async () => {
     setSavedPath(null);
-    if (isAnimation(format)) {
-      await handleAnimatedExport();
-      return;
-    }
     if (
       format === 'html' &&
       htmlKind === 'editable' &&
@@ -851,44 +487,38 @@ export function ExportDialog({
       />
 
       <div className="space-y-4">
-        <Field label={t('export.format')}>
-          <GlassSegmentedControl<Format | 'pdf'>
-            ariaLabel={t('export.format')}
-            className="flex w-full flex-wrap [&>button]:flex-1"
-            value={pages ? 'pdf' : format}
-            onChange={(value) => {
-              setPagesChosen(value === 'pdf');
-              if (value !== 'pdf') setFormat(value);
-            }}
-            options={
-              animationMode
-                ? [
-                    {
-                      value: 'mp4',
-                      label: 'MP4',
-                      disabled: !animatable,
-                      disabledReason: t('export.videoNotAnimated'),
-                    },
-                    {
-                      value: 'gif',
-                      label: 'GIF',
-                      disabled: !animatable,
-                      disabledReason: t('export.videoNotAnimated'),
-                    },
-                  ]
-                : [
-                    { value: 'png', label: 'PNG' },
-                    { value: 'jpeg', label: 'JPG' },
-                    { value: 'webp', label: 'WebP' },
-                    { value: 'svg', label: 'SVG' },
-                    { value: 'pdf', label: 'PDF' },
-                    { value: 'html', label: 'HTML' },
-                  ]
-            }
-          />
-        </Field>
+        {animationMode ? (
+          checking && (
+            <MotionExport
+              key={project.id}
+              project={project}
+              artboard={artboard}
+              onClose={onClose}
+            />
+          )
+        ) : (
+          <Field label={t('export.format')}>
+            <GlassSegmentedControl<Format | 'pdf'>
+              ariaLabel={t('export.format')}
+              className="flex w-full flex-wrap [&>button]:flex-1"
+              value={pages ? 'pdf' : format}
+              onChange={(value) => {
+                setPagesChosen(value === 'pdf');
+                if (value !== 'pdf') setFormat(value);
+              }}
+              options={[
+                { value: 'png', label: 'PNG' },
+                { value: 'jpeg', label: 'JPG' },
+                { value: 'webp', label: 'WebP' },
+                { value: 'svg', label: 'SVG' },
+                { value: 'pdf', label: 'PDF' },
+                { value: 'html', label: 'HTML' },
+              ]}
+            />
+          </Field>
+        )}
 
-        {pages ? (
+        {animationMode ? null : pages ? (
           <PageExport
             key={artboard.id}
             project={project}
@@ -897,55 +527,6 @@ export function ExportDialog({
           />
         ) : (
           <>
-            {animationMode && !animatable && (
-              <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2 text-[11px] text-[#B7791F]">
-                {t('export.videoNotAnimated')}
-              </div>
-            )}
-
-            {isAnimation(format) && animatable && (
-              <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2 text-[11px] text-[var(--calqo-text-3)]">
-                {format === 'mp4' ? (
-                  <>
-                    <p className="text-[var(--calqo-text-2)]">
-                      {t('export.videoSummary', {
-                        width: videoDims.width,
-                        height: videoDims.height,
-                        fps: clipFps,
-                        seconds: (sceneDurationMs / 1000).toFixed(1),
-                        frames: videoFrameCount,
-                      })}
-                    </p>
-                    <p className="mt-0.5">{t('export.codecH264')}</p>
-                    {videoCaps && !h264Usable && (
-                      <p className="mt-1 text-[#B7791F]">
-                        {t('export.videoUnavailable')}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[var(--calqo-text-2)]">
-                      {t('export.videoSummary', {
-                        width: gifPlan.width,
-                        height: gifPlan.height,
-                        fps: gifPlan.fps,
-                        seconds: (gifPlan.durationMs / 1000).toFixed(1),
-                        frames: gifPlan.frameCount,
-                      })}
-                    </p>
-                    <p className="mt-0.5">
-                      {t('export.gifCapsHint', {
-                        seconds: GIF_CAPS.maxDurationMs / 1000,
-                        size: GIF_CAPS.maxLongEdge,
-                        fps: GIF_CAPS.maxFps,
-                      })}
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
-
             {(isRaster(format) || format === 'html') && (
               <Field label={t('export.scale')}>
                 <GlassSegmentedControl<Scale>
@@ -1040,24 +621,22 @@ export function ExportDialog({
               </Field>
             )}
 
-            {!isAnimation(format) && (
-              <Field label={t('export.scope')}>
-                <GlassSegmentedControl<Scope>
-                  ariaLabel={t('export.scope')}
-                  value={scope}
-                  onChange={setScope}
-                  options={[
-                    { value: 'active', label: t('export.activeArtboard') },
-                    {
-                      value: 'all',
-                      label: t('export.allArtboards', {
-                        count: project.artboards.length,
-                      }),
-                    },
-                  ]}
-                />
-              </Field>
-            )}
+            <Field label={t('export.scope')}>
+              <GlassSegmentedControl<Scope>
+                ariaLabel={t('export.scope')}
+                value={scope}
+                onChange={setScope}
+                options={[
+                  { value: 'active', label: t('export.activeArtboard') },
+                  {
+                    value: 'all',
+                    label: t('export.allArtboards', {
+                      count: project.artboards.length,
+                    }),
+                  },
+                ]}
+              />
+            </Field>
 
             {project.contentLocales.length > 1 && (
               <Field label={t('export.localeScope')}>
@@ -1107,85 +686,15 @@ export function ExportDialog({
                 {t('export.unsafeSize')}
               </p>
             )}
-            {(warnings.length > 0 ||
-              envelopeTooBig ||
-              missingAssetCount > 0) && (
-              <div className="rounded-[var(--calqo-radius-sm)] border border-[#E8B339]/40 bg-[#E8B339]/10 px-3 py-2">
-                <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#B7791F]">
-                  <AlertTriangle size={12} />
-                  {t('export.warnings')}
-                </p>
-                <ul className="space-y-0.5">
-                  {warnings.map((w) => (
-                    <li
-                      key={w.key}
-                      className="text-[11px] text-[var(--calqo-text-2)]"
-                    >
-                      {w.message}
-                      {w.issue && (
-                        <button
-                          type="button"
-                          onClick={() => showIssue(w.issue!)}
-                          className="ml-2 text-[var(--calqo-accent)] hover:underline"
-                        >
-                          {t('export.showLayer')}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                  {envelopeTooBig && envelopeEstimate !== null && (
-                    <li className="text-[11px] text-[var(--calqo-text-2)]">
-                      {t('export.warnEnvelopeSize', {
-                        size: (envelopeEstimate / (1024 * 1024)).toFixed(0),
-                      })}
-                    </li>
-                  )}
-                  {envelopeTooBig && envelopeContributors.length > 0 && (
-                    <li className="text-[11px] text-[var(--calqo-text-2)]">
-                      {t('export.warnEnvelopeContributors', {
-                        names: envelopeContributors.join(', '),
-                      })}
-                    </li>
-                  )}
-                </ul>
-                <div className="mt-1.5 flex flex-wrap gap-3">
-                  {missingAssetCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setToolDialog({ kind: 'media' })}
-                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                    >
-                      {t('repairAssets.open')}
-                    </button>
-                  )}
-                  {envelopeTooBig && (
-                    <button
-                      type="button"
-                      onClick={() => setOptimizeAssetsOpen(true)}
-                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                    >
-                      {t('optimizeAssets.open')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {reviewCount > 0 && (
-              <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--calqo-text-2)]">
-                <ClipboardCheck size={12} aria-hidden="true" />
-                {t('export.reviewIssues', { count: reviewCount })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    useUiStore.getState().setReviewOpen(true);
-                    onClose();
-                  }}
-                  className="font-medium text-[var(--calqo-accent)] hover:underline"
-                >
-                  {t('resize.openReview')}
-                </button>
-              </p>
+            {checking && (
+              <ExportChecks
+                project={project}
+                targets={targets}
+                locales={localeTargets}
+                exportingAll={scope === 'all'}
+                svg={format === 'svg'}
+                onClose={onClose}
+              />
             )}
 
             {fidelityNotes.length > 0 &&
@@ -1242,60 +751,38 @@ export function ExportDialog({
                 </ul>
                 {blockingPreflight.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    {suggestedFormat && suggestedFormat !== preflightFormat && (
-                      <button
-                        type="button"
-                        onClick={() => switchToFormat(suggestedFormat)}
-                        className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
-                      >
-                        {t('export.preflight.switchTo', {
-                          format: suggestedFormat.toUpperCase(),
-                        })}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        // Video lives in Animate mode.
+                        useWorkspaceStore
+                          .getState()
+                          .setMode(project.id, 'animate')
+                      }
+                      className="text-[11px] font-medium text-[var(--calqo-accent)] hover:underline"
+                    >
+                      {t('export.preflight.switchTo', { format: 'MP4' })}
+                    </button>
                     <label className="flex items-center gap-1.5 text-[11px] text-[var(--calqo-text-2)]">
                       <input
                         type="checkbox"
-                        checked={acceptedFallback === preflightFormat}
+                        checked={acceptedFallback}
                         onChange={(event) =>
-                          setAcceptedFallback(
-                            event.target.checked ? preflightFormat : null,
-                          )
+                          setAcceptedFallback(event.target.checked)
                         }
                         className="accent-[var(--calqo-accent)]"
                       />
-                      {t(`export.preflight.accept.${preflightFormat}`)}
+                      {t('export.preflight.accept.html')}
                     </label>
                   </div>
                 )}
-              </div>
-            )}
-
-            {animExportWarnings.length > 0 && isAnimation(format) && (
-              <div className="rounded-[var(--calqo-radius-sm)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass-thin)] px-3 py-2">
-                <p className="mb-1 text-[11px] font-semibold text-[var(--calqo-text-2)]">
-                  {t('export.animWarningsTitle')}
-                </p>
-                <ul className="max-h-28 space-y-0.5 overflow-y-auto calqo-scroll">
-                  {animExportWarnings.map((w) => (
-                    <li
-                      key={animWarningIdentity(w)}
-                      className="text-[11px] text-[var(--calqo-text-3)]"
-                    >
-                      {asTranslate(t)(
-                        `export.animWarnings.${w.code}`,
-                        w.params,
-                      )}
-                    </li>
-                  ))}
-                </ul>
               </div>
             )}
           </>
         )}
       </div>
 
-      {!pages && (
+      {!pages && !animationMode && (
         <footer className="mt-5 flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[12px] text-[var(--calqo-text-3)]">
             {status && (
@@ -1331,13 +818,8 @@ export function ExportDialog({
                 {t('export.copySnippet')}
               </GlassButton>
             )}
-            {busy && (abortRef.current || stillAbortRef.current) && (
-              <GlassButton
-                onClick={() => {
-                  abortRef.current?.abort();
-                  stillAbortRef.current?.abort();
-                }}
-              >
+            {busy && stillAbortRef.current && (
+              <GlassButton onClick={() => stillAbortRef.current?.abort()}>
                 {t('export.videoCancel')}
               </GlassButton>
             )}
@@ -1350,23 +832,14 @@ export function ExportDialog({
               <GlassButton
                 variant="primary"
                 onClick={handleExport}
-                disabled={
-                  busy ||
-                  unsafeSize ||
-                  needsFallbackConsent ||
-                  (isAnimation(format) && !animatable) ||
-                  (format === 'mp4' && videoCaps !== null && !h264Usable)
-                }
+                disabled={busy || unsafeSize || needsFallbackConsent}
                 loading={busy}
               >
                 {!busy && <Download size={14} />}
                 {busy
-                  ? animationBusyLabel(
-                      format,
-                      animProgress,
-                      progress,
-                      asTranslate(t),
-                    )
+                  ? progress && progress.total > 1
+                    ? t('export.workingCount', progress)
+                    : t('export.working')
                   : t('export.download')}
               </GlassButton>
             )}
@@ -1374,23 +847,6 @@ export function ExportDialog({
         </footer>
       )}
     </ModalOverlay>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-[110px_1fr] items-center gap-3">
-      <span className="text-[12px] font-medium text-[var(--calqo-text-2)]">
-        {label}
-      </span>
-      <div className="min-w-0">{children}</div>
-    </div>
   );
 }
 
@@ -1402,37 +858,6 @@ function slug(value: string): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'calqo'
   );
-}
-
-/** De-duplicate structured animation warnings by their identity. */
-function dedupeAnimWarnings(
-  warnings: AnimExportWarning[],
-): AnimExportWarning[] {
-  return [
-    ...new Map(warnings.map((w) => [animWarningIdentity(w), w])).values(),
-  ];
-}
-
-/** The primary button's busy label: per-frame progress for animation, the
- * batch counter for static exports, or the generic spinner. */
-function animationBusyLabel(
-  format: Format,
-  animProgress: { done: number; total: number } | null,
-  progress: { done: number; total: number } | null,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  if (isAnimation(format)) {
-    if (animProgress) {
-      return t('export.videoRendering', {
-        done: animProgress.done,
-        total: animProgress.total,
-      });
-    }
-    return t('export.videoEncoding');
-  }
-  return progress && progress.total > 1
-    ? t('export.workingCount', { done: progress.done, total: progress.total })
-    : t('export.working');
 }
 
 function formatHtmlWarning(

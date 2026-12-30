@@ -30,7 +30,12 @@ export function collectCanvasFontFaces(
 ): CanvasFontFace[] {
   const faces = new Map<string, CanvasFontFace>();
   for (const layer of flattenLayers(artboard.layers)) {
-    if (layer.type !== 'text' && layer.type !== 'list') continue;
+    if (
+      layer.type !== 'text' &&
+      layer.type !== 'list' &&
+      layer.type !== 'chart'
+    )
+      continue;
     const face = {
       family: layer.style.fontFamily,
       weight: layer.style.fontWeight,

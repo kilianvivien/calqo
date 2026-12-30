@@ -60,6 +60,7 @@ pub fn agent_list() -> Value {
 
 struct Running {
     id: String,
+    window: String,
     child: Child,
     input: mpsc::SyncSender<String>,
     listener: server::ServerHandle,
@@ -81,13 +82,21 @@ impl Drop for Running {
 }
 
 #[derive(Default)]
-pub struct Host(Mutex<Option<Running>>);
+/// One agent for each window.
+pub struct Host(Mutex<Vec<Running>>);
 
 pub fn init(app: &AppHandle) {
     app.manage(Host::default());
 }
 pub fn shutdown(app: &AppHandle) {
-    app.state::<Host>().0.lock().unwrap().take();
+    app.state::<Host>().0.lock().unwrap().clear();
+}
+pub fn release(app: &AppHandle, window: &str) {
+    app.state::<Host>()
+        .0
+        .lock()
+        .unwrap()
+        .retain(|running| running.window != window);
 }
 
 const LIMIT: u64 = 32 * 1024 * 1024;
@@ -127,6 +136,7 @@ fn image_roots(agent: &str, cwd: &std::path::Path) -> Vec<PathBuf> {
 #[tauri::command]
 pub async fn agent_start(
     app: AppHandle,
+    window: tauri::WebviewWindow,
     mcp: State<'_, McpShared>,
     host: State<'_, Host>,
     agent: String,
@@ -175,7 +185,12 @@ pub async fn agent_start(
         builder.mode(0o700);
     }
     builder.create(&cwd).map_err(|e| e.to_string())?;
-    let bridge = Arc::new(mcp.bridge.scoped(id.clone(), image_roots(&agent, &cwd)));
+    let label = window.label().to_owned();
+    let bridge = Arc::new(mcp.bridge.scoped(
+        id.clone(),
+        image_roots(&agent, &cwd),
+        label.clone(),
+    ));
     let listener = match server::start_server(None, bridge, token.clone(), 0).await {
         Ok(listener) => listener,
         Err(e) => {
@@ -185,7 +200,7 @@ pub async fn agent_start(
     };
     let port = listener.port;
     let mut current = host.0.lock().unwrap();
-    if current.is_some() {
+    if current.iter().any(|running| running.window == label) {
         listener.shutdown();
         let _ = std::fs::remove_dir(&cwd);
         return Err("busy".into());
@@ -204,8 +219,9 @@ pub async fn agent_start(
     let mut stdin = child.stdin.take().unwrap();
     let stdout = child.stdout.take().unwrap();
     let (input, rx) = mpsc::sync_channel::<String>(16);
-    *current = Some(Running {
+    current.push(Running {
         id: id.clone(),
+        window: label.clone(),
         child,
         input,
         listener,
@@ -220,11 +236,19 @@ pub async fn agent_start(
     });
     std::thread::spawn(move || {
         read_frames(stdout, |message| {
-            app.emit_to("main", "agent-frame", json!({"id":id,"message":message}))
-                .is_ok()
+            app.emit_to(
+                label.as_str(),
+                "agent-frame",
+                json!({"id":id,"message":message}),
+            )
+            .is_ok()
         });
         stop(&app.state::<Host>(), &id);
-        let _ = app.emit_to("main", "agent-frame", json!({"id":id,"message":null}));
+        let _ = app.emit_to(
+            label.as_str(),
+            "agent-frame",
+            json!({"id":id,"message":null}),
+        );
     });
     Ok(json!({"cwd":cwd,"port":port,"token":token}))
 }
@@ -236,15 +260,12 @@ pub fn agent_send(host: State<'_, Host>, id: String, message: Value) -> Result<(
         return Err("invalid frame".into());
     }
     let current = host.0.lock().unwrap();
-    let running = current.as_ref().filter(|p| p.id == id).ok_or("closed")?;
+    let running = current.iter().find(|p| p.id == id).ok_or("closed")?;
     running.input.try_send(line).map_err(|_| "closed".into())
 }
 
 fn stop(host: &Host, id: &str) {
-    let mut current = host.0.lock().unwrap();
-    if current.as_ref().is_some_and(|p| p.id == id) {
-        current.take();
-    }
+    host.0.lock().unwrap().retain(|p| p.id != id);
 }
 
 #[tauri::command]

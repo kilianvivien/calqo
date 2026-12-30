@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
-import type { Easing } from '@/lib/schema';
-import { getEasingFn } from '@/editor/animation/easing';
+import type { Easing, EasingName } from '@/lib/schema';
+import { getEasingFn, sameEasing } from '@/editor/animation/easing';
 import { cn } from '@/lib/utils/cn';
+import { CurveEditor, SpringEditor, StepsEditor } from './CustomEasingEditor';
+import { DEFAULT_SPRING, DEFAULT_STEPS, curveFrom } from './customEasing';
 
-const EASINGS: Easing[] = [
+const EASINGS: EasingName[] = [
   'linear',
   'ease-in',
   'ease-out',
@@ -70,10 +72,8 @@ export function EasingCurve({
 }
 
 /**
- * Curve editor for an easing (roadmap 1.2, Phase 1 §2). It previews every
- * supported curve and offers a reset to the default. Free-form Bézier curves
- * stay disabled until they round-trip through the schema, MCP and exporters
- * (see docs/plan.md, Phase 1 §2 notes).
+ * Curve editor for an easing. It previews the named curves, lets people shape
+ * their own curve or spring, and offers a reset to the default.
  */
 export function EasingPicker({
   value,
@@ -89,7 +89,39 @@ export function EasingPicker({
   const { t } = useTranslation('editor');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const name = t(
+    `animate.easings.${typeof value === 'string' ? value : value.type}`,
+  );
+  const options: { key: string; easing: Easing; selected: boolean }[] = [
+    ...EASINGS.map((easing) => ({
+      key: easing,
+      easing,
+      selected: easing === value,
+    })),
+    {
+      key: 'bezier',
+      easing: curveFrom(value),
+      selected: typeof value === 'object' && value.type === 'bezier',
+    },
+    {
+      key: 'spring',
+      easing:
+        typeof value === 'object' && value.type === 'spring'
+          ? value
+          : DEFAULT_SPRING,
+      selected: typeof value === 'object' && value.type === 'spring',
+    },
+    {
+      key: 'steps',
+      easing:
+        typeof value === 'object' && value.type === 'steps'
+          ? value
+          : DEFAULT_STEPS,
+      selected: typeof value === 'object' && value.type === 'steps',
+    },
+  ];
 
   useEffect(() => {
     if (!open) return;
@@ -100,11 +132,17 @@ export function EasingPicker({
     return () => window.removeEventListener('pointerdown', onDown);
   }, [open]);
 
+  // The editor of a curve or spring can end below the edge of the panel.
+  const kind = typeof value === 'string' ? 'named' : value.type;
+  useEffect(() => {
+    if (open) popoverRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, kind]);
+
   return (
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label={`${label}: ${t(`animate.easings.${value}`)}`}
+        aria-label={`${label}: ${name}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -116,11 +154,12 @@ export function EasingPicker({
           size={22}
           className="text-[var(--calqo-accent)]"
         />
-        {t(`animate.easings.${value}`)}
+        {name}
       </button>
       {open && (
         <div
-          className="absolute right-0 top-full z-30 mt-1 w-[220px] rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-glass)] p-2 shadow-lg backdrop-blur"
+          ref={popoverRef}
+          className="absolute right-0 top-full z-30 mt-1 w-[220px] rounded-[var(--calqo-radius-md)] border border-[var(--calqo-divider)] bg-[var(--calqo-surface-modal)] p-2 shadow-lg"
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation();
@@ -134,33 +173,42 @@ export function EasingPicker({
             aria-label={label}
             className="grid grid-cols-3 gap-1"
           >
-            {EASINGS.map((easing) => (
+            {options.map(({ key, easing, selected }) => (
               <button
-                key={easing}
+                key={key}
                 type="button"
                 role="option"
-                aria-selected={easing === value}
+                aria-selected={selected}
                 onClick={() => {
-                  onChange(easing);
-                  setOpen(false);
+                  if (!selected) onChange(easing);
+                  // A custom curve or spring still has to be shaped.
+                  if (typeof easing === 'string') setOpen(false);
                 }}
                 className={cn(
                   'flex flex-col items-center gap-0.5 rounded-[var(--calqo-radius-sm)] border px-1 py-1 text-[10px]',
-                  easing === value
+                  selected
                     ? 'border-[var(--calqo-accent)] bg-[var(--calqo-accent-soft)] text-[var(--calqo-accent)]'
                     : 'border-transparent text-[var(--calqo-text-2)] hover:bg-[var(--calqo-hover)]',
                 )}
               >
                 <EasingCurve easing={easing} size={36} />
                 <span className="truncate">
-                  {t(`animate.easings.${easing}`)}
+                  {t(`animate.easings.${key}`)}
                 </span>
               </button>
             ))}
           </div>
+          {typeof value === 'object' &&
+            (value.type === 'bezier' ? (
+              <CurveEditor value={value} onChange={onChange} />
+            ) : value.type === 'spring' ? (
+              <SpringEditor value={value} onChange={onChange} />
+            ) : (
+              <StepsEditor value={value} onChange={onChange} />
+            ))}
           <button
             type="button"
-            disabled={value === defaultValue}
+            disabled={sameEasing(value, defaultValue)}
             onClick={() => {
               onChange(defaultValue);
               setOpen(false);

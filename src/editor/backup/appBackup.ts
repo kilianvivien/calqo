@@ -9,6 +9,7 @@ import {
   library,
   starterLibrary,
   storage,
+  versions,
   BRAND_ASSET_SCOPE,
 } from '@/lib/adapters';
 import type {
@@ -17,11 +18,15 @@ import type {
   LibraryItemRecord,
   StarterRecord,
 } from '@/lib/adapters';
+import { safeImportProject, type CalqoProject } from '@/lib/schema';
 import { createId } from '@/lib/utils/ids';
+import { remapProjectAssetIds } from '@/editor/assets/assetRemap';
+import { MAX_VERSION_NAME } from '@/editor/versions/versionService';
 import { APP_VERSION } from '@/lib/appInfo';
 import { normalizeAiSettings, type AiSettings } from '@/editor/ai/aiSettings';
 import {
   buildCalqoFile,
+  collectEnvelopeAssets,
   dataUrlToBlob,
   restoreEnvelope,
 } from '@/editor/export/calqoFile';
@@ -41,7 +46,7 @@ export interface CalqoBackup {
   app: 'calqo';
   appVersion: string;
   createdAt: string;
-  projects: CalqoFile[];
+  projects: BackupProject[];
   settings: Record<string, unknown>;
   localStorage: Record<string, string>;
   /** Brand Lite profiles with their logo blobs inlined (never API keys). */
@@ -51,6 +56,19 @@ export interface CalqoBackup {
   starters?: StarterRecord[];
   /** The local component and asset library (1.2), assets inlined. */
   library?: LibraryItemRecord[];
+}
+
+/** A project with its named versions (1.4). `versionAssets` has the files that
+ * only a version still uses. */
+export interface BackupProject extends CalqoFile {
+  versions?: {
+    name: string;
+    createdAt: string;
+    auto?: boolean;
+    thumbnail?: string;
+    project: CalqoProject;
+  }[];
+  versionAssets?: CalqoFile['assets'];
 }
 
 export interface BackupBrandProfile {
@@ -120,13 +138,36 @@ function scrubAiSettings(value: unknown): AiSettings {
   return normalized;
 }
 
+async function backupProject(project: CalqoProject): Promise<BackupProject> {
+  const file: BackupProject = await buildCalqoFile(project);
+  const records = await versions.list(project.id);
+  if (!records.length) return file;
+  file.versions = [];
+  const refs = new Map<string, CalqoProject['assets'][number]>();
+  for (const { id, name, createdAt, auto, thumbnail } of records) {
+    // One damaged version must not stop the backup of everything else.
+    const content = await versions.read(id).catch((error: unknown) => {
+      console.error('[Calqo] a version was left out of the backup', error);
+      return null;
+    });
+    if (!content) continue;
+    file.versions.push({ name, createdAt, auto, thumbnail, project: content });
+    for (const ref of content.assets) refs.set(ref.id, ref);
+  }
+  for (const { id } of project.assets) refs.delete(id);
+  file.versionAssets = await collectEnvelopeAssets({
+    assets: [...refs.values()],
+  });
+  return file;
+}
+
 /** Build a full backup of projects, settings, and UI preferences. */
 export async function buildAppBackup(): Promise<CalqoBackup> {
   const summaries = await storage.listProjects();
-  const projects: CalqoFile[] = [];
+  const projects: BackupProject[] = [];
   for (const summary of summaries) {
     const project = await storage.getProject(summary.id);
-    if (project) projects.push(await buildCalqoFile(project));
+    if (project) projects.push(await backupProject(project));
   }
 
   const settings: Record<string, unknown> = {};
@@ -201,7 +242,7 @@ const jsonBytes = (value: unknown) => new Blob([JSON.stringify(value)]).size;
 export function splitBackup(
   backup: CalqoBackup,
   limit: number = DOCUMENT_LIMITS.fileBytes,
-): { parts: CalqoBackup[]; tooLarge: string[] } {
+): { parts: CalqoBackup[]; tooLarge: string[]; withoutVersions: string[] } {
   const empty: CalqoBackup = {
     kind: backup.kind,
     formatVersion: backup.formatVersion,
@@ -214,10 +255,18 @@ export function splitBackup(
   };
   const parts: CalqoBackup[] = [{ ...backup, projects: [] }];
   const tooLarge: string[] = [];
+  const withoutVersions: string[] = [];
   let size = jsonBytes(parts[0]);
-  for (const file of backup.projects) {
+  for (let file of backup.projects) {
     // One more byte for the comma.
-    const added = jsonBytes(file) + 1;
+    let added = jsonBytes(file) + 1;
+    // The project itself matters more than its versions.
+    if (jsonBytes(empty) + added > limit && file.versions) {
+      const { versions: _, versionAssets: __, ...alone } = file;
+      file = alone;
+      added = jsonBytes(file) + 1;
+      withoutVersions.push(file.project.name);
+    }
     if (jsonBytes(empty) + added > limit) tooLarge.push(file.project.name);
     if (size + added > limit) {
       parts.push({ ...empty, projects: [] });
@@ -226,7 +275,7 @@ export function splitBackup(
     parts.at(-1)!.projects.push(file);
     size += added;
   }
-  return { parts, tooLarge };
+  return { parts, tooLarge, withoutVersions };
 }
 
 /** Download everything as one `.calqobackup` file, or as several when one
@@ -235,9 +284,10 @@ export async function downloadAppBackup(): Promise<{
   projects: number;
   files: number;
   tooLarge: string[];
+  withoutVersions: string[];
 }> {
   const backup = await buildAppBackup();
-  const { parts, tooLarge } = splitBackup(backup);
+  const { parts, tooLarge, withoutVersions } = splitBackup(backup);
   const date = backup.createdAt.slice(0, 10);
   for (const [index, part] of parts.entries()) {
     const number = parts.length > 1 ? `-${index + 1}-${parts.length}` : '';
@@ -246,7 +296,12 @@ export async function downloadAppBackup(): Promise<{
       `calqo-backup-${date}${number}.${BACKUP_EXTENSION}`,
     );
   }
-  return { projects: backup.projects.length, files: parts.length, tooLarge };
+  return {
+    projects: backup.projects.length,
+    files: parts.length,
+    tooLarge,
+    withoutVersions,
+  };
 }
 
 function isBackup(value: unknown): value is CalqoBackup {
@@ -276,9 +331,72 @@ export function parseBackup(text: string): CalqoBackup {
 
 /** Persist one project envelope to storage under a fresh id, cloning its assets
  * under fresh ids too. Does not open the project. */
-async function restoreProject(file: CalqoFile): Promise<void> {
-  const project = await restoreEnvelope(file.project, file);
+async function restoreProject(file: BackupProject): Promise<void> {
+  const ids = new Map<string, string>();
+  const project = await restoreEnvelope(
+    file.project,
+    file,
+    false,
+    undefined,
+    ids,
+  );
   await storage.saveProject(project);
+  await restoreVersions(project.id, file, ids);
+}
+
+/** Versions come back after their project, and use the copies of its files. */
+async function restoreVersions(
+  projectId: string,
+  file: BackupProject,
+  ids: Map<string, string>,
+): Promise<void> {
+  if (!Array.isArray(file.versions)) return;
+  const inline = new Map(
+    (Array.isArray(file.versionAssets) ? file.versionAssets : []).map(
+      (asset) => [asset?.id, asset],
+    ),
+  );
+  for (const saved of file.versions) {
+    try {
+      const result = safeImportProject(saved.project);
+      if (!result.ok) throw new Error(result.error);
+      for (const ref of result.project.assets) {
+        if (ids.has(ref.id)) continue;
+        const id = createId('asset');
+        ids.set(ref.id, id);
+        const asset = inline.get(ref.id);
+        if (!asset) continue;
+        const blob = await dataUrlToBlob(asset.dataUrl);
+        if (blob.type !== ref.mimeType)
+          throw new Error('Embedded asset type does not match its manifest.');
+        await assetStorage.restoreAsset(
+          projectId,
+          { ...ref, id, storageKey: id },
+          blob,
+        );
+      }
+      const project = remapProjectAssetIds(result.project, ids);
+      await versions.save(
+        {
+          id: createId('version'),
+          projectId,
+          name: String(saved.name).slice(0, MAX_VERSION_NAME),
+          createdAt: Number.isNaN(Date.parse(saved.createdAt))
+            ? new Date().toISOString()
+            : saved.createdAt,
+          boards: project.artboards.length,
+          ...(saved.auto === true && { auto: true }),
+          ...(/^data:image\/png;base64,/.test(saved.thumbnail ?? '') && {
+            thumbnail: saved.thumbnail,
+          }),
+        },
+        { ...project, id: projectId },
+      );
+    } catch (error) {
+      // The project is back; one damaged version must not undo that.
+      console.error('[Calqo] a version could not be restored', error);
+    }
+  }
 }
 
 export interface RestoreResult {

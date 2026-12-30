@@ -2,10 +2,12 @@ import {
   ANIM_CAPS,
   TEXT_PRESET_KINDS,
   EMPHASIS_PRESET_KINDS,
+  PRESET_STRENGTH,
   ENTER_EXIT_PRESET_KINDS,
   type Easing,
   type PresetInstance,
   type PresetKind,
+  type RevealSplit,
 } from '@/lib/schema';
 
 /** Animation slot a preset can occupy. */
@@ -16,6 +18,7 @@ export type PresetDirection = 'up' | 'down' | 'left' | 'right';
  * (text reveals, which are layout-dependent, are deferred to AN-3). */
 export type PresetLayerKind =
   | 'text'
+  | 'chart'
   | 'shape'
   | 'image'
   | 'svg'
@@ -31,6 +34,8 @@ export interface PresetMeta {
   directional: boolean;
   /** Reads a `distance` (slide / rise / float travel). */
   usesDistance: boolean;
+  /** Reads a `strength` (how far it scales, tilts, dims or blurs). */
+  usesStrength: boolean;
   /** Emphasis loops that must settle to identity at the window end. */
   repeats: boolean;
   allowedLayerKinds: readonly PresetLayerKind[] | 'all';
@@ -50,12 +55,24 @@ const ALL_KINDS: readonly PresetLayerKind[] | 'all' = 'all';
 export const MIN_EMPHASIS_PERIOD_MS = 334;
 
 export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
+  // --- charts ---------------------------------------------------------------
+  grow: {
+    kind: 'grow',
+    slots: ['enter'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ['chart'],
+    defaults: { duration: 1200, delay: 0, easing: 'ease-out' },
+  },
   // --- enter / exit ---------------------------------------------------------
   fade: {
     kind: 'fade',
     slots: ['enter', 'exit'],
     directional: false,
     usesDistance: false,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 500, delay: 0, easing: 'ease-out' },
@@ -65,6 +82,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter', 'exit'],
     directional: true,
     usesDistance: true,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: {
@@ -80,6 +98,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter', 'exit'],
     directional: false,
     usesDistance: false,
+    usesStrength: true,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 500, delay: 0, easing: 'overshoot' },
@@ -89,6 +108,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter', 'exit'],
     directional: true,
     usesDistance: true,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: {
@@ -104,6 +124,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter', 'exit'],
     directional: true,
     usesDistance: false,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 600, delay: 0, direction: 'left', easing: 'ease-in-out' },
@@ -113,9 +134,76 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter', 'exit'],
     directional: false,
     usesDistance: false,
+    usesStrength: true,
     repeats: false,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 600, delay: 0, easing: 'ease-out' },
+  },
+  toss: {
+    kind: 'toss',
+    slots: ['enter', 'exit'],
+    directional: true,
+    usesDistance: true,
+    usesStrength: true,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: {
+      duration: 700,
+      delay: 0,
+      direction: 'down',
+      distance: 240,
+      easing: { type: 'spring', bounce: 0.35 },
+    },
+  },
+  zoom: {
+    kind: 'zoom',
+    slots: ['enter', 'exit'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 600, delay: 0, easing: 'ease-out' },
+  },
+  flicker: {
+    kind: 'flicker',
+    slots: ['enter', 'emphasis', 'exit'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 1000, delay: 0, easing: 'linear' },
+  },
+  flip: {
+    kind: 'flip',
+    slots: ['enter', 'exit'],
+    directional: true,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: {
+      duration: 800,
+      delay: 0,
+      direction: 'left',
+      easing: { type: 'spring', bounce: 0.15 },
+    },
+  },
+  fold: {
+    kind: 'fold',
+    slots: ['enter', 'exit'],
+    directional: true,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: false,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: {
+      duration: 900,
+      delay: 0,
+      direction: 'down',
+      easing: { type: 'spring', bounce: 0.3 },
+    },
   },
   // --- emphasis -------------------------------------------------------------
   pulse: {
@@ -123,6 +211,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['emphasis'],
     directional: false,
     usesDistance: false,
+    usesStrength: true,
     repeats: true,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 900, delay: 0, easing: 'ease-in-out' },
@@ -132,6 +221,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['emphasis'],
     directional: false,
     usesDistance: false,
+    usesStrength: true,
     repeats: true,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 700, delay: 0, easing: 'ease-in-out' },
@@ -141,9 +231,40 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['emphasis'],
     directional: false,
     usesDistance: true,
+    usesStrength: false,
     repeats: true,
     allowedLayerKinds: ALL_KINDS,
     defaults: { duration: 2000, delay: 0, distance: 16, easing: 'ease-in-out' },
+  },
+  shine: {
+    kind: 'shine',
+    slots: ['emphasis'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 2600, delay: 0, easing: 'ease-in-out' },
+  },
+  sway: {
+    kind: 'sway',
+    slots: ['emphasis'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: true,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 3200, delay: 0, easing: 'ease-in-out' },
+  },
+  turn: {
+    kind: 'turn',
+    slots: ['emphasis'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: true,
+    allowedLayerKinds: ALL_KINDS,
+    defaults: { duration: 4000, delay: 0, easing: 'ease-in-out' },
   },
   // --- text (reserved, not enabled in v1) -----------------------------------
   typewriter: {
@@ -151,6 +272,7 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter'],
     directional: false,
     usesDistance: false,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ['text', 'list'],
     defaults: { duration: 1200, delay: 0, easing: 'linear' },
@@ -160,9 +282,20 @@ export const PRESET_CATALOG: Record<PresetKind, PresetMeta> = {
     slots: ['enter'],
     directional: false,
     usesDistance: false,
+    usesStrength: false,
     repeats: false,
     allowedLayerKinds: ['text', 'list'],
     defaults: { duration: 1200, delay: 0, easing: 'ease-out' },
+  },
+  'letter-turn': {
+    kind: 'letter-turn',
+    slots: ['enter'],
+    directional: false,
+    usesDistance: false,
+    usesStrength: false,
+    repeats: false,
+    allowedLayerKinds: ['text', 'list'],
+    defaults: { duration: 1400, delay: 0, easing: 'ease-out' },
   },
 };
 
@@ -177,9 +310,12 @@ export const TEXT_REVEALS_ENABLED = true as const;
 
 /** Preset kinds usable in v1 (text reveals included when enabled — see above). */
 export const ENABLED_PRESET_KINDS: readonly PresetKind[] = [
-  ...ENTER_EXIT_PRESET_KINDS,
-  ...EMPHASIS_PRESET_KINDS,
-  ...(TEXT_REVEALS_ENABLED ? TEXT_PRESET_KINDS : []),
+  ...new Set<PresetKind>([
+    ...ENTER_EXIT_PRESET_KINDS,
+    ...EMPHASIS_PRESET_KINDS,
+    'grow',
+    ...(TEXT_REVEALS_ENABLED ? TEXT_PRESET_KINDS : []),
+  ]),
 ];
 
 export function isPresetEnabled(kind: PresetKind): boolean {
@@ -208,6 +344,10 @@ export interface ResolvedPreset {
   distance: number;
   easing: Easing;
   stagger: number;
+  /** What a text reveal shows at a time. */
+  split: RevealSplit;
+  /** Share of the effect's own size, 1 as designed. */
+  strength: number;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -229,5 +369,13 @@ export function resolvePreset(instance: PresetInstance): ResolvedPreset {
     ),
     easing: instance.easing ?? meta.defaults.easing,
     stagger: clamp(instance.stagger ?? 0, 0, ANIM_CAPS.stagger),
+    split:
+      instance.split ?? (instance.kind === 'word-rise' ? 'word' : 'letter'),
+    strength:
+      clamp(
+        instance.strength ?? 100,
+        PRESET_STRENGTH.min,
+        PRESET_STRENGTH.max,
+      ) / 100,
   };
 }

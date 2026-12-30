@@ -156,7 +156,11 @@ it('splits a large library into files that each restore', () => {
     localStorage: {},
     starters: [],
   };
-  expect(splitBackup(backup)).toEqual({ parts: [backup], tooLarge: [] });
+  expect(splitBackup(backup)).toEqual({
+    parts: [backup],
+    tooLarge: [],
+    withoutVersions: [],
+  });
 
   const { parts, tooLarge } = splitBackup(backup, 1200);
   expect(

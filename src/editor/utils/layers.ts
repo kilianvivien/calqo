@@ -1,12 +1,16 @@
 import { parametricPolygonPoints } from './shapeParams';
+import { motionOrigin, stampMotion } from '@/editor/animation/motionOrigin';
 import { createId } from '@/lib/utils/ids';
+import { ANIM_CAPS, LAYER_DISTANCE, PAINT_NUMBER_RANGE } from '@/lib/schema';
 import type {
   ArrowStyle,
+  ChartLayer,
   AutoLayout,
   LayoutItem,
   CalqoArtboard,
   CalqoLayer,
   LayerRole,
+  LayerSpace,
   Fill,
   GroupLayer,
   ImageLayer,
@@ -23,11 +27,17 @@ import type {
 export type LayerPatch = Partial<
   Omit<
     CalqoLayer,
-    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role'
+    'id' | 'type' | 'children' | 'layerMask' | 'effects' | 'sticker' | 'layoutItem' | 'role' | 'still' | 'space' | 'back'
   >
 > & {
   /** `null` goes back to the detected role. */
   role?: LayerRole | null;
+  /** Animation themes leave the layer still. */
+  still?: boolean;
+  /** Its pose in space. `null` lays it flat on the board. */
+  space?: LayerSpace | null;
+  /** On the back of its group. */
+  back?: boolean;
   /** Text-only styled ranges per locale (1.2). `null` clears them all; a
    * locale mapped to an empty list clears that locale. */
   runs?: TextLayer['runs'] | null;
@@ -38,6 +48,16 @@ export type LayerPatch = Partial<
   /** Sizing inside an auto-layout parent (1.2). `null` resets it. */
   layoutItem?: LayoutItem | null;
   text?: TextLayer['text'];
+  chart?: ChartLayer['chart'];
+  data?: ChartLayer['data'];
+  format?: ChartLayer['format'];
+  colors?: ChartLayer['colors'];
+  showValues?: boolean;
+  showLabels?: boolean;
+  showLegend?: boolean;
+  /** Chart-only. `null` goes back to the automatic value. */
+  max?: number | null;
+  from?: number | null;
   style?: Partial<TextLayer['style']>;
   /** Text-only effects (1.0 B7). `null` clears them. */
   textEffects?: TextEffects | null;
@@ -111,6 +131,15 @@ export function findLayer(
   return null;
 }
 
+/** The groups around a layer, outermost first. Empty for a top-level layer. */
+export function parentGroups(layers: CalqoLayer[], layerId: string): GroupLayer[] {
+  for (const layer of layers) {
+    if (layer.type !== 'group' || !findLayer(layer.children, layerId)) continue;
+    return [layer, ...parentGroups(layer.children, layerId)];
+  }
+  return [];
+}
+
 export function findLayerInArtboard(
   artboard: CalqoArtboard | undefined,
   id: string,
@@ -157,6 +186,18 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
   if (patch.role !== undefined) {
     if (patch.role === null) delete layer.role;
     else layer.role = patch.role;
+  }
+  if (patch.still !== undefined) {
+    if (patch.still) layer.still = true;
+    else delete layer.still;
+  }
+  if (patch.space !== undefined) {
+    if (patch.space === null) delete layer.space;
+    else layer.space = patch.space;
+  }
+  if (patch.back !== undefined) {
+    if (patch.back) layer.back = true;
+    else delete layer.back;
   }
   if (patch.name !== undefined) layer.name = patch.name;
   if (patch.x !== undefined) layer.x = patch.x;
@@ -296,6 +337,20 @@ export function applyLayerPatch(layer: CalqoLayer, patch: LayerPatch): void {
     if (patch.markerGap !== undefined) layer.markerGap = patch.markerGap;
     if (patch.style) layer.style = { ...layer.style, ...patch.style };
   }
+  if (layer.type === 'chart') {
+    if (patch.style) layer.style = { ...layer.style, ...patch.style };
+    if (patch.chart) layer.chart = patch.chart;
+    if (patch.data) layer.data = patch.data;
+    if (patch.format) layer.format = patch.format;
+    if (patch.colors) layer.colors = patch.colors;
+    for (const key of ['showValues', 'showLabels', 'showLegend'] as const)
+      if (patch[key] !== undefined) layer[key] = patch[key];
+    for (const key of ['max', 'from'] as const) {
+      const value = patch[key];
+      if (value === null) delete layer[key];
+      else if (value !== undefined) layer[key] = value;
+    }
+  }
   if (patch.textScale !== undefined) scaleTextLayer(layer, patch.textScale);
   if (isGroupLayer(layer) && patch.groupScale) {
     const { sx, sy } = patch.groupScale;
@@ -364,13 +419,14 @@ export function boundingBox(layers: CalqoLayer[]): {
 
 /** Scale the type of a text or list, with every size that goes with it. */
 function scaleTextLayer(layer: CalqoLayer, k: number): void {
-  if (layer.type !== 'text' && layer.type !== 'list') return;
+  if (layer.type !== 'text' && layer.type !== 'list' && layer.type !== 'chart')
+    return;
   layer.style.fontSize = Math.max(1, layer.style.fontSize * k);
   layer.style.letterSpacing *= k;
   if (layer.type === 'text') {
     if (layer.textEffects) scaleTextEffects(layer.textEffects, k);
     scaleTypography(layer, k);
-  } else {
+  } else if (layer.type === 'list') {
     layer.markerGap *= k;
     if (layer.marker.size) layer.marker.size *= k;
   }
@@ -389,8 +445,55 @@ export function scaleLayerTree(layer: CalqoLayer, sx: number, sy: number): void 
   }
   if (isGroupLayer(layer)) {
     scaleAutoLayout(layer, sx, sy);
-    layer.children.forEach((child) => scaleLayerTree(child, sx, sy));
+    layer.children.forEach((child) => {
+      scaleLayerTree(child, sx, sy);
+      scaleMotion(child, sx, sy);
+    });
   }
+}
+
+/** Scale how far a part of a group travels, so a smaller copy of the group moves
+ * in proportion. */
+export function scaleMotion(layer: CalqoLayer, sx: number, sy: number): void {
+  const animation = layer.animation;
+  if (!animation) return;
+  const origin = motionOrigin(animation);
+  const scale = Math.sqrt(sx * sy);
+  const within = (value: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, value));
+  if (animation.mode === 'custom') {
+    for (const window of animation.windows)
+      for (const { prop, keyframes } of window.tracks) {
+        if (prop === 'depth')
+          for (const k of keyframes)
+            k.value = within(k.value * scale, -ANIM_CAPS.depth, ANIM_CAPS.depth);
+        if (prop !== 'dx' && prop !== 'dy') continue;
+        for (const k of keyframes)
+          k.value = within(
+            k.value * (prop === 'dx' ? sx : sy),
+            -ANIM_CAPS.offset,
+            ANIM_CAPS.offset,
+          );
+      }
+  } else {
+    for (const slot of [animation.enter, animation.emphasis, animation.exit])
+      if (slot?.distance !== undefined)
+        slot.distance = within(slot.distance * scale, 0.01, ANIM_CAPS.distance);
+  }
+  if (animation.distance)
+    animation.distance = within(
+      animation.distance * scale,
+      LAYER_DISTANCE.min,
+      LAYER_DISTANCE.max,
+    );
+  for (const track of animation.paint ?? []) {
+    if (track.prop !== 'letter-spacing' && track.prop !== 'depth') continue;
+    const { min, max } = PAINT_NUMBER_RANGE[track.prop];
+    for (const k of track.keyframes) k.value = within(k.value * scale, min, max);
+  }
+  // Another size is not an edit by hand.
+  if (origin && animation.mode === 'preset')
+    layer.animation = stampMotion(animation, origin);
 }
 
 /** Move an item within an array from one index to another, returning a new
@@ -406,6 +509,7 @@ export function moveInArray<T>(items: T[], from: number, to: number): T[] {
 /** Drop empty parts so a cleared effect leaves no `textEffects` behind. */
 export function pruneTextEffects(fx: TextEffects): TextEffects | null {
   const next: TextEffects = {};
+  if (fx.extrusion) next.extrusion = fx.extrusion;
   if (fx.fill) next.fill = fx.fill;
   if (fx.outlines?.length) next.outlines = fx.outlines;
   if (fx.highlight) next.highlight = fx.highlight;
@@ -419,6 +523,8 @@ const clamp = (value: number, min: number, max: number) =>
 /** Scale pixel sizes inside text effects with the text, within schema bounds.
  * Path baselines are normalised to the box and warps are unitless. */
 export function scaleTextEffects(fx: TextEffects, scale: number): void {
+  if (fx.extrusion)
+    fx.extrusion = { ...fx.extrusion, depth: clamp(Math.round(fx.extrusion.depth * scale), 1, 48) };
   if (fx.outlines)
     fx.outlines = fx.outlines.map((o) => ({ ...o, width: clamp(o.width * scale, 0.5, 100) }));
   if (fx.highlight)

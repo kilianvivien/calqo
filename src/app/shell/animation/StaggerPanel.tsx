@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, X } from 'lucide-react';
 import type { CalqoArtboard, CalqoProject, LayerAnimation } from '@/lib/schema';
 import { cn } from '@/lib/utils/cn';
+import { useReducedMotion } from '@/lib/utils/reducedMotion';
 import { useUiStore } from '@/lib/state/uiStore';
 import { useAnimationPlaybackStore } from '@/lib/state/animationPlaybackStore';
 import { useTimelineStore } from '@/lib/state/timelineStore';
@@ -12,13 +13,6 @@ import {
   planStagger,
   type StaggerOrder,
 } from '@/editor/animation/timeline';
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
 
 /**
  * Stagger the selected layers' starts (roadmap 1.2, Phase 1 §1). The plan is
@@ -47,6 +41,8 @@ export function StaggerPanel({
   const play = useAnimationPlaybackStore((s) => s.play);
   const pause = useAnimationPlaybackStore((s) => s.pause);
 
+  const reduced = useReducedMotion();
+
   const plan = useMemo(
     () => planStagger(artboard, layerIds, settings),
     [artboard, layerIds, settings],
@@ -58,8 +54,9 @@ export function StaggerPanel({
     for (const [id, animation] of plan.animations) preview[id] = animation;
     setPreviewAnimations(preview);
     seek(0);
-    if (!prefersReducedMotion()) play();
-  }, [plan, setPreviewAnimations, seek, play]);
+    if (reduced) pause();
+    else play();
+  }, [plan, setPreviewAnimations, seek, play, pause, reduced]);
 
   useEffect(() => () => setPreviewAnimations(null), [setPreviewAnimations]);
 

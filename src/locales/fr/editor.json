@@ -515,7 +515,7 @@
     "image": "Image",
     "svg": "Icône / SVG",
     "emoji": "Emoji",
-    "elements": "Icônes, emoji et QR codes",
+    "elements": "Icônes, emoji, QR codes et graphiques",
     "imageFile": "Choisir un fichier…"
   },
   "workspace": {
@@ -527,7 +527,9 @@
     "saveDetail": "Si vous choisissez « Ne pas enregistrer », le fichier restera intact et votre copie locale sera conservée dans Projets.",
     "discard": "Ne pas enregistrer",
     "unsavedTitle": "Modifications non enregistrées",
-    "unsavedMessage": "« {{name}} » comporte des modifications non enregistrées. Fermer quand même ?"
+    "unsavedMessage": "« {{name}} » comporte des modifications non enregistrées. Fermer quand même ?",
+    "list": "Projets ouverts",
+    "edited": "{{name}}, pas encore enregistré"
   },
   "newProject": {
     "title": "Choisissez un format",
@@ -898,7 +900,9 @@
       "selectGroup": "Sélectionnez d’abord un groupe.",
       "empty": "Ajoutez d’abord un calque au plan de travail.",
       "done": "Les calques sélectionnés sont déjà dans cet état.",
-      "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA."
+      "imageAi": "Ajoutez d’abord une clé OpenAI ou Google Gemini, ou votre serveur, dans les réglages IA.",
+      "animation": "Passez d’abord en mode Animer et animez un calque.",
+      "onlyTab": "C’est le seul onglet."
     },
     "name": "Palette"
   },
@@ -935,7 +939,7 @@
   "export": {
     "title": "Exporter",
     "subtitle": "Enregistrez votre visuel en image, en PDF ou en page web.",
-    "animationSubtitle": "Enregistrez cette animation en vidéo ou en GIF.",
+    "animationSubtitle": "Enregistrez cette animation en vidéo ou en image animée.",
     "close": "Fermer",
     "import": "Importer .calqo",
     "importFailed": "Impossible d'importer ce fichier. Il est peut-être invalide ou corrompu.",
@@ -979,21 +983,15 @@
     "warnEnvelopeSize": "Le fichier du projet pèsera environ {{size}} Mo. Réduisez ses images avant de le partager.",
     "warnEnvelopeContributors": "Fichiers les plus lourds : {{names}}.",
     "fidelityNotes": "Ce qui change dans la page web",
-    "codecH264": "Lisible partout",
     "videoUnavailable": "L'export vidéo n'est pas disponible dans ce navigateur. Essayez le GIF, ou ouvrez Calqo dans Chrome ou l'application de bureau.",
     "videoNotAnimated": "Animez d’abord un calque, puis exportez.",
-    "videoSummary": "{{width}}×{{height}} · {{fps}} fps · {{seconds}} s · ~{{frames}} images",
     "videoCancel": "Annuler",
-    "videoRendering": "Rendu… ({{done}}/{{total}} images)",
-    "videoEncoding": "Finalisation de la vidéo…",
     "videoCancelled": "Export annulé.",
-    "gifCapsHint": "Un GIF peut durer {{seconds}} s, en {{size}} px et {{fps}} images par seconde au maximum.",
-    "animWarningsTitle": "Notes d'export",
     "animWarnings": {
       "unsupportedCodec": "{{codec}} ne fonctionne pas ici. Calqo utilise un autre format.",
       "softwareEncoding": "Cet appareil n’a pas d’encodeur vidéo rapide : l’export peut être plus long.",
       "oddDimensionAdjusted": "La vidéo fait {{width}}×{{height}}, car ses dimensions doivent être paires.",
-      "gifCaps": "Le GIF fait {{width}}×{{height}}, {{fps}} images par seconde et {{seconds}} s, pour limiter son poids.",
+      "imageCaps": "Le fichier {{format}} fait {{width}}×{{height}}, {{fps}} images par seconde et {{seconds}} s, pour limiter son poids.",
       "unsupportedEffect": "{{name}} : un effet sera un peu différent dans ce format.",
       "missingAsset": "{{name}} : un fichier manquant est ignoré.",
       "memoryFallback": "Ce clip est volumineux et demande beaucoup de mémoire.",
@@ -1029,6 +1027,7 @@
       }
     },
     "warnTextFit": "{{name}} — {{layer}} ({{locale}}) : le texte risque de déborder. Vérifiez avant d’exporter.",
+    "warnSvgTilt": "« {{layer}} » dans « {{name}} » est incliné : il devient une image dans le SVG.",
     "warnSvgEffects": "{{layer}} sur {{name}} devient une image dans le SVG, pour garder ses effets.",
     "warnSvgLayer": "{{name}} — {{layer}} : le SVG peut être légèrement différent. Le PNG est exact.",
     "showLayer": "Voir le calque",
@@ -1036,18 +1035,13 @@
     "preflight": {
       "title": "Avant d’exporter",
       "codes": {
-        "gifTooLong": "Le GIF s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
-        "gifFrameRate": "Le GIF est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
+        "imageTooLong": "Le format {{format}} s’arrête à {{max}} s ; cette scène dure {{seconds}} s, la fin serait coupée.",
+        "imageFrameRate": "Le format {{format}} est limité à {{max}} i/s ; un mouvement à {{fps}} i/s paraîtra moins fluide.",
         "htmlMotionFlattened": "{{name}} est dessiné dans une image en HTML : son propre mouvement est perdu.",
-        "htmlRevealFlattened": "{{name}} a des effets que le HTML dessine en image : son apparition de texte se joue d’un bloc.",
-        "revealAsUnit": "{{name}} a des effets de texte : son apparition par mot ou par lettre se fait d’un bloc.",
-        "nestedReveal": "{{name}} est dans un groupe : son apparition de texte ne se joue pas. Sortez-le du groupe.",
         "timingConflict": "Le minutage de {{name}} ne tient pas dans la scène et sera raccourci."
       },
       "switchTo": "Exporter plutôt en {{format}}",
       "accept": {
-        "mp4": "Exporter quand même",
-        "gif": "Exporter quand même avec les limites du GIF",
         "html": "Exporter quand même sans ce mouvement"
       }
     },
@@ -1055,6 +1049,64 @@
     "reviewIssues_other": "La vérification a trouvé {{count}} problèmes dans les formats et les langues.",
     "reveal": "Afficher dans le Finder",
     "savePart": "Enregistrer la partie {{part}}"
+  },
+  "exports": {
+    "title": "Exports",
+    "subtitle": "Les fichiers terminés restent ici jusqu’à leur enregistrement.",
+    "empty": "Aucun export pour le moment.",
+    "formats": "Formats",
+    "sizes": "{{count}} tailles",
+    "output": "{{size}} · {{fps}} images par seconde · {{seconds}} s",
+    "about": {
+      "mp4": "Lisible partout.",
+      "gif": "Fonctionne dans les e-mails et les messageries. Peu de couleurs, sans son.",
+      "webp": "Léger et en couleurs complètes, pour les sites web. Sans son.",
+      "apng": "Couleurs exactes, dans un fichier lourd. Sans son.",
+      "hevc": "Vidéo transparente pour les apps Apple.",
+      "prores": "Vidéo transparente pour le montage, dans un fichier très lourd."
+    },
+    "wholeClip": "Clip entier",
+    "allAnimated": "Tous les animés ({{count}})",
+    "noWebp": "Ce navigateur ne peut pas créer de WebP animé. Le format APNG garde aussi la transparence.",
+    "unavailable": "Cet appareil ne peut pas créer ce format.",
+    "clipNotTransparent": "Un clip entier a un arrière-plan. Choisissez plutôt un plan de travail.",
+    "transparentOnly": "Le MP4 et le GIF gardent l’arrière-plan.",
+    "acceptLimits": "Exporter quand même avec ces limites",
+    "start": "Exporter {{count}} fichiers",
+    "open_one": "{{count}} export",
+    "open_other": "{{count}} exports",
+    "waiting": "En attente",
+    "paused": "En pause",
+    "drawing": "Rendu… {{percent}} %",
+    "saved": "Enregistré",
+    "save": "Enregistrer",
+    "saveFile": "Enregistrer {{name}}",
+    "saveAll": "Tout enregistrer ({{count}})",
+    "saveFailed": "Impossible d’enregistrer les fichiers. Réessayez ou choisissez un autre dossier.",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "retry": "Réessayer",
+    "remove": "Retirer {{name}}",
+    "clear": "Tout effacer",
+    "errors": {
+      "asset": "Une image a été supprimée après la demande d’export.",
+      "unavailable": "Cet appareil ne peut pas créer ce format.",
+      "failed": "L’export a échoué. Réessayez."
+    },
+    "notice": {
+      "running": "Export {{done}} sur {{total}}…",
+      "waiting_one": "{{count}} export n’est pas terminé.",
+      "waiting_other": "{{count}} exports ne sont pas terminés.",
+      "ready_one": "{{count}} fichier est prêt.",
+      "ready_other": "{{count}} fichiers sont prêts.",
+      "failed_one": "{{count}} export a échoué.",
+      "failed_other": "{{count}} exports ont échoué.",
+      "show": "Afficher",
+      "close": "Masquer ce message"
+    },
+    "notify": {
+      "title": "Export terminé"
+    }
   },
   "recovery": {
     "title": "Récupération d'import",
@@ -1411,7 +1463,15 @@
       "deleteTitle": "Supprimer le projet",
       "deleteMessage": "Supprimer « {{name}} » ? Cette action est irréversible."
     },
+    "animate": {
+      "done": "Terminer l’animation",
+      "title": "Animation",
+      "choose": "Sélectionnez un calque sur le plan de travail pour l’animer."
+    },
     "toolbar": {
+      "animate": "Animer",
+      "effects": "Effets",
+      "themes": "Thèmes",
       "add": "Ajouter",
       "text": "Texte",
       "crop": "Recadrer",
@@ -1513,6 +1573,7 @@
       "alignBottom": "Aligner en bas"
     },
     "export": {
+      "motion": "Vidéo et animation",
       "title": "Exporter et partager",
       "scale": "Taille",
       "transparent": "Fond transparent",
@@ -1748,7 +1809,9 @@
       "easing": "Accélération",
       "ms": "{{value}} ms",
       "seconds": "{{value}} s",
-      "px": "{{value}} px"
+      "px": "{{value}} px",
+      "split": "Apparition",
+      "strength": "Force"
     },
     "presets": {
       "fade": "Fondu",
@@ -1761,7 +1824,17 @@
       "wiggle": "Oscillation",
       "float": "Flottement",
       "typewriter": "Machine à écrire",
-      "word-rise": "Montée des mots"
+      "word-rise": "Montée des mots",
+      "toss": "Lancer",
+      "zoom": "Zoom",
+      "flicker": "Scintillement",
+      "shine": "Reflet",
+      "flip": "Retournement",
+      "fold": "Pliage",
+      "sway": "Balancement",
+      "turn": "Tour complet",
+      "letter-turn": "Lettres pivotantes",
+      "grow": "Croissance"
     },
     "directions": {
       "up": "Haut",
@@ -1775,7 +1848,10 @@
       "ease-out": "Décélération",
       "ease-in-out": "Accél./décél.",
       "overshoot": "Dépassement",
-      "bounce": "Rebond"
+      "bounce": "Rebond",
+      "bezier": "Personnalisé",
+      "spring": "Ressort",
+      "steps": "Saccadé"
     },
     "transport": {
       "play": "Lecture",
@@ -1786,7 +1862,9 @@
       "empty": "Animez un calque pour voir l’aperçu ici.",
       "timingTitle": "Chronologie",
       "prevFrame": "Image précédente",
-      "nextFrame": "Image suivante"
+      "nextFrame": "Image suivante",
+      "toggle": "Lire ou suspendre l’animation",
+      "timingBar": "{{slot}} de {{start}} à {{end}} s"
     },
     "scenes": {
       "title": "Scènes",
@@ -1801,8 +1879,15 @@
       "transitions": {
         "cut": "Coupe",
         "fade": "Fondu",
-        "slide": "Glissement"
-      }
+        "slide": "Glissement",
+        "flip": "Retournement",
+        "cube": "Cube",
+        "stack": "Pile",
+        "match": "Raccord"
+      },
+      "match_one": "{{from}} → {{to}} : 1 calque rejoint sa nouvelle place ({{names}}).",
+      "match_other": "{{from}} → {{to}} : {{count}} calques rejoignent leur nouvelle place ({{names}}).",
+      "matchNone": "{{from}} → {{to}} : ces plans de travail n’ont aucun calque en commun, ils s’enchaînent en fondu. Donnez le même nom à deux calques, ou dupliquez un plan de travail."
     },
     "errors": {
       "invalid": "Cette animation n'est pas valide.",
@@ -1812,7 +1897,14 @@
       "window-exceeds-scene": "Cette durée ne tient pas dans la scène.",
       "slot-window-overlap": "L'entrée et la sortie se chevauchent.",
       "no-layer": "Aucun calque sélectionné.",
-      "no-artboard": "Aucun plan de travail ouvert."
+      "no-artboard": "Aucun plan de travail ouvert.",
+      "kind": "Les lignes, les flèches et les coups de pinceau n’ont pas de contour plein : ils ne peuvent pas se transformer.",
+      "open": "L’une de ces formes est une ligne ouverte, l’autre est fermée. Fermez le tracé ou choisissez une autre forme.",
+      "parts": "Ces formes n’ont pas le même nombre de parties, comme des trous. Choisissez des formes qui en ont autant.",
+      "points": "Ensemble, ces formes ont trop de points. Simplifiez d’abord l’un des tracés.",
+      "unsupported": "Ce calque n’a pas cette propriété.",
+      "last": "Une piste garde une image clé au début et à la fin. Pour ne plus animer une propriété, retirez-la dans l’inspecteur.",
+      "missing": "Cette image clé n’existe plus."
     },
     "loop": {
       "mark": "Définir la boucle",
@@ -1820,7 +1912,20 @@
       "range": "Boucle {{start}}–{{end}} s",
       "clear": "Effacer",
       "seam": "Vérifier la boucle",
-      "seamHint": "Lit la dernière et la première seconde à la suite pour repérer un saut au point de boucle."
+      "seamHint": "Lit la dernière et la première seconde à la suite pour repérer un saut au point de boucle.",
+      "perfect": "Boucle parfaite",
+      "perfectHint": "Termine le clip comme il commence, pour qu’il se répète sans saut.",
+      "close": "Fermer",
+      "way": "Façon de fermer la boucle",
+      "motion": "Retour du mouvement",
+      "fade": "Fondu enchaîné",
+      "camera": "Caméra",
+      "motionChanges": "Reviennent à leur première pose : {{names}}.",
+      "motionNone": "Le mouvement se termine déjà comme il commence.",
+      "length": "Durée",
+      "fadeHint": "Les derniers instants se fondent dans la première image, dans le MP4 et le GIF de chaque plan de travail et du clip entier. Un export HTML se lit une seule fois et ne change pas.",
+      "noFade": "Retirer le fondu",
+      "apply": "Appliquer"
     },
     "timeline": {
       "title": "Timeline",
@@ -1830,13 +1935,20 @@
       "zoomOut": "Dézoomer",
       "zoomIn": "Zoomer",
       "zoomFit": "Ajuster à la largeur",
-      "keyboardHint": "Les flèches déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
+      "keyboardHint": "Les flèches haut et bas vont aux éléments d’un autre calque, Option+gauche ou droite à l’élément suivant de la ligne. Entrée sélectionne. Les flèches gauche et droite déplacent les éléments sélectionnés d’une image, Maj+flèche de dix. Suppr retire les images clés sélectionnées. Virgule et point déplacent la tête de lecture. Maintenez Option pendant un glisser pour désactiver l’aimantation. Échap annule un glisser.",
       "locked": "Verrouillé",
       "poseItem": "{{name}} : pose à {{time}}",
       "barItem": "{{name}} : {{slot}} de {{start}} à {{end}}",
       "window": "Mouvement personnalisé",
       "expand": "Agrandir la timeline",
-      "collapse": "Réduire la timeline"
+      "collapse": "Réduire la timeline",
+      "keyItem": "{{name}} : {{property}} à {{time}}",
+      "properties": "Propriétés de {{name}}",
+      "addHint": "Double-cliquez pour ajouter une image clé",
+      "items": "Animations et images clés",
+      "layers": "Calques",
+      "emptyRow": "Aucune animation",
+      "movedBy": "Déplacé de {{time}}"
     },
     "stagger": {
       "open": "Décaler",
@@ -1859,7 +1971,14 @@
     "curve": {
       "reset": "Rétablir la valeur par défaut",
       "segments": "Accélération entre les poses",
-      "segment": "{{from}} s → {{to}} s"
+      "segment": "{{from}} s → {{to}} s",
+      "editor": "Courbe personnalisée",
+      "handleIn": "Poignée de départ",
+      "handleOut": "Poignée d’arrivée",
+      "handleValue": "{{x}} en largeur, {{y}} en hauteur",
+      "bounce": "Rebond",
+      "steps": "Étapes",
+      "handleRole": "poignée de courbe"
     },
     "path": {
       "label": "Trajectoire de {{name}}",
@@ -1894,9 +2013,85 @@
       "applyPreset": "Appliquer aux calques sélectionnés",
       "staggerBadge": "+{{interval}} ms",
       "deletePreset": "Supprimer le préréglage {{name}}"
+    },
+    "properties": {
+      "title": "Propriétés animées",
+      "add": "Ajouter",
+      "choose": "Choisir une propriété…",
+      "hint": "Déplacez la tête de lecture, puis changez une valeur. Calqo y ajoute une image clé.",
+      "component": "Ce calque fait partie d’un composant. Animez-le dans le composant principal : toutes les copies bougeront de la même façon.",
+      "toggle": "Image clé de {{name}} à la tête de lecture",
+      "remove": "Ne plus animer : {{name}}",
+      "easing": "Accélération vers cette image clé",
+      "near": "Image clé la plus proche : {{time}} s",
+      "stop": "{{name}} : couleur {{number}}",
+      "morph": "Transformer en…",
+      "basic": "Formes simples",
+      "layers": "Formes de cette scène",
+      "shapes": {
+        "rect": "Rectangle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "hexagon": "Hexagone",
+        "star": "Étoile"
+      },
+      "names": {
+        "dx": "Déplacement X",
+        "dy": "Déplacement Y",
+        "scaleX": "Largeur %",
+        "scaleY": "Hauteur %",
+        "rotation": "Rotation",
+        "opacity": "Opacité %",
+        "color": "Couleur",
+        "gradient": "Dégradé",
+        "stroke-color": "Couleur du contour",
+        "draw": "Tracé du contour %",
+        "corner-radius": "Coins",
+        "path": "Forme",
+        "letter-spacing": "Interlettrage",
+        "mask-angle": "Angle du masque",
+        "mask-size": "Taille du masque %",
+        "mask-feather": "Douceur du masque",
+        "blur": "Flou",
+        "photo-brightness": "Luminosité",
+        "photo-contrast": "Contraste",
+        "photo-saturation": "Saturation",
+        "photo-exposure": "Exposition",
+        "photo-temperature": "Température",
+        "photo-tint": "Teinte",
+        "photo-highlights": "Hautes lumières",
+        "photo-shadows": "Ombres",
+        "photo-whites": "Blancs",
+        "photo-blacks": "Noirs",
+        "photo-vibrance": "Vibrance",
+        "photo-clarity": "Clarté",
+        "photo-sharpen": "Netteté",
+        "photo-vignette": "Vignettage",
+        "photo-grain": "Grain",
+        "tiltX": "Basculer",
+        "tiltY": "Pivoter",
+        "depth": "Vers l’avant",
+        "grow": "Croissance"
+      }
+    },
+    "splits": {
+      "line": "Par ligne",
+      "word": "Par mot",
+      "letter": "Par lettre"
+    },
+    "formats": {
+      "title": "Autres formats",
+      "hint": "Copie ce mouvement sur les mêmes calques des autres plans de travail. Les déplacements suivent le format, et une scène s’allonge quand une langue demande plus de temps de lecture.",
+      "layers_one": "1 calque",
+      "layers_other": "{{count}} calques",
+      "longer": "scène de {{seconds}} s pour tout lire",
+      "copy": "Copier le mouvement",
+      "done_one": "Mouvement copié sur 1 plan de travail",
+      "done_other": "Mouvement copié sur {{count}} plans de travail"
     }
   },
   "presets": {
+    "screens": "Écrans",
     "ig-square": "Carré Instagram",
     "ig-portrait": "Portrait Instagram",
     "story": "Story / couverture Reel",
@@ -1923,6 +2118,10 @@
     "copyFailed": "La copie portable n’a pas pu être enregistrée. Gardez ce projet ouvert et réessayez."
   },
   "textFx": {
+    "extrusion": "Extruder le texte",
+    "depth": "Profondeur",
+    "angle": "Angle",
+    "sideColor": "Couleur des côtés",
     "title": "Effets de texte",
     "textStyle": "Style de texte",
     "preset_caption": "Légende",
@@ -2563,8 +2762,8 @@
     "replace_other": "Remplacer les animations réglées à la main sur {{count}} calques",
     "replaceOn": "Elle sera remplacée. Annuler la rétablit.",
     "replaceOff": "Elle est conservée, et le thème anime les autres calques.",
-    "library": "Thèmes de design",
-    "libraryEmpty": "Modifiez un thème et enregistrez-le ici pour le réutiliser ou le partager.",
+    "library": "Thèmes",
+    "libraryEmpty": "Enregistrez un thème de design ou d’animation pour le réutiliser ou le partager.",
     "browse": "Parcourir les thèmes",
     "export": "Partager {{name}} en fichier",
     "import": "Ajouter un fichier de thème",
@@ -2620,7 +2819,8 @@
       "logo": "Logo",
       "button": "Bouton",
       "background": "Fond",
-      "none": "Aucun"
+      "none": "Aucun",
+      "shape": "Forme"
     },
     "pace": "Durée",
     "paceHint": "{{percent}} % · tout est en place à {{seconds}} s",
@@ -2632,7 +2832,15 @@
       "cinematic": "Cinéma",
       "cascade": "Cascade",
       "float": "Flottant",
-      "crossing": "Croisé"
+      "crossing": "Croisé",
+      "neon": "Néon",
+      "paper": "Papier",
+      "kinetic": "Cinétique",
+      "retro": "Rétro",
+      "launch": "Lancement",
+      "parallax": "Parallaxe",
+      "card-deck": "Jeu de cartes",
+      "showcase": "Vitrine"
     },
     "motionHints": {
       "calm": "Fondus lents et légère montée",
@@ -2642,8 +2850,37 @@
       "cinematic": "Longues mises au point, scène après scène",
       "cascade": "Chaque élément tombe à sa place, l’un après l’autre",
       "float": "Longues montées douces et bouton qui flotte",
-      "crossing": "Arrivées des deux côtés et bouton qui frétille"
-    }
+      "crossing": "Arrivées des deux côtés et bouton qui frétille",
+      "neon": "Scintillement, lueur et pulsation",
+      "paper": "Découpages qui tombent, penchent et se posent",
+      "kinetic": "Un grand titre mène, le reste suit",
+      "retro": "Images saccadées et coupes franches",
+      "launch": "Un produit dévoilé, puis un reflet",
+      "parallax": "Des calques à différentes profondeurs et une caméra qui dérive",
+      "card-deck": "Des cartes qui se retournent et des plans qui s’empilent",
+      "showcase": "Une orbite lente autour d’une image qui s’incline"
+    },
+    "intensity": "Intensité",
+    "intensityHint": "{{percent}} % de l’ampleur des mouvements",
+    "playOnce": "Lire une fois",
+    "tooShort_one": "{{count}} texte ne reste pas assez longtemps pour être lu.",
+    "tooShort_other": "{{count}} textes ne restent pas assez longtemps pour être lus.",
+    "loops_one": "En boucle, {{count}} calque reprend à son entrée.",
+    "loops_other": "En boucle, {{count}} calques reprennent à leur entrée.",
+    "ofBrand": "Thème de {{name}}",
+    "savedMotion": "Enregistré dans la bibliothèque",
+    "layers": "Rôles et calques immobiles",
+    "layersHint": "Chaque calque bouge selon son rôle. Corrigez un rôle, ou gardez un calque immobile.",
+    "roleOf": "Rôle de {{name}}",
+    "still": "Garder immobile dans les thèmes d’animation",
+    "stillShort": "Immobile",
+    "stillOf": "Garder {{name}} immobile",
+    "saveMotion": "Enregistrer l’animation de ce design",
+    "saveMotionHint": "Elle devient un thème pour vos autres designs. Réglages › Marque permet de l’associer à une marque.",
+    "motionName": "Nom du thème",
+    "motionSaved": "« {{name}} » enregistré dans la bibliothèque.",
+    "keyframesLost_one": "{{count}} calque utilise des images clés, qu’un thème ne garde pas.",
+    "keyframesLost_other": "{{count}} calques utilisent des images clés, qu’un thème ne garde pas."
   },
   "presets.screens": "Écrans",
   "presets.screen-iphone": "iPhone",
@@ -2951,5 +3188,170 @@
     "edit": "Modifier ce plan de travail",
     "newHint": "Décrivez un post : vous obtenez un projet modifiable.",
     "editHint": "Décrivez un changement. Tous les calques restent modifiables."
+  },
+  "space": {
+    "preparing": "Préparation…",
+    "failed": "Création impossible. Vérifiez l’image originale et réessayez.",
+    "photo": "Ajouter du relief",
+    "cutFirst": "Supprimez d’abord le fond pour animer le sujet et le fond séparément.",
+    "surface": "Surface",
+    "none": "Aucune",
+    "wave": "Ondulation",
+    "curl": "Page qui tourne",
+    "light": "Reflet mobile",
+    "focus": "Mise au point",
+    "strength": "Intensité",
+    "noGpu": "Les effets de surface nécessitent WebGL 2. Le calque reste visible sans eux.",
+    "surfaceHint": "Lancez la lecture dans Animation. En HTML, la surface reste fixe.",
+    "mockup": "Maquette",
+    "source": "Plan",
+    "frame": "Cadre",
+    "phone": "Téléphone",
+    "poster": "Affiche",
+    "snapshot": "Capture dans la langue active. Le téléphone recadre l’image.",
+    "insert": "Insérer la maquette",
+    "title": "3D",
+    "warnRaster": "Un calque incliné devient une image en SVG.",
+    "tilt": "Inclinaison",
+    "tiltHint": "Faites glisser, ou balayez à deux doigts. Double-cliquez pour remettre à plat.",
+    "tiltY": "Pivoter",
+    "tiltX": "Basculer",
+    "perspective": "Distance",
+    "pivot": "Tourne autour",
+    "pivots": {
+      "center": "Du centre",
+      "left": "Du bord gauche",
+      "right": "Du bord droit",
+      "top": "Du bord haut",
+      "bottom": "Du bord bas",
+      "custom": "D’un autre point"
+    },
+    "backface": "Visible de dos",
+    "onBack": "Au dos de son groupe",
+    "turnOver": "Retourner",
+    "reset": "Remettre à plat",
+    "handle": "Incliner le calque",
+    "handleHint": "Faites glisser pour incliner. Double-cliquez pour remettre à plat.",
+    "makeCard": "Créer une carte",
+    "makeCardHint": "Le calque du dessus devient le recto, l’autre le verso.",
+    "cardName": "Carte",
+    "tiltValue": "Tourné de {{turn}}°, penché de {{lean}}°",
+    "tiltRole": "pavé d’inclinaison"
+  },
+  "camera": {
+    "title": "Caméra",
+    "moves": {
+      "none": "Fixe",
+      "push": "Avancer",
+      "pull": "Reculer",
+      "pan": "Panoramique",
+      "orbit": "Orbite",
+      "custom": "Personnalisé"
+    },
+    "back": "Aller-retour",
+    "hint": "Sélectionnez un calque pour régler sa profondeur. Les calques proches bougent plus que les lointains.",
+    "path": "Trajet de la caméra",
+    "from": "Début",
+    "to": "Fin",
+    "angle": "Angle de la caméra",
+    "near": "Plus près %",
+    "depthTitle": "Profondeur",
+    "depth": "Devant",
+    "depthHint": "Visible seulement quand la caméra bouge. En dessous de zéro, le calque est derrière le plan."
+  },
+  "chart": {
+    "title": "Graphique",
+    "kind": "Type",
+    "kinds": {
+      "column": "Colonnes",
+      "bar": "Barres",
+      "line": "Courbe",
+      "pie": "Camembert",
+      "donut": "Anneau",
+      "progress": "Barres de progression",
+      "counter": "Compteur",
+      "countdown": "Compte à rebours"
+    },
+    "data": "Données",
+    "pasteHint": "Collez ici une plage de Numbers ou d’Excel pour remplacer le tableau.",
+    "label": "Libellé",
+    "series": "Série",
+    "rowLabel": "Libellé de la ligne {{row}}",
+    "cell": "Ligne {{row}}, série {{column}}",
+    "seriesName": "Nom de la série {{column}}",
+    "addRow": "Ajouter une ligne",
+    "addColumn": "Ajouter une série",
+    "removeRow": "Supprimer la ligne {{row}}",
+    "removeColumn": "Supprimer la série {{column}}",
+    "value": "Valeur",
+    "from": "Compte depuis",
+    "format": "Nombres",
+    "styles": {
+      "number": "Nombre",
+      "percent": "Pourcentage",
+      "currency": "Devise",
+      "time": "Durée"
+    },
+    "currency": "Devise",
+    "decimals": "Décimales",
+    "compact": "Abrégé (12 k)",
+    "prefix": "Avant",
+    "suffix": "Après",
+    "max": "Échelle pleine",
+    "auto": "Auto",
+    "show": "Afficher",
+    "values": "Valeurs",
+    "labels": "Libellés",
+    "legend": "Légende",
+    "colors": "Couleurs",
+    "color": "Couleur {{index}}",
+    "cut": "Le tableau était trop grand. Le graphique montre les premières lignes et colonnes.",
+    "unreadable": "Aucun nombre trouvé dans ce fichier."
+  },
+  "windows": {
+    "new": "Nouvelle fenêtre",
+    "move": "Déplacer l’onglet vers une nouvelle fenêtre",
+    "elsewhere": "Ce projet est ouvert dans une autre fenêtre de Calqo.",
+    "fileElsewhere": "Ce fichier est ouvert dans une autre fenêtre de Calqo. Choisissez un autre nom."
+  },
+  "playback": {
+    "open": "Fenêtre de lecture",
+    "title": "Lecture",
+    "windowTitle": "{{name}} · Lecture",
+    "empty": "Aucun projet n’est ouvert.",
+    "show": "Contenu à afficher",
+    "board": "Plan de travail",
+    "clip": "Clip entier",
+    "fullscreen": "Plein écran (F)",
+    "blocked": "Le navigateur a bloqué la fenêtre de lecture. Autorisez les fenêtres pop-up pour ce site, puis réessayez."
+  },
+  "versions": {
+    "open": "Versions…",
+    "title": "Versions",
+    "subtitle": "Gardez le projet tel qu’il est maintenant, pour y revenir plus tard.",
+    "name": "Nom de la version",
+    "placeholder": "Par exemple : envoyée au client",
+    "save": "Enregistrer la version",
+    "empty": "Aucune version pour l’instant. Enregistrez-en une avant un grand changement.",
+    "saved": "« {{name}} » est enregistrée.",
+    "rename": "Nom de la version",
+    "renameNamed": "Renommer « {{name}} »",
+    "deleteNamed": "Supprimer « {{name}} »",
+    "deleteTitle": "Supprimer cette version ?",
+    "deleteMessage": "« {{name}} » sera supprimée. Le projet lui-même ne change pas.",
+    "compare": "Comparer",
+    "board": "Plan de travail à comparer",
+    "language": "Langue",
+    "now": "Maintenant",
+    "notThen": "Ce plan de travail n’existait pas encore.",
+    "notNow": "Ce plan de travail n’est plus là.",
+    "changes_one": "{{count}} plan de travail est différent.",
+    "changes_other": "{{count}} plans de travail sont différents.",
+    "noChanges": "Tous les plans de travail sont identiques.",
+    "restore": "Restaurer",
+    "restoreHint": "L’état actuel est d’abord enregistré comme version : rien n’est perdu.",
+    "beforeRestore": "Avant « {{name}} »",
+    "restored": "« {{name}} » est de retour.",
+    "failed": "L’opération a échoué. Le projet n’a pas changé."
   }
 }

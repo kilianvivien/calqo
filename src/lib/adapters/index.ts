@@ -18,6 +18,8 @@ import { tauriUpdaterAdapter } from './updater/tauriUpdaterAdapter';
 import { dexieStarterLibraryAdapter } from './starters/dexieStarterLibraryAdapter';
 import { dexieBrandProfileAdapter } from './brand/dexieBrandProfileAdapter';
 import { dexieLibraryAdapter } from './library/dexieLibraryAdapter';
+import { dexieExportQueueAdapter } from './exports/dexieExportQueueAdapter';
+import { dexieVersionAdapter } from './versions/dexieVersionAdapter';
 import { webCodecsVideoExportAdapter } from './video/webCodecsVideoExportAdapter';
 import { tauriVideoToolboxAdapter } from './video/tauriVideoToolboxAdapter';
 import { createSelectingVideoExportAdapter } from './video/selectingVideoExportAdapter';
@@ -32,6 +34,7 @@ import {
 } from './compute/webComputeAdapter';
 import { computeJobs } from '@/editor/compute/jobs';
 import { lazyModelPackAdapter } from './models/lazyModelPackAdapter';
+import { windowLink } from './window/windowLink';
 import { isTauri } from '@/lib/platform/runtime';
 
 import type { StorageAdapter } from './storage/StorageAdapter';
@@ -45,6 +48,8 @@ import type { UpdaterAdapter } from './updater/UpdaterAdapter';
 import type { StarterLibraryAdapter } from './starters/StarterLibraryAdapter';
 import type { BrandProfileAdapter } from './brand/BrandProfileAdapter';
 import type { LibraryAdapter } from './library/LibraryAdapter';
+import type { ExportQueueAdapter } from './exports/ExportQueueAdapter';
+import type { VersionAdapter } from './versions/VersionAdapter';
 import type { VideoExportAdapter } from './video/VideoExportAdapter';
 import type { WindowAdapter } from './window/WindowAdapter';
 import type { ComputeAdapter } from './compute/ComputeAdapter';
@@ -59,9 +64,17 @@ export const clipboard: ClipboardAdapter = isTauri
   ? tauriClipboardAdapter
   : browserClipboardAdapter;
 export const fonts: FontAdapter = isTauri ? tauriFontAdapter : browserFontAdapter;
-export const appSettings: SettingsAdapter = isTauri
+const localSettings: SettingsAdapter = isTauri
   ? tauriSettingsAdapter
   : dexieSettingsAdapter;
+/** Other windows read a setting again once it is saved. */
+export const appSettings: SettingsAdapter = {
+  ...localSettings,
+  async set(key, value) {
+    await localSettings.set(key, value);
+    windowLink.send({ type: 'setting', key });
+  },
+};
 export const dialog: DialogAdapter = isTauri
   ? tauriDialogAdapter
   : browserDialogAdapter;
@@ -79,6 +92,8 @@ export const appWindow: WindowAdapter = isTauri
 export const starterLibrary: StarterLibraryAdapter = dexieStarterLibraryAdapter;
 export const brandProfiles: BrandProfileAdapter = dexieBrandProfileAdapter;
 export const library: LibraryAdapter = dexieLibraryAdapter;
+export const exportQueueStorage: ExportQueueAdapter = dexieExportQueueAdapter;
+export const versions: VersionAdapter = dexieVersionAdapter;
 // On Tauri, prefer the native VideoToolbox (M-series hardware) encoder and fall
 // back to WebCodecs when it is unavailable; the browser uses WebCodecs directly
 // (plan §7 / AN-4.4).
@@ -131,6 +146,11 @@ export type { FontAdapter, FontDef, FontVariant } from './fonts/FontAdapter';
 export type { SettingsAdapter } from './settings/SettingsAdapter';
 export type { DialogAdapter } from './dialog/DialogAdapter';
 export type { WindowAdapter } from './window/WindowAdapter';
+export {
+  windowLink,
+  type ProjectHandoff,
+  type WindowMessage,
+} from './window/windowLink';
 export type {
   UpdaterAdapter,
   AvailableUpdate,
@@ -149,6 +169,7 @@ export type {
 export type { StarterLibraryAdapter, StarterRecord } from './starters/StarterLibraryAdapter';
 export type { BrandProfileAdapter, BrandProfileRecord } from './brand/BrandProfileAdapter';
 export { BRAND_ASSET_SCOPE } from './brand/BrandProfileAdapter';
+export type { VersionRecord } from './versions/VersionAdapter';
 export type { LibraryAdapter, LibraryAsset, LibraryItemRecord } from './library/LibraryAdapter';
 export type {
   VideoExportAdapter,

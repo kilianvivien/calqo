@@ -119,7 +119,8 @@
       "restoreConfirm_one": "Ajouter {{count}} projet de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
       "restoreConfirm_other": "Ajouter {{count}} projets de cette sauvegarde et appliquer ses réglages ? L'application va se recharger.",
       "secretsNote": "Les clés API ne sont jamais dans une sauvegarde. Vous les saisirez de nouveau après une restauration.",
-      "failed": "La sauvegarde n’a pas fonctionné. Vérifiez le fichier et réessayez."
+      "failed": "La sauvegarde n’a pas fonctionné. Vérifiez le fichier et réessayez.",
+      "withoutVersions": "Enregistrés sans leurs versions, qui rendaient le fichier trop volumineux : {{names}}."
     },
     "languageMode": "Langue de l'app",
     "autoLanguage": "Comme le système",
@@ -146,6 +147,7 @@
       "title": "IA",
       "provider": "Fournisseur",
       "off": "Désactivé",
+      "offHint": "L’IA est désactivée. Choisissez un fournisseur pour l’utiliser.",
       "appleChecking": "Vérification d’Apple Intelligence…",
       "appleEnable": "Utiliser Apple Intelligence sur ce Mac",
       "appleOff": "Apple Intelligence est désactivé dans Calqo.",
@@ -262,7 +264,10 @@
       "newColorName": "Couleur",
       "newSpacingName": "Espacement",
       "addColorVariable": "Couleur",
-      "addSpacingVariable": "Espacement"
+      "addSpacingVariable": "Espacement",
+      "motion": "Thème d’animation",
+      "motionNone": "Aucun",
+      "motionHint": "Il apparaît en premier quand vous animez un design."
     },
     "imageModels": {
       "title": "Outils d’image",

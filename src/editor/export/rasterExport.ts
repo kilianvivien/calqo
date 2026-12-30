@@ -1,3 +1,10 @@
+import { isCard, isTilted } from '@/editor/animation/space';
+import { restWrapper } from '@/editor/animation/wrapperNode';
+import {
+  CARD_BACK,
+  CARD_FRONT,
+  cardBackAttrs,
+} from '@/editor/canvas/planeNode';
 import { artboardForLocale } from '@/editor/layout/autoLayout';
 import { konvaCornerRadius } from '@/editor/utils/shapeParams';
 import { exportBudget } from './exportBudget';
@@ -25,6 +32,7 @@ import type { Shape } from 'konva/lib/Shape';
 import type { ShapeConfig } from 'konva/lib/Shape';
 import type { Context } from 'konva/lib/Context';
 import { loadRenderAssets, type RenderAssets } from '@/editor/assets/renderAssets';
+import { chartGroup } from '@/editor/charts/chartLayers';
 import { isGroupLayer } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { fillProps, imageFillProps } from '@/editor/canvas/shapeStyle';
@@ -320,6 +328,14 @@ function arrowHeadShapes(points: number[], arrow: ArrowStyle | undefined, color:
   return heads;
 }
 
+/** Builds the layers inside a group. An animated scene passes its own, to put
+ * each of them in a wrapper. */
+export type BuildChild = (
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+) => Group | Shape | null;
+
 /** Build the Konva node for a layer, mirroring the on-canvas LayerRenderer.
  * Layer blur is staged here and baked by `cacheFilteredNodes` once the scene is
  * assembled. */
@@ -327,8 +343,24 @@ export function buildNode(
   layer: CalqoLayer,
   images: RenderAssets<HTMLImageElement>,
   locale: string,
+  buildChild: BuildChild = buildNode,
 ): Group | Shape | null {
-  const node = buildLayerNode(layer, images, locale);
+  const node = buildFlatNode(layer, images, locale, buildChild);
+  if (!node || !isTilted(layer.space)) return node;
+  const tilted = new Group();
+  tilted.add(node);
+  restWrapper(tilted, layer);
+  return tilted;
+}
+
+/** The same without its place in space, for a caller that adds it. */
+export function buildFlatNode(
+  layer: CalqoLayer,
+  images: RenderAssets<HTMLImageElement>,
+  locale: string,
+  buildChild: BuildChild = buildNode,
+): Group | Shape | null {
+  const node = buildLayerNode(layer, images, locale, buildChild);
   if (node) applyLayerBlurAttrs(node, layer, renderMask(layer, images, locale));
   return node;
 }
@@ -337,15 +369,30 @@ function buildLayerNode(
   layer: CalqoLayer,
   images: RenderAssets<HTMLImageElement>,
   locale: string,
+  buildChild: BuildChild,
 ): Group | Shape | null {
   if (!layer.visible) return null;
+  // The parts of a chart are not layers, so nothing moves them on their own.
+  if (layer.type === 'chart')
+    return buildLayerNode(chartGroup(layer, locale), images, locale, buildNode);
   const base = commonAttrs(layer);
 
   if (isGroupLayer(layer)) {
     const group = new Group({ ...base, ...blendAttrs(layer) });
+    const card = isCard(layer) ? { id: layer.id, w: layer.w, h: layer.h } : null;
+    const front = card ? new Group({ name: CARD_FRONT, card }) : group;
+    const back = card
+      ? new Group({
+          name: CARD_BACK,
+          card,
+          visible: false,
+          ...cardBackAttrs(layer.w, layer.h),
+        })
+      : group;
+    if (card) group.add(front, back);
     layer.children.forEach((child) => {
-      const node = buildNode(child, images, locale);
-      if (node) group.add(node);
+      const node = buildChild(child, images, locale);
+      if (node) (child.back ? back : front).add(node);
     });
     return group;
   }
@@ -715,7 +762,7 @@ function buildListNode(
       : null;
 
   let cursorY = startY;
-  layer.items.forEach((row) => {
+  layer.items.forEach((row, index) => {
     const rowHeight = rowHeights.shift() ?? lineHeightPx;
     const value = row.text[locale] ?? Object.values(row.text)[0] ?? '';
     const rowY = cursorY;
@@ -726,6 +773,7 @@ function buildListNode(
         const imgY = rowY + Math.max(0, (lineHeightPx - markerSize) / 2);
         group.add(
           new KonvaImage({
+            name: `marker-${index}`,
             image: markerImage,
             x: 0,
             y: imgY,
@@ -736,6 +784,7 @@ function buildListNode(
       } else if (layer.marker.kind !== 'asset') {
         group.add(
           new Text({
+            name: `marker-${index}`,
             x: 0,
             y: rowY,
             width: markerWidth,
@@ -758,6 +807,7 @@ function buildListNode(
 
     group.add(
       new Text({
+        name: `row-${index}`,
         x: markerWidth + layer.markerGap,
         y: rowY,
         width: rowTextWidth,

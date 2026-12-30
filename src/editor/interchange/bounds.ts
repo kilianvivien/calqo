@@ -1,3 +1,10 @@
+import {
+  composePlane,
+  compiledSpace,
+  isTilted,
+  project,
+} from '@/editor/animation/space';
+import { IDENTITY_OVERRIDE } from '@/editor/animation/types';
 import type { CalqoLayer } from '@/lib/schema';
 import { effectPadding, layerStack } from '@/editor/canvas/layerEffects';
 import { apply, type Box, type Matrix } from './model';
@@ -42,6 +49,17 @@ export function reachOf(layer: CalqoLayer): number {
             Math.abs(layer.sticker.shadow.offsetY),
           )
         : 0);
+  if (isTilted(layer.space)) {
+    // How far perspective takes it past its flat box.
+    const { w, h } = layer;
+    const out = { ...IDENTITY_OVERRIDE };
+    const box = { x: 0, y: 0, w, h, rotation: 0, space: layer.space };
+    composePlane(out, compiledSpace(box, null), undefined, null);
+    for (const [px, py] of [[0, 0], [w, 0], [0, h], [w, h]]) {
+      const at = out.plane && project(out.plane, px, py);
+      if (at) reach = Math.max(reach, reach * 1.5 + Math.max(-at.x, -at.y, at.x - w, at.y - h));
+    }
+  }
   // Sharp corners and arrowheads reach past half the line's width.
   if (layer.type === 'shape') {
     reach += (layer.stroke?.width ?? 0) * 3;
@@ -53,7 +71,7 @@ export function reachOf(layer: CalqoLayer): number {
         shadow.blur +
         Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY));
   }
-  if (layer.type === 'text' || layer.type === 'list')
+  if (layer.type === 'text' || layer.type === 'list' || layer.type === 'chart')
     reach +=
       layer.style.fontSize +
       (layer.style.stroke?.width ?? 0) +

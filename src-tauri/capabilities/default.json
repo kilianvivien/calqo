@@ -2,13 +2,16 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Calqo desktop capabilities",
-  "windows": ["main"],
+  "windows": ["main", "doc-*"],
   "permissions": [
     "core:default",
     "core:window:allow-show",
     "core:window:allow-start-dragging",
     "core:window:allow-set-theme",
     "core:window:allow-set-progress-bar",
+    "core:window:allow-set-title",
+    "core:window:allow-set-focus",
+    "core:window:allow-unminimize",
     "dialog:default",
     "opener:default",
     "store:default",
@@ -33,6 +36,9 @@
         },
         {
           "path": "$TEMP/calqo-export-*.mp4"
+        },
+        {
+          "path": "$TEMP/calqo-export-*.mov"
         }
       ]
     },

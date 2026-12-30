@@ -1,4 +1,5 @@
 import { artboardForLocale } from '@/editor/layout/autoLayout';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import {
   layerCornerRadii,
   roundedRectPath,
@@ -15,10 +16,12 @@ import { isGroupLayer, walkSiblings } from '@/editor/utils/layers';
 import { listRowLayout, markerGlyph } from '@/editor/i18n-content/translationPipeline';
 import { strokeProps } from '@/editor/canvas/shapeStyle';
 import { strokeLookNeedsRasterWarning } from '@/editor/canvas/strokeStyle';
+import { strokePathData } from '@/editor/paths/strokePath';
 import { pressureOutlinePoints } from '@/editor/canvas/freehandGeometry';
 import { frameRender, type FrameNodeSpec } from '@/editor/canvas/frameNodes';
 import { exportArtboardRaster } from './rasterExport';
-import { rasterizeEffects, type EffectRaster } from './effectRaster';
+import { isTilted } from '@/editor/animation/space';
+import { rasterizeEffects, rasterizeTilted, type EffectRaster } from './effectRaster';
 import { hasActiveFilters } from '@/editor/canvas/imageFilters';
 import { EXPORT_WARNINGS } from './exportWarnings';
 import { embeddedFontCss } from './portableFonts';
@@ -121,48 +124,6 @@ function transform(layer: CalqoLayer): string {
   return parts.join(' ');
 }
 
-// --- Cardinal-spline helpers, mirroring konva/lib/shapes/Line so freehand and
-// tensioned strokes export with the same curvature the canvas draws. ---
-
-function controlPoints(
-  x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, t: number,
-): [number, number, number, number] {
-  const d01 = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2);
-  const d12 = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
-  const fa = (t * d01) / (d01 + d12);
-  const fb = (t * d12) / (d01 + d12);
-  return [x1 - fa * (x2 - x0), y1 - fa * (y2 - y0), x1 + fb * (x2 - x0), y1 + fb * (y2 - y0)];
-}
-
-function expandTensionPoints(p: number[], tension: number): number[] {
-  const out: number[] = [];
-  for (let n = 2; n < p.length - 2; n += 2) {
-    const cp = controlPoints(p[n - 2], p[n - 1], p[n], p[n + 1], p[n + 2], p[n + 3], tension);
-    if (Number.isNaN(cp[0])) continue;
-    out.push(cp[0], cp[1], p[n], p[n + 1], cp[2], cp[3]);
-  }
-  return out;
-}
-
-/** Build an SVG path `d` for a (optionally tensioned) open polyline, matching
- * Konva.Line's `_sceneFunc`. */
-export function strokePathData(points: number[], tension: number): string {
-  const length = points.length;
-  if (length < 2) return '';
-  let d = `M ${round(points[0])} ${round(points[1])}`;
-  if (tension !== 0 && length > 4) {
-    const tp = expandTensionPoints(points, tension);
-    d += ` Q ${round(tp[0])} ${round(tp[1])} ${round(tp[2])} ${round(tp[3])}`;
-    let n = 4;
-    while (n < tp.length - 2) {
-      d += ` C ${round(tp[n++])} ${round(tp[n++])} ${round(tp[n++])} ${round(tp[n++])} ${round(tp[n++])} ${round(tp[n++])}`;
-    }
-    d += ` Q ${round(tp[tp.length - 2])} ${round(tp[tp.length - 1])} ${round(points[length - 2])} ${round(points[length - 1])}`;
-  } else {
-    for (let n = 2; n < length; n += 2) d += ` L ${round(points[n])} ${round(points[n + 1])}`;
-  }
-  return d;
-}
 
 /** The three corners of a Konva arrowhead triangle at a tip, pointing along
  * `radians`. */
@@ -220,9 +181,13 @@ export function serializeLayer(
   const close = '</g>';
   const bakedLayer = baked?.get(layer);
   if (bakedLayer) {
-    const { dataUrl, x, y, width, height } = bakedLayer;
-    return `${open}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
+    const { dataUrl, x, y, width, height, placed } = bakedLayer;
+    const start = placed
+      ? `<g${masks?.get(layer) ?? ''}${css ? ` style="${css}"` : ''}>`
+      : open;
+    return `${start}<image href="${dataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" />${close}`;
   }
+  if (isTilted(layer.space)) warnings.push(EXPORT_WARNINGS.tilt);
   if (layer.effects?.shadow || layer.effects?.blur) warnings.push(EXPORT_WARNINGS.shadowBlur);
   if (layer.type === 'text' && needsTextSpecs(layer)) {
     // Typographic text (1.2) shares this path. Image and pattern fills are baked before this in the SVG export. Mask
@@ -506,7 +471,7 @@ export async function exportArtboardSvg(
   options: SvgExportOptions = {},
 ): Promise<SvgExportResult> {
   const { pixelRatio = 1, embedFonts = true } = options;
-  const artboard = artboardForLocale(source, locale);
+  const artboard = boardWithoutCharts(artboardForLocale(source, locale), locale);
   const warnings: string[] = [];
   const [assets, fontCss] = await Promise.all([
     loadAssetDataUrls(artboard),
@@ -531,6 +496,17 @@ export async function exportArtboardSvg(
   async function bake(layers: CalqoLayer[]) {
     for (const layer of layers) {
       if (!layer.visible) continue;
+      if (isTilted(layer.space)) {
+        const raster = await rasterizeTilted(layer, locale, pixelRatio);
+        if (raster) {
+          options.onRaster?.(layer);
+          baked.set(layer, raster);
+          warnings.push(
+            `Layer "${layer.name}" was embedded as a PNG because it is tilted.`,
+          );
+        }
+        continue;
+      }
       const effects = layer.effects;
       const hasEffects =
         effects?.stack?.length || effects?.shadow || effects?.blur;

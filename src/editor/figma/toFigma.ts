@@ -1,3 +1,5 @@
+import { isTilted } from '@/editor/animation/space';
+import { boardWithoutCharts } from '@/editor/charts/chartLayers';
 import type {
   CalqoArtboard,
   CalqoLayer,
@@ -327,7 +329,7 @@ class Writer {
             opacity: 1,
             visible: true,
             blendMode: undefined,
-            ...(layer.layerMask?.kind === 'clip'
+            ...(layer.layerMask?.kind === 'clip' && !isTilted(layer.space)
               ? { layerMask: undefined }
               : {}),
           } as CalqoLayer,
@@ -438,6 +440,7 @@ class Writer {
     if (
       !effects ||
       layer.sticker ||
+      isTilted(layer.space) ||
       (mask && mask.kind !== 'clip' && !mask.disabled)
     )
       return this.picture(layer, m);
@@ -972,7 +975,7 @@ class Writer {
 
   async add(source: CalqoArtboard) {
     const { locale } = this;
-    const board = artboardForLocale(source, locale);
+    const board = boardWithoutCharts(artboardForLocale(source, locale), locale);
     this.board = board;
     // A carousel page is sent with its number and shared background filled in,
     // but only an edit to the project counts as a change.

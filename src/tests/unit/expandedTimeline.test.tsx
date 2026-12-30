@@ -5,6 +5,7 @@ import { createDefaultProject, type CalqoProject } from '@/lib/schema';
 import {
   createShapeLayer,
   setLayerPreset,
+  setLayerPropertyKeyframe,
   undoProject,
 } from '@/editor/commands/projectCommands';
 import { defaultPresetInstance } from '@/editor/animation/validate';
@@ -75,6 +76,7 @@ describe('expanded timeline', () => {
       expanded: false,
       selectedKeys: [],
       pxPerSecond: null,
+      openLayers: [],
     });
     animationPlaybackStore.getState().stopAndReset();
   });
@@ -84,17 +86,45 @@ describe('expanded timeline', () => {
     await act(async () => {
       render(<AnimationTransport />);
     });
-    fireEvent.click(screen.getByRole('rowheader', { name: 'Headline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Headline' }));
     expect(selectionStore.getState().selectedLayerIds).toEqual([ids[0]]);
-    fireEvent.keyDown(screen.getByRole('grid', { name: 'Timeline' }), {
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
       key: 'ArrowRight',
     });
     expect(enterDelay(project.id, ids[0])).toBe(33);
-    fireEvent.keyDown(screen.getByRole('grid', { name: 'Timeline' }), {
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
       key: 'ArrowRight',
       shiftKey: true,
     });
     expect(enterDelay(project.id, ids[0])).toBe(366);
+  });
+
+  it('goes from item to item with the arrows and keeps the focus', async () => {
+    const { project, ids } = setup();
+    await act(async () => {
+      render(<AnimationTransport />);
+    });
+    const group = screen.getByRole('group', { name: 'Timeline' });
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement ?? group, { key });
+    group.focus();
+    press('ArrowDown');
+    expect(document.activeElement?.getAttribute('role')).toBe('gridcell');
+    const first = document.activeElement;
+    // Tab stops once in the whole list.
+    expect(
+      screen.getAllByRole('gridcell').filter((cell) => cell.tabIndex === 0),
+    ).toEqual([first]);
+    press('ArrowDown');
+    expect(document.activeElement).not.toBe(first);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(first);
+    press('Enter');
+    press('ArrowRight');
+    const [moved] = selectionStore.getState().selectedLayerIds;
+    expect(ids).toContain(moved);
+    expect(enterDelay(project.id, moved)).toBe(33);
+    expect(document.activeElement).toBe(first);
   });
 
   it('commits a drag as one undo step and Escape cancels it', async () => {
@@ -140,5 +170,38 @@ describe('expanded timeline', () => {
     expect(ids.map((id) => enterDelay(project.id, id))).toEqual([0, 150, 300]);
     expect(animationPlaybackStore.getState().previewAnimations).toBeNull();
     expect(historyStore.getState().histories[project.id].past).toHaveLength(1);
+  });
+
+  it('opens a layer into its properties and deletes one of their keyframes', async () => {
+    const { project, ids } = setup();
+    setLayerPropertyKeyframe(project.id, ids[0], 'blur', 2000, 10);
+    setLayerPropertyKeyframe(project.id, ids[0], 'blur', 3000, 0);
+    await act(async () => {
+      render(<AnimationTransport />);
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Properties of Headline' }),
+    );
+    const key = screen.getByRole('gridcell', {
+      name: 'Headline: Blur at 2.00s',
+    });
+    fireEvent.keyDown(key, { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Timeline' }), {
+      key: 'Delete',
+    });
+    const layer = findLayerInArtboard(
+      projectStore.getState().projects[project.id].artboards[0],
+      ids[0],
+    );
+    expect(layer?.animation?.paint?.[0].keyframes).toHaveLength(2);
+
+    // The diamond beside the name keeps the value at the playhead.
+    act(() => animationPlaybackStore.getState().seek(1000));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Keyframe for Blur at the playhead' }),
+    );
+    expect(
+      screen.getByRole('gridcell', { name: 'Headline: Blur at 1.00s' }),
+    ).toBeTruthy();
   });
 });

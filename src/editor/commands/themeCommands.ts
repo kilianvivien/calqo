@@ -50,3 +50,12 @@ export function setLayerRole(
 ): void {
   updateLayerInActiveArtboard(projectId, layerId, { role });
 }
+
+/** Keep a layer still when an animation theme is applied. */
+export function setLayerStill(
+  projectId: string,
+  layerId: string,
+  still: boolean,
+): void {
+  updateLayerInActiveArtboard(projectId, layerId, { still });
+}

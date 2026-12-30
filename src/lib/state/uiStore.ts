@@ -72,6 +72,8 @@ export type ToolDialog =
   | { kind: 'pasteStyle' }
   | { kind: 'brushes' }
   | { kind: 'media' }
+  | { kind: 'exports' }
+  | { kind: 'versions' }
   | { kind: 'campaign'; campaignId?: string };
 
 /** What an import changed, kept while the user checks the layers. */
@@ -258,6 +260,8 @@ interface UiState {
   /** Brand-profile font defaults the text/list tools read, or null. */
   brandFontDefaults: BrandFontDefaults | null;
   setTheme: (theme: ThemeChoice) => void;
+  /** Another window changed the appearance. */
+  readAppearance: () => void;
   followSystemTheme: (dark: boolean) => void;
   toggleTheme: () => void;
   setTransparency: (mode: TransparencyMode) => void;
@@ -340,6 +344,12 @@ export const useUiStore = create<UiState>((set, get) => ({
     const theme = resolveInitialTheme();
     applyUiAttributes(theme, get().transparency);
     set({ theme, themeChoice });
+  },
+  readAppearance: () => {
+    const theme = resolveInitialTheme();
+    const transparency = resolveInitialTransparency();
+    applyUiAttributes(theme, transparency);
+    set({ theme, themeChoice: savedTheme() ?? 'auto', transparency });
   },
   followSystemTheme: (dark) => {
     const theme = dark ? 'dark' : 'light';

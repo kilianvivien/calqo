@@ -109,7 +109,8 @@ export function detectRoles(
         layer.id,
         layer.style.fontSize >= largest * 0.85 ? 'headline' : 'supporting',
       );
-    else if (layer.type === 'list') roles.set(layer.id, 'supporting');
+    else if (layer.type === 'list' || layer.type === 'chart')
+      roles.set(layer.id, 'supporting');
     else if (layer.type === 'shape') {
       if (
         layer.shape === 'rect' &&

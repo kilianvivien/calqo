@@ -73,6 +73,7 @@ import { selectionStore } from '@/lib/state/selectionStore';
 import {
   editProject,
   setActiveContentLocale,
+  setLayerPropertyKeyframe,
   undoProject,
   updateLayerInActiveArtboard,
   updateTextForLocale,
@@ -223,6 +224,25 @@ describe('components', () => {
     // One undo per edit.
     undoProject(project.id);
     expect((part(copy(), 'cta') as TextLayer).text.en).toBe('Shop now');
+  });
+
+  it('plays the animation of the main in every copy', async () => {
+    const project = await open();
+    selectionStore.getState().setSelection(['footer']);
+    const id = createComponent(project.id, 'Footer')!;
+    const copyId = insertComponentInstance(project.id, id)!;
+    const copy = () => instances(project.id).find((layer) => layer.id === copyId)!;
+    expect(
+      setLayerPropertyKeyframe(project.id, 'bg', 'color', 1000, '#00ff00').ok,
+    ).toBe(true);
+    expect(part(copy(), 'bg').animation?.paint?.[0]).toMatchObject({ prop: 'color' });
+    expect(part(copy(), 'bg').animation).toEqual(
+      part(instances(project.id).find((l) => l.id !== copyId)!, 'bg').animation,
+    );
+
+    // A part of a copy follows the main, so its own animation does not stay.
+    setLayerPropertyKeyframe(project.id, part(copy(), 'cta').id, 'blur', 1000, 9);
+    expect(part(copy(), 'cta').animation).toBeUndefined();
   });
 
   it('keeps structure, protects fixed parts and resets or detaches instances', async () => {

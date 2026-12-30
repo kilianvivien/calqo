@@ -69,6 +69,14 @@ export function collectAssetIds(
   return into;
 }
 
+/** Changes when these layers need other pictures, or none when it is empty. */
+export function renderAssetKey(layers: CalqoLayer[]): string {
+  return [...collectLayerAssets(layers, true)]
+    .flatMap(([id, tints]) => [...tints].map((tint) => `${id} ${tint ?? ''}`))
+    .sort()
+    .join('\n');
+}
+
 /** Read each original asset once and render each distinct tint independently. */
 export async function loadRenderAssets<T>(
   artboard: Pick<CalqoArtboard, 'layers' | 'background'>,

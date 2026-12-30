@@ -510,6 +510,7 @@ Copyable `operations` items:
 - Background: {"type":"setArtboardBackground","background":{"type":"linear","angle":90,"stops":[{"offset":0,"color":"#0F172A"},{"offset":1,"color":"#1E3A8A"}]}}
 - Text: {"type":"addLayer","layer":{"type":"text","id":"title","name":"Title","x":80,"y":120,"w":920,"h":200,"text":{"en":"Winter Sale"},"style":{"fontFamily":"Inter","fontSize":96,"fontWeight":800,"color":"#FFFFFF","align":"center"}}}
 - Shape: {"type":"addLayer","layer":{"type":"shape","shape":"rect","id":"badge","name":"Badge","x":390,"y":820,"w":300,"h":96,"cornerRadius":48,"fill":{"type":"solid","color":"#F59E0B"}}}
+- Chart (column, bar, line, pie, donut, progress, counter, countdown): {"type":"addLayer","layer":{"type":"chart","chart":"column","id":"sales","name":"Sales","x":90,"y":420,"w":900,"h":480,"data":{"columns":[{"id":"c1","name":{"en":"Sales"}}],"rows":[{"id":"r1","label":{"en":"2024"},"values":[38]},{"id":"r2","label":{"en":"2025"},"values":[61]}]},"colors":["#2563EB"],"style":{"fontFamily":"Inter","fontSize":36,"fontWeight":600,"color":"#FFFFFF","align":"center"}}}
 - Edit: {"type":"updateLayer","layerId":"title","patch":{"y":160,"style":{"color":"#FDE68A"}}}
 SVG artwork: call calqo_insert_svg with the markup. Photos or generated images: calqo_insert_image. An svg or image layer in addLayer can only reuse an assetId the project already has."##
     )]
@@ -794,6 +795,9 @@ mod tests {
             "applyTheme",
             "applyMotionTheme",
             "setLayerPreset",
+            "setCamera",
+            "setLayerDistance",
+            "backface",
             "setLayerMotionKeyframe",
             "setSceneTransition",
             "layerMask",

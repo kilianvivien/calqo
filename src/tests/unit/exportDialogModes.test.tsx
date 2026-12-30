@@ -43,15 +43,15 @@ describe('ExportDialog mode-specific formats', () => {
     expect(screen.getByRole('radio', { name: 'WebP' })).toBeEnabled();
     expect(screen.getByRole('radio', { name: 'SVG' })).toBeEnabled();
     expect(screen.getByRole('radio', { name: 'HTML' })).toBeEnabled();
-    expect(screen.queryByRole('radio', { name: 'MP4' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'GIF' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'MP4' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'GIF' })).not.toBeInTheDocument();
   });
 
   it('shows disabled animation formats with guidance when nothing is animated', async () => {
     await renderDialog('animate');
 
-    expect(screen.getByRole('radio', { name: 'MP4' })).toBeDisabled();
-    expect(screen.getByRole('radio', { name: 'GIF' })).toBeDisabled();
+    for (const name of ['MP4', 'GIF', 'WebP', 'APNG'])
+      expect(screen.getByRole('button', { name })).toBeDisabled();
     expect(screen.queryByRole('radio', { name: 'PNG' })).not.toBeInTheDocument();
     expect(
       screen.getByText('Animate a layer first, then export.'),

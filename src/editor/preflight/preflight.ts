@@ -389,6 +389,36 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
         }
       }
 
+      // The words of a chart: names in every language, and readable colors.
+      for (const p of placed) {
+        const chart = p.layer;
+        if (chart.type !== 'chart') continue;
+        const named = [...chart.data.columns, ...chart.data.rows].map((part) =>
+          'name' in part ? part.name : part.label,
+        );
+        if (
+          named.some(
+            (values) =>
+              Object.values(values).some((v) => v.trim()) &&
+              !(values[locale] ?? '').trim(),
+          )
+        )
+          add('missingTranslation', board, { layer: chart.name, locale }, { layerId: chart.id, locale });
+        const fg = parseColor(chart.style.color);
+        const bg = fg && colorBehind(board, placed, p, p.box);
+        if (!fg || !bg) continue;
+        const opacity = chart.opacity * p.ancestors.reduce((a, g) => a * g.opacity, 1);
+        const ratio = contrastRatio(blend({ ...fg, a: fg.a * opacity }, bg), bg);
+        const needed = chart.style.fontSize >= shortSide * 0.045 ? 3 : 4.5;
+        if (ratio < needed)
+          add(
+            'contrast',
+            board,
+            { layer: chart.name, ratio: ratio.toFixed(1), needed, color: toHex(fg), background: toHex(bg) },
+            { layerId: chart.id },
+          );
+      }
+
       // Possible collisions: words overlapping something that is not their
       // own backdrop.
       for (const p of textual) {
@@ -499,7 +529,7 @@ export function runPreflight(project: CalqoProject, options: PreflightOptions = 
         layer.y < -0.5 ||
         layer.x + layer.w > board.width + 0.5 ||
         layer.y + layer.h > board.height + 0.5;
-      if (out && (layer.type === 'text' || layer.type === 'list' || layer.type === 'group'))
+      if (out && (layer.type === 'text' || layer.type === 'list' || layer.type === 'chart' || layer.type === 'group'))
         add('offCanvas', board, { layer: layer.name }, { layerId: layer.id });
     }
 

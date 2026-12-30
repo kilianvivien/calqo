@@ -7,6 +7,7 @@ export const loaders = {
   animationTransport: () => import('./animation/AnimationTransport'),
   settings: () => import('./AppSettingsModal'),
   export: () => import('./ExportDialog'),
+  exports: () => import('./exports/ExportQueueDialog'),
   aiDesign: () => import('./ai/AiDesignDialog'),
   svg: () => import('./SvgLibraryDialog'),
   emoji: () => import('./EmojiPickerDialog'),
@@ -23,6 +24,7 @@ export const loaders = {
   pasteStyle: () => import('./PasteStyleDialog'),
   brushes: () => import('./brushes/BrushLibraryDialog'),
   media: () => import('./media/MediaDialog'),
+  versions: () => import('./versions/VersionsDialog'),
   campaign: () => import('./campaign/CampaignDialog'),
   projects: () => import('./ProjectManagerModal'),
 };
